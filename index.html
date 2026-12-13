@@ -12,8 +12,8 @@
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-CK6EzQcv.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CzgIAGIa.css">
+    <script type="module" crossorigin src="./assets/index-mt4kfkxX.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-N4KWaEj3.css">
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -28,6 +28,7 @@
           <button id="mute" type="button" aria-label="كتم الصوت">🔊</button>
           <button id="helpmini" type="button" aria-label="التحكم">؟</button>
           <div id="wave">الدائرة 1</div>
+          <div id="combo"><b id="comboN">×2</b><span>كومبو</span></div>
           <div id="heroplate">
             <b id="heroName">راشد</b>
             <div class="bar"><i id="heroHp"></i></div>
@@ -90,7 +91,19 @@
       <div class="ar">وَهَج</div>
       <div class="tag">دائرة بلا نهاية</div>
       <div class="feel">اهزم الزعيم · ينضم إليك</div>
-      <div class="cast">راشد يبدأ وحده</div>
+      <div class="cast" id="best-line">أعلى دائرة 0 · أعلى وحوش 0</div>
+      <div id="picks">
+        <button id="pick-boy" class="pick on" type="button">ولد<span>راشد</span></button>
+        <button id="pick-girl" class="pick" type="button">بنت<span>نورة</span></button>
+      </div>
+      <div id="weapons" aria-label="السلاح">
+        <button id="w-sword" class="weap on" type="button">سيف<small>سريع متزن</small></button>
+        <button id="w-spear" class="weap" type="button">رمح<small>طعنة طويلة</small></button>
+        <button id="w-axe" class="weap" type="button">فأس<small>ضربة ثقيلة</small></button>
+      </div>
+      <label class="namebox">اسم البطل / البطلة
+        <input id="hero-name" maxlength="16" value="راشد" autocomplete="off" />
+      </label>
       <div class="row">
         <button id="start" class="pri" type="button">ابدأ القتال</button>
         <button id="helpbtn" type="button">التحكم</button>
@@ -104,7 +117,7 @@
         <tr class="trow"><td>العصا يسار</td><td>حركة ناعمة في كل الاتجاهات</td></tr>
         <tr class="trow"><td>هجوم</td><td>اضغط أو استمر للسلسلة. يتجه راشد نحو أقرب وحش</td></tr>
         <tr class="trow"><td>تفادي</td><td>اندفاع قصير. التوقيت المثالي يبطئ الوقت</td></tr>
-        <tr class="trow"><td>مهارة</td><td>صدمة واسعة حولك. انتظر الحلقة حتى تفرغ</td></tr>
+        <tr class="trow"><td>مهارة</td><td>حسب السلاح: دوران، اندفاع، أو زلزال</td></tr>
         <tr class="trow"><td>قاضية</td><td>تمتلئ بالضربات. عند الذهبي تطلق ضربة حاسمة</td></tr>
         <tr class="krow"><td>WASD / الأسهم</td><td>الحركة</td></tr>
         <tr class="krow"><td>J أو Space</td><td>هجوم</td></tr>
@@ -125,6 +138,8 @@
         <li><span>الدائرة اللي وصلتها</span><b id="stRound">1</b></li>
         <li><span>الزعماء المنضمّون</span><b id="stBoss">0</b></li>
         <li><span>الوحوش المهزومة</span><b id="stKills">0</b></li>
+        <li><span>أعلى دائرة</span><b id="stBestRound">0</b></li>
+        <li><span>أعلى عدد وحوش</span><b id="stBestKills">0</b></li>
       </ul>
       <button id="again" class="pri" type="button">العب من جديد</button>
     </div>
