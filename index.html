@@ -7,13 +7,13 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="وهج" />
-    <meta name="description" content="وهج — حلبة شظايا ثلاثية الأبعاد. اضرب، اشحن، حطّم." />
-    <title>وهج — حلبة الشظايا</title>
+    <meta name="description" content="وهج — دائرة بلا نهاية. اهزم الزعيم فينضم إليك." />
+    <title>وهج — دائرة بلا نهاية</title>
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-DQJp19gV.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-wYPYEOl3.css">
+    <script type="module" crossorigin src="./assets/index-DSR8CiWt.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C7F0rmXy.css">
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -27,69 +27,23 @@
         <div id="leftmeta">
           <button id="mute" type="button" aria-label="كتم الصوت">🔊</button>
           <button id="helpmini" type="button" aria-label="التحكم">؟</button>
-          <div id="wave">الموجة 1</div>
-          <div id="combo"><b id="comboN">0</b><span>سلسلة</span></div>
+          <div id="wave">الدائرة 1</div>
+          <div id="heroplate">
+            <b id="heroName">راشد</b>
+            <div class="bar"><i id="heroHp"></i></div>
+          </div>
+          <div id="quota">الوحوش: 0 / 7</div>
+          <div id="squad"></div>
         </div>
         <div id="boss">
-          <div class="nm"><span id="bossName">جلمود</span><small>حارس الحلبة</small></div>
+          <div class="nm"><span id="bossName">جلمود</span><small id="bossTitle">الدرع القرمزي</small></div>
           <div class="bar bossbar"><i id="bossHp"></i></div>
         </div>
-        <div id="party">
-          <button class="hero" type="button" data-swap="0" data-hero="rashid">
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <circle cx="32" cy="32" r="30" fill="#f3d2b4" />
-              <path d="M14 46 Q32 34 50 46 L48 60 Q32 50 16 60 Z" fill="#e23b2f" />
-              <path d="M18 30 Q32 16 46 30 L44 40 Q32 30 20 40 Z" fill="#d9dde6" />
-              <path d="M22 22 h20 l-2 10 h-16 z" fill="#c5ccd6" />
-              <rect x="30" y="18" width="4" height="8" rx="1" fill="#9aa3b2" />
-              <path d="M46 18 L54 44 L50 45 L43 20 Z" fill="#eef2f7" />
-              <path d="M47 16 h8 l-1 4 h-6 z" fill="#f0c14a" />
-            </svg>
-            <span>راشد</span>
-            <i class="hp"><b></b></i>
-          </button>
-          <button class="hero" type="button" data-swap="1" data-hero="tariq">
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <circle cx="32" cy="32" r="30" fill="#f6d2a8" />
-              <path d="M10 48 Q32 36 54 48 L52 62 Q32 50 12 62 Z" fill="#c4492a" />
-              <circle cx="32" cy="34" r="12" fill="#e7b08a" />
-              <path d="M16 28 Q32 14 48 28 Q40 20 32 22 Q24 20 16 28 Z" fill="#6a3a22" />
-              <path d="M18 18 l6 8 M46 18 l-6 8" stroke="#f0c14a" stroke-width="3" stroke-linecap="round" />
-              <path d="M44 12 L58 40 L54 42 L40 16 Z" fill="#f0c14a" />
-              <rect x="52" y="36" width="8" height="8" rx="1" fill="#7ad7ff" />
-            </svg>
-            <span>طارق</span>
-            <i class="hp"><b></b></i>
-          </button>
-          <button class="hero" type="button" data-swap="2" data-hero="noura">
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <circle cx="32" cy="32" r="30" fill="#efe0ff" />
-              <path d="M16 50 Q32 40 48 50 L46 62 Q32 52 18 62 Z" fill="#7a3cff" />
-              <circle cx="32" cy="38" r="10" fill="#f6c2a8" />
-              <path d="M20 36 L32 8 L44 36 Z" fill="#5b2bb5" />
-              <circle cx="32" cy="14" r="3" fill="#f0c14a" />
-              <path d="M48 14 v36" stroke="#5cefff" stroke-width="3" stroke-linecap="round" />
-              <circle cx="48" cy="14" r="4" fill="#dffbff" />
-            </svg>
-            <span>نورة</span>
-            <i class="hp"><b></b></i>
-          </button>
-        </div>
-      </div>
-
-      <div id="mons">
-        <div class="mon-head"><b id="mon-name">ندى</b><small id="mon-el">ماء</small><span id="mon-lv">م1</span></div>
-        <div class="bar"><i id="mon-hp"></i></div>
-        <div class="bar exp"><i id="mon-xp"></i></div>
-        <div id="mon-slots"></div>
-        <div id="caught-n">صيد 0</div>
       </div>
 
       <div id="hint"></div>
 
-      <div id="charge"><span>شحنة</span><i><b id="chargeB"></b></i></div>
-
-      <div id="keys">WASD حركة · J هجوم · K ثقيل · Space تفادي · E مهارة · X صيد · C تبديل المرافق · Q قاضية</div>
+      <div id="keys">WASD أو الأسهم حركة · J أو Space هجوم · Shift أو K تفادي · E أو L مهارة</div>
 
       <div id="stickzone">
         <div id="stick"><i></i></div>
@@ -99,33 +53,15 @@
         <button id="btn-skill" class="act" type="button" data-act="skill">
           <kbd>E</kbd>
           <span>مهارة</span>
-          <small id="skillName">اندفاع قاطع</small>
           <i id="skillCd"></i>
         </button>
-        <button id="btn-catch" class="act" type="button">
-          <kbd>X</kbd>
-          <span>صيد</span>
-        </button>
-        <button id="btn-pal" class="act" type="button">
-          <kbd>C</kbd>
-          <span>تبديل</span>
-        </button>
-        <button id="btn-finisher" class="act" type="button" data-act="finisher">
-          <kbd>Q</kbd>
-          <span>قاضية</span>
-        </button>
         <button id="btn-dodge" class="act" type="button" data-act="dodge">
-          <kbd>␣</kbd>
-          <span>تفادي</span>
-        </button>
-        <button id="btn-heavy" class="act" type="button" data-act="heavy">
           <kbd>K</kbd>
-          <span>ثقيل</span>
+          <span>تفادي</span>
         </button>
         <button id="btn-light" class="act" type="button" data-act="light">
           <kbd>J</kbd>
           <span>هجوم</span>
-          <em class="pips"><b></b><b></b><b></b></em>
         </button>
       </div>
     </div>
@@ -140,9 +76,9 @@
       <div class="glow"></div>
       <div class="logo">WAHAJ</div>
       <div class="ar">وَهَج</div>
-      <div class="tag">حلبة الشظايا</div>
-      <div class="feel">اضرب · اشحن · حطّم</div>
-      <div class="cast">راشد السيف · طارق المطرقة · نورة الرمح</div>
+      <div class="tag">دائرة بلا نهاية</div>
+      <div class="feel">اهزم الزعيم · ينضم إليك</div>
+      <div class="cast">راشد يبدأ وحده</div>
       <div class="row">
         <button id="start" class="pri" type="button">ابدأ القتال</button>
         <button id="helpbtn" type="button">التحكم</button>
@@ -153,23 +89,17 @@
     <div id="help">
       <h3>التحكم</h3>
       <table>
-        <tr class="trow"><td>العصا يسار</td><td>الحركة</td></tr>
-        <tr class="trow"><td>هجوم</td><td>سلسلة من ثلاث ضربات. اضغط مطوّلاً للمتابعة</td></tr>
-        <tr class="trow"><td>ثقيل</td><td>تمهيد قصير ثم صدمة تدفع الخصم</td></tr>
-        <tr class="trow"><td>تفادي</td><td>دحرجة فيها لحظة مثالية تشحن القاضية</td></tr>
-        <tr class="trow"><td>مهارة</td><td>مهارة البطل الظاهر: اندفاع، صدمة، أو عاصفة</td></tr>
-        <tr class="trow"><td>قاضية</td><td>عند امتلاء الشحنة. ضربة ساحقة واسعة</td></tr>
-        <tr class="trow"><td>صور الأبطال</td><td>تبديل فوري. لكل بطل صحته</td></tr>
+        <tr class="trow"><td>العصا يسار</td><td>حركة ناعمة في كل الاتجاهات</td></tr>
+        <tr class="trow"><td>هجوم</td><td>اضغط أو استمر للسلسلة. يتجه راشد نحو أقرب وحش</td></tr>
+        <tr class="trow"><td>تفادي</td><td>اندفاع قصير. التوقيت المثالي يبطئ الوقت</td></tr>
+        <tr class="trow"><td>مهارة</td><td>صدمة واسعة حولك. انتظر الحلقة حتى تفرغ</td></tr>
         <tr class="krow"><td>WASD / الأسهم</td><td>الحركة</td></tr>
-        <tr class="krow"><td>J أو زر الماوس الأيسر</td><td>هجوم خفيف</td></tr>
-        <tr class="krow"><td>K أو زر الماوس الأيمن</td><td>هجوم ثقيل</td></tr>
-        <tr class="krow"><td>Space أو Shift</td><td>تفادي</td></tr>
-        <tr class="krow"><td>E</td><td>مهارة</td></tr>
-        <tr class="krow"><td>Q</td><td>قاضية</td></tr>
-        <tr class="krow"><td>1 / 2 / 3</td><td>راشد / طارق / نورة</td></tr>
+        <tr class="krow"><td>J أو Space</td><td>هجوم</td></tr>
+        <tr class="krow"><td>Shift أو K</td><td>تفادي</td></tr>
+        <tr class="krow"><td>E أو L</td><td>مهارة</td></tr>
         <tr class="krow"><td>M</td><td>كتم الصوت</td></tr>
       </table>
-      <p class="tip">الهجمات الحمراء على الأرض تُقرأ قبل أن تضرب. تفادَ في لحظة الإصابة لتحصل على بطء ووميض وشحنة.</p>
+      <p class="tip">كل دائرة تنتهي بزعيم. إذا سقط ينضم إليك. الزعماء لا يعودون إذا ماتوا. اللعبة تستمر حتى يسقط راشد.</p>
       <button id="helpClose" class="pri" type="button">تمام</button>
     </div>
 
@@ -178,11 +108,11 @@
       <h2 id="endTitle">انتصار</h2>
       <p id="endSub"></p>
       <ul id="stats">
-        <li><span>الزمن</span><b id="stTime">0:00</b></li>
-        <li><span>أعلى سلسلة</span><b id="stCombo">0</b></li>
-        <li><span>تفادٍ مثالي</span><b id="stPerfect">0</b></li>
+        <li><span>الدائرة اللي وصلتها</span><b id="stRound">1</b></li>
+        <li><span>الزعماء المنضمّون</span><b id="stBoss">0</b></li>
+        <li><span>الوحوش المهزومة</span><b id="stKills">0</b></li>
       </ul>
-      <button id="again" class="pri" type="button">العب مجدداً</button>
+      <button id="again" class="pri" type="button">العب من جديد</button>
     </div>
 
     <div id="rotate">لفّ الشاشة عرضاً لتحكم أريح</div>
