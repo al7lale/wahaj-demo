@@ -1,0 +1,34 @@
+/* Wahaj visual refresh; lightweight UI only */
+:root{--glass:rgba(12,15,23,.88);--glass2:rgba(15,20,30,.96);--line:rgba(255,193,112,.38)}
+#title,#end{background:radial-gradient(ellipse at 50% 32%,#36231722,#080b12d9 80%);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;justify-content:safe center;padding: max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#title>*:not(.glow){flex-shrink:0}
+#title .foot{position:static;margin-top:8px}
+#help{z-index:12;touch-action:pan-y;overscroll-behavior:contain}
+#help *{touch-action:pan-y}
+#hero-name{user-select:text;-webkit-user-select:text;touch-action:manipulation}
+.pick,.weap{background:linear-gradient(145deg,#253043e8,#10141ee8);box-shadow:inset 0 1px 0 #ffffff18;transition:border-color .15s,background .15s}
+.pick.on,.weap.on{border-color:#ffd18a;background:linear-gradient(145deg,#684524,#252335);box-shadow:0 0 12px #ffb15a35,inset 0 1px 0 #ffffff30}
+.pick{align-items:center;justify-content:center}
+#heroplate,#quota,#squad .ally,#wave,#viewbar button,#mute,#helpmini{box-shadow:0 3px 10px #0005}
+#heroHp{background:linear-gradient(90deg,#1f9f64,#a7ffb6)}
+#boss .bar i{background:linear-gradient(90deg,#a51b40,#ff6d49,#ffd18a)}
+#btn-light,#btn-skill,#btn-dodge{box-shadow:inset 0 1px 4px #ffffff45,0 5px 14px #0008}
+.ult-btn{background:linear-gradient(160deg,#293449e8,#111521e8)}
+button:focus-visible,input:focus-visible{outline:2px solid #ffe0a0;outline-offset:3px}
+@media(max-height:480px) and (orientation:landscape){
+#title{display:none;gap:3px;padding-top:6px;padding-bottom:6px}
+#title.on{display:flex}
+#title .logo{font-size:clamp(30px,11vh,52px)}
+#title .ar{font-size:23px;margin:0}
+#title .tag,#title .feel,#title .cast{font-size:11px;margin:0}
+#picks,#sizes,#weapons{margin:0;gap:6px}
+.pick{min-height:38px;min-width:88px}
+.weap{min-height:37px;min-width:80px}
+.namebox{margin:0;gap:2px;font-size:11px}
+.namebox input{min-height:30px}
+#title .row button{font-size:14px;padding:7px 18px}
+#title .foot{font-size:9px;margin:0}
+#actions{transform:scale(.76);transform-origin:bottom right}
+#leftmeta{gap:4px}
+}
+@media(prefers-reduced-motion:reduce){.ult-btn.ready,.ult-btn.storm,#combo.on{animation:none}#banner,.pick,.weap{transition:none}}

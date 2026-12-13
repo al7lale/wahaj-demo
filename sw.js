@@ -1,7 +1,10 @@
-const CACHE = 'wahaj-v10';
+const CACHE = 'wahaj-visual-v11';
 const PRECACHE = [
   './',
   './index.html',
+  './assets/wahaj-stability-v1.js',
+  './assets/index-Bvnx6QnO.css',
+  './assets/wahaj-visual-v1.css',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -19,7 +22,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('wahaj-') && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -33,14 +36,14 @@ self.addEventListener('fetch', (event) => {
   } catch {
     return;
   }
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
 
   event.respondWith(
     fetch(req)
       .then((res) => {
         if (res && res.ok && res.type === 'basic') {
           const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {}));
         }
         return res;
       })
