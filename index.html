@@ -12,8 +12,8 @@
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-nf-L1Q20.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-5TAKkkmA.css">
+    <script type="module" crossorigin src="./assets/index-CK6EzQcv.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CzgIAGIa.css">
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -55,18 +55,7 @@
           <span>مهارة</span>
           <i id="skillCd"></i>
         </button>
-        <div id="ult-line">
-          <span id="ult-secs">10ث</span>
-          <i><b id="ult-fill"></b></i>
-        </div>
-        <button id="btn-ult" class="act" type="button" data-act="finisher">
-          <svg class="ult-svg" viewBox="0 0 36 36" aria-hidden="true">
-            <circle class="track" cx="18" cy="18" r="15.2"></circle>
-            <circle id="ultRing" cx="18" cy="18" r="15.2"></circle>
-          </svg>
-          <kbd>Q</kbd>
-          <span>قاضية</span>
-        </button>
+        <div id="ult-slots"></div>
         <button id="btn-dodge" class="act" type="button" data-act="dodge">
           <kbd>K</kbd>
           <span>تفادي</span>
@@ -75,6 +64,17 @@
           <kbd>J</kbd>
           <span>هجوم</span>
         </button>
+      </div>
+    </div>
+
+    <div id="ultpick">
+      <div class="card">
+        <div class="kicker">قاضية جديدة</div>
+        <div id="offer-badge"></div>
+        <h3 id="offer-name">زلزال</h3>
+        <p id="offer-line"></p>
+        <div id="replace-row"></div>
+        <button id="ult-skip" type="button">تخطي / الإبقاء على الحالية</button>
       </div>
     </div>
 
