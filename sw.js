@@ -1,4 +1,4 @@
-const CACHE = 'wahaj-v6';
+const CACHE = 'wahaj-v7';
 const PRECACHE = [
   './',
   './index.html',

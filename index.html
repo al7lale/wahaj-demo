@@ -12,8 +12,8 @@
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-mt4kfkxX.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-N4KWaEj3.css">
+    <script type="module" crossorigin src="./assets/index-CtYo1WwT.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DXmC_d6d.css">
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -25,10 +25,16 @@
     <div id="hud">
       <div id="topbar">
         <div id="leftmeta">
+          <div id="viewbar">
+            <button id="zoom-in" type="button" aria-label="تقريب"><b>+</b><small>تقريب</small></button>
+            <button id="zoom-out" type="button" aria-label="تبعيد"><b>−</b><small>تبعيد</small></button>
+            <button id="btn-pause" type="button" aria-label="إيقاف">⏸</button>
+          </div>
           <button id="mute" type="button" aria-label="كتم الصوت">🔊</button>
           <button id="helpmini" type="button" aria-label="التحكم">؟</button>
           <div id="wave">الدائرة 1</div>
           <div id="combo"><b id="comboN">×2</b><span>كومبو</span></div>
+          <div id="rage"><b id="rageN">6</b><span>غضب</span></div>
           <div id="heroplate">
             <b id="heroName">راشد</b>
             <div class="bar"><i id="heroHp"></i></div>
@@ -68,6 +74,15 @@
       </div>
     </div>
 
+    <div id="pause">
+      <div class="card">
+        <h3>إيقاف</h3>
+        <button id="resume" class="pri" type="button">متابعة اللعب</button>
+        <button id="restart" type="button">إعادة من الدائرة 1</button>
+        <button id="retitle" type="button">تغيير البطل والسلاح</button>
+      </div>
+    </div>
+
     <div id="ultpick">
       <div class="card">
         <div class="kicker">قاضية جديدة</div>
@@ -97,9 +112,9 @@
         <button id="pick-girl" class="pick" type="button">بنت<span>نورة</span></button>
       </div>
       <div id="weapons" aria-label="السلاح">
-        <button id="w-sword" class="weap on" type="button">سيف<small>سريع متزن</small></button>
-        <button id="w-spear" class="weap" type="button">رمح<small>طعنة طويلة</small></button>
-        <button id="w-axe" class="weap" type="button">فأس<small>ضربة ثقيلة</small></button>
+        <button id="w-sword" class="weap on" type="button">سيف<small>سريع متزن</small><em>صاعقة البرق</em></button>
+        <button id="w-spear" class="weap" type="button">رمح<small>طعنة طويلة</small><em>مطر الحمم</em></button>
+        <button id="w-axe" class="weap" type="button">فأس<small>ضربة ثقيلة</small><em>ثقب الجاذبية</em></button>
       </div>
       <label class="namebox">اسم البطل / البطلة
         <input id="hero-name" maxlength="16" value="راشد" autocomplete="off" />
@@ -118,6 +133,8 @@
         <tr class="trow"><td>هجوم</td><td>اضغط أو استمر للسلسلة. يتجه راشد نحو أقرب وحش</td></tr>
         <tr class="trow"><td>تفادي</td><td>اندفاع قصير. التوقيت المثالي يبطئ الوقت</td></tr>
         <tr class="trow"><td>مهارة</td><td>حسب السلاح: دوران، اندفاع، أو زلزال</td></tr>
+        <tr class="trow"><td>تقريب / تبعيد</td><td>أزرار أعلى الشاشة، أو قرص بإصبعين، أو عجلة الفأرة</td></tr>
+        <tr class="trow"><td>إيقاف</td><td>يوقف القتال. يمكنك المتابعة أو تغيير البطل</td></tr>
         <tr class="trow"><td>قاضية</td><td>تمتلئ بالضربات. عند الذهبي تطلق ضربة حاسمة</td></tr>
         <tr class="krow"><td>WASD / الأسهم</td><td>الحركة</td></tr>
         <tr class="krow"><td>J أو Space</td><td>هجوم</td></tr>
