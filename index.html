@@ -12,8 +12,8 @@
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-DSR8CiWt.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C7F0rmXy.css">
+    <script type="module" crossorigin src="./assets/index-CHQXyOPg.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CcmnbEVj.css">
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -43,7 +43,7 @@
 
       <div id="hint"></div>
 
-      <div id="keys">WASD أو الأسهم حركة · J أو Space هجوم · Shift أو K تفادي · E أو L مهارة</div>
+      <div id="keys">WASD أو الأسهم حركة · J أو Space هجوم · Shift أو K تفادي · E أو L مهارة · Q أو U قاضية</div>
 
       <div id="stickzone">
         <div id="stick"><i></i></div>
@@ -54,6 +54,14 @@
           <kbd>E</kbd>
           <span>مهارة</span>
           <i id="skillCd"></i>
+        </button>
+        <button id="btn-ult" class="act" type="button" data-act="finisher">
+          <svg class="ult-svg" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="track" cx="18" cy="18" r="15.2"></circle>
+            <circle id="ultRing" cx="18" cy="18" r="15.2"></circle>
+          </svg>
+          <kbd>Q</kbd>
+          <span>قاضية</span>
         </button>
         <button id="btn-dodge" class="act" type="button" data-act="dodge">
           <kbd>K</kbd>
@@ -93,10 +101,12 @@
         <tr class="trow"><td>هجوم</td><td>اضغط أو استمر للسلسلة. يتجه راشد نحو أقرب وحش</td></tr>
         <tr class="trow"><td>تفادي</td><td>اندفاع قصير. التوقيت المثالي يبطئ الوقت</td></tr>
         <tr class="trow"><td>مهارة</td><td>صدمة واسعة حولك. انتظر الحلقة حتى تفرغ</td></tr>
+        <tr class="trow"><td>قاضية</td><td>تمتلئ بالضربات. عند الذهبي تطلق ضربة حاسمة</td></tr>
         <tr class="krow"><td>WASD / الأسهم</td><td>الحركة</td></tr>
         <tr class="krow"><td>J أو Space</td><td>هجوم</td></tr>
         <tr class="krow"><td>Shift أو K</td><td>تفادي</td></tr>
         <tr class="krow"><td>E أو L</td><td>مهارة</td></tr>
+        <tr class="krow"><td>Q أو U</td><td>قاضية عند امتلاء الشحنة</td></tr>
         <tr class="krow"><td>M</td><td>كتم الصوت</td></tr>
       </table>
       <p class="tip">كل دائرة تنتهي بزعيم. إذا سقط ينضم إليك. الزعماء لا يعودون إذا ماتوا. اللعبة تستمر حتى يسقط راشد.</p>
