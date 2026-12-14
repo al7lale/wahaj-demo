@@ -2,19 +2,23 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#1a100e" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#080d16" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="وهج" />
     <meta name="description" content="وهج — دائرة بلا نهاية. اهزم الزعيم فينضم إليك." />
-    <title>وهج — دائرة بلا نهاية</title>
+    <title>وَهَج II — عهد الرماد</title>
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/wahaj-stability-v1.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Bvnx6QnO.css">
-    <link rel="stylesheet" href="./assets/wahaj-visual-v1.css">
+    <script type="module" crossorigin src="./assets/game.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Bvnx6QnO.css" />
+    <link rel="stylesheet" href="./assets/wahaj-visual-v1.css" />
+    <link rel="stylesheet" href="./assets/embers.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -24,6 +28,7 @@
     <div id="slow"></div>
 
     <div id="hud">
+      <output id="fps" hidden></output>
       <div id="topbar">
         <div id="leftmeta">
           <div id="viewbar">
@@ -52,7 +57,9 @@
 
       <div id="hint"></div>
 
-      <div id="keys">WASD أو الأسهم حركة · J أو Space هجوم · Shift أو K تفادي · E أو L مهارة · Q أو U قاضية</div>
+      <div id="keys">
+        WASD أو الأسهم حركة · J أو Space هجوم · Shift أو K تفادي · E أو L مهارة · Q / U / Y قاضية
+      </div>
 
       <div id="stickzone">
         <div id="stick"><i></i></div>
@@ -78,7 +85,7 @@
 
     <div id="soul">
       <div class="card">
-        <div class="kicker">روح البوس</div>
+        <div class="kicker">روح الزعيم</div>
         <h3>اختر روحًا تكمل بها القتال</h3>
         <div id="soul-row"></div>
         <div id="soul-time">5</div>
@@ -88,9 +95,10 @@
     <div id="pause">
       <div class="card">
         <h3>إيقاف</h3>
+        <div id="run-info"></div>
         <button id="resume" class="pri" type="button">متابعة اللعب</button>
         <button id="restart" type="button">إعادة من الدائرة 1</button>
-        <button id="retitle" type="button">تغيير البطل والسلاح</button>
+        <button id="retitle" type="button">العودة لاختيار الفئة</button>
       </div>
     </div>
 
@@ -111,55 +119,141 @@
       <div class="sub" id="bnS"></div>
     </div>
 
-    <div id="title" class="on">
-      <div class="glow"></div>
-      <div class="logo">WAHAJ</div>
-      <div class="ar">وَهَج</div>
-      <div class="tag">دائرة بلا نهاية</div>
-      <div class="feel">اهزم الزعيم · ينضم إليك</div>
-      <div class="cast" id="best-line">أعلى دائرة 0 · أعلى وحوش 0</div>
-      <div id="picks">
-        <button id="pick-boy" class="pick on" type="button">ولد<span>راشد</span></button>
-        <button id="pick-girl" class="pick" type="button">بنت<span>نورة</span></button>
-      </div>
-      <div id="sizes" aria-label="حجم الحلبة">
-        <button id="s-small" class="weap on" type="button">صغير<small>الحجم الحالي</small></button>
-        <button id="s-mid" class="weap" type="button">وسط<small>أوسع قليلاً</small></button>
-        <button id="s-large" class="weap" type="button">كبير<small>ساحة واسعة</small></button>
-      </div>
-      <div id="weapons" aria-label="السلاح">
-        <button id="w-sword" class="weap on" type="button">سيف<small>سريع متزن</small><em>صاعقة البرق</em></button>
-        <button id="w-spear" class="weap" type="button">رمح<small>طعنة طويلة</small><em>مطر الحمم</em></button>
-        <button id="w-axe" class="weap" type="button">فأس<small>ضربة ثقيلة</small><em>ثقب الجاذبية</em></button>
-      </div>
-      <label class="namebox">اسم البطل / البطلة
-        <input id="hero-name" maxlength="16" value="راشد" autocomplete="off" />
-      </label>
-      <div class="row">
-        <button id="start" class="pri" type="button">ابدأ القتال</button>
-        <button id="helpbtn" type="button">التحكم</button>
-      </div>
-      <div class="foot">أضفها إلى شاشة أندرويد من قائمة المتصفح · كل الأبطال أصلية</div>
-    </div>
+    <main id="title" class="on">
+      <section class="lobby" aria-label="اختيار الفئة">
+        <header>
+          <h1 dir="ltr">WAHAJ <span>II</span></h1>
+          <div class="epithet">وَهَج · عهد الرماد</div>
+        </header>
+        <div class="choose">اختر فئتك</div>
+        <div id="classes"></div>
+        <div id="details" aria-live="polite">
+          <strong id="skill-name"></strong>
+          <span id="ult-name"></span>
+          <div id="class-line"></div>
+        </div>
+        <button type="button" id="start" disabled>جارٍ التحميل…</button>
+        <nav>
+          <button id="open-tree" type="button">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2 9 6l3 4 3-4ZM12 10v12m0-5L4 9m8 8 8-8M2 6l1 5 4-4Zm20 0-1 5-4-4Z" /></svg
+            >التطوير <b id="points">0</b>
+          </button>
+          <button id="open-options" type="button">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11" />
+              <circle cx="11" cy="6" r="2" />
+              <circle cx="16" cy="12" r="2" />
+              <circle cx="8" cy="18" r="2" /></svg
+            >الإعدادات
+          </button>
+          <button id="helpbtn" type="button">
+            <svg viewBox="0 0 24 24">
+              <path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 2v1" />
+              <circle cx="12" cy="12" r="9" /></svg
+            >التحكم
+          </button>
+        </nav>
+        <div id="best-line"></div>
+      </section>
+      <dialog id="options">
+        <h2>إعدادات الرحلة</h2>
+        <div id="picks">
+          <button id="pick-boy" class="pick on" type="button">راشد</button>
+          <button id="pick-girl" class="pick" type="button">نورة</button>
+        </div>
+        <label class="namebox"
+          >اسم البطل<input id="hero-name" maxlength="16" value="راشد" autocomplete="off"
+        /></label>
+        <div>حجم الحلبة</div>
+        <div id="sizes">
+          <button id="s-small" class="weap on" type="button">صغيرة</button>
+          <button id="s-mid" class="weap" type="button">وسط</button>
+          <button id="s-large" class="weap" type="button">كبيرة</button>
+        </div>
+        <label class="setting"
+          >جودة الرسم<select id="quality">
+            <option value="auto">تلقائية</option>
+            <option value="low">اقتصادية</option>
+            <option value="medium">متوسطة</option>
+            <option value="high">عالية</option>
+          </select></label
+        >
+        <label class="setting">الموسيقى<input type="checkbox" id="music" checked /></label>
+        <label class="setting">اهتزاز الكاميرا<input type="checkbox" id="motion" checked /></label>
+        <label class="setting">عرض معدل الإطارات<input type="checkbox" id="fps-toggle" /></label>
+        <button class="accept" type="button">تم</button>
+      </dialog>
+      <dialog id="tree">
+        <h2>شجرة الجمر</h2>
+        <p>اهزم زعيمًا لتكسب جمرتين. يبقى التطوير محفوظًا على هذا المتصفح.</p>
+        <b id="wallet"></b>
+        <div id="branches"></div>
+        <p id="secret"></p>
+        <button class="accept" type="button">عودة</button>
+      </dialog>
+    </main>
 
     <div id="help">
       <h3>التحكم</h3>
       <table>
-        <tr class="trow"><td>العصا يسار</td><td>حركة ناعمة في كل الاتجاهات</td></tr>
-        <tr class="trow"><td>هجوم</td><td>اضغط أو استمر للسلسلة. يتجه البطل نحو أقرب وحش</td></tr>
-        <tr class="trow"><td>تفادي</td><td>اندفاع قصير. التوقيت المثالي يبطئ الوقت</td></tr>
-        <tr class="trow"><td>مهارة</td><td>حسب السلاح: دوران، اندفاع، أو زلزال</td></tr>
-        <tr class="trow"><td>تقريب / تبعيد</td><td>أزرار أعلى الشاشة، أو قرص بإصبعين، أو عجلة الفأرة</td></tr>
-        <tr class="trow"><td>إيقاف</td><td>يوقف القتال. يمكنك المتابعة أو تغيير البطل</td></tr>
-        <tr class="trow"><td>قاضية</td><td>تمتلئ بالضربات. عند الذهبي تطلق ضربة حاسمة</td></tr>
-        <tr class="krow"><td>WASD / الأسهم</td><td>الحركة</td></tr>
-        <tr class="krow"><td>J أو Space</td><td>هجوم</td></tr>
-        <tr class="krow"><td>Shift أو K</td><td>تفادي</td></tr>
-        <tr class="krow"><td>E أو L</td><td>مهارة</td></tr>
-        <tr class="krow"><td>Q أو U</td><td>قاضية عند امتلاء الشحنة</td></tr>
-        <tr class="krow"><td>M</td><td>كتم الصوت</td></tr>
+        <tr class="trow">
+          <td>العصا يسار</td>
+          <td>حركة ناعمة في كل الاتجاهات</td>
+        </tr>
+        <tr class="trow">
+          <td>هجوم</td>
+          <td>اضغط أو استمر للسلسلة. يتجه البطل نحو أقرب وحش</td>
+        </tr>
+        <tr class="trow">
+          <td>تفادي</td>
+          <td>اندفاع قصير. التوقيت المثالي يبطئ الوقت</td>
+        </tr>
+        <tr class="trow">
+          <td>مهارة</td>
+          <td>حسب الفئة. للساموراي، اضغط قبل تلقي الضربة مباشرة</td>
+        </tr>
+        <tr class="trow">
+          <td>تقريب / تبعيد</td>
+          <td>أزرار أعلى الشاشة، أو قرص بإصبعين، أو عجلة الفأرة</td>
+        </tr>
+        <tr class="trow">
+          <td>إيقاف</td>
+          <td>يوقف القتال. يمكنك المتابعة أو تغيير البطل</td>
+        </tr>
+        <tr class="trow">
+          <td>قاضية</td>
+          <td>تمتلئ بالضربات. عند الذهبي تطلق ضربة حاسمة</td>
+        </tr>
+        <tr class="krow">
+          <td>WASD / الأسهم</td>
+          <td>الحركة</td>
+        </tr>
+        <tr class="krow">
+          <td>J أو Space</td>
+          <td>هجوم</td>
+        </tr>
+        <tr class="krow">
+          <td>Shift أو K</td>
+          <td>تفادي</td>
+        </tr>
+        <tr class="krow">
+          <td>E أو L</td>
+          <td>مهارة</td>
+        </tr>
+        <tr class="krow">
+          <td>Q / U / Y</td>
+          <td>قاضية عند امتلاء الشحنة</td>
+        </tr>
+        <tr class="krow">
+          <td>M</td>
+          <td>كتم الصوت</td>
+        </tr>
       </table>
-      <p class="tip">كل دائرة تنتهي بزعيم. إذا سقط ينضم إليك. الزعماء لا يعودون إذا ماتوا. اللعبة تستمر حتى يسقط البطل.</p>
+      <p class="tip">
+        كل دائرة تنتهي بزعيم. إذا سقط ينضم إليك. يتناغم حليفان كل ٦ ثوانٍ للشفاء أو الهجوم. عند انضمام رابع،
+        يغادر الأقدم ويطوّر السلاح الأسطوري المجهّز. اللعبة تستمر حتى يسقط البطل.
+      </p>
       <button id="helpClose" class="pri" type="button">تمام</button>
     </div>
 
@@ -174,10 +268,11 @@
         <li><span>أعلى دائرة</span><b id="stBestRound">0</b></li>
         <li><span>أعلى عدد وحوش</span><b id="stBestKills">0</b></li>
       </ul>
+      <p id="earned"></p>
+      <button type="button" id="home">اختيار الفئة والتطوير</button>
       <button id="again" class="pri" type="button">العب من جديد</button>
     </div>
 
-    <div id="rotate">لفّ الشاشة عرضاً لتحكم أريح</div>
     <div id="nowebgl">تعذر تشغيل الرسم ثلاثي الأبعاد في هذا المتصفح.</div>
   </body>
 </html>

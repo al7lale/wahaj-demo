@@ -1,13 +1,13 @@
 {
-  "name": "وهج — حلبة الشظايا",
-  "short_name": "وهج",
+  "name": "وهج II — عهد الرماد",
+  "short_name": "وهج II",
   "description": "حلبة قتال متساوي القياس: اضرب، اشحن، حطّم.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#1a100e",
-  "theme_color": "#1a100e",
+  "background_color": "#080d16",
+  "theme_color": "#080d16",
   "lang": "ar",
   "dir": "rtl",
   "icons": [

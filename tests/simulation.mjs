@@ -1,0 +1,240 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import {
+  classes,
+  readProgress,
+  saveProgress,
+  buy,
+  difficulty,
+  rareRealm,
+  resonance,
+} from "../assets/embers.js";
+import { Wx, ox } from "../assets/game.js";
+import { w_ as GLTFLoader, M0 as Scene, Qe as Group } from "../assets/three-runtime.js";
+
+// Exercise the actual skeletons, animation mixers, game simulation and AI without a GPU.
+// Only bitmap decoding, visual effects and persistent browser storage are stubbed.
+const saved = new Map();
+globalThis.localStorage = {
+  getItem: (key) => saved.get(key),
+  setItem: (key, value) => saved.set(key, value),
+};
+globalThis.self = globalThis;
+globalThis.createImageBitmap = async () => ({ width: 1, height: 1 });
+const library = await ox(async (file) => {
+  const buffer = await readFile(new URL("../models/" + file, import.meta.url));
+  return new GLTFLoader().parseAsync(
+    buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength),
+    "",
+  );
+});
+const visual = { dispose() {}, update() {}, set() {} };
+const effects = new Proxy(
+  { makeOrb: () => new Group() },
+  { get: (target, name) => target[name] ?? (() => visual) },
+);
+const idle = { x: 0, y: 0, ult: -1 };
+function run(job = "warrior") {
+  const game = new Wx(new Scene(), effects, library);
+  game.discipline = job;
+  game.startRun();
+  return game;
+}
+function tick(game, frames, input = idle) {
+  for (let i = 0; i < frames; i++) {
+    const dt = 1 / 60;
+    game.hitStop = Math.max(0, game.hitStop - dt);
+    game.update(game.hitStop ? 0 : dt * game.timeScale, dt, input);
+  }
+}
+function boss(game) {
+  for (let k = 0; k < game.killGoal && game.phase === "hunt"; k++) {
+    game.fillMobs();
+    game.debugSlay();
+  }
+  assert.equal(game.phase, "boss");
+  return game.enemies.find((e) => e.enemyKind === "boss" && e.alive);
+}
+for (const [job, info] of Object.entries(classes))
+  test(job + " loadout, movement, combo, skill and ultimate", () => {
+    const game = run(job),
+      hero = game.active();
+    assert.equal(game.loadout[0], info.ult);
+    assert.equal(hero.style, info.weapon);
+    assert.ok(hero.rig.getObjectByName("handslotr").getObjectByName("chosen-weapon").children.length > 0);
+    if (job === "ninja") assert.ok(hero.rig.getObjectByName("handslotl").getObjectByName("chosen-weapon"));
+    tick(game, 12, { ...idle, x: 0.36 });
+    assert.equal(hero.clipName, "Walking_A");
+    tick(game, 18, { ...idle, x: 1 });
+    assert.equal(hero.clipName, "Running_A");
+    tick(game, 1, { ...idle, dodge: true });
+    assert.equal(hero.anim, "dodge");
+    game.tryDamagePlayer(30, 1, hero.pos);
+    assert.equal(game.perfects, 1);
+    tick(game, 60);
+    for (const enemy of game.enemies) {
+      enemy.pos.set(-7, 0, -7);
+      enemy.stagger = 15;
+      enemy.vel.set(0, 0, 0);
+    }
+    const target = game.enemies[0];
+    target.pos.copy(hero.pos);
+    target.pos.z += 1;
+    target.hp = target.maxHp = 5000;
+    target.stagger = 10;
+    hero.yaw = 0;
+    hero.iFrame = 10;
+    tick(game, 1, { ...idle, light: true });
+    tick(game, 80, { ...idle, lightHeld: true });
+    assert.ok(game.maxCombo > 0 && target.hp < 5000);
+    tick(game, 36);
+    target.pos.copy(hero.pos);
+    target.pos.z += 1;
+    const before = target.hp;
+    tick(game, 1, { ...idle, skill: true });
+    assert.equal(hero.anim, "skill");
+    if (job === "samurai") {
+      game.tryDamagePlayer(10, 1, target.pos);
+      assert.ok(hero.parried);
+    }
+    tick(game, 64);
+    assert.ok(hero.cd > 0);
+    assert.ok(target.hp < before);
+    game.ultCharge[0] = 100;
+    tick(game, 1, { ...idle, ult: 0 });
+    assert.equal(hero.anim, "finisher");
+    assert.ok(game.stormT > 0);
+    tick(game, 192);
+    assert.equal(game.stormT, 0);
+    assert.ok(game.ultCharge[0] < 15);
+    assert.ok(Number.isFinite(hero.pos.x + hero.pos.z + hero.hp));
+    game.startRun();
+    assert.equal(game.earned, 0);
+    assert.equal(game.allies.length, 0);
+  });
+test("boss forms, recruitment, relics, ally cap, resonance and endless offers", () => {
+  const game = run();
+  const seen = new Set();
+  for (let wave = 1; wave <= 10; wave++) {
+    assert.equal(game.wave, wave);
+    const enemy = boss(game);
+    seen.add(enemy.kit);
+    assert.equal(enemy.evolved, false);
+    enemy.hp = enemy.maxHp * 0.48;
+    game.updateBoss(enemy, 0.016);
+    assert.equal(enemy.evolved, true);
+    game.debugSlay();
+    assert.equal(game.phase, "celebrate");
+    assert.ok(game.allies.includes(enemy));
+    assert.ok(game.allies.length <= 3);
+    const drop = game.drops[0];
+    game.active().pos.copy(drop.pos);
+    game.updateDrops(0.01);
+    assert.ok(game.legend.tier >= 1);
+    game.advanceRound();
+    if (game.offerId) game.chooseUlt(1);
+    if (wave >= 2) {
+      game.fuseAllies(7);
+      assert.equal(game.fusionT, 6);
+    }
+    tick(game, 2);
+  }
+  assert.equal(seen.size, 8);
+  assert.equal(game.loadout.length, 3);
+  assert.ok(game.legend.tier > 1);
+  assert.equal(game.recruited, 10);
+  game.growRun(1000);
+  for (let n = 1; n < 1000; n++) {
+    assert.notEqual(game.runBosses[n], game.runBosses[n - 1]);
+    assert.ok(difficulty(n + 1).life > difficulty(n).life);
+    assert.ok(difficulty(n + 1).power > difficulty(n).power);
+    assert.ok(difficulty(n).speed < 1.43);
+  }
+});
+test("rare realms, secret, purchases and persistence", () => {
+  assert.equal(rareRealm(3, "forest", 0), "mirage");
+  assert.equal(rareRealm(3, "gold", 0.09), "abyss");
+  assert.equal(rareRealm(4, "abyss", 0), null);
+  const game = run();
+  for (let i = 0; i < 3; i++) game.onPerfect(game.active().pos);
+  assert.ok(game.progress.secret);
+  game.award(12);
+  assert.equal(buy(game.progress, "echo"), false);
+  for (const id of ["heart", "bond", "edge", "forge", "echo"]) assert.ok(buy(game.progress, id));
+  assert.ok(saveProgress(game.progress));
+  assert.deepEqual(readProgress(localStorage), game.progress);
+  game.startRun();
+  assert.ok(game.active().maxHp > 132);
+  assert.ok(game.active().cdMax < 3.4);
+  assert.equal(buy(game.progress, "heart"), false);
+  assert.equal(resonance({ kit: "ice" }, { kit: "wind" }), "صقيع الغسق");
+  assert.equal(resonance({ kit: "sun" }, { kit: "wind" }), "شمس الشفاء");
+  assert.equal(resonance({ kit: "runes" }, { kit: "wind" }), "رعد الرماد");
+});
+test("pause, defeat, soul and recovery", () => {
+  const game = run();
+  game.paused = true;
+  tick(game, 100);
+  assert.equal(game.fightTime, 0);
+  game.paused = false;
+  boss(game);
+  game.debugSlay();
+  game.advanceRound();
+  game.kill(game.active());
+  assert.ok(game.soulT > 0);
+  game.chooseSoul(game.allies[0].uid);
+  assert.ok(game.pilot().driven);
+  game.advanceRound();
+  assert.ok(game.active().alive);
+  assert.equal(game.possessed, null);
+  game.kill(game.active());
+  assert.equal(game.mode, "defeat");
+  game.backToTitle();
+  assert.equal(game.mode, "title");
+});
+test("world events, elixirs, legendary effects and friendly projectile ownership", () => {
+  const game = run(),
+    hero = game.active();
+  game.realm = "abyss";
+  game.event = "مدّ الهاوية";
+  game.eventT = 0.1;
+  game.comboGap(0.2);
+  assert.ok(game.telegraphs.some((x) => x.owner === "stars"));
+  game.realm = "mirage";
+  game.event = "نعمة السراب";
+  game.eventT = 0.1;
+  game.comboGap(0.2);
+  assert.ok(game.rageT > 0);
+  hero.hp = 30;
+  game.spawnPotion(hero.pos, "heal");
+  game.updatePotions(0.1);
+  assert.ok(hero.hp > 30);
+  assert.equal(game.potions.length, 0);
+  const foe = game.enemies[0];
+  for (const kind of ["fire", "bolt", "ice"]) {
+    game.equipLegend(kind, 3);
+    game.imprintLegend(foe);
+  }
+  assert.ok(game.shock.has(foe.uid) && game.burn.has(foe.uid) && game.frost.has(foe.uid));
+  const hp = foe.hp;
+  game.tickStatus(0.51);
+  assert.ok(foe.hp < hp);
+  boss(game);
+  game.debugSlay();
+  game.advanceRound();
+  const ally = game.allies[0];
+  game.launch(hero.pos, hero.pos.clone().set(1, 0, 0), 23, ally.uid);
+  game.allies = [];
+  const current = hero.hp;
+  hero.iFrame = 0;
+  game.updateProjectiles(0.01);
+  assert.equal(hero.hp, current);
+});
+test("continuous unassisted simulation through defeat", () => {
+  const game = run("warrior");
+  game.roundWave = "skirmish";
+  for (let j = 0; j < 90 && game.mode === "playing"; j++) tick(game, 60);
+  assert.equal(game.mode, "defeat");
+  assert.ok(game.fightTime > 1);
+});

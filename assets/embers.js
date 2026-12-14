@@ -1,0 +1,142 @@
+// V2 gameplay data. The first ultimate belongs to the discipline, not to the dropped relic.
+export const classes = {
+  warrior: {
+    name: "المحارب",
+    weapon: "sword",
+    hp: 132,
+    speed: 7,
+    cd: 3.4,
+    ult: "bolt",
+    color: "#ffae52",
+    skill: "دوّامة السيف",
+    line: "سيف متّزن يضرب في قوس واسع مرتين",
+    icon: "M5 3l8 8-2 2-8-8V3h2Zm14 0h2v2L8 18l-2-2L19 3ZM3 14l7 7M14 21l7-7M4 20l2-2m12 0 2 2m-7-7 5 5 2-2-5-5",
+  },
+  ninja: {
+    name: "النينجا",
+    weapon: "sword",
+    hp: 95,
+    speed: 8.6,
+    cd: 3.1,
+    ult: "dark",
+    color: "#ac8afe",
+    skill: "خطوة الظل",
+    line: "نصلان خاطفان وثلاث نقلات بين الخصوم",
+    icon: "M12 2l2 7 8 3-7 2-3 8-2-7-8-3 7-2Z M11 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M5 5l3 2m11 12-3-2M19 5l-2 3M5 19l2-3",
+  },
+  samurai: {
+    name: "الساموراي",
+    weapon: "sword",
+    hp: 114,
+    speed: 7.3,
+    cd: 4.2,
+    ult: "fire",
+    color: "#ff6656",
+    skill: "قطع الفجر",
+    line: "صدّ قصير يعقبه قطع يشتدّ عند صدّ ضربة",
+    icon: "M3 7q9 6 18 0M5 9l1 9 6-3 6 3 1-9M6 13l-3 6 5 2m10-8 3 6-5 2M8 12l2 1m6-1-2 1M9 7l3-5 3 5",
+  },
+  mage: {
+    name: "الساحر",
+    weapon: "staff",
+    hp: 90,
+    speed: 6.6,
+    cd: 4.6,
+    ult: "ice",
+    color: "#66e6fc",
+    skill: "ختم الصقيع",
+    line: "عصا بعيدة المدى تجمّد الأعداء حول الهدف",
+    icon: "M4 21l11-11m-3-3 5-5 5 5-5 5ZM10 5q-3 10 9 9M4 4v5M2 6.5h4M17 17v5m-2.5-2.5h5",
+  },
+  lancer: {
+    name: "فارس الرمح",
+    weapon: "spear",
+    hp: 118,
+    speed: 7.6,
+    cd: 3.8,
+    ult: "volcano",
+    color: "#68f0b9",
+    skill: "اختراق الصفوف",
+    line: "رمح طويل يندفع ويخترق أكثر من خصم",
+    icon: "M3 21l12-12M11 10l3-5 8-3-3 8-5 3ZM8 11l5 5M5 16l3 3",
+  },
+  heavy: {
+    name: "المقاتل الثقيل",
+    weapon: "axe",
+    hp: 168,
+    speed: 5.7,
+    cd: 5.2,
+    ult: "gravity",
+    color: "#ffd866",
+    skill: "زلزال الجبل",
+    line: "فأس هائل وقفزة مدرّعة تسحق الأرض",
+    icon: "M4 20 18 6M10 3Q7 9 3 10l5 2 5-6ZM21 14q-6 3-7 7l-2-5 6-5ZM12 5l7 7M16 3l5 5",
+  },
+};
+export const tree = {
+  heart: { name: "قلب الجمرة", effect: "صحة البطل +٨٪", cost: 2 },
+  edge: { name: "حدّ النصل", effect: "ضرر الهجمات +٧٪", cost: 2 },
+  bond: { name: "عهد الأرواح", effect: "صحة الحلفاء +١٥٪", cost: 3, requires: "heart" },
+  forge: { name: "حدّاد الشمس", effect: "رتبة إضافية لكل سلاح أسطوري", cost: 3, requires: "edge" },
+  echo: { name: "صدى الوقت", effect: "تقليص انتظار المهارة ٨٪", cost: 4, requires: "bond", also: "forge" },
+};
+export function readProgress(store) {
+  let raw;
+  try {
+    raw = JSON.parse(store.getItem("wahaj-ii-embers"));
+  } catch {}
+  const points = raw?.points;
+  const state = {
+    points: Number.isSafeInteger(points) && points >= 0 ? points : 0,
+    secret: raw?.secret === true,
+    levels: {},
+  };
+  for (const key of Object.keys(tree)) {
+    const level = raw?.levels?.[key];
+    state.levels[key] = Number.isInteger(level) && level >= 0 && level <= 3 ? level : 0;
+  }
+  return state;
+}
+export function price(state, key) {
+  const node = tree[key],
+    rank = state.levels[key];
+  if (!node || rank >= 3 || [node.requires, node.also].some((parent) => parent && !state.levels[parent]))
+    return null;
+  return node.cost + rank * 2;
+}
+export function buy(state, key) {
+  const cost = price(state, key);
+  if (cost === null || cost > state.points) return false;
+  state.points -= cost;
+  state.levels[key]++;
+  return true;
+}
+export function saveProgress(state) {
+  try {
+    localStorage.setItem("wahaj-ii-embers", JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+// Unbounded health with a gentler slope after the first boss cycle. Speed has a hard ceiling.
+export function difficulty(wave) {
+  const w = Math.max(0, wave - 1);
+  return {
+    life: 1 + 0.105 * w + 0.055 * Math.min(w, 8),
+    power: 1 + 0.045 * w + 0.065 * Math.sqrt(w),
+    speed: 1 + (0.42 * w) / (w + 7),
+  };
+}
+export function rareRealm(wave, previous, roll = Math.random()) {
+  if (wave < 3 || previous === "mirage" || previous === "abyss") return null;
+  return roll < 0.055 ? "mirage" : roll < 0.11 ? "abyss" : null;
+}
+export function resonance(first, second) {
+  const frost = ["ice", "crescent"],
+    radiant = ["sun", "wings"];
+  const kits = [first.kit, second.kit];
+  if (kits.some((k) => frost.includes(k))) return "صقيع الغسق";
+  if (kits.some((k) => radiant.includes(k))) return "شمس الشفاء";
+  return "رعد الرماد";
+}
