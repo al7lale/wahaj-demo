@@ -64,6 +64,18 @@ async function mobile(browser, width, height) {
     assert.equal(await page.evaluate(() => window.__WAHAJ.style), "staff");
     if (process.env.CAPTURES)
       await page.screenshot({ path: resolve(process.env.CAPTURES, "arena-" + width + ".png"), scale: "css" });
+    if (width === 390) {
+      for (const element of ["bolt", "wind", "fire", "ice", "gravity", "dark", "quake", "volcano"]) {
+        const effects = await page.evaluate((id) => window.__WAHAJ.testArt(id), element);
+        assert.ok(effects.includes("art-" + element));
+        await page.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))),
+        );
+        if (process.env.CAPTURES && ["bolt", "wind", "ice"].includes(element))
+          await page.screenshot({ path: resolve(process.env.CAPTURES, element + ".png"), scale: "css" });
+      }
+      console.log("Rendered eight distinct ultimate effects");
+    }
     await page.locator("#btn-light").tap();
     await page.locator("#btn-skill").tap();
     await page.locator("#btn-dodge").tap();
@@ -96,7 +108,8 @@ async function mobile(browser, width, height) {
       [1024, 768],
       [768, 1024],
     ])
-      await mobile(browser, width, height);
+      if (!process.env.TEST_WIDTH || Number(process.env.TEST_WIDTH) === width)
+        await mobile(browser, width, height);
   } finally {
     await browser.close();
   }

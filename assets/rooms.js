@@ -1,0 +1,225 @@
+import { classes } from "./embers.js";
+import { Party, controls, validRoster } from "./party.js";
+
+const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const code = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => alphabet[n % 32]).join("");
+const get = (id) => document.getElementById(id);
+const peerOptions = { secure: true };
+const protocol = "wahaj-ii-3-";
+const idle = { x: 0, y: 0, ult: -1 };
+export function setupRooms(game, api, startUi, unlock) {
+  const local = document.querySelector('meta[name="wahaj-lan"]');
+  if (local)
+    get("room-network").textContent =
+      "غرفة محلية · افتحوا رابط المضيف على شبكة واي فاي موثوقة. يتوقف اللعب عند إغلاق الخادم.";
+  const dialog = get("room"),
+    status = get("room-status"),
+    invite = get("invite"),
+    codeBox = get("room-code");
+  let session = null,
+    lastSend = 0,
+    wasPaused = false;
+  function show(message) {
+    status.textContent = message;
+    get("room-role").textContent = "فئتك · " + classes[game.discipline].name;
+    if (!dialog.open) dialog.showModal();
+  }
+  function close() {
+    const old = session;
+    session = null;
+    if (old) {
+      clearTimeout(old.timer);
+      game.party?.close();
+      game.arenaSize = old.size;
+      game.pushArena();
+      old.peer?.destroy();
+    }
+    document.body.classList.remove("coop");
+    invite.hidden = get("begin-room").hidden = true;
+    get("room-actions").hidden = false;
+    get("team-list").textContent = "";
+    dialog.close();
+  }
+  function fail(s, message) {
+    if (session !== s) return;
+    if (game.party) get("retitle").click();
+    else close();
+    show(message);
+  }
+  function roster(s) {
+    return [game.discipline, ...s.links.map((link) => link.metadata.job)];
+  }
+  function list(team) {
+    get("team-list").textContent = team.map((job, i) => i + 1 + " · " + classes[job].name).join("   /   ");
+  }
+  function waiting(s) {
+    const team = roster(s);
+    list(team);
+    get("begin-room").hidden = team.length < 2;
+    status.textContent =
+      team.length === 1 ? "شارك الرمز مع صديق أو اثنين" : "الفريق جاهز · " + team.length + " / 3";
+    for (const conn of s.links) conn.send({ type: "lobby", team });
+  }
+  function play(s, team, slot, size) {
+    if (!validRoster(team) || team[slot] !== game.discipline || !["small", "mid", "large"].includes(size))
+      throw Error("invalid roster");
+    game.arenaSize = size;
+    game.pushArena();
+    new Party(game, api, team, slot);
+    lastSend = -100;
+    wasPaused = false;
+    document.body.classList.add("coop");
+    dialog.close();
+    startUi();
+  }
+  function connect(s, conn) {
+    const drop = () => {
+      if (session !== s) return;
+      if (!s.host) return fail(s, "انقطع الاتصال بالمضيف أو الغرفة ممتلئة. جرّب رمزًا جديدًا.");
+      if (!s.links.includes(conn)) return;
+      if (game.party) return fail(s, "انقطع اتصال أحد اللاعبين وانتهت الجولة الجماعية.");
+      s.links = s.links.filter((c) => c !== conn);
+      waiting(s);
+    };
+    conn.on("close", drop);
+    conn.on("error", drop);
+    conn.on("open", () => {
+      if (session !== s || game.party || s.links.length >= 2 || !Object.hasOwn(classes, conn.metadata?.job)) {
+        conn.close();
+        return;
+      }
+      s.links.push(conn);
+      if (s.host) waiting(s);
+      else {
+        clearTimeout(s.timer);
+        status.textContent = "تم الاتصال · بانتظار بدء الجولة";
+      }
+    });
+    conn.on("data", (data) => {
+      if (session !== s || !s.links.includes(conn) || !data) return;
+      try {
+        if (s.host) {
+          if (game.party && data.type === "input") game.party.input(s.links.indexOf(conn) + 1, data.keys);
+        } else if (!game.party) {
+          if (data.type === "lobby" && validRoster(data.team)) list(data.team);
+          if (data.type === "start" && [1, 2].includes(data.slot)) play(s, data.team, data.slot, data.size);
+        } else if (data.type === "frame") game.party.receive(data);
+      } catch (error) {
+        console.warn(error);
+        fail(s, "تعذّرت مزامنة اللعبة. تأكدوا من استخدام النسخة نفسها.");
+      }
+    });
+  }
+  async function open(host) {
+    if (session) return;
+    unlock();
+    const key = host ? code() : codeBox.value.trim().toUpperCase();
+    if (key.length !== 8 || ![...key].every((c) => alphabet.includes(c)))
+      return show("أدخل رمز الغرفة من ثمانية أحرف أو أرقام.");
+    const s = (session = { host, links: [], size: game.arenaSize });
+    get("room-actions").hidden = true;
+    status.textContent = "جارٍ الاتصال…";
+    const unavailable = () => fail(s, "تعذّر الاتصال. تحقّق من الإنترنت والرمز أو جرّب شبكة أخرى.");
+    s.timer = setTimeout(unavailable, 20000);
+    try {
+      const Peer = local
+        ? (await import("./lan.js")).LanPeer
+        : (await import("./peerjs.min.js"), window.Peer);
+      if (session !== s) return;
+      const peer = (s.peer = new Peer(protocol + (host ? key : "guest-" + code()), peerOptions));
+      peer.on("error", () => {
+        if (!game.party) unavailable();
+      });
+      peer.on("disconnected", () => {
+        if (!game.party) unavailable();
+      });
+      peer.on("connection", (conn) => {
+        if (session !== s || !host || game.party || s.links.length >= 2) {
+          conn.on("open", () => conn.close());
+          return;
+        }
+        connect(s, conn);
+      });
+      peer.on("open", () => {
+        if (session !== s) return;
+        if (host) {
+          clearTimeout(s.timer);
+          invite.hidden = false;
+          get("copy-room").textContent = key;
+          waiting(s);
+        } else
+          connect(
+            s,
+            peer.connect(protocol + key, {
+              serialization: "json",
+              reliable: true,
+              metadata: { job: game.discipline },
+            }),
+          );
+      });
+    } catch {
+      unavailable();
+    }
+  }
+  get("open-room").onclick = () => show("اختر إنشاء غرفة أو أدخل رمز صديقك");
+  get("leave-room").onclick = close;
+  dialog.oncancel = (event) => {
+    event.preventDefault();
+    close();
+  };
+  get("create-room").onclick = () => open(true);
+  get("join-form").onsubmit = (e) => {
+    e.preventDefault();
+    open(false);
+  };
+  get("copy-room").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(get("copy-room").textContent);
+      status.textContent = "نُسخ الرمز";
+    } catch {
+      status.textContent = "اكتب الرمز الظاهر على الجهاز الآخر";
+    }
+  };
+  get("begin-room").onclick = () => {
+    const s = session;
+    if (!s?.host || !s.links.length || game.party) return;
+    const team = roster(s),
+      size = game.arenaSize;
+    s.links.forEach((c, i) => c.send({ type: "start", team, slot: i + 1, size }));
+    play(s, team, 0, size);
+  };
+  function send(data) {
+    for (const c of session.links) if (c.open && (c.dataChannel?.bufferedAmount ?? 0) < 65536) c.send(data);
+  }
+  function pause() {
+    if (!game.party) return;
+    send(session.host ? game.party.snapshot() : { type: "input", keys: idle });
+  }
+  function frame(dt, real, keys, now) {
+    const party = game.party;
+    if (!party) return game.update(dt, real, keys);
+    if (session.host) {
+      game.update(dt, real, keys);
+      if (now - lastSend >= 50 || wasPaused !== game.paused) {
+        send(party.snapshot());
+        lastSend = now;
+      }
+    } else {
+      const input = controls(game.paused || party.frozen ? idle : keys);
+      if (
+        now - lastSend >= 40 ||
+        input.light ||
+        input.skill ||
+        input.dodge ||
+        input.ult === 0 ||
+        wasPaused !== game.paused
+      ) {
+        send({ type: "input", keys: input });
+        lastSend = now;
+      }
+      party.render(real);
+    }
+    wasPaused = game.paused;
+  }
+  return { frame, close, pause };
+}

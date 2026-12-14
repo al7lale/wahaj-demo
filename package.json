@@ -1,0 +1,12 @@
+{
+  "name": "wahaj-ii",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lan": "node lan.cjs",
+    "test": "node tests/simulation.mjs && node tests/cache.mjs"
+  },
+  "dependencies": {
+    "ws": "8.23.2"
+  }
+}

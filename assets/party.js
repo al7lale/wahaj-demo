@@ -1,0 +1,412 @@
+import { classes } from "./embers.js";
+import { R as Vec, ie as Color } from "./three-runtime.js";
+import { missile, palette } from "./arts.js";
+const idle = () => ({ x: 0, y: 0, ult: -1 });
+const round = (value) => Math.round(value * 100) / 100;
+const point = (p) => [round(p.x), round(p.z)];
+const pos = ([x, z]) => new Vec(x, 0, z);
+const number = (v) => (Number.isFinite(v) ? v : 0);
+const jobs = new Set(Object.keys(classes));
+const allowedAnims = new Set(["run", "idle", "attack", "heavy", "skill", "finisher", "hit", "dead", "dodge"]);
+export function controls(input) {
+  const x = number(input.x),
+    y = number(input.y),
+    scale = Math.max(1, Math.hypot(x, y));
+  return {
+    x: x / scale,
+    y: y / scale,
+    light: !!input.light,
+    lightHeld: !!input.lightHeld,
+    skill: !!input.skill,
+    dodge: !!input.dodge,
+    ult: input.ult === 0 || input.finisher ? 0 : -1,
+  };
+}
+
+// A controller has its own action timers, charge and effects, but reads the host's current world.
+// World-changing kills, recruitment and rewards are resolved only by the host.
+function fighter(game, hero) {
+  const controller = Object.create(game);
+  const ult = classes[hero.job].ult;
+  Object.assign(controller, {
+    active: () => hero,
+    pilot: () => hero,
+    heroes: [hero],
+    discipline: hero.job,
+    activeUlt: ult,
+    loadout: [ult],
+    ultCharge: [0],
+    charge: 0,
+    activeSlot: -1,
+    stormT: 0,
+    stormTick: 0,
+    chainStep: 0,
+    chainT: 0,
+    chainHold: 0,
+    combo: 0,
+    buf: null,
+    bufT: 0,
+    finisherBoom: false,
+    rageT: 0,
+    buffT: 0,
+    eventT: 0,
+    perfects: 0,
+    meteors: [],
+    vortexPos: new Vec(),
+    vortex: game.makeVortex(),
+    kill: game.kill.bind(game),
+    banner: game.banner.bind(game),
+    award: game.award.bind(game),
+  });
+  controller.makeMeteors();
+  return controller;
+}
+
+function disposeEffects(group) {
+  group.removeFromParent();
+  group.traverse((child) => {
+    child.geometry?.dispose();
+    child.material?.dispose();
+  });
+}
+function unitView(unit) {
+  return {
+    id: unit.uid,
+    kind: unit.enemyKind,
+    kit: unit.kit,
+    element: unit.element,
+    shiny: unit.shiny,
+    team: unit.team,
+    p: point(unit.pos),
+    y: round(unit.yaw),
+    h: round(unit.hop),
+    hp: unit.hp,
+    max: unit.maxHp,
+    scale: round(unit.scale),
+    anim: unit.anim,
+    time: round(unit.animT),
+    step: unit.atkStep,
+    flash: round(unit.flash),
+    alive: unit.alive,
+    art: unit.art,
+    evolved: unit.evolved,
+  };
+}
+function applyUnit(unit, view) {
+  const to = pos(view.p);
+  if (!unit.goal || unit.pos.distanceTo(to) > 3) unit.pos.copy(to);
+  unit.goal = to;
+  unit.vel.subVectors(to, unit.pos).multiplyScalar(16);
+  unit.yaw = view.y;
+  unit.hop = view.h;
+  unit.hp = view.hp;
+  unit.maxHp = view.max;
+  unit.scale = view.scale;
+  if (view.anim === "attack" && (unit.atkStep !== view.step || view.time < unit.animT))
+    unit.restartClip = true;
+  unit.animT = view.time;
+  unit.anim = allowedAnims.has(view.anim) ? view.anim : "idle";
+  unit.atkStep = view.step;
+  unit.flash = view.flash;
+  unit.alive = view.alive;
+  unit.art = view.art;
+  unit.evolved = view.evolved;
+  unit.team = view.team;
+}
+export class Party {
+  constructor(game, api, roster, slot) {
+    this.game = game;
+    this.api = api;
+    this.slot = slot;
+    this.owned = new Map();
+    this.marks = new Map();
+    this.events = [];
+    this.roster = roster;
+    this.players = [];
+    game.startRun();
+    if (slot) game.clearCombat();
+    game.party = this;
+    for (const [index, job] of roster.entries()) {
+      const hero = index === slot ? game.active() : api.hero(job);
+      hero.pos.set(index === 0 ? 0 : index === 1 ? 1.9 : -1.9, 0, 0);
+      hero.name = index + 1 + " · " + classes[job].name;
+      hero.teammate = index !== slot;
+      const controller = index === slot ? game : slot ? null : fighter(game, hero);
+      this.players.push({ hero, controller, input: idle(), index });
+    }
+    game.remoteFighters = this.players.filter((player) => player.index !== slot);
+    if (!slot) {
+      for (const foe of game.enemies) this.scaleEnemy(foe);
+      game.vfx.relay = (...args) => {
+        if (this.events.length < 36) this.events.push(args);
+      };
+      game.banner("فريق وهج", "الدائرة ١", "تعودون معًا بعد هزيمة الزعيم", 1.7);
+    }
+    game.syncHud();
+  }
+  scaleEnemy(foe) {
+    const amount = 1 + (this.players.length - 1) * (foe.enemyKind === "boss" ? 0.78 : 0.43);
+    foe.hp = foe.maxHp = Math.round(foe.maxHp * amount);
+  }
+  input(index, input) {
+    const player = this.players[index];
+    if (!player || !input) return;
+    const next = controls(input);
+    for (const key of ["light", "dodge", "skill"]) next[key] ||= player.input[key];
+    if (player.input.ult === 0) next.ult = 0;
+    player.input = next;
+  }
+  step(dt, real) {
+    for (const player of this.game.remoteFighters) {
+      const { hero, controller: c, input } = player;
+      if (!hero.alive) {
+        player.input = idle();
+        continue;
+      }
+      c.rageT = Math.max(0, c.rageT - real);
+      c.tickUltimate(real);
+      c.note(input, dt);
+      c.updateHero(dt, input);
+      c.pullVortex(dt);
+      c.tickMeteors(dt);
+      player.input = { x: input.x, y: input.y, lightHeld: input.lightHeld, ult: -1 };
+    }
+  }
+  revive() {
+    for (const player of this.players) {
+      const h = player.hero;
+      if (!h.alive) {
+        this.game.resetHero(h, true);
+        h.iFrame = 1;
+        h.pos.set(player.index * 1.6, 0, 0);
+      }
+      player.input = idle();
+      h.hp = h.maxHp;
+    }
+  }
+  // Clients receive only positions, combat state and transient visuals, never storage/profile data.
+  snapshot() {
+    const g = this.game;
+    const players = this.players.map(({ hero, controller: c }) => ({
+      ...unitView(hero),
+      cd: round(hero.cd),
+      rage: round(c.rageT),
+      cdMax: round(hero.cdMax),
+      charge: round(c.ultCharge[0]),
+      storm: round(c.stormT),
+      combo: c.combo,
+    }));
+    return {
+      type: "frame",
+      players,
+      wave: g.wave,
+      mod: g.roundMod,
+      phase: g.phase,
+      realm: g.realm,
+      eclipse: g.eclipseOn,
+      mode: g.mode,
+      paused: g.paused,
+      goal: g.killGoal,
+      kills: g.kills,
+      defeated: g.defeated,
+      recruited: g.recruited,
+      banner: g.hud.banner,
+      end: g.hud.showEnd,
+      legend: g.legend?.element,
+      tier: g.legend?.tier,
+      units: [...g.enemies, ...g.allies].map(unitView),
+      events: this.events.splice(0),
+      warnings: g.telegraphs
+        .filter((t) => !t.done)
+        .map((t) => [
+          t.owner,
+          t.kind,
+          point(t.pos),
+          point(t.dir),
+          t.radius,
+          t.length,
+          t.width,
+          round(t.t / t.dur),
+        ]),
+      shots: g.projectiles.map((p) => [p.kind || "orb", point(p.pos), p.friendly]),
+      loot: [
+        ...g.potions.map((p) => [p.kind, point(p.pos)]),
+        ...g.drops.map((p) => ["legend", point(p.pos)]),
+      ],
+    };
+  }
+  receive(frame) {
+    const g = this.game,
+      me = frame.players[this.slot];
+    if (
+      !me ||
+      frame.players.length !== this.players.length ||
+      frame.units.length > 48 ||
+      frame.shots.length > 100 ||
+      frame.warnings.length > 50 ||
+      frame.events.length > 36 ||
+      frame.loot.length > 5
+    )
+      throw Error("Invalid frame");
+    if (
+      !Number.isSafeInteger(frame.wave) ||
+      frame.wave < 1 ||
+      frame.wave > g.wave + 1 ||
+      !["mirage", "abyss", "forest", "gold", "snow", "volcano", "desert"].includes(frame.realm)
+    )
+      throw Error("Invalid realm");
+    for (const view of frame.units.concat(frame.players)) {
+      if (
+        !Array.isArray(view.p) ||
+        view.p.length !== 2 ||
+        !view.p.every((v) => Number.isFinite(v) && Math.abs(v) < 1000) ||
+        ![view.y, view.scale, view.hp, view.max, view.h, view.time, view.flash].every(Number.isFinite)
+      )
+        throw Error("Invalid pose");
+    }
+    if (this.realm !== frame.realm) {
+      this.realm = g.realm = frame.realm;
+      g.onEclipse(false);
+      g.onBiome(g.realm);
+    }
+    if (this.eclipse !== frame.eclipse) {
+      this.eclipse = g.eclipseOn = frame.eclipse;
+      g.onEclipse(g.eclipseOn);
+    }
+    g.mode = frame.mode === "defeat" ? "defeat" : "playing";
+    g.phase = frame.phase;
+    g.wave = frame.wave;
+    g.runBiomes[g.wave - 1] = g.realm;
+    g.runMods[g.wave - 1] = g.roundMod = frame.mod;
+    g.kills = frame.kills;
+    g.killGoal = frame.goal;
+    g.defeated = frame.defeated;
+    g.recruited = frame.recruited;
+    g.endDelay = frame.end ? 0 : 1;
+    this.frozen = frame.paused;
+    for (const { hero, index } of this.players) applyUnit(hero, frame.players[index]);
+    g.active().cd = me.cd;
+    g.active().cdMax = me.cdMax;
+    g.rageT = me.rage;
+    g.ultCharge[0] = me.charge;
+    g.charge = me.charge;
+    if (!g.stormT && me.storm > 0) this.api.sound(g.activeUlt);
+    g.stormT = me.storm;
+    g.activeSlot = me.storm > 0 ? 0 : -1;
+    g.combo = me.combo;
+    if (
+      frame.legend &&
+      ["fire", "bolt", "ice"].includes(frame.legend) &&
+      (g.legend?.element !== frame.legend || g.legend?.tier !== frame.tier)
+    )
+      g.equipLegend(frame.legend, frame.tier);
+    g.bannerT = 0;
+    if (frame.banner) g.banner(frame.banner.kicker, frame.banner.big, frame.banner.sub, 1);
+    if (frame.paused) g.banner("الفريق", "توقّف مؤقت", "بانتظار المضيف", 1);
+    const keep = new Set();
+    g.enemies = [];
+    g.allies = [];
+    for (const view of frame.units) {
+      let unit = this.owned.get(view.id);
+      if (!unit) {
+        unit = this.api.unit(view);
+        this.owned.set(view.id, unit);
+      }
+      keep.add(view.id);
+      applyUnit(unit, view);
+      (view.team === "ally" ? g.allies : g.enemies).push(unit);
+    }
+    for (const [key, unit] of this.owned)
+      if (!keep.has(key)) {
+        this.api.dispose(unit);
+        this.owned.delete(key);
+      }
+    const marks = new Set();
+    for (const [owner, type, center, dir, radius, length, width, progress] of frame.warnings) {
+      const key = JSON.stringify([owner, type, center, dir]);
+      marks.add(key);
+      if (!this.marks.has(key)) {
+        const at = pos(center);
+        this.marks.set(
+          key,
+          type === "line"
+            ? g.vfx.lineTelegraph(at, pos(dir), length, width, radius)
+            : type === "ring"
+              ? g.vfx.ringTelegraph(at, radius)
+              : g.vfx.circleTelegraph(at, radius),
+        );
+      }
+      this.marks.get(key).set(progress);
+    }
+    for (const [key, mark] of this.marks)
+      if (!marks.has(key)) {
+        mark.dispose();
+        this.marks.delete(key);
+      }
+    const images = frame.shots.concat(frame.loot);
+    while (g.projectiles.length > images.length) g.dropOrb(g.projectiles.pop());
+    for (const [index, [type, coords, friendly]] of images.entries()) {
+      let shot = g.projectiles[index];
+      if (!shot || shot.kind !== type) {
+        if (shot) g.dropOrb(shot);
+        const color = {
+          legend: "#ffae31",
+          heal: "#6eff86",
+          power: "#fff46b",
+          orb: friendly ? "#65dbff" : "#edff69",
+        }[type];
+        const mesh = ["star", "crystal"].includes(type) ? missile(type) : g.vfx.makeOrb(new Color(color));
+        if (type === "legend") mesh.scale.set(1.3, 3, 1.3);
+        g.scene.add(mesh);
+        shot = g.projectiles[index] = { kind: type, mesh };
+      }
+      shot.mesh.position.copy(pos(coords)).setY(type === "heal" || type === "power" ? 0.6 : 1);
+    }
+    for (const [type, origin, detail, yaw, step, arc, range] of frame.events) {
+      const at = pos(origin);
+      if (Object.hasOwn(palette, type)) g.vfx.element(type, at, pos(detail));
+      else if (type === "slash") g.vfx.slash(at, yaw, new Color(detail), arc, range, step);
+      else if (type === "burst") g.vfx.burst(at, new Color(detail), 7, 4);
+      else if (type === "wave") g.vfx.shockwave(at, new Color(detail), yaw);
+    }
+  }
+  render(dt) {
+    const g = this.game;
+    if (this.frozen) dt = 0;
+    g.simClock += dt;
+    g.hintT = Math.max(0, g.hintT - dt);
+    g.camDist += (g.desiredDist - g.camDist) * (1 - Math.exp(-4 * dt));
+    g.poseRage(dt);
+    g.paintEyes();
+    for (const unit of [...this.owned.values(), ...this.players.map((p) => p.hero)]) {
+      if (unit.goal) unit.pos.lerp(unit.goal, 1 - Math.exp(-24 * dt));
+      unit.walk += dt * Math.min(9, unit.vel.length());
+    }
+    for (const shot of g.projectiles) shot.mesh.rotation.y += dt * 24;
+    const here = g.active().pos;
+    g.onGlow(here.x, here.z, g.eclipseOn ? 8 : 0);
+    g.poseAll(dt);
+    g.syncHud();
+  }
+  close() {
+    const g = this.game;
+    g.active().teammate = false;
+    g.active().goal = null;
+    g.vfx.relay = null;
+    for (const { hero, controller } of g.remoteFighters) {
+      this.api.dispose(hero);
+      if (controller) {
+        disposeEffects(controller.vortex);
+        for (const m of controller.meteors) disposeEffects(m.mesh);
+      }
+    }
+    for (const mark of this.marks.values()) mark.dispose();
+    this.marks.clear();
+    this.owned.clear();
+    g.remoteFighters = [];
+    g.party = null;
+  }
+}
+export function validRoster(list) {
+  return Array.isArray(list) && list.length >= 2 && list.length <= 3 && list.every((job) => jobs.has(job));
+}

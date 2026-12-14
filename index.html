@@ -132,7 +132,10 @@
           <span id="ult-name"></span>
           <div id="class-line"></div>
         </div>
-        <button type="button" id="start" disabled>جارٍ التحميل…</button>
+        <div class="play-options">
+          <button type="button" id="start" disabled>جارٍ التحميل…</button>
+          <button type="button" id="open-room">لعب جماعي</button>
+        </div>
         <nav>
           <button id="open-tree" type="button">
             <svg viewBox="0 0 24 24">
@@ -156,6 +159,43 @@
         </nav>
         <div id="best-line"></div>
       </section>
+      <dialog id="room" aria-labelledby="room-title">
+        <h2 id="room-title">فريق وهج · ٢ أو ٣ لاعبين</h2>
+        <strong id="room-role"></strong>
+        <p id="room-status" role="status"></p>
+        <div id="room-actions">
+          <button type="button" id="create-room" class="accept">إنشاء غرفة</button>
+          <form id="join-form">
+            <input
+              id="room-code"
+              dir="ltr"
+              type="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              aria-label="رمز الغرفة"
+              placeholder="رمز الغرفة"
+              maxlength="8"
+            />
+            <button type="submit" id="join-room">انضمام</button>
+          </form>
+        </div>
+        <div id="invite" hidden>
+          <button type="button" id="copy-room" dir="ltr" aria-label="نسخ الرمز"></button>
+          <p>المس الرمز لنسخه</p>
+        </div>
+        <p id="team-list"></p>
+        <button id="begin-room" class="accept" type="button" hidden>ابدأ الجولة</button>
+        <p>
+          اختَر فئتك قبل الدخول. لكل بطل قاضيته، ويعود من سقط في الدائرة التالية. تُستخدم ترقيات المضيف ويُحفظ
+          التقدّم لديه. مغادرة أي لاعب تنهي الجولة.
+        </p>
+        <p id="room-network">
+          يتطلّب الإنترنت وفتح اللعبة على كل جهاز. يُستخدم PeerJS للاتصال وقد يظهر عنوان الشبكة للاعبين. شارك
+          الرمز مع من تثق به فقط.
+        </p>
+        <button type="button" id="leave-room">رجوع</button>
+      </dialog>
       <dialog id="options">
         <h2>إعدادات الرحلة</h2>
         <div id="picks">

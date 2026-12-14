@@ -238,3 +238,150 @@ test("continuous unassisted simulation through defeat", () => {
   assert.equal(game.mode, "defeat");
   assert.ok(game.fightTime > 1);
 });
+
+import { partyAPI } from "../assets/game.js";
+import { Party, controls, validRoster } from "../assets/party.js";
+import { palette, elementalFX } from "../assets/arts.js";
+
+test("six distinct equipped models and retained class silhouette after a relic", () => {
+  const models = new Set();
+  for (const [job, info] of Object.entries(classes)) {
+    const g = run(job),
+      weapon = g.active().rig.getObjectByName("chosen-weapon").children[0];
+    assert.equal(weapon.name, info.weapon);
+    g.equipLegend("bolt", 2);
+    assert.ok(weapon.parent);
+    models.add(weapon.name);
+  }
+  assert.equal(models.size, 6);
+});
+test("stars and crystals travel before damage, collide even at low FPS, and the third volley fans out", () => {
+  for (const job of ["ninja", "mage"]) {
+    const g = run(job),
+      hero = g.active();
+    g.clearCombat();
+    const target = g.spawnEnemy("brute", 0, 6);
+    target.hp = 500;
+    g.startLight();
+    g.updateSwing(hero, 0.2);
+    assert.equal(target.hp, 500);
+    const projectile = g.projectiles[0];
+    assert.equal(projectile.kind, job === "ninja" ? "star" : "crystal");
+    g.updateProjectiles(0.1);
+    assert.ok(projectile.mesh.rotation.y > 0 && projectile.pos.z > 1);
+    for (let i = 0; i < 4; i++) g.updateProjectiles(0.1);
+    assert.ok(target.hp < 500);
+    assert.equal(g.projectiles.length, 0);
+    hero.swing = null;
+    g.chainStep = 1;
+    g.chainT = 0.3;
+    g.startLight();
+    g.updateSwing(hero, 0.2);
+    assert.equal(new Set(g.projectiles.map((p) => p.vel.x)).size, job === "ninja" ? 3 : 1);
+  }
+});
+test("all eight ultimate casts route to distinct moving geometry; lightning regenerates its forks", () => {
+  const g = run(),
+    hero = g.active();
+  g.clearCombat();
+  const foe = g.spawnEnemy("brute", 0, 2);
+  foe.hp = foe.maxHp = 100000;
+  const events = [];
+  g.vfx = {
+    element: (kind) => events.push(kind),
+    spark() {},
+    burst() {},
+    number() {},
+    ring() {},
+    dust() {},
+    popup() {},
+    lightningStrike() {
+      assert.fail("legacy lightning");
+    },
+  };
+  const shapes = new Set();
+  for (const kind of Object.keys(palette)) {
+    events.length = 0;
+    g.activeUlt = kind;
+    foe.vel.set(0, 0, 0);
+    g.castWave();
+    assert.equal(events[0], kind);
+    if (kind === "wind") assert.ok(foe.vel.z > 7);
+    if (kind === "ice") assert.ok(g.frost.has(foe.uid));
+    if (kind === "fire") assert.ok(g.burn.has(foe.uid));
+    const fx = elementalFX(kind, foe.pos, hero.pos);
+    const transforms = () => {
+      fx.root.updateMatrixWorld(true);
+      return JSON.stringify(fx.root.children.map((m) => m.matrixWorld.elements));
+    };
+    fx.tick(0.16);
+    const prev = transforms(),
+      vertices = fx.root.children[0].geometry.attributes.position.array.slice();
+    fx.tick(0.63);
+    assert.notEqual(transforms(), prev, kind);
+    if (kind === "bolt")
+      assert.notDeepEqual(fx.root.children[0].geometry.attributes.position.array, vertices);
+    shapes.add(transforms());
+    fx.dispose();
+  }
+  assert.equal(shapes.size, 8);
+});
+test("coop validates roles and bounds movement and ultimate inputs", () => {
+  assert.equal(validRoster(["mage", "__proto__"]), false);
+  assert.equal(validRoster(["mage", "heavy", "mage", "ninja"]), false);
+  const input = controls({ x: 123, y: -124, ult: 2 });
+  assert.ok(Math.hypot(input.x, input.y) <= 1.0001);
+  assert.equal(input.ult, -1);
+});
+for (const size of [2, 3])
+  test(size + "-player host simulates attacks, death, recruitment and return; guest mirrors frames", () => {
+    const jobs = ["heavy", "ninja", "mage"].slice(0, size);
+    const host = run(jobs[0]),
+      guest = run(jobs[1]);
+    const party = new Party(host, partyAPI(host), jobs, 0),
+      mirror = new Party(guest, partyAPI(guest), jobs, 1);
+    function sync() {
+      const data = JSON.parse(JSON.stringify(party.snapshot()));
+      mirror.receive(data);
+      mirror.render(0.05);
+      assert.equal(guest.active().hp, party.players[1].hero.hp);
+      assert.equal(guest.enemies.length, host.enemies.length);
+      assert.equal(guest.allies.length, host.allies.length);
+    }
+    const ninja = party.players[1];
+    party.input(1, { x: 1, y: 0, light: true });
+    party.input(1, { x: 1, y: 0 });
+    tick(host, 10);
+    assert.ok(ninja.hero.pos.x > 1.9);
+    assert.equal(ninja.hero.anim, "attack");
+    sync();
+    ninja.controller.ultCharge[0] = 100;
+    party.input(1, { ult: 0 });
+    tick(host, 1);
+    assert.equal(ninja.controller.activeUlt, "dark");
+    assert.ok(ninja.controller.stormT > 0);
+    assert.equal(host.stormT, 0);
+    sync();
+    ninja.hero.iFrame = 0;
+    host.hurtFriend(ninja.hero, 1000, 2, host.active().pos);
+    assert.equal(ninja.hero.alive, false);
+    assert.equal(host.mode, "playing");
+    sync();
+    const chief = boss(host);
+    host.kill(chief);
+    sync();
+    host.advanceRound();
+    assert.equal(ninja.hero.alive, true);
+    assert.equal(ninja.hero.hp, ninja.hero.maxHp);
+    assert.equal(host.loadout.length, 1);
+    sync();
+    for (const { hero } of party.players) host.kill(hero);
+    assert.equal(host.mode, "defeat");
+    sync();
+    mirror.close();
+    party.close();
+    assert.equal(host.remoteFighters.length, 0);
+    host.backToTitle();
+    host.startRun();
+    assert.equal(host.friendlies().length, 1);
+  });

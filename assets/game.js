@@ -1,3 +1,5 @@
+import { setupRooms } from "./rooms.js";
+import { signatureWeapon, missile, elementalFX } from "./arts.js";
 import { setupLobby } from "./lobby.js";
 const preferences = {
   quality: "auto",
@@ -173,6 +175,24 @@ function score(game) {
     } else if (intense && beat % 2 === 1) en(0.075, 850, 260, 0.8, 0.064, "bandpass", delay);
     beat++;
     musicTime += period;
+  }
+}
+function artSound(kind) {
+  const notes = {
+    bolt: [1680, 90],
+    wind: [220, 960],
+    quake: [114, 34],
+    fire: [150, 72],
+    volcano: [65, 32],
+    gravity: [440, 42],
+    dark: [320, 86],
+    ice: [990, 1580],
+  };
+  const [a, b] = notes[kind];
+  for (let j = 0; j < 3; j++) {
+    xt(0.45, a * (1 + j * 0.12), b, kind === "ice" || kind === "dark" ? "triangle" : "sine", 0.104, j * 0.18);
+    if (kind === "wind" || kind === "fire" || kind === "bolt")
+      en(0.38, a * 4, b * 2, 1, 0.16, "bandpass", j * 0.2);
   }
 }
 const Ye = {
@@ -1017,53 +1037,51 @@ const Ua = [
   Hc = new ie();
 let dx = 1;
 const fx = {
-    swarmer: {
-      name: "سرب",
-      hp: 40,
-      speed: 3.85,
-      radius: 0.42,
-      scale: 0.92,
-      poise: 1,
-      accent: "#c6e86a",
-      style: "claws",
-      weapon: "blade",
-    },
-    brute: {
-      name: "ضخم",
-      hp: 170,
-      speed: 2.15,
-      radius: 0.78,
-      scale: 1.28,
-      poise: 2,
-      accent: "#e0a060",
-      style: "axe",
-      weapon: "axe",
-    },
-    caster: {
-      name: "ناقِش",
-      hp: 74,
-      speed: 2.55,
-      radius: 0.46,
-      scale: 1.12,
-      poise: 1,
-      accent: "#d6ff6a",
-      style: "staff",
-      weapon: "staff",
-    },
-    boss: {
-      name: "جلمود",
-      hp: 520,
-      speed: 2.65,
-      radius: 1.35,
-      scale: 2.15,
-      poise: 3,
-      accent: "#ff4a2a",
-      style: "axe",
-      weapon: "axe",
-    },
+  swarmer: {
+    name: "سرب",
+    hp: 40,
+    speed: 3.85,
+    radius: 0.42,
+    scale: 0.92,
+    poise: 1,
+    accent: "#c6e86a",
+    style: "claws",
+    weapon: "blade",
   },
-  px = new Rt(0.028, 0.034, 1.45, 6),
-  mx = new ui(0.075, 0.32, 6);
+  brute: {
+    name: "ضخم",
+    hp: 170,
+    speed: 2.15,
+    radius: 0.78,
+    scale: 1.28,
+    poise: 2,
+    accent: "#e0a060",
+    style: "axe",
+    weapon: "axe",
+  },
+  caster: {
+    name: "ناقِش",
+    hp: 74,
+    speed: 2.55,
+    radius: 0.46,
+    scale: 1.12,
+    poise: 1,
+    accent: "#d6ff6a",
+    style: "staff",
+    weapon: "staff",
+  },
+  boss: {
+    name: "جلمود",
+    hp: 520,
+    speed: 2.65,
+    radius: 1.35,
+    scale: 2.15,
+    poise: 3,
+    accent: "#ff4a2a",
+    style: "axe",
+    weapon: "axe",
+  },
+};
 function ko(s, e, t) {
   ((s.style = e),
     s.rig.traverse((r) => {
@@ -1079,51 +1097,10 @@ function ko(s, e, t) {
     old?.removeFromParent();
   }
   const i = new Qe();
-  if (((i.name = "chosen-weapon"), e === "axe")) {
-    const r = t.weapons.axe.clone(!0);
-    (r.position.set(0, 0.04, 0), r.quaternion.set(0, -1, 0, 0), r.scale.setScalar(1.2), i.add(r));
-  } else if (e === "staff") {
-    const staff = t.weapons.staff.clone(true);
-    staff.quaternion.set(0, -1, 0, 0);
-    i.add(staff);
-  } else if (e === "spear") {
-    const r = new ne(px, new We({ color: "#c4a574", roughness: 0.72 }));
-    ((r.castShadow = !0), (r.frustumCulled = !1), (r.rotation.z = Math.PI / 2), (r.position.x = 0.35));
-    const o = new ne(
-      mx,
-      new We({
-        color: "#e7f6ff",
-        emissive: "#8fd7ff",
-        emissiveIntensity: 0.55,
-        metalness: 0.45,
-        roughness: 0.28,
-      }),
-    );
-    ((o.castShadow = !0),
-      (o.frustumCulled = !1),
-      (o.rotation.z = -Math.PI / 2),
-      (o.position.x = 1.15),
-      i.add(r, o),
-      i.quaternion.set(0, -1, 0, 0));
-  } else {
-    const r = t.weapons.blade.clone(!0);
-    (r.position.set(0, 0.033, 0), r.quaternion.set(0, -1, 0, 0), i.add(r));
-  }
-  i.traverse((mesh) => {
-    if (!mesh.isMesh) return;
-    if (e !== "spear") mesh.material = mesh.material.clone();
-    mesh.material.userData.forged = true;
-    mesh.material.metalness = 0.44;
-    mesh.material.roughness = 0.28;
-    mesh.material.emissive.copy(s.accent);
-    mesh.material.emissiveIntensity = 0.38;
-    mesh.castShadow = true;
-  });
+  i.name = "chosen-weapon";
+  i.add(signatureWeapon(s, e));
   n.add(i);
-  if (s.job === "ninja") {
-    i.scale.setScalar(0.76);
-    s.rig.getObjectByName("handslotl")?.add(i.clone(true));
-  } else if (s.job === "samurai") i.scale.set(1.28, 1.12, 0.85);
+  if (e === "star") s.rig.getObjectByName("handslotl")?.add(i.clone(true));
 }
 function outfit(hero, job, lib, levels) {
   const info = classes[job];
@@ -1452,9 +1429,11 @@ function br(s, e) {
 function wx(s) {
   if (s.anim === "run" && s.kind === "hero" && s.vel.length() < (s.clipName === "Walking_A" ? 4 : 3.2))
     return "Walking_A";
-  if (s.style === "staff" && s.anim === "attack") return "Spellcast_Shoot";
+  if ((s.style === "staff" || s.style === "star") && s.anim === "attack") return "Spellcast_Shoot";
   if (s.anim === "skill" && s.job === "mage") return "Spellcasting";
   if (s.anim === "skill" && s.job === "samurai") return "1H_Melee_Attack_Slice_Diagonal";
+  if (s.anim === "finisher" && ["wind", "dark", "ice"].includes(s.art)) return "Spellcasting";
+  if (s.anim === "finisher" && ["quake", "volcano"].includes(s.art)) return "2H_Melee_Attack_Chop";
   if (s.anim === "finisher" && s.job === "heavy") return "2H_Melee_Attack_Chop";
   if (s.anim === "finisher" && s.job === "mage") return "Spellcasting";
   return s.anim === "dead"
@@ -1558,7 +1537,15 @@ function At(s) {
   s.marker.visible = i;
   const r = s.marker.material,
     o = s.enemyKind === "boss" && s.team !== "ally";
-  r.color.set(s.driven || s.kind === "hero" ? "#2ea8ff" : s.team === "ally" ? "#22e568" : "#ff3b3b");
+  r.color.set(
+    s.teammate
+      ? s.accent
+      : s.driven || s.kind === "hero"
+        ? "#2ea8ff"
+        : s.team === "ally"
+          ? "#22e568"
+          : "#ff3b3b",
+  );
   const a = s.marker.getObjectByName("boss-ring");
   a && (a.visible = i && o);
 }
@@ -1570,7 +1557,7 @@ function wr(s) {
       if (!t.isMesh) return;
       t.skeleton?.dispose();
       const n = Array.isArray(t.material) ? t.material : [t.material];
-      for (const i of n) i.userData.owned && i.dispose();
+      for (const i of n) (i.userData.owned || i.userData.forged || t.name === "cape-sway") && i.dispose();
     }));
 }
 const bn = [
@@ -1865,7 +1852,13 @@ function Lx(s) {
 }
 const al = [
   { id: "bolt", short: "برق", name: "صاعقة البرق", line: "صواعق سماوية تضرب أقرب الوحوش", color: "#3ad4ff" },
-  { id: "fire", short: "نار", name: "عاصفة النار", line: "نيازك نارية تحرق حلقة واسعة", color: "#ff6a2a" },
+  {
+    id: "fire",
+    short: "نار",
+    name: "عاصفة النار",
+    line: "ألسنة لهب دوّارة تواصل حرق الخصم",
+    color: "#ff6a2a",
+  },
   { id: "ice", short: "جليد", name: "إعصار الجليد", line: "شظايا صقيع تجرح وتبطئ الخصم", color: "#d7fbff" },
   {
     id: "wind",
@@ -1885,7 +1878,7 @@ const al = [
     id: "quake",
     short: "زلزال",
     name: "انفجار الأرض",
-    line: "موجات ذهبية تصعق وتثبّت الخصم",
+    line: "موجات صخرية تقذف الخصوم وتقطع هجماتهم",
     color: "#ffd56a",
   },
   {
@@ -1935,7 +1928,33 @@ const Gt = { fire: "#ff6a1a", bolt: "#3ad4ff", ice: "#bff6ff" },
   Hx = new Rt(0.075, 0.075, 0.08, 6),
   Vx = new _n(0.34, 0.5, 22),
   Gx = new R();
+export function partyAPI(a) {
+  return {
+    hero(job) {
+      const unit = gx(job === "heavy" ? "tariq" : job === "mage" ? "noura" : "rashid", a.lib);
+      outfit(unit, job, a.lib, a.progress.levels);
+      a.resetHero(unit, true);
+      a.scene.add(unit.root);
+      return unit;
+    },
+    unit(view) {
+      let unit;
+      if (view.kind === "boss") {
+        const index = bn.findIndex((b) => b.kit === view.kit);
+        unit = On(a.wave, a.lib, Math.max(0, index));
+      } else {
+        unit = xx(["swarmer", "brute", "caster"].includes(view.kind) ? view.kind : "swarmer", a.lib);
+        Mx(unit, Object.hasOwn(M_, view.element) ? view.element : "leaf", !!view.shiny);
+      }
+      a.scene.add(unit.root);
+      return unit;
+    },
+    sound: artSound,
+    dispose: wr,
+  };
+}
 export class Wx {
+  remoteFighters = [];
   discipline = "warrior";
   progress = readProgress(storage);
   fusionT = 5;
@@ -2089,7 +2108,9 @@ export class Wx {
   }
   focus(e = Gx) {
     if (this.mode === "title") return e.set(0, 0, 0);
-    const t = this.pilot();
+    const t = this.pilot().alive
+      ? this.pilot()
+      : (this.remoteFighters.find((p) => p.hero.alive)?.hero ?? this.pilot());
     return (this.forward(t.yaw, Ee), e.set(t.pos.x + Ee.x * 1.2, 0, t.pos.z + Ee.z * 1.2));
   }
   enemyViews() {
@@ -2104,9 +2125,16 @@ export class Wx {
           hp: Math.max(0, t.hp),
           max: t.maxHp,
         });
-    for (const t of this.allies)
+    for (const t of [...this.allies, ...this.remoteFighters.map((p) => p.hero)])
       t.alive &&
-        e.push({ x: t.pos.x, y: t.hop + 1.7 * t.scale, z: t.pos.z, hp: Math.max(0, t.hp), max: t.maxHp });
+        e.push({
+          x: t.pos.x,
+          y: t.hop + 1.7 * t.scale,
+          z: t.pos.z,
+          teammate: t.teammate,
+          hp: Math.max(0, t.hp),
+          max: t.maxHp,
+        });
     return e;
   }
   startRun() {
@@ -2277,8 +2305,9 @@ export class Wx {
         this.soulT <= 0 &&
         ((this.simClock += e),
         (this.mode === "playing" || this.mode === "wavebreak") &&
-          (this.note(n, e),
+          (this.pilot().alive && this.note(n, e),
           this.updateHero(e, n),
+          this.party?.step(e, t),
           this.updateEnemies(e),
           this.updateTelegraphs(e),
           this.updateProjectiles(e),
@@ -2397,9 +2426,22 @@ export class Wx {
     if (e.job === "mage")
       Object.assign(swing, { range: 10, arc: 1.05, wind: 0.17, end: 0.43, dmg: [21, 24, 35][t] });
     if (e.job === "ninja") {
-      swing.end *= 0.8;
-      swing.dmg *= 0.77;
-      swing.range *= 0.92;
+      Object.assign(swing, {
+        range: 12,
+        wind: 0.095,
+        end: t === 2 ? 0.39 : 0.265,
+        dmg: [16, 19, 14][t],
+        knock: 1.3,
+      });
+    }
+    if (e.job === "heavy") {
+      Object.assign(swing, {
+        wind: t === 2 ? 0.26 : 0.15,
+        end: t === 2 ? 0.62 : 0.44,
+        range: 2.85,
+        arc: t === 2 ? Math.PI * 2 : 2.8,
+        dmg: [34, 39, 58][t],
+      });
     }
     if (e.job === "samurai") {
       swing.dmg *= t === 2 ? 1.66 : 0.92;
@@ -2472,6 +2514,7 @@ export class Wx {
     const pilot = this.pilot();
     if (!pilot.alive) return;
     pilot.anim = "finisher";
+    pilot.art = this.loadout[e];
     pilot.animT = 0;
     pilot.hop = 0;
     pilot.swing = null;
@@ -2488,7 +2531,8 @@ export class Wx {
       (this.slowT = 0.12),
       (this.timeScale = 0.45),
       this.banner("", Bn(this.activeUlt).name, "", 1.1),
-      Ye.finisher());
+      Ye.finisher(),
+      artSound(this.activeUlt));
     const t = this.pilot();
     (this.activeUlt === "gravity"
       ? (this.forward(t.yaw, Ee),
@@ -2538,7 +2582,7 @@ export class Wx {
         .sort((o, a) => this.dist(t.pos, o.pos) - this.dist(t.pos, a.pos))
         .slice(0, 4);
     if (i.length === 0) return;
-    if ((Ye.zap(), e === "dark")) {
+    if (e === "dark") {
       const o = Math.max(1, Math.round(t.maxHp * 0.02));
       ((t.hp = Math.min(t.maxHp, t.hp + o)), this.vfx.number(vt(t.pos, 1.8), `+${o}`, "heal"));
     }
@@ -2554,12 +2598,17 @@ export class Wx {
         e === "wind" && ((l = a ? 32 : 44), (c = 8.5)),
         e === "dark" && (l = a ? 34 : 46),
         e === "quake" && ((l = a ? 42 : 54), (h = 3), (u = 0.42), (c = 5.5)),
-        this.damage(o, Math.round(l * r), o.pos, c, u, h, 0, n, null, !1),
+        this.damage(o, Math.round(l * r), t.pos, c, u, h, 0, n, null, !1),
         (o.flash = 1),
         (this.poke = 0.08),
         (this.pokeAmp = 0.18),
-        this.vfx.lightningStrike(o.pos.x, o.pos.z, Bn(e).color),
-        this.vfx.ring(o.pos, n, 0.2, e === "quake" || e === "fire" ? 2.15 : 1.25, 0.28));
+        this.vfx.element(e, o.pos, t.pos),
+        e === "fire" && o.alive && o.team !== "ally" && this.burn.set(o.uid, 1.45),
+        e === "ice" &&
+          o.alive &&
+          o.enemyKind !== "boss" &&
+          this.frost.set(o.uid, { t: 1, freeze: 0.33, stacks: 0 }),
+        e === "quake" && this.vfx.dust(o.pos, 7, 1.3));
     }
   }
   updateHero(e, t) {
@@ -2638,10 +2687,11 @@ export class Wx {
     if (n) {
       if (((n.t += t), (e.animT = n.t), !n.fx && n.t >= n.wind)) {
         ((n.fx = !0),
-          e.job !== "mage" && this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.step),
-          Ye.swing(n.kind === "heavy", n.step),
+          !["mage", "ninja"].includes(e.job) &&
+            this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.step),
+          e.job === "mage" || e.job === "ninja" ? Ye.shoot() : Ye.swing(e.job === "heavy", n.step),
           this.forward(e.yaw, Ee));
-        const i = n.kind === "heavy" ? 1.35 : 0.7;
+        const i = e.job === "mage" || e.job === "ninja" ? 0 : n.kind === "heavy" ? 1.35 : 0.7;
         ((e.vel.x += Ee.x * i),
           (e.vel.z += Ee.z * i),
           n.step === 2 &&
@@ -2693,6 +2743,7 @@ export class Wx {
             e.hitSet.clear(),
             this.radialHit(e, 4.9, 66, 9.4, 0.55, 3, 0),
             this.vfx.shockwave(e.pos, e.accent, 4.9),
+            this.vfx.element("quake", e.pos, e.pos),
             (this.hitStop = Math.max(this.hitStop, 0.06)),
             (this.shake = Math.min(0.8, this.shake + 0.2))),
           e.skillT > 0.62 && this.endSkill(e));
@@ -2757,8 +2808,8 @@ export class Wx {
           hero.pos.copy(foe.pos);
           hero.pos.x += hero.skillHits % 2 ? 1.1 : -1.1;
           this.aimAssist(hero, 0.05, false);
-          this.vfx.slash(hero.pos, hero.yaw, hero.accent, 2.6, 2.2, hero.skillHits % 2);
-          this.damage(foe, 24, hero.pos, 1, 0.16, 2, 0, hero.accent, null, true, true);
+          this.throwMissile(hero, { range: 5, dmg: 12, knock: 1, power: 1 }, 0);
+          this.damage(foe, 14, hero.pos, 1, 0.16, 2, 0, hero.accent, null, true, true);
         }
       }
     } else if (!hero.skillHits && time >= 0.32) {
@@ -2766,6 +2817,7 @@ export class Wx {
       if (hero.job === "mage") {
         const center = (this.nearestFoe(hero.pos, 11) ?? hero).pos.clone();
         this.vfx.shockwave(center, hero.accent, 4.4);
+        this.vfx.element("ice", center, hero.pos);
         for (const foe of this.enemies)
           if (foe.alive && this.dist(foe.pos, center) < 4.4) {
             this.frost.set(foe.uid, { t: 2, stacks: 1, freeze: foe.enemyKind === "boss" ? 0.48 : 1.1 });
@@ -2793,11 +2845,9 @@ export class Wx {
       !this.finisherBoom && e.animT >= 0.16)
     ) {
       ((this.finisherBoom = !0), e.hitSet.clear(), this.radialHit(e, 4.8, 38, 5, 0.32, 3, 0));
-      const i = this.enemies
-        .filter((r) => r.alive)
-        .slice(0, 5)
-        .map((r) => r.pos);
-      (this.vfx.ultimate(e.pos, i),
+      const tint = new ie(Bn(this.activeUlt).color);
+      (this.vfx.ring(e.pos, tint, 0.2, 4.8, 0.4),
+        this.vfx.burst(e.pos, tint, 14, 5),
         (this.hitStop = Math.max(this.hitStop, 0.04)),
         (this.shake = Math.min(0.7, this.shake + 0.26)),
         (this.flash = 1));
@@ -2819,20 +2869,43 @@ export class Wx {
     }
   }
   aimAssist(e, t, n) {
-    const i = this.nearestFoe(e.pos, e.job === "mage" ? 10 : 5.8);
+    const i = this.nearestFoe(e.pos, e.job === "ninja" ? 12 : e.job === "mage" ? 10 : 5.8);
     if (!i) return;
     const r = Math.atan2(i.pos.x - e.pos.x, i.pos.z - e.pos.z);
     e.yaw = n ? Yi(e.yaw, r, t, 14) : r;
   }
+  throwMissile(hero, swing, offset) {
+    const kind = hero.job === "ninja" ? "star" : "crystal";
+    const target = this.nearestFoe(hero.pos, swing.range);
+    const angle =
+      offset + (target ? Math.atan2(target.pos.x - hero.pos.x, target.pos.z - hero.pos.z) : hero.yaw);
+    const mesh = missile(kind),
+      speed = kind === "star" ? 19 : 14;
+    const pos = hero.pos.clone().setY(1);
+    mesh.position.copy(pos);
+    this.scene.add(mesh);
+    this.projectiles.push({
+      pos,
+      mesh,
+      kind,
+      owner: hero.uid,
+      friendly: true,
+      vel: new R(Math.sin(angle) * speed, 0, Math.cos(angle) * speed),
+      radius: kind === "star" ? 0.32 : 0.4,
+      life: swing.range / speed,
+      dmg: swing.dmg,
+      knock: swing.knock,
+      power: swing.power,
+      accent: hero.accent,
+    });
+  }
   arcHit(e, t) {
-    if (e.job === "mage") {
-      const foe = this.nearestFoe(e.pos, 10);
-      if (foe) {
-        this.vfx.lightningStrike(foe.pos.x, foe.pos.z, classes.mage.color);
-        this.damage(foe, t.dmg, e.pos, 1, 0.13, t.power, 0, e.accent, null, true, true);
-      }
+    if (e.job === "mage" || e.job === "ninja") {
+      const angles = e.job === "ninja" && t.step === 2 ? [-0.245, 0, 0.245] : [0];
+      for (const angle of angles) this.throwMissile(e, t, angle);
       return;
     }
+    if (e.job === "heavy" && t.step === 2) this.vfx.element("quake", e.pos, e.pos);
     for (const n of this.enemies) {
       if (!n.alive || e.hitSet.has(n.uid)) continue;
       const i = n.pos.x - e.pos.x,
@@ -2959,6 +3032,11 @@ export class Wx {
         this.vfx.burst(e.pos, new ie("#ffe7a8"), 8, 3.5),
         e.kind === "hero")
       ) {
+        if (this.party) {
+          if (!this.party.players.some((p) => p.hero.alive)) this.defeatHero();
+          else this.banner(e.name, "سقط بطل", "يعود في الدائرة التالية", 1.5);
+          return;
+        }
         if (this.offerSoul(e)) return;
         this.defeatHero();
         return;
@@ -3519,6 +3597,43 @@ export class Wx {
         this.dropOrb(i);
         continue;
       }
+      if (i.kind) {
+        const dt = Math.min(e, i.life);
+        // Swept circle vs. hitbox: even at 10 FPS a fast star cannot skip a nearby foe.
+        let first = null,
+          earliest = dt;
+        const speed2 = i.vel.lengthSq();
+        for (const foe of this.enemies) {
+          if (!foe.alive || foe.team === "ally") continue;
+          const dx = foe.pos.x - i.pos.x,
+            dz = foe.pos.z - i.pos.z,
+            r = i.radius + foe.radius * 0.75;
+          const projection = dx * i.vel.x + dz * i.vel.z;
+          const distance = dx * dx + dz * dz - r * r;
+          const discriminant = projection * projection - speed2 * distance;
+          if (discriminant < 0 || (distance > 0 && projection < 0)) continue;
+          const hit = Math.max(0, (projection - Math.sqrt(discriminant)) / speed2);
+          if (hit <= earliest) {
+            earliest = hit;
+            first = foe;
+          }
+        }
+        i.pos.addScaledVector(i.vel, earliest);
+        i.life -= dt;
+        i.mesh.position.copy(i.pos);
+        i.mesh.rotation.y += e * (i.kind === "star" ? 25 : 8);
+        i.mesh.rotation.x = i.kind === "star" ? 0.35 : e * 6;
+        this.vfx.spark(i.pos, i.accent);
+        if (first) {
+          const attacker =
+            this.remoteFighters?.find((player) => player.hero.uid === i.owner)?.controller ?? this;
+          attacker.damage(first, i.dmg, i.pos, i.knock, 0.14, i.power, 0, i.accent, null, true, true);
+          this.vfx.burst(i.pos, i.accent, 6, 3);
+        }
+        if (first || i.life <= 0 || Math.hypot(i.pos.x, i.pos.z) > this.arenaRadius() + 0.4) this.dropOrb(i);
+        else t.push(i);
+        continue;
+      }
       ((i.life -= e),
         i.pos.addScaledVector(i.vel, e),
         i.mesh.position.set(i.pos.x, 0.95, i.pos.z),
@@ -3541,11 +3656,7 @@ export class Wx {
     this.projectiles = t;
   }
   separate() {
-    const e = [
-      this.active(),
-      ...this.allies.filter((t) => t.alive),
-      ...this.enemies.filter((t) => t.alive && t.hop < 0.8),
-    ];
+    const e = [...this.friendlies(), ...this.enemies.filter((t) => t.alive && t.hop < 0.8)];
     for (let t = 0; t < e.length; t++)
       for (let n = t + 1; n < e.length; n++) {
         const i = e[t],
@@ -3567,6 +3678,7 @@ export class Wx {
   }
   clampAll() {
     this.clampPos(this.active().pos, this.active().radius);
+    for (const { hero } of this.remoteFighters) this.clampPos(hero.pos, hero.radius);
     for (const e of this.allies) e.alive && this.clampPos(e.pos, e.radius);
     for (const e of this.enemies) e.alive && this.clampPos(e.pos, e.radius);
   }
@@ -3634,6 +3746,7 @@ export class Wx {
         (i.hp = i.maxHp),
         (i.speed *= difficulty(this.wave).speed * (a ? 1.1 : 1)));
     }
+    this.party?.scaleEnemy(i);
     return (this.scene.add(i.root), this.enemies.push(i), At(i), i);
   }
   lean(e) {
@@ -3657,6 +3770,12 @@ export class Wx {
       i && (i.rotation.y += e * 1.35);
     };
     for (const n of this.allies) (t(n), br(n, e), Sr(n, this.simClock), At(n));
+    for (const { hero: n } of this.remoteFighters) {
+      br(n, e);
+      Sr(n, this.simClock);
+      At(n);
+      this.lean(n);
+    }
     for (const n of this.heroes) n.root.visible && (br(n, e), Sr(n, this.simClock), At(n), this.lean(n));
     for (const n of this.enemies) (t(n), br(n, e), Sr(n, this.simClock), At(n));
   }
@@ -3675,7 +3794,7 @@ export class Wx {
       (this.hud.killGoal = this.killGoal),
       (this.hud.recruited = this.recruited),
       (this.hud.defeated = this.defeated),
-      (this.hud.allies = this.allies
+      (this.hud.allies = [...this.remoteFighters.map((p) => p.hero), ...this.allies]
         .filter((i) => i.alive)
         .map((i) => ({
           name: i.name,
@@ -3733,7 +3852,14 @@ export class Wx {
       const i = this.allies.find((r) => r.alive);
       i && (t = i);
     }
-    let n = this.dist(e.pos, t.pos);
+    let n = t.alive ? this.dist(e.pos, t.pos) : Infinity;
+    for (const { hero } of this.remoteFighters) {
+      const d = this.dist(e.pos, hero.pos);
+      if (hero.alive && d < n) {
+        t = hero;
+        n = d;
+      }
+    }
     for (const i of this.allies) {
       if (!i.alive) continue;
       const r = this.dist(e.pos, i.pos) * 0.78;
@@ -3745,12 +3871,15 @@ export class Wx {
     const e = [],
       t = this.active();
     t.alive && e.push(t);
+    for (const { hero } of this.remoteFighters) if (hero.alive) e.push(hero);
     for (const n of this.allies) n.alive && e.push(n);
     return e;
   }
   hurtFriend(e, t, n, i) {
     e.alive &&
-      (e.kind === "hero" ? this.tryDamagePlayer(t, n, i) : this.damage(e, t, i, n, 0.16, 0, 0, Er, null, !1));
+      (e.kind === "hero"
+        ? (this.remoteFighters.find((p) => p.hero === e)?.controller ?? this).tryDamagePlayer(t, n, i)
+        : this.damage(e, t, i, n, 0.16, 0, 0, Er, null, !1));
   }
   fillMobs() {
     if (this.mode !== "playing" || this.shotHold) return;
@@ -3789,6 +3918,7 @@ export class Wx {
       t = Math.sin(e.yaw),
       n = Math.cos(e.yaw),
       i = On(this.wave, this.lib, this.bossIndex(this.wave));
+    this.party?.scaleEnemy(i);
     ((i.team = "foe"),
       i.pos.set(e.pos.x + t * 7.4 * this.arenaMul(), 0, e.pos.z + n * 7.4 * this.arenaMul()),
       this.clampPos(i.pos, i.radius),
@@ -3858,6 +3988,7 @@ export class Wx {
   }
   advanceRound() {
     if (this.mode !== "playing") return;
+    this.party?.revive();
     const e = this.releaseSoul(),
       t = this.wave;
     ((this.wave += 1), (this.kills = 0), (this.killGoal = this.goalFor(this.wave)), (this.phase = "hunt"));
@@ -3868,7 +3999,7 @@ export class Wx {
     const i = this.modLabel(this.wave) || "عافية كاملة";
     if (
       (this.banner(`الدائرة ${this.wave}`, i, `${this.biomeLabel(this.wave)} · ${Tr[this.roundWave]}`, 1.5),
-      t >= 2 && t % 2 === 0)
+      !this.party && t >= 2 && t % 2 === 0)
     ) {
       const r = this.rollUlt();
       if (r && this.loadout.length < 3) {
@@ -4157,7 +4288,7 @@ export class Wx {
       for (const foe of this.enemies)
         if (foe.alive && this.dist(target.pos, foe.pos) < 4.8) {
           if (freeze) this.chill.set(foe.uid, 2.4);
-          this.vfx.lightningStrike(foe.pos.x, foe.pos.z, freeze ? "#89eaff" : "#ffac54");
+          this.vfx.element(freeze ? "ice" : "bolt", foe.pos, hero.pos);
           this.damage(foe, freeze ? 25 : 52, hero.pos, 2, 0.2, 2, 0, first.accent, null, false);
         }
     }
@@ -4217,8 +4348,11 @@ export class Wx {
       const r = 0.08 + Math.sin(this.simClock * 3.2 + i.pos.x) * 0.1;
       (i.group.position.set(i.pos.x, r, i.pos.z), (i.group.rotation.y += e * 1.4));
       const o = i.life > 3 || Math.sin(i.life * 22) > 0;
-      if (((i.group.visible = o), t.alive && this.dist(t.pos, i.pos) <= 1.8)) {
-        (this.collectPotion(i.pos, i.kind), this.disposePotion(i.group));
+      const collector = this.party?.players.find(
+        (p) => p.hero.alive && this.dist(p.hero.pos, i.pos) <= 1.8,
+      )?.controller;
+      if (((i.group.visible = o), collector || (t.alive && this.dist(t.pos, i.pos) <= 1.8))) {
+        ((collector ?? this).collectPotion(i.pos, i.kind), this.disposePotion(i.group));
         continue;
       }
       if (i.life <= 0) {
@@ -4414,22 +4548,15 @@ export class Wx {
     this.legendDrops += 1;
     const r = Gt[n],
       o = new Qe(),
-      a =
-        this.heroWeapon === "axe"
-          ? this.lib.weapons.axe.clone(!0)
-          : this.heroWeapon === "spear"
-            ? this.spearDrop(r)
-            : this.heroWeapon === "staff"
-              ? this.lib.weapons.staff.clone(true)
-              : this.lib.weapons.blade.clone(!0);
-    (a.traverse((p) => {
-      const g = p;
-      if (!g.isMesh) return;
-      const m = (Array.isArray(g.material) ? g.material[0] : g.material).clone();
-      (m instanceof We && (m.color.set(r), m.emissive.set(r), (m.emissiveIntensity = 0.9)), (g.material = m));
-    }),
-      (a.position.y = 0.85),
-      a.scale.setScalar(this.heroWeapon === "spear" ? 0.85 : 1.15));
+      a = signatureWeapon(this.active(), this.heroWeapon);
+    a.traverse((mesh) => {
+      if (mesh.isMesh) {
+        mesh.material.emissive.set(r);
+        mesh.material.emissiveIntensity = 0.8;
+      }
+    });
+    a.position.y = 0.85;
+    a.scale.setScalar(0.85);
     const l = new De({
         color: r,
         transparent: !0,
@@ -4459,9 +4586,12 @@ export class Wx {
       if (
         (i.group.position.set(i.pos.x, r, i.pos.z),
         (i.group.rotation.y += e * 1.6),
-        t.alive && this.dist(t.pos, i.pos) <= 1.8)
+        this.party
+          ? this.party.players.some((p) => p.hero.alive && this.dist(p.hero.pos, i.pos) <= 1.8)
+          : t.alive && this.dist(t.pos, i.pos) <= 1.8)
       ) {
         (this.equipLegend(i.element, i.tier), this.disposeDrop(i.group));
+        for (const player of this.remoteFighters) player.controller.tintHeldWeapon();
         continue;
       }
       if (i.life <= 0) {
@@ -4485,21 +4615,15 @@ export class Wx {
       ),
       Ye.perfect());
   }
-  spearDrop(e) {
-    const t = new We({ color: e, emissive: e, emissiveIntensity: 0.9, roughness: 0.35, metalness: 0.4 }),
-      n = new Qe(),
-      i = new ne(new Rt(0.035, 0.045, 1.55, 6), t);
-    i.rotation.z = Math.PI / 2;
-    const r = new ne(new ui(0.09, 0.34, 6), t);
-    return ((r.rotation.z = -Math.PI / 2), (r.position.x = 0.92), n.add(i, r), n);
-  }
   tintHeldWeapon() {
-    const n = this.active().rig.getObjectByName("handslotr")?.getObjectByName("chosen-weapon");
+    const n = this.active().rig;
     if (!n || !this.legend) return;
     const i = Gt[this.legend.element];
+    const seen = new Set();
     n.traverse((r) => {
       const o = r;
-      if (!o.isMesh) return;
+      if (!o.isMesh || !o.material?.userData?.forged || seen.has(o.material)) return;
+      seen.add(o.material);
       const a = Array.isArray(o.material) ? o.material : [o.material];
       if (
         ((o.material = a.map((l) => {
@@ -4750,6 +4874,7 @@ export class Wx {
   }
   launchMeteor(e, t, n) {
     const i = this.meteors.find((r) => !r.on) ?? this.meteors[0];
+    this.vfx.element("volcano", new R(e, 0, t), this.pilot().pos);
     ((i.on = !0),
       (i.x = e),
       (i.z = t),
@@ -4787,7 +4912,7 @@ export class Wx {
       t = new ie("#c06bff"),
       n = this.enemies.filter((r) => r.alive && r.team !== "ally" && this.dist(r.pos, e) <= 7.6);
     if (n.length === 0) return;
-    (Ye.zap(), (this.poke = 0.08), (this.pokeAmp = 0.14));
+    (this.vfx.element("gravity", e, e), (this.poke = 0.08), (this.pokeAmp = 0.14));
     const i = 1 + Math.sqrt(Math.max(0, this.wave - 1)) * 0.09;
     for (const r of n) {
       const o = r.enemyKind === "boss",
@@ -5426,6 +5551,14 @@ class Qx {
       (this.glow = new eh(e, 320, $t)),
       (this.dusts = new eh(e, 140, wi)));
   }
+  arts = [];
+  element(kind, position, source) {
+    this.relay?.(kind, [position.x, position.z], [source.x, source.z]);
+    const effect = elementalFX(kind, position, source);
+    this.scene.add(effect.root);
+    this.arts.push(effect);
+    while (this.arts.length > (this.limit === 9 ? 9 : 17)) this.arts.shift().dispose();
+  }
   glow;
   dusts;
   items = [];
@@ -5434,10 +5567,19 @@ class Qx {
   ringGeo = new _n(0.86, 1, 48);
   orbGeo = new Tn(0.22, 12, 10);
   bladeGeo = new Dt(0.055, 0.016, 1);
-  boltGeo = new Dt(0.16, 1, 0.16);
+  sweepGeo = new _n(0.86, 1, 32, 1, -0.9, 1.8);
+  spinGeo = new _n(0.91, 1, 48, 1, -2.6, 5.2);
   time = 0;
   update(e) {
     this.time += e;
+    for (let idx = this.arts.length - 1; idx >= 0; idx--) {
+      const fx = this.arts[idx];
+      fx.life -= e;
+      if (fx.life <= 0) {
+        fx.dispose();
+        this.arts.splice(idx, 1);
+      } else fx.tick(1 - fx.life / fx.max);
+    }
     const n = (window.innerHeight || 720) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
     for (
       this.glow.scale.value = n, this.dusts.scale.value = n, this.glow.update(e), this.dusts.update(e);
@@ -5467,30 +5609,60 @@ class Qx {
     }
   }
   clear() {
+    for (const art of this.arts) art.dispose();
+    this.arts.length = 0;
     for (const e of this.items) e.dispose();
     this.items.length = 0;
     for (const e of this.nums) e.el.remove();
     this.nums.length = 0;
   }
   slash(e, t, n, i, r, o) {
-    const a = o >= 2 ? 1.85 : o === 1 ? 1.62 : 1.48,
-      l = t + (o === 1 ? 0.62 : o >= 2 ? -0.38 : -0.5),
-      c = new De({ color: n, transparent: !0, opacity: 0.95, depthWrite: !1, toneMapped: !1, side: at }),
-      h = new ne(this.bladeGeo, c);
-    (h.position.set(e.x + Math.sin(l) * a * 0.46, 1.08 + o * 0.06, e.z + Math.cos(l) * a * 0.46),
-      h.rotation.set(o === 1 ? 0.42 : o >= 2 ? -0.62 : 0.12, l, o === 1 ? -0.28 : 0.06),
-      h.scale.set(1, 1, a),
-      (h.frustumCulled = !1),
-      this.scene.add(h));
-    const u = 0.22;
+    this.relay?.("slash", [e.x, e.z], n.getHex(), t, o, i, r);
+    const thrust = i < 1.1,
+      spin = i > 4,
+      sign = o === 1 ? -1 : 1;
+    const c = new De({
+      color: n,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      toneMapped: false,
+      side: at,
+    });
+    const h = new ne(thrust ? this.bladeGeo : spin ? this.spinGeo : this.sweepGeo, c);
+    const length = Math.min(4, r);
+    const x = e.x,
+      z = e.z,
+      l = t;
+    h.rotation.order = "YXZ";
+    const tick = (p) => {
+      const u = 1 - (1 - p) ** 2;
+      c.opacity = 0.9 * (1 - p);
+      if (thrust) {
+        const reach = length * (0.28 + 0.54 * u);
+        h.position.set(x + Math.sin(t) * reach, 1.04, z + Math.cos(t) * reach);
+        h.rotation.y = t;
+        h.scale.set(2, 3, length * (1 - 0.67 * u));
+      } else {
+        h.position.set(x, 0.92 + 0.18 * Math.sin(p * Math.PI), z);
+        h.rotation.set(
+          -Math.PI / 2 + (spin ? 0.04 : sign * 0.17),
+          t - Math.PI / 2 + sign * (u - 0.5) * (spin ? 5 : 1.6),
+          0,
+        );
+        h.scale.setScalar(length * (0.59 + 0.4 * u));
+      }
+    };
+    tick(0);
+    this.scene.add(h);
+    const life = spin ? 0.36 : 0.22;
     this.items.push({
-      life: u,
-      max: u,
-      tick: (p) => {
-        c.opacity = (1 - p) * 0.95;
-      },
+      life,
+      max: life,
+      tick,
       dispose: () => {
-        (this.scene.remove(h), c.dispose());
+        this.scene.remove(h);
+        c.dispose();
       },
     });
     const d = n;
@@ -5536,89 +5708,14 @@ class Qx {
       }));
   }
   shockwave(e, t, n) {
+    this.relay?.("wave", [e.x, e.z], t.getHex(), n);
     (this.ring(e, t, 0.4, n, 0.42),
       this.ring(e, Ar, 0.2, n * 0.72, 0.3),
       this.burst(e, t, 18, 7),
       this.dust(e, 10, 1.4));
   }
-  lightningStrike(e, t, n = "#2ec8ff") {
-    const i = [],
-      r = [];
-    (this.addBolt(e, t, i, r, n),
-      this.items.push({
-        life: 0.42,
-        max: 0.42,
-        tick: (o) => {
-          const a = (1 - o) * 0.98;
-          for (const l of r) l.opacity = a;
-        },
-        dispose: () => {
-          for (const o of i) o.removeFromParent();
-          for (const o of r) o.dispose();
-        },
-      }));
-  }
-  ultimate(e, t = []) {
-    const n = new ie("#7af0ff"),
-      i = new ie("#f4fbff");
-    (this.ring(e, n, 0.3, 5.4, 0.42), this.ring(e, i, 0.2, 3.1, 0.28));
-    const r = [e, ...t].slice(0, 6),
-      o = [],
-      a = [];
-    for (const l of r) this.addBolt(l.x, l.z, o, a);
-    (this.items.push({
-      life: 0.85,
-      max: 0.85,
-      tick: (l) => {
-        const c = (1 - l) * 0.95;
-        for (const h of a) h.opacity = c;
-      },
-      dispose: () => {
-        for (const l of o) l.removeFromParent();
-        for (const l of a) l.dispose();
-      },
-    }),
-      this.burst(e, n, 12, 5),
-      this.burst(new R(e.x, 1.4, e.z), i, 8, 3));
-  }
-  addBolt(e, t, n, i, r = "#2ec8ff") {
-    const o = new De({ color: r, transparent: !0, opacity: 1, depthWrite: !1, toneMapped: !1 });
-    i.push(o);
-    const a = new ne(
-      this.circleGeo,
-      new De({ color: r, transparent: !0, opacity: 0.72, depthWrite: !1, side: at, toneMapped: !1 }),
-    );
-    ((a.rotation.x = -Math.PI / 2),
-      a.position.set(e, 0.16, t),
-      a.scale.set(1.7, 1.7, 1),
-      this.scene.add(a),
-      n.push(a),
-      i.push(a.material));
-    let l = 6.2,
-      c = e + (Math.random() - 0.5) * 2.4,
-      h = t + (Math.random() - 0.5) * 2.4;
-    const u = new R(0, 1, 0),
-      d = new R();
-    for (let p = 0; p < 5; p++) {
-      const g = l - 1.4,
-        _ = p === 4 ? e : e + (Math.random() - 0.5) * 2.8,
-        m = p === 4 ? t : t + (Math.random() - 0.5) * 2.8,
-        f = new ne(this.boltGeo, o),
-        M = _ - c,
-        y = g - l,
-        x = m - h,
-        I = Math.max(0.2, Math.hypot(M, y, x));
-      (f.position.set((c + _) / 2, (l + g) / 2, (h + m) / 2),
-        f.scale.set(2.6, I, 2.6),
-        d.set(M / I, y / I, x / I),
-        f.quaternion.setFromUnitVectors(u, d),
-        (f.frustumCulled = !1),
-        this.scene.add(f),
-        n.push(f),
-        (l = g),
-        (c = _),
-        (h = m));
-    }
+  lightningStrike(x, z) {
+    this.element("bolt", new R(x, 0, z), new R(x, 0, z));
   }
   finisher(e, t) {
     (this.ring(e, t, 0.5, 6.2, 0.55), this.ring(e, Ar, 0.4, 4.4, 0.4), this.ring(e, t, 1.2, 7.4, 0.7));
@@ -5651,6 +5748,7 @@ class Qx {
     (this.ring(e, t, 0.2, 2.1, 0.35), this.burst(e, t, 20, 5));
   }
   burst(e, t, n, i = 4) {
+    this.relay?.("burst", [e.x, e.z], t.getHex());
     for (let r = 0; r < n; r++) {
       const o = Math.random() * Math.PI * 2,
         a = i * (0.35 + Math.random() * 0.8);
@@ -6067,10 +6165,12 @@ async function ev(s) {
     Mr();
     Ye.ui();
   });
+  const rooms = setupRooms(a, partyAPI(a), f, Mr);
   ge("#home").onclick = () => ge("#retitle").click();
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       if (a.mode === "playing" && !a.offerId && !a.soulT) a.paused = true;
+      rooms.pause();
       u.releaseAll();
       nn?.suspend().catch(() => {});
     } else {
@@ -6111,7 +6211,8 @@ async function ev(s) {
       ((a.paused = !1), a.startRun(), f());
     }),
     ge("#retitle").addEventListener("click", () => {
-      (a.backToTitle(),
+      (rooms.close(),
+        a.backToTitle(),
         u.releaseAll(),
         ge("#pause").classList.remove("on"),
         redraw(),
@@ -6187,7 +6288,7 @@ async function ev(s) {
       const te = (a.hitStop > 0 && !a.shotHold) || a.paused,
         _e = a.hitStop > 0 || a.shotHold || a.paused ? 0 : X * a.timeScale;
       (a.noteFit(n.aspect),
-        a.update(_e, X, Be),
+        rooms.frame(_e, X, Be, Z),
         u.endFrame(),
         tv(X, a, n, $, W),
         i.update(Z / 1e3),
@@ -6259,7 +6360,8 @@ function nv(s, e) {
     ]
       .filter(Boolean)
       .join(" · ");
-  if (t.showEnd) ge("#earned").textContent = "الجمر المكتسب · " + s.earned;
+  if (t.showEnd)
+    ge("#earned").textContent = s.party?.slot ? "يُحفظ جمر الفريق لدى المضيف" : "الجمر المكتسب · " + s.earned;
   ((ge("#wave").textContent = t.waveLabel),
     (ge("#heroName").textContent = t.heroName),
     ge("#combo").classList.toggle("on", t.combo >= 2),
@@ -6423,7 +6525,10 @@ function iv(s, e, t, n, i) {
       h = (-i.y * 0.5 + 0.5) * window.innerHeight;
     a.style.transform = `translate(${c}px, ${h}px) translate(-50%, -120%)`;
     const u = a.querySelector("i");
-    u && (u.style.transform = `scaleX(${Math.max(0, l.hp / l.max)})`);
+    if (u) {
+      u.style.transform = `scaleX(${Math.max(0, l.hp / l.max)})`;
+      u.style.background = l.teammate ? "#65f8e7" : "";
+    }
   }
 }
 function sv(s, e) {
@@ -6488,7 +6593,29 @@ function Vo() {
 function ov(s) {
   const e = s.active();
   window.__WAHAJ = {
+    testArt: (kind) => {
+      if (s.party || !Dx.has(kind) || s.mode !== "playing") return;
+      s.clearCombat();
+      s.active().iFrame = 10;
+      s.killGoal = 99;
+      s.bannerT = s.hintT = 0;
+      const target = s.spawnEnemy("brute", 0, -2.6);
+      target.hp = target.maxHp = 9999;
+      target.stagger = 3;
+      s.vortexPos.copy(target.pos);
+      s.activeUlt = kind;
+      s.castWave();
+      return s.vfx.arts.map((a) => a.root.name);
+    },
     ready: s.ready,
+    partySlot: s.party?.slot,
+    team: s.party?.players.map(({ hero }) => ({
+      job: hero.job,
+      x: hero.pos.x,
+      z: hero.pos.z,
+      hp: hero.hp,
+      anim: hero.anim,
+    })),
     mode: s.mode,
     wave: s.wave,
     phase: s.phase,
@@ -6526,6 +6653,8 @@ function ov(s) {
     plan: s.planView(),
     restart: () => s.debugRestart(),
     style: s.active().style,
+    missiles: s.projectiles.map((p) => p.kind || "orb"),
+    arts: s.vfx.arts?.map((a) => a.root.name),
     unlockPath: () => s.debugUnlockPath(),
     ults: s.hud.ults.map((t) => t.short),
     offer: s.hud.offer?.short ?? "",
