@@ -324,6 +324,61 @@ function yr(s, e) {
   const i = new hi(t);
   return ((i.colorSpace = gt), i);
 }
+// Reuse the game renderer and the live skeleton in a small, separately lit portrait scene.
+function portraitStudio() {
+  const studio = new M0(),
+    back = document.createElement("canvas");
+  back.width = back.height = 512;
+  const ctx = back.getContext("2d");
+  const sky = ctx.createRadialGradient(256, 245, 8, 256, 245, 295);
+  sky.addColorStop(0, "#54627a");
+  sky.addColorStop(0.57, "#1b2539");
+  sky.addColorStop(1, "#070d19");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 512, 512);
+  for (let k = 0; k < 160; k++) {
+    ctx.fillStyle = k % 3 ? "#ffc47977" : "#cdefff56";
+    ctx.fillRect((k * 139) % 512, (k * k * 13) % 500, k % 4 === 0 ? 1.8 : 1, 2);
+  }
+  studio.background = new hi(back);
+  studio.background.colorSpace = gt;
+  const key = new Nr("#fff2dc", 2.25),
+    rim = new Nr("#91c4ff", 3.4);
+  key.position.set(-3, 6, 4);
+  rim.position.set(4, 2, -3);
+  studio.add(key, rim, new H0("#deeaff", "#84615a", 1.12));
+  const dais = new ne(new Rt(1.45, 1.55, 0.19, 56), new We({ color: "#242f48", roughness: 0.47 }));
+  dais.position.y = -0.11;
+  studio.add(dais);
+  const trim = new De({ color: "#ffd17e", toneMapped: false });
+  for (const [radius, width] of [
+    [1.4, 0.024],
+    [1.34, 0.009],
+    [0.86, 0.012],
+  ]) {
+    const ring = new ne(new _n(radius - width, radius, 64), trim);
+    ring.rotation.x = -Math.PI / 2;
+    studio.add(ring);
+  }
+  const glyph = new ne(new _n(1.7, 1.72, 80), trim);
+  studio.add(glyph);
+  return (renderer, camera, hero, clock) => {
+    const parent = hero.root.parent;
+    trim.color.copy(hero.accent);
+    glyph.position.set(-0.75, 1, -1.8);
+    glyph.quaternion.copy(camera.quaternion);
+    hero.marker.visible = false;
+    hero.root.rotation.y = preferences.motion ? 0.04 + 0.62 * Math.sin(clock * 0.85) : 0.04;
+    studio.add(hero.root);
+    try {
+      renderer.render(studio, camera);
+    } finally {
+      parent.add(hero.root);
+      hero.marker.visible = true;
+      hero.root.rotation.y = hero.yaw;
+    }
+  };
+}
 function v_(s, stone) {
   ((s.background = new ie("#c5e4ff")), (s.fog = new zr("#f7e7c4", 29, 76)));
   const e = document.createElement("canvas");
@@ -796,7 +851,21 @@ function v_(s, stone) {
             Y.color.set("#1a1410"))
           : g && (se.color.copy(g.sky), T.copy(g.bg), Y.color.copy(g.fog), (g = null), (u.intensity = 0));
       },
+      illuminate(arts, quality) {
+        if (p) return;
+        const effect = arts.at(-1);
+        if (!effect || quality === 9 || !preferences.motion) {
+          u.intensity = 0;
+          return;
+        }
+        u.position.copy(effect.root.position);
+        u.position.y += 1.4;
+        u.color.set(effect.color);
+        u.distance = 6;
+        u.intensity = (8 * effect.life) / effect.max;
+      },
       setGlow(G, se, Y) {
+        if (p) u.color.set("#ffc56b");
         if ((u.position.set(G, 1.55, se), !p || Y <= 0)) {
           u.intensity = 0;
           return;
@@ -888,7 +957,7 @@ function Yh(s, e, t) {
 }
 const Fo = { rashid: "1H_Sword", tariq: "2H_Axe", noura: "2H_Staff" };
 export async function ox(e = (u) => new w_().loadAsync(`./models/${u}`)) {
-  const [t, n, i, r, o, a, l, c, h] = await Promise.all([
+  const [t, n, i, r, o, a, l, c, h, regalia] = await Promise.all([
     e("knight.glb"),
     e("barbarian.glb"),
     e("mage.glb"),
@@ -898,6 +967,7 @@ export async function ox(e = (u) => new w_().loadAsync(`./models/${u}`)) {
     e("blade.glb"),
     e("axe.glb"),
     e("staff.glb"),
+    e("regalia.glb"),
   ]);
   return (
     qi(t.scene, 1.72, Fo.rashid),
@@ -907,6 +977,7 @@ export async function ox(e = (u) => new w_().loadAsync(`./models/${u}`)) {
     qi(o.scene, 1.85),
     qi(a.scene, 1.7),
     {
+      regalia: regalia.scene,
       clips: t.animations,
       heroes: { rashid: t.scene, tariq: n.scene, noura: i.scene },
       enemies: { swarmer: r.scene, brute: o.scene, caster: a.scene, boss: o.scene },
@@ -1113,31 +1184,35 @@ function outfit(hero, job, lib, levels) {
   const cape = hero.root.getObjectByName("cape-sway");
   cape.visible = job !== "ninja";
   cape.material.color.copy(hero.accent);
-  const old = hero.root.getObjectByName("crest");
-  old?.traverse((mesh) => mesh.material?.dispose());
+  const head = hero.rig.getObjectByName("head");
+  const old = head.getObjectByName("crest");
+  old?.material.dispose();
   old?.removeFromParent();
-  const crest = new Qe();
+  const crest = new ne(
+    lib.regalia.getObjectByName("crown-" + job).geometry,
+    new We({
+      vertexColors: true,
+      metalness: 0.32,
+      roughness: 0.38,
+      side: at,
+      emissive: info.color,
+      emissiveIntensity: 0.045,
+    }),
+  );
+  crest.material.userData.owned = true;
+  crest.castShadow = true;
   crest.name = "crest";
-  const add = (geo, x, y, z, tilt = 0) => {
-    const mesh = new ne(geo, Bo(info.color, info.color));
-    mesh.position.set(x, y, z);
-    mesh.rotation.z = tilt;
-    crest.add(mesh);
-    return mesh;
-  };
-  if (job === "samurai" || job === "lancer")
-    for (const side of [-1, 1])
-      add(Kt.spike, side * 0.18, 1.69, 0, -side * (job === "samurai" ? 0.74 : 0.22)).scale.y = 1.8;
-  if (job === "heavy")
-    for (const side of [-1, 1]) add(Kt.box, 0.37 * side, 1.19, 0).scale.set(1.5, 1.75, 1.5);
-  if (job === "mage") add(Kt.halo, 0, 1.9, 0).rotation.x = Math.PI / 2;
-  if (job === "ninja") add(Kt.box, 0, 1.43, 0.12).scale.set(1.6, 0.42, 0.64);
-  if (job === "warrior") add(Kt.gem, 0, 1.22, 0.24).scale.setScalar(0.7);
-  hero.root.add(crest);
+  head.add(crest);
+  hero.rig.traverse((node) => {
+    if (/_(Helmet|Cape|Hat)$/.test(node.name) || node.name === "Mug") node.visible = false;
+  });
+  cape.position.y = hero.heroId === "noura" ? 0.78 : 0.99;
+  cape.scale.y = hero.heroId === "noura" ? 0.78 : 1;
+  hero.cape = cape;
   hero.rig.traverse((mesh) => {
     if (!mesh.isMesh || !hero.mats.includes(mesh.material)) return;
     const mat = mesh.material;
-    mat.color.set(job === "ninja" ? "#52446b" : "#ffffff").lerp(hero.accent, 0.16);
+    mat.color.set(job === "ninja" ? "#8874b4" : "#ffffff").lerp(hero.accent, 0.16);
     mat.emissive.copy(hero.accent);
     mat.emissiveIntensity = 0.07;
     if (/Helmet|Body/.test(mesh.name)) {
@@ -1219,8 +1294,13 @@ function ol(s, e, t) {
   }
   if ((a.add(p), t.kind === "hero")) {
     const m = new ne(
-      new Dt(0.42, 0.72, 0.04),
-      new We({ color: t.heroId === "noura" ? "#e7a0b8" : "#c4472a", roughness: 0.65 }),
+      e.regalia.getObjectByName("mantle").geometry,
+      new We({
+        vertexColors: true,
+        side: at,
+        color: t.heroId === "noura" ? "#e7a0b8" : "#c4472a",
+        roughness: 0.65,
+      }),
     );
     ((m.name = "cape-sway"), m.position.set(0, 1.05, -0.18), (m.castShadow = !0), a.add(m));
   }
@@ -1520,10 +1600,11 @@ function Ax(s) {
     s.anim === "idle" &&
       e.spine &&
       (Ki.setFromAxisAngle(Oo, Math.sin(s.walk * 1.7) * 0.045), e.spine.quaternion.multiply(Ki));
-  const i = s.root.getObjectByName("cape-sway");
+  const i = s.cape;
   if (i) {
-    const r = Math.min(1.4, Math.hypot(s.vel.x, s.vel.z) * 0.12);
-    ((i.rotation.x = 0.22 + Math.sin(s.walk * 7) * 0.12 + r), (i.rotation.z = Math.sin(s.walk * 4.2) * 0.08));
+    const r = Math.min(0.92, Math.hypot(s.vel.x, s.vel.z) * 0.11);
+    ((i.rotation.x = 0.06 + Math.sin(s.walk * 0.92) * 0.085 + r),
+      (i.rotation.z = Math.sin(s.walk * 4.2) * 0.08));
   }
 }
 function At(s) {
@@ -2114,6 +2195,7 @@ export class Wx {
     return (this.forward(t.yaw, Ee), e.set(t.pos.x + Ee.x * 1.2, 0, t.pos.z + Ee.z * 1.2));
   }
   enemyViews() {
+    if (this.inspecting) return [];
     const e = [];
     for (const t of this.enemies)
       !t.alive ||
@@ -2137,7 +2219,11 @@ export class Wx {
         });
     return e;
   }
-  startRun() {
+  startRun(training = false) {
+    this.training = training;
+    this.practiceDamage = 0;
+    this.inspecting = training;
+    this.counterTime = 0;
     this.clearCombat();
     this.fusionT = 5;
     this.fusionIndex = 0;
@@ -2212,10 +2298,29 @@ export class Wx {
       this.clearDrops(),
       this.pushArena(),
       this.rollRun(),
+      training && (this.runBiomes[0] = "abyss"),
       this.applyRound(1),
       this.fillMobs(),
       this.banner("الدائرة 1", this.biomeLabel(1), `${e.name} · ${Tr[this.roundWave]}`, 2),
       (this.booted = !0));
+  }
+  startPractice(job) {
+    if (this.party || !Object.hasOwn(classes, job)) return;
+    this.discipline = job;
+    this.startRun(true);
+    this.active().yaw = Math.PI;
+    this.bannerT = this.hintT = this.eventT = 0;
+    this.ultCharge[0] = this.charge = 100;
+    this.syncHud();
+  }
+  practiceArt(kind) {
+    if (!this.training || !Dx.has(kind) || this.stormT > 0 || this.paused) return false;
+    this.loadout[0] = this.activeUlt = kind;
+    this.ultCharge[0] = 100;
+    this.inspecting = false;
+    this.aimAssist(this.active(), 0.05, false);
+    this.tryUlt(0);
+    return true;
   }
   primeShot(e) {
     if (
@@ -2264,6 +2369,13 @@ export class Wx {
     if (this.paused) {
       this.syncHud();
       return;
+    }
+    if (
+      this.inspecting &&
+      (n.x || n.y || n.light || n.lightHeld || n.skill || n.dodge || n.finisher || n.ult >= 0)
+    ) {
+      this.inspecting = false;
+      this.aimAssist(this.active(), 0, false);
     }
     if (
       (this.slowT > 0
@@ -2558,6 +2670,7 @@ export class Wx {
       const n = this.roundMod === "assault" ? 16 : 10;
       this.ultCharge[t] < 100 && (this.ultCharge[t] = Math.min(100, this.ultCharge[t] + e * n));
     }
+    if (this.training && !this.stormT) this.ultCharge[0] = 100;
     this.charge = this.ultCharge[0] ?? 0;
   }
   shaveUltimates() {
@@ -2663,6 +2776,7 @@ export class Wx {
         (e.walk += t * 1.5));
   }
   comboGap(e) {
+    this.counterTime = Math.max(0, this.counterTime - e);
     this.buffT = Math.max(0, this.buffT - e);
     if (this.eventT > 0 && this.phase !== "celebrate") {
       this.eventT -= e;
@@ -2689,7 +2803,11 @@ export class Wx {
         ((n.fx = !0),
           !["mage", "ninja"].includes(e.job) &&
             this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.step),
-          e.job === "mage" || e.job === "ninja" ? Ye.shoot() : Ye.swing(e.job === "heavy", n.step),
+          e.job === "mage"
+            ? xt(0.28, 560, 1260, "sine", 0.095)
+            : e.job === "ninja"
+              ? en(0.14, 6800, 1600, 2, 0.16, "highpass")
+              : Ye.swing(e.job === "heavy", n.step),
           this.forward(e.yaw, Ee));
         const i = e.job === "mage" || e.job === "ninja" ? 0 : n.kind === "heavy" ? 1.35 : 0.7;
         ((e.vel.x += Ee.x * i),
@@ -2962,6 +3080,14 @@ export class Wx {
       (this.forceCrit || Math.random() < y) &&
         ((this.forceCrit = !1), (t = Math.max(1, Math.round(t * 1.6))), (g = !0));
     }
+    if (u && d && this.counterTime > 0) {
+      this.counterTime = 0;
+      t = Math.round(t * 1.75);
+      this.vfx.popup(vt(e.pos, 2.1), "ردّ الوهج");
+      this.vfx.ring(e.pos, l, 0.35, 2.2, 0.32);
+      xt(0.25, 1040, 240, "triangle", 0.14);
+    }
+    if (d && this.training) this.practiceDamage += Math.min(e.hp, t);
     ((e.hp -= t), (e.flash = 1));
     const _ = e.pos.x - n.x,
       m = e.pos.z - n.z,
@@ -3041,6 +3167,7 @@ export class Wx {
         this.defeatHero();
         return;
       }
+      if (this.training) return;
       if (this.possessed && e === this.possessed) {
         ((e.driven = !1), (this.possessed = null), this.defeatHero());
         return;
@@ -3175,7 +3302,8 @@ export class Wx {
     saveProgress(this.progress);
   }
   onPerfect(e) {
-    if (!this.progress.secret && this.perfects >= 2) {
+    this.counterTime = 1.5;
+    if (!this.training && !this.progress.secret && this.perfects >= 2) {
       this.progress.secret = true;
       this.award(3);
       this.banner("سرّ مكتشف", "رجع الزمن", "التفادي المثالي يعيد المهارة ويعزّز الضرر", 2);
@@ -3188,7 +3316,7 @@ export class Wx {
       (this.timeScale = 0.32),
       (this.slowT = 0.52),
       (this.flash = 1),
-      this.vfx.popup(vt(e, 1.6), "تفادي مثالي!"),
+      this.vfx.popup(vt(e, 1.6), "تفادٍ مثالي · اضرب الآن!"),
       this.vfx.ring(e, new ie("#c8f6ff"), 0.2, 2.5, 0.4),
       Ye.perfect());
   }
@@ -3223,6 +3351,12 @@ export class Wx {
           (t.vel.z *= Math.exp(-5 * e)),
           (t.pos.x += t.vel.x * e),
           (t.pos.z += t.vel.z * e));
+        continue;
+      }
+      if (this.training) {
+        t.anim = "idle";
+        t.vel.set(0, 0, 0);
+        t.pos.lerp(t.home, 1 - Math.exp(-e * 1.6));
         continue;
       }
       t.aiT += e * this.attackRate(t);
@@ -3882,6 +4016,19 @@ export class Wx {
         : this.damage(e, t, i, n, 0.16, 0, 0, Er, null, !1));
   }
   fillMobs() {
+    if (this.training) {
+      for (let index = 0; index < 3; index++) {
+        if (this.enemies.some((unit) => unit.alive && unit.dummy === index)) continue;
+        const x = [0, 2.3, -2.3][index],
+          z = [-2.5, -3.6, -3.6][index];
+        const foe = this.spawnEnemy("brute", x, z);
+        foe.dummy = index;
+        foe.hp = foe.maxHp = 600;
+        foe.speed = 0;
+        foe.home = foe.pos.clone();
+      }
+      return;
+    }
     if (this.mode !== "playing" || this.shotHold) return;
     if (this.phase === "boss") {
       if (this.wave < 2) return;
@@ -4051,7 +4198,7 @@ export class Wx {
       (this.runMods = t.mods),
       (this.lastOpen = t.biomes[0]));
     try {
-      localStorage.setItem("wahaj-open", t.biomes[0]);
+      if (!this.training) localStorage.setItem("wahaj-open", t.biomes[0]);
     } catch {}
   }
   growRun(e) {
@@ -4741,6 +4888,7 @@ export class Wx {
     return t;
   }
   backToTitle() {
+    this.training = this.inspecting = false;
     ((this.paused = !1),
       (this.rageT = 0),
       (this.stormT = 0),
@@ -6142,12 +6290,16 @@ async function ev(s) {
     sampleStart = frames = slow = fast = 0;
   }
   function monitor(now) {
-    if (!sampleStart) sampleStart = now;
+    if (!sampleStart) {
+      sampleStart = now;
+      return;
+    }
     frames++;
     const elapsed = now - sampleStart;
     if (elapsed < 1250) return;
     const fps = Math.round((frames * 1000) / elapsed);
-    if (preferences["fps-toggle"]) ge("#fps").textContent = fps + " FPS";
+    if (preferences["fps-toggle"])
+      ge("#fps").textContent = fps + " FPS · " + (elapsed / frames).toFixed(1) + " ms";
     sampleStart = now;
     frames = 0;
     if (preferences.quality !== "auto") return;
@@ -6165,6 +6317,31 @@ async function ev(s) {
     Mr();
     Ye.ui();
   });
+  const practiceClass = ge("#practice-class"),
+    practiceArt = ge("#practice-art");
+  for (const [job, info] of Object.entries(classes)) practiceClass.add(new Option(info.name, job));
+  for (const art of al) practiceArt.add(new Option(art.name, art.id));
+  function train(job) {
+    Mr();
+    u.releaseAll();
+    a.startPractice(job);
+    practiceClass.value = job;
+    practiceArt.value = a.activeUlt;
+    document.body.classList.add("training");
+    f();
+  }
+  ge("#train").onclick = () => train(a.discipline);
+  practiceClass.onchange = () => {
+    ge('#classes [data-key="' + practiceClass.value + '"]').click();
+    train(practiceClass.value);
+    practiceClass.blur();
+  };
+  practiceArt.onchange = () => {
+    a.practiceArt(practiceArt.value);
+    practiceArt.blur();
+  };
+  ge("#leave-practice").onclick = () => ge("#retitle").click();
+  let studio;
   const rooms = setupRooms(a, partyAPI(a), f, Mr);
   ge("#home").onclick = () => ge("#retitle").click();
   document.addEventListener("visibilitychange", () => {
@@ -6217,7 +6394,7 @@ async function ev(s) {
         ge("#pause").classList.remove("on"),
         redraw(),
         Zh(),
-        document.body.classList.remove("playing"),
+        document.body.classList.remove("playing", "training"),
         p.classList.add("on"),
         g.classList.remove("on"),
         _.classList.remove("on"));
@@ -6265,6 +6442,7 @@ async function ev(s) {
     const Re = Math.min(0.1, (Z - H) / 1e3);
     if (((H = Z), !document.hidden)) {
       if (a.mode === "title") {
+        sampleStart = frames = 0;
         if (!a.booted) {
           a.layoutTitle(0);
           a.booted = true;
@@ -6279,7 +6457,8 @@ async function ev(s) {
         requestAnimationFrame(de);
         return;
       }
-      if (!a.paused) monitor(Z);
+      if (!a.paused && !a.inspecting) monitor(Z);
+      else sampleStart = frames = 0;
       score(a);
       const Be = u.snapshot();
       Be.mute && (Mr(), Dc(), Vo());
@@ -6293,7 +6472,8 @@ async function ev(s) {
         tv(X, a, n, $, W),
         i.update(Z / 1e3),
         o.update(te ? 0 : X),
-        e.render(t, n),
+        i.illuminate(o.arts, o.limit),
+        a.inspecting ? (studio ??= portraitStudio())(e, n, a.active(), a.fightTime) : e.render(t, n),
         iv(a, n, r, K, Q));
       if (Z - lastUI >= 32) {
         nv(a, u);
@@ -6315,8 +6495,15 @@ function tv(s, e, t, n, i) {
     (t.position.set(Math.sin(c) * 6.2, 7.1, Math.cos(c) * 6.2), t.lookAt(0, 1.15, 0));
     return;
   }
-  const r = e.focus(),
-    o = e.camDist;
+  const r = e.focus();
+  if (e.training && e.inspecting) {
+    const distance = Math.max(e.discipline === "heavy" ? 5.65 : 4.95, 2.35 / t.aspect);
+    t.position.set(distance * 0.4, 1.85, distance * 0.91);
+    t.lookAt(0, e.discipline === "heavy" ? 1.32 : 1.16, 0);
+    e.snapCam = false;
+    return;
+  }
+  const o = e.camDist * (e.training ? 0.76 : 1);
   if (!preferences.motion) {
     e.shake = 0;
     e.poke = 0;
@@ -6351,6 +6538,10 @@ function tv(s, e, t, n, i) {
 }
 function nv(s, e) {
   const t = s.hud;
+  if (s.training) {
+    ge("#practice-art").disabled = s.stormT > 0;
+    ge("#practice-score").textContent = s.inspecting ? "تحرّك أو هاجم للتجربة" : "الضرر · " + s.practiceDamage;
+  }
   if (s.paused)
     ge("#run-info").textContent = [
       classes[s.discipline].name,
@@ -6607,6 +6798,8 @@ function ov(s) {
       s.castWave();
       return s.vfx.arts.map((a) => a.root.name);
     },
+    training: s.training,
+    practiceDamage: s.practiceDamage,
     ready: s.ready,
     partySlot: s.party?.slot,
     team: s.party?.players.map(({ hero }) => ({

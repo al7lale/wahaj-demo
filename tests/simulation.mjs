@@ -385,3 +385,74 @@ for (const size of [2, 3])
     host.startRun();
     assert.equal(host.friendlies().length, 1);
   });
+
+test("Blender headgear follows each head and training does not grant progress", () => {
+  const game = run();
+  const before = JSON.stringify([...saved]);
+  const pieces = new Set();
+  for (const job of Object.keys(classes)) {
+    game.startPractice(job);
+    const hero = game.active(),
+      hat = hero.rig.getObjectByName("crest");
+    assert.equal(hat.parent.name, "head");
+    assert.ok(hat.geometry.attributes.color);
+    pieces.add(hat.geometry);
+    assert.equal(hero.cape.visible, job !== "ninja");
+    assert.equal(game.enemies.length, 3);
+    assert.equal(game.ultCharge[0], 100);
+    for (let n = 0; n < 12; n++) {
+      const target = game.enemies.find((e) => e.alive);
+      game.damage(target, 999, target.pos, 0, 0, 0, 0, hero.accent);
+      game.fillMobs();
+    }
+    assert.equal(game.kills, 0);
+    assert.equal(game.phase, "hunt");
+    assert.equal(game.practiceDamage, 7200);
+    assert.equal(game.earned, 0);
+  }
+  assert.equal(pieces.size, 6);
+  assert.equal(JSON.stringify([...saved]), before);
+  game.backToTitle();
+  game.startRun();
+  assert.equal(game.training, false);
+  assert.equal(game.ultCharge[0], 0);
+});
+test("practice allows all eight ultimate casts, locks a cast in progress, then refills", () => {
+  const g = run();
+  for (const kind of Object.keys(palette)) {
+    g.startPractice("ninja");
+    assert.ok(g.practiceArt(kind));
+    assert.equal(g.activeUlt, kind);
+    assert.equal(g.practiceArt("wind"), false);
+    tick(g, 200);
+    assert.ok(g.practiceDamage > 0, kind);
+    assert.equal(g.ultCharge[0], 100);
+  }
+});
+test("perfect dodge boosts exactly one strike and the window expires", () => {
+  const g = run(),
+    h = g.active(),
+    foe = g.enemies[0];
+  g.progress.levels.edge = 0;
+  g.progress.secret = false;
+  g.critChance = () => 0;
+  foe.hp = 1000;
+  const strike = () => g.damage(foe, 20, h.pos, 0, 0, 0, 0, h.accent, null, true, true);
+  g.onPerfect(h.pos);
+  strike();
+  strike();
+  assert.equal(foe.hp, 945);
+  g.onPerfect(h.pos);
+  g.comboGap(1.51);
+  strike();
+  assert.equal(foe.hp, 925);
+});
+test("stale guest inputs stop on their own", () => {
+  const g = run(),
+    party = new Party(g, partyAPI(g), ["warrior", "ninja"], 0);
+  party.input(1, { x: 1, lightHeld: true });
+  for (let i = 0; i < 7; i++) party.step(0.1, 0.1);
+  assert.equal(party.players[1].input.x, 0);
+  assert.ok(!party.players[1].input.lightHeld);
+  party.close();
+});

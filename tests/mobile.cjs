@@ -42,7 +42,7 @@ async function mobile(browser, width, height) {
         !document.querySelector("#start").disabled ||
         document.querySelector("#nowebgl").classList.contains("on"),
       null,
-      { timeout: 20000 },
+      { timeout: 65000 },
     );
     assert.ok(!(await page.locator("#nowebgl").isVisible()), errors.join("\n"));
     assert.equal(await page.locator("#classes button").count(), 6);

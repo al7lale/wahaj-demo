@@ -1,5 +1,5 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "3";
+const CACHE = PREFIX + "4";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const PRECACHE = [
   "./models/barbarian.glb",
   "./models/blade.glb",
   "./models/knight.glb",
+  "./models/regalia.glb",
   "./models/mage.glb",
   "./models/skeleton-mage.glb",
   "./models/skeleton-minion.glb",

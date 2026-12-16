@@ -40,6 +40,7 @@ function fighter(game, hero) {
     activeSlot: -1,
     stormT: 0,
     stormTick: 0,
+    counterTime: 0,
     chainStep: 0,
     chainT: 0,
     chainHold: 0,
@@ -155,9 +156,13 @@ export class Party {
     for (const key of ["light", "dodge", "skill"]) next[key] ||= player.input[key];
     if (player.input.ult === 0) next.ult = 0;
     player.input = next;
+    player.silence = 0;
   }
   step(dt, real) {
     for (const player of this.game.remoteFighters) {
+      // An interrupted guest stream must not leave an attack or joystick stuck.
+      player.silence = (player.silence ?? 0) + real;
+      if (player.silence > 0.55) player.input = idle();
       const { hero, controller: c, input } = player;
       if (!hero.alive) {
         player.input = idle();

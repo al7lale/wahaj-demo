@@ -59,6 +59,7 @@ test("service worker precaches playable assets, limits cleanup to its own scope,
   assert.deepEqual(deleted, ["wahaj-ii:" + scope + ":old"]);
   for (const file of [
     "models/knight.glb",
+    "models/regalia.glb",
     "models/staff.glb",
     "assets/game.js",
     "assets/arts.js",

@@ -123,7 +123,7 @@ export function signatureWeapon(hero, weapon) {
   // The imported hand socket has +Y forward, -X upward. Keep the silhouette outside the cape.
   shape.rotation.order = "ZXY";
   shape.rotation.z = weapon === "spear" ? 0.37 : weapon === "axe" ? 0.78 : 0.64;
-  shape.rotation.y = 0.79;
+  shape.rotation.y = weapon === "axe" || weapon === "staff" ? -0.45 : 0.79;
   shape.position.z = 0.18;
   shape.traverse((mesh) => {
     if (!mesh.isMesh) return;
@@ -354,6 +354,7 @@ export function elementalFX(kind, position, source) {
   tick(0);
   return {
     root,
+    color,
     life,
     max: life,
     tick,
