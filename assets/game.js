@@ -5241,9 +5241,7 @@ export class Wx {
   setZoom(e) {
     const t = Math.round(Math.min(1.75, Math.max(0.75, e)) * 100) / 100;
     this.zoomUser = t;
-    try {
-      localStorage.setItem("wahaj-zoom", String(t));
-    } catch {}
+    this.onZoom?.(t);
     return t;
   }
   backToTitle() {
@@ -6858,6 +6856,38 @@ async function ev(s) {
     const Z = Number(localStorage.getItem("wahaj-zoom"));
     Z >= 0.75 && Z <= 1.75 && a.setZoom(Z);
   } catch {}
+  const panels = document.querySelectorAll(".zoom-panel");
+  const pause = ge("#pause");
+  let redrawZoom = false;
+  a.onZoom = distance => {
+    let saved = false;
+    try {
+      localStorage.setItem("wahaj-zoom", String(distance));
+      saved = true;
+    } catch {}
+    for (const panel of panels) {
+      const range = panel.querySelector("input");
+      range.value = Math.round(100 / distance);
+      panel.querySelector("output").textContent = range.value + "%";
+      panel.querySelector("button:last-child").textContent = saved ? "حفظ" : "تعذّر الحفظ";
+    }
+    if (a.paused) redrawZoom = true;
+    return saved;
+  };
+  a.onZoom(a.zoomUser);
+  for (const panel of panels) {
+    const range = panel.querySelector("input");
+    const [reset, save] = panel.querySelectorAll("button");
+    range.oninput = () => {
+      if (a.paused) pause.classList.add("adjusting");
+      a.setZoom(100 / Number(range.value));
+    };
+    reset.onclick = () => a.setZoom(1);
+    save.onclick = () => {
+      if (a.onZoom(a.zoomUser)) save.textContent = "تم الحفظ ✓";
+      pause.classList.remove("adjusting");
+    };
+  }
   (ge("#zoom-in").addEventListener("click", () => a.nudgeZoom(-1)),
     ge("#zoom-out").addEventListener("click", () => a.nudgeZoom(1)),
     ge("#btn-pause").addEventListener("click", () => {
@@ -6911,6 +6941,7 @@ async function ev(s) {
     Q = new R();
   let H = performance.now();
   const ae = () => {
+    if (a.paused) redrawZoom = true;
     const Z = window.innerWidth,
       Re = Math.max(1, window.innerHeight);
     ((n.aspect = Z / Re),
@@ -6935,7 +6966,16 @@ async function ev(s) {
         requestAnimationFrame(de);
         return;
       }
-      if (a.paused && ge("#pause").classList.contains("on")) {
+      if (!a.paused) pause.classList.remove("adjusting");
+      if (a.paused && pause.classList.contains("on")) {
+        if (redrawZoom) {
+          redrawZoom = false;
+          a.noteFit(n.aspect);
+          a.camDist = a.desiredDist;
+          a.snapCam = true;
+          tv(0, a, n, $, W);
+          e.render(t, n);
+        }
         u.endFrame();
         requestAnimationFrame(de);
         return;
@@ -7318,7 +7358,7 @@ function sv(s, e) {
         return;
       const [c, h] = [...t.values()],
         u = Math.hypot(c.x - h.x, c.y - h.y);
-      e.setZoom(i * (u / n));
+      e.setZoom(i * n / Math.max(1, u));
     }));
   const o = (l) => t.delete(l.pointerId);
   (s.addEventListener("pointerup", o), s.addEventListener("pointercancel", o));
@@ -7326,7 +7366,7 @@ function sv(s, e) {
   window.addEventListener(
     "wheel",
     (l) => {
-      e.mode !== "title" &&
+      e.mode !== "title" && !e.paused &&
         (l.preventDefault(), (a += l.deltaY), !(Math.abs(a) < 60) && (e.nudgeZoom(a > 0 ? 1 : -1), (a = 0)));
     },
     { passive: !1 },

@@ -1276,3 +1276,10 @@ body:not(.playing) #gift-toast {
     font-size: 13px;
   }
 }
+.zoom-panel{display:grid;gap:3px;background:#101c28ef;color:#ffe1a1;padding:8px 12px;border:1px solid #977343;border-radius:14px;margin:6px auto;width:min(100%,340px);box-sizing:border-box;font-size:14px;text-align:center;grid-column:1/-1}
+.zoom-panel label,.zoom-panel div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.zoom-panel input{width:100%;height:36px;accent-color:#ffc15c;touch-action:none;direction:ltr}
+.zoom-panel button{margin:0!important;min-height:36px;flex:1;font-size:14px!important}
+#pause.adjusting{background:transparent!important;backdrop-filter:none!important;align-items:end!important}
+#pause.adjusting .card{background:none!important;box-shadow:none;border:none;padding:0;margin-bottom:env(safe-area-inset-bottom)}
+#pause.adjusting .card>:not(.zoom-panel){display:none!important}

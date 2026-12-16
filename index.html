@@ -107,6 +107,11 @@
         <h3>إيقاف</h3>
         <div id="run-info"></div>
         <div class="team-board" id="pause-board"></div>
+        <section class="zoom-panel">
+          <label for="pause-zoom">تقريب الحلبة <output>100%</output></label>
+          <div>تبعيد<input type="range" min="57" max="133" value="100" id="pause-zoom">تقريب</div>
+          <div><button type="button">افتراضي</button><button type="button">حفظ</button></div>
+        </section>
         <button id="resume" class="pri" type="button">متابعة اللعب</button>
         <button id="restart" type="button">إعادة من الدائرة 1</button>
         <button id="retitle" type="button">العودة لاختيار الفئة</button>
@@ -290,6 +295,11 @@
           <button id="s-mid" class="weap" type="button">وسط</button>
           <button id="s-large" class="weap" type="button">كبيرة</button>
         </div>
+        <section class="zoom-panel">
+          <label for="menu-zoom">تقريب الحلبة <output>100%</output></label>
+          <div>تبعيد<input type="range" min="57" max="133" value="100" id="menu-zoom">تقريب</div>
+          <div><button type="button">افتراضي</button><button type="button">حفظ</button></div>
+        </section>
         <label class="setting"
           >جودة الرسم<select id="quality">
             <option value="auto">تلقائية</option>
