@@ -1637,6 +1637,7 @@ function wr(s) {
       const t = e;
       if (!t.isMesh) return;
       t.skeleton?.dispose();
+      t.cpuSkin?.geometry.dispose();
       const n = Array.isArray(t.material) ? t.material : [t.material];
       for (const i of n) (i.userData.owned || i.userData.forged || t.name === "cape-sway") && i.dispose();
     }));
@@ -6154,12 +6155,102 @@ if (typeof document !== "undefined") {
     ge("#nowebgl").textContent = "تعذّر تحميل اللعبة. تحقق من الاتصال ثم أعد تحميل الصفحة.";
   });
 }
+// Some mobile drivers link the skinning program but draw no fragments. Probe the
+// hero's torso asynchronously at spawn. Never wait on the GPU or read back a frame.
+function characterRenderer(renderer) {
+  const gl = renderer.getContext();
+  let fallback = Na.get("safe") === "1",
+    target,
+    query,
+    misses = 0,
+    verified = false;
+  const point = new R();
+  renderer.debug.onShaderError = (context, program, vertex) => {
+    console.warn("Shader link error", context.getProgramInfoLog(program));
+    if (context.getShaderSource(vertex)?.includes("#define USE_SKINNING")) fallback = true;
+  };
+  function reset() {
+    if (query) gl.deleteQuery(query);
+    query = target = null;
+    misses = 0;
+    verified = false;
+  }
+  renderer.domElement.addEventListener("webglcontextrestored", reset);
+  document.addEventListener("visibilitychange", reset);
+  function probe(hero) {
+    if (target !== hero) {
+      reset();
+      target = hero;
+    }
+    if (verified || gl.isContextLost()) return;
+    if (query) {
+      if (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) return;
+      verified = !!gl.getQueryParameter(query, gl.QUERY_RESULT);
+      gl.deleteQuery(query);
+      query = null;
+      if (verified) return;
+      if (++misses >= 4) {
+        fallback = true;
+        return;
+      }
+    }
+    const body = hero.rig.getObjectByName(
+      { rashid: "Knight_Body", tariq: "Barbarian_Body", noura: "Mage_Body" }[hero.heroId],
+    );
+    if (!body?.isSkinnedMesh) return;
+    body.onBeforeRender = () => {
+      body.onBeforeRender = body.onAfterRender = () => {};
+      if (fallback || query || gl.isContextLost()) return;
+      query = gl.createQuery();
+      if (!query) return;
+      gl.beginQuery(gl.ANY_SAMPLES_PASSED, query);
+      body.onAfterRender = () => {
+        gl.endQuery(gl.ANY_SAMPLES_PASSED);
+        body.onAfterRender = () => {};
+      };
+    };
+  }
+  // Keep the live skeleton for animations, equipment sockets and collision.
+  // Only the drawing mesh changes. Each instance owns its deformed positions.
+  function bake(mesh) {
+    if (!mesh.isSkinnedMesh) return;
+    let copy = mesh.cpuSkin;
+    if (!copy) {
+      const geometry = mesh.geometry.clone();
+      geometry.deleteAttribute("skinIndex");
+      geometry.deleteAttribute("skinWeight");
+      const mat = new De({ map: mesh.material.map, side: at, toneMapped: false });
+      mat.userData.owned = true;
+      copy = mesh.cpuSkin = new ne(geometry, mat);
+      copy.frustumCulled = false;
+      mesh.layers.disableAll();
+      mesh.add(copy);
+    }
+    copy.material.color
+      .copy(mesh.material.color)
+      .lerp(mesh.material.emissive, Math.min(0.45, mesh.material.emissiveIntensity * 0.3));
+    const positions = copy.geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      mesh.getVertexPosition(i, point);
+      positions.setXYZ(i, point.x, point.y, point.z);
+    }
+    positions.needsUpdate = true;
+  }
+  return (scene, hero) => {
+    if (!fallback && hero.alive && hero.root.visible) probe(hero);
+    if (!fallback) return;
+    if (renderer.domElement.dataset.characters !== "cpu") renderer.domElement.dataset.characters = "cpu";
+    renderer.shadowMap.enabled = false;
+    scene.updateMatrixWorld(true);
+    scene.traverseVisible(bake);
+  };
+}
 async function ev(s) {
   let e;
   try {
     e = new v0({
       canvas: s,
-      antialias: preferences.quality === "high",
+      antialias: preferences.quality === "high" && Na.get("safe") !== "1",
       alpha: !1,
       powerPreference: "high-performance",
       failIfMajorPerformanceCaveat: !1,
@@ -6278,7 +6369,8 @@ async function ev(s) {
     slow = 0,
     fast = 0;
   function applyQuality() {
-    const level = preferences.quality === "auto" ? autoLevel : preferences.quality;
+    const level =
+      Na.get("safe") === "1" ? "low" : preferences.quality === "auto" ? autoLevel : preferences.quality;
     const cap = level === "high" ? 1.75 : level === "medium" ? 1.18 : 0.84;
     const budget = level === "high" ? 3100000 : level === "medium" ? 1700000 : 950000;
     e.setPixelRatio(
@@ -6302,7 +6394,7 @@ async function ev(s) {
       ge("#fps").textContent = fps + " FPS · " + (elapsed / frames).toFixed(1) + " ms";
     sampleStart = now;
     frames = 0;
-    if (preferences.quality !== "auto") return;
+    if (preferences.quality !== "auto" || Na.get("safe") === "1") return;
     slow = fps < 44 ? slow + 1 : 0;
     fast = fps >= 58 ? fast + 1 : 0;
     if (slow >= 2 && autoLevel !== "low") {
@@ -6342,6 +6434,7 @@ async function ev(s) {
   };
   ge("#leave-practice").onclick = () => ge("#retitle").click();
   let studio;
+  const drawCharacters = characterRenderer(e);
   const rooms = setupRooms(a, partyAPI(a), f, Mr);
   ge("#home").onclick = () => ge("#retitle").click();
   document.addEventListener("visibilitychange", () => {
@@ -6473,6 +6566,7 @@ async function ev(s) {
         i.update(Z / 1e3),
         o.update(te ? 0 : X),
         i.illuminate(o.arts, o.limit),
+        drawCharacters(t, a.active()),
         a.inspecting ? (studio ??= portraitStudio())(e, n, a.active(), a.fightTime) : e.render(t, n),
         iv(a, n, r, K, Q));
       if (Z - lastUI >= 32) {
