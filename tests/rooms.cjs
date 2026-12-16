@@ -18,6 +18,10 @@ async function client(browser, port, job) {
   page.on("console", (msg) => {
     if (msg.type() === "error") console.warn(job, msg.text().slice(0, 200));
   });
+  if (job === "ninja")
+    await page.addInitScript(() =>
+      localStorage.setItem("wahaj-ii-embers", JSON.stringify({ unlocked: 1, suit: 1 })),
+    );
   await page.goto("http://127.0.0.1:" + port + "/?debug=1");
   await page.waitForFunction(() => window.__WAHAJ?.ready);
   await page.click('[data-key="' + job + '"]');
@@ -71,6 +75,7 @@ let errors = [];
         await page.waitForFunction(() => window.__WAHAJ?.team?.length === 3);
         const team = await page.evaluate(() => window.__WAHAJ.team.map((hero) => hero.job));
         assert.deepEqual(team, jobs);
+        await page.waitForFunction(() => window.__WAHAJ.team[1].suit === 1);
         assert.equal(await page.evaluate(() => window.__WAHAJ.partySlot), index);
       }),
     );

@@ -22,6 +22,8 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <div id="hero-pin" hidden aria-hidden="true"></div>
+    <div id="gift-toast" role="status" hidden></div>
     <div id="fxlayer"></div>
     <div id="flash"></div>
     <div id="hurt"></div>
@@ -125,7 +127,22 @@
     </div>
 
     <main id="title" class="on">
-      <button id="train" type="button">✦ ساحة التجربة</button>
+      <div class="extras">
+        <button id="train" type="button">✦ ساحة التجربة</button>
+        <button type="button" id="open-gifts">الهدايا والأزياء</button>
+        <button type="button" id="continue" hidden></button>
+      </div>
+      <dialog id="gifts" aria-labelledby="gift-heading">
+        <h2 id="gift-heading">كنز الرحلة</h2>
+        <p id="streak"></p>
+        <div id="days"></div>
+        <button type="button" id="claim"></button>
+        <h3>خزانة البطل</h3>
+        <p id="next-suit"></p>
+        <div id="suits"></div>
+        <p role="status" id="gift-status"></p>
+        <button type="button" class="accept">تم</button>
+      </dialog>
       <section class="lobby" aria-label="اختيار الفئة">
         <header>
           <h1 dir="ltr">WAHAJ <span>II</span></h1>
@@ -135,7 +152,7 @@
         <div id="classes"></div>
         <div id="details" aria-live="polite">
           <strong id="skill-name"></strong>
-          <span id="ult-name"></span>
+          <i id="ult-symbol"></i><span id="ult-name"></span>
           <div id="class-line"></div>
         </div>
         <div class="play-options">
@@ -225,6 +242,8 @@
             <option value="high">عالية</option>
           </select></label
         >
+        <label class="setting">صوت الزعيم<input type="checkbox" id="voices" checked /></label>
+        <label class="setting">رذاذ دم كرتوني<input type="checkbox" id="splatter" /></label>
         <label class="setting">الموسيقى<input type="checkbox" id="music" checked /></label>
         <label class="setting">اهتزاز الكاميرا<input type="checkbox" id="motion" checked /></label>
         <label class="setting">عرض معدل الإطارات<input type="checkbox" id="fps-toggle" /></label>

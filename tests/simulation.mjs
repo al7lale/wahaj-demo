@@ -456,3 +456,88 @@ test("stale guest inputs stop on their own", () => {
   assert.ok(!party.players[1].input.lightHeld);
   party.close();
 });
+
+import { daily, claim, milestone, costume } from "../assets/journey.js";
+test("weekly calendar, duplicate claim after reload and missed day", () => {
+  const state = readProgress(null);
+  for (let i = 0; i < 7; i++) {
+    assert.equal(daily(state, 20100 + i).slot, i);
+    assert.ok(claim(state, 20100 + i));
+    saveProgress(state);
+    assert.ok(!claim(readProgress(localStorage), 20100 + i));
+  }
+  assert.equal(state.points, 13);
+  assert.ok(!claim(state, 20099));
+  assert.equal(daily(state, 20108).streak, 1);
+  assert.equal(daily(state, 20107).slot, 0);
+  assert.equal(milestone(state, 2), null);
+  assert.deepEqual(milestone(state, 3), costume(1));
+  assert.equal(milestone(state, 3), null);
+});
+test("solo victory checkpoints restore squad, world, legendary gear, pending offers and equipped costumes", () => {
+  const g = run("ninja");
+  g.progress.unlocked = 0;
+  for (let wave = 1; wave <= 6; wave++) {
+    const chief = boss(g);
+    g.debugSlay();
+    assert.ok(g.allies.includes(chief));
+    g.equipLegend("ice", wave);
+    g.advanceRound();
+    assert.equal(g.progress.unlocked, Math.floor(wave / 3));
+    const h = run("warrior");
+    assert.ok(h.resumeRun());
+    assert.equal(h.wave, wave + 1);
+    assert.equal(h.realm, g.realm);
+    assert.equal(h.roundMod, g.roundMod);
+    assert.equal(h.bossIndex(h.wave), g.bossIndex(g.wave));
+    assert.equal(h.discipline, "ninja");
+    assert.equal(h.active().style, "star");
+    assert.deepEqual(h.legend, g.legend);
+    assert.deepEqual(
+      h.allies.map((a) => a.kit),
+      g.allies.map((a) => a.kit),
+    );
+    assert.deepEqual(h.loadout, g.loadout);
+    assert.equal(h.offerId, g.offerId);
+    if (h.offerId) {
+      h.chooseUlt(0);
+      assert.equal(h.checkpoint().offer, null);
+      assert.deepEqual(h.checkpoint().arts, h.loadout);
+    }
+    tick(h, 5);
+  }
+  const checkpoint = saved.get("wahaj-journey-v1");
+  for (let s = 0; s <= 5; s++) {
+    g.progress.suit = s;
+    g.startPractice("ninja");
+    tick(g, 4);
+    assert.equal(g.active().root.children.filter((x) => x.name === "ceremony").length, s ? 1 : 0);
+    assert.equal(g.active().style, "star");
+  }
+  assert.equal(checkpoint, saved.get("wahaj-journey-v1"));
+  saved.set("wahaj-journey-v1", '{"wave":-2}');
+  assert.equal(g.resumeRun(), false);
+});
+test("overlapping enemies separate even when they share the player's exact center", () => {
+  const g = run(),
+    p = g.active();
+  g.enemies.forEach((enemy) => enemy.pos.copy(p.pos));
+  for (let i = 0; i < 8; i++) g.separate();
+  for (const enemy of g.enemies) assert.ok(g.dist(p.pos, enemy.pos) > enemy.radius + p.radius + 0.24);
+  assert.ok(p.pos.length() < 0.85);
+});
+
+test("a player facing the rim is not overlapped by fresh spawns", () => {
+  const g = run();
+  g.clearCombat();
+  const hero = g.active();
+  hero.pos.set(0, 0, g.arenaRadius());
+  g.clampAll();
+  hero.yaw = 0;
+  g.fillMobs();
+  g.beginBoss();
+  for (const enemy of g.enemies) {
+    assert.ok(g.dist(hero.pos, enemy.pos) > 4);
+    assert.ok(enemy.pos.length() <= g.arenaRadius());
+  }
+});

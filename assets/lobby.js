@@ -1,4 +1,5 @@
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
+import { claim, daily, costume, icon } from "./journey.js";
 const get = (id) => document.getElementById(id);
 export function setupLobby(game, ult, preferences, applyQuality, chime) {
   const state = game.progress;
@@ -13,7 +14,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     preferences.job = key;
     for (const b of get("classes").children) b.setAttribute("aria-pressed", String(b.dataset.key === key));
     get("skill-name").textContent = choice.skill;
-    get("ult-name").textContent = "القاضية · " + ult(choice.ult).name;
+    icon(get("ult-symbol"), choice.ult);
+    get("ult-name").textContent = ult(choice.ult).name;
     get("class-line").textContent = choice.line;
     remember();
   };
@@ -21,8 +23,9 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     const card = document.createElement("button");
     card.type = "button";
     card.dataset.key = key;
-    card.innerHTML =
-      '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + info.icon + '"/></svg>' + info.name;
+    card.innerHTML = '<span class="portrait" aria-hidden="true"></span>' + info.name;
+    const idx = Object.keys(classes).indexOf(key);
+    card.firstChild.style.backgroundPosition = (idx % 3) * 50 + "% " + (idx < 3 ? 0 : 100) + "%";
     card.onclick = () => {
       select(key);
       chime();
@@ -30,7 +33,55 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     get("classes").append(card);
   }
   select(Object.hasOwn(classes, preferences.job) ? preferences.job : "warrior");
+  function gifts() {
+    const prize = daily(state);
+    get("open-gifts").textContent = prize.claimed ? "الأزياء والهدايا" : "✦ هديتك اليومية";
+    get("streak").textContent = "اليوم " + prize.streak + " · ارجع بكرة لتحافظ على السلسلة";
+    get("days").replaceChildren();
+    [1, 1, 2, 1, 2, 2, 4].forEach((amount, i) => {
+      const cell = document.createElement("div");
+      cell.textContent = i < prize.slot || (i === prize.slot && prize.claimed) ? "✓" : "+" + amount;
+      if (i === prize.slot) cell.className = "today";
+      get("days").append(cell);
+    });
+    get("claim").disabled = prize.claimed;
+    get("claim").textContent = prize.claimed
+      ? "استلمت هدية اليوم · رصيدك " + state.points
+      : "استلم " + prize.amount + " من الجمر";
+    get("next-suit").textContent =
+      "اهزم زعيم الدائرة " + (state.unlocked * 3 + 3) + " لفتح " + costume(state.unlocked + 1).name;
+    get("suits").replaceChildren();
+    for (let i = 0; i <= state.unlocked; i++) {
+      const info = costume(i),
+        button = document.createElement("button");
+      button.type = "button";
+      button.textContent = info.name;
+      button.style.setProperty("--dye", info.color);
+      button.setAttribute("aria-pressed", String(i === state.suit));
+      button.onclick = () => {
+        state.suit = i;
+        get("gift-status").textContent = saveProgress(state)
+          ? "تم التجهيز · شاهد الزي في ساحة التجربة"
+          : "تعذّر الحفظ على هذا الجهاز";
+        gifts();
+        chime();
+      };
+      get("suits").append(button);
+    }
+    const save = game.checkpoint();
+    get("continue").hidden = !save;
+    if (save) get("continue").textContent = "تابع " + classes[save.job].name + " · الدائرة " + save.wave;
+  }
+  get("claim").onclick = () => {
+    if (!claim(state)) return;
+    get("gift-status").textContent = saveProgress(state)
+      ? "استخدم الجمر في شجرة التطوير"
+      : "تعذّر الحفظ على هذا الجهاز";
+    redraw();
+    chime();
+  };
   function redraw() {
+    gifts();
     get("points").textContent = state.points;
     get("wallet").textContent = "رصيد الجمر · " + state.points;
     get("secret").textContent = state.secret
@@ -56,7 +107,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     }
   }
   redraw();
-  for (const id of ["tree", "options"]) {
+  for (const id of ["tree", "options", "gifts"]) {
     const dialog = get(id);
     get("open-" + id).onclick = () => {
       redraw();
@@ -70,7 +121,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     applyQuality();
     remember();
   };
-  for (const key of ["music", "motion", "fps-toggle"]) {
+  for (const key of ["music", "motion", "voices", "splatter", "fps-toggle"]) {
     const el = get(key);
     el.checked = preferences[key];
     el.onchange = () => {

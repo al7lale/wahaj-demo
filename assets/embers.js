@@ -86,7 +86,13 @@ export function readProgress(store) {
     raw = JSON.parse(store.getItem("wahaj-ii-embers"));
   } catch {}
   const points = raw?.points;
+  const count = (n, max = 1000000) => (Number.isSafeInteger(n) && n >= 0 && n <= max ? n : 0);
+  const unlocked = count(raw?.unlocked);
   const state = {
+    unlocked,
+    suit: count(raw?.suit, unlocked),
+    lastDay: count(raw?.lastDay),
+    streak: count(raw?.streak),
     points: Number.isSafeInteger(points) && points >= 0 ? points : 0,
     secret: raw?.secret === true,
     levels: {},

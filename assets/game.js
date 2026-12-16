@@ -1,9 +1,12 @@
+import { icon, milestone, costume } from "./journey.js";
 import { setupRooms } from "./rooms.js";
 import { signatureWeapon, missile, elementalFX } from "./arts.js";
 import { setupLobby } from "./lobby.js";
 const preferences = {
   quality: "auto",
   music: true,
+  voices: true,
+  splatter: false,
   motion: !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
   "fps-toggle": false,
 };
@@ -154,6 +157,52 @@ function xt(s, e, t, n, i, r = 0) {
     l.start(h),
     l.stop(h + s + 0.05));
 }
+// A pair of detuned vocal folds, filtered into vowel bands. Keep voices on the mute bus.
+function bossVoice(defeated, wave) {
+  if (!nn || !Xn || Ti || !preferences.voices) return;
+  const pitch = [0.89, 1.12, 0.98, 1.24][wave % 4];
+  const syllables = defeated
+    ? [[0, 1.02, 178, 321, 48]]
+    : [
+        [0, 0.24, 89, 151, 85],
+        [0.24, 0.235, 92, 164, 81],
+        [0.49, 0.43, 95, 139, 52],
+      ];
+  for (const [delay, duration, lo, peak, end] of syllables) {
+    const at = nn.currentTime + delay;
+    const mouth = nn.createGain();
+    mouth.gain.setValueAtTime(0, at);
+    mouth.gain.linearRampToValueAtTime(0.34, at + 0.035);
+    mouth.gain.linearRampToValueAtTime(0.24, at + duration * 0.52);
+    mouth.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    mouth.connect(Xn);
+    for (const [freq, width, level] of [
+      [620, 3, 0.87],
+      [1140, 4, 0.49],
+      [2420, 5, 0.16],
+    ]) {
+      const formant = nn.createBiquadFilter(),
+        mix = nn.createGain();
+      formant.type = "bandpass";
+      formant.Q.value = width;
+      formant.frequency.setValueAtTime(freq * pitch, at);
+      formant.frequency.exponentialRampToValueAtTime(freq * (defeated ? 0.51 : 0.82), at + duration);
+      mix.gain.value = level;
+      formant.connect(mix).connect(mouth);
+      for (const ratio of [1, 0.506]) {
+        const osc = nn.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(lo * ratio * pitch, at);
+        osc.frequency.exponentialRampToValueAtTime(peak * ratio * pitch, at + duration * 0.19);
+        osc.frequency.exponentialRampToValueAtTime(end * ratio * pitch, at + duration);
+        osc.connect(formant);
+        osc.start(at);
+        osc.stop(at + duration);
+      }
+    }
+    en(duration, 1300, 290, 1.2, 0.08, "bandpass", delay);
+  }
+}
 // Short adaptive Hijaz phrases. Schedule against the audio clock to avoid frame jitter.
 let musicTime = 0,
   beat = 0;
@@ -262,7 +311,7 @@ const Ye = {
   zt = new R(4.9, 6.7, 4.9),
   sl = 40;
 function h_(s, e = 1) {
-  const t = Math.max(0.7, Math.min(s, 2.4)),
+  const t = Math.max(0.82, Math.min(s, 2.4)),
     n = Math.tan((sl * Math.PI) / 360) * t,
     i = 2 * Math.hypot(zt.x, zt.y, zt.z) * n,
     r = 22 * e;
@@ -674,7 +723,7 @@ function v_(s, stone) {
   m.add(seal);
   const Ut = {
       gold: {
-        floor: "#f2ca92",
+        floor: "#c2af95",
         outer: "#ffffff",
         fog: "#f7e7c4",
         sky: "#ffffff",
@@ -689,7 +738,7 @@ function v_(s, stone) {
         weather: "float",
       },
       snow: {
-        floor: "#a4d7ff",
+        floor: "#90b2cd",
         outer: "#e7f4ff",
         fog: "#d5eaf8",
         sky: "#d7eef8",
@@ -704,22 +753,22 @@ function v_(s, stone) {
         weather: "snow",
       },
       volcano: {
-        floor: "#bf6848",
-        outer: "#3a2018",
-        fog: "#5a2418",
-        sky: "#7a3218",
-        hemi: "#ffb080",
-        ground: "#3a2018",
-        sun: "#ffb060",
+        floor: "#8a8291",
+        outer: "#242232",
+        fog: "#4c4052",
+        sky: "#51405c",
+        hemi: "#c6d4ef",
+        ground: "#242232",
+        sun: "#ffe2c6",
         edge: "#ff5a2a",
-        stone: "#5a382c",
+        stone: "#594c60",
         ringA: "#ff6a2a",
         ringB: "#ffd56a",
         mote: "#ffb15a",
         weather: "ember",
       },
       forest: {
-        floor: "#68b39a",
+        floor: "#779e95",
         outer: "#163828",
         fog: "#1a3a30",
         sky: "#1d4a3c",
@@ -734,15 +783,15 @@ function v_(s, stone) {
         weather: "float",
       },
       desert: {
-        floor: "#ffc778",
-        outer: "#d8b07a",
-        fog: "#f0c9a0",
-        sky: "#e8a878",
-        hemi: "#ffe0c0",
-        ground: "#c48a4a",
-        sun: "#ffd0a0",
+        floor: "#b8a993",
+        outer: "#927f78",
+        fog: "#c7c1c2",
+        sky: "#94adc7",
+        hemi: "#c4d8ef",
+        ground: "#917e6a",
+        sun: "#ffead1",
         edge: "#c06bff",
-        stone: "#d8b07a",
+        stone: "#927f78",
         ringA: "#ffd56a",
         ringB: "#c06bff",
         mote: "#ffe0a8",
@@ -752,10 +801,10 @@ function v_(s, stone) {
     Ke = (G) => {
       Ut.mirage ??= {
         ...Ut.desert,
-        sky: "#eb6e38",
-        outer: "#913b22",
-        floor: "#ffba70",
-        sun: "#ffca65",
+        sky: "#b18492",
+        outer: "#805568",
+        floor: "#ccab90",
+        sun: "#ffe4bd",
         edge: "#fff8b7",
         ringB: "#ff926e",
         weather: "ember",
@@ -774,7 +823,7 @@ function v_(s, stone) {
       const se = Ut[G] ?? Ut.gold,
         Y = M.material;
       (Y.color.set(se.floor),
-        (Y.roughness = G === "snow" || G === "abyss" ? 0.35 : 0.78),
+        (Y.roughness = G === "snow" || G === "abyss" ? 0.59 : 0.8),
         seal.material.color.set(se.ringA),
         P.color.set(se.edge),
         P.emissive.set(se.edge),
@@ -785,9 +834,9 @@ function v_(s, stone) {
         obelisks.forEach((obelisk, index) => {
           obelisk.scale.y = G === "abyss" || G === "snow" ? 2.3 : 1.25 + index * 0.15;
         }),
-        (seal.material.opacity = G === "gold" ? 0.12 : G === "volcano" ? 0.33 : 0.19),
-        c.color.set(se.ringB),
-        h.color.set(se.ringA),
+        (seal.material.opacity = G === "gold" ? 0.12 : G === "volcano" ? 0.19 : 0.14),
+        c.color.set(se.ringB).lerp(new ie("#d2eaff"), 0.54),
+        h.color.set(se.ringA).lerp(new ie("#ffeade"), 0.55),
         (Y.needsUpdate = !0),
         _.material.color.set(se.outer).multiplyScalar(0.35),
         y.color.set(se.stone),
@@ -838,8 +887,8 @@ function v_(s, stone) {
         ((p = G),
           (r.intensity = G ? d.hemi * 0.16 : d.hemi),
           (o.intensity = G ? 0.035 : d.amb),
-          (a.intensity = G ? d.sun * 0.14 : d.sun),
-          (c.intensity = G ? d.rim * 0.1 : d.rim),
+          (a.intensity = G ? d.sun * 0.29 : d.sun),
+          (c.intensity = G ? d.rim * 0.32 : d.rim),
           (h.intensity = G ? 0.06 : d.warm));
         const se = i.material,
           Y = s.fog,
@@ -1222,6 +1271,75 @@ function outfit(hero, job, lib, levels) {
   });
   _s(hero);
   ko(hero, info.weapon, lib);
+}
+function dress(hero, index) {
+  hero.suit = index;
+  const previous = hero.root.getObjectByName("ceremony");
+  previous?.traverse((part) => part.material?.dispose());
+  previous?.removeFromParent();
+  if (!index) return;
+  const { color, trim, shape } = costume(index);
+  const group = new Qe();
+  group.name = "ceremony";
+  hero.root.add(group);
+  hero.cape.visible = true;
+  hero.cape.material.color.set(color);
+  const crest = hero.rig.getObjectByName("crest");
+  crest.material.emissive.set(color);
+  crest.material.emissiveIntensity = 0.31;
+  hero.rig.traverse((mesh) => {
+    if (mesh.isSkinnedMesh && /Body|Arm|Leg/.test(mesh.name)) {
+      mesh.material.color.lerp(new ie(color), 0.56);
+      mesh.material.emissive.set(color);
+      mesh.material.emissiveIntensity = 0.12;
+    }
+  });
+  const part = (geo, tint, x, y, z, angle, sx, sy, sz) => {
+    const obj = new ne(geo, Bo(tint, tint));
+    obj.material.emissiveIntensity = 0.28;
+    obj.position.set(x, y, z);
+    obj.rotation.z = angle;
+    obj.scale.set(sx, sy, sz);
+    group.add(obj);
+  };
+  const top = hero.heroId === "noura" ? 1.78 : 1.97;
+  if (shape === 2 || shape === 4) {
+    part(Kt.halo, trim, 0, top, 0, 0, 1, 1, 1);
+    group.children[0].rotation.x = Math.PI / 2;
+    for (let k = 0; k < 6; k++)
+      part(
+        shape === 2 ? Kt.crown : Kt.shard,
+        k % 2 ? trim : color,
+        0.32 * Math.sin((k * Math.PI) / 3),
+        top + 0.09,
+        0.32 * Math.cos((k * Math.PI) / 3),
+        0,
+        0.8,
+        1,
+        0.8,
+      );
+  }
+  for (const side of [-1, 1]) {
+    if (shape === 1 || shape === 4) {
+      for (let j = 0; j < 3; j++)
+        part(
+          Kt.wing,
+          j === 1 ? trim : color,
+          side * (0.41 + 0.1 * j),
+          1.01 - j * 0.13,
+          -0.29,
+          -side * (0.43 + j * 0.27),
+          0.32,
+          1.07 - j * 0.12,
+          1,
+        );
+    } else {
+      part(Kt.box, color, side * 0.39, 1.12, 0, -side * 0.28, 1.25, 1.32, 1.25);
+      for (let j = 0; j < 3; j++)
+        part(Kt.spike, trim, side * (0.35 + 0.1 * j), 1.29 - j * 0.045, 0, -side * 0.67, 1, 1, 1);
+    }
+  }
+  _s(hero);
 }
 function gx(s, e) {
   const t = Ua.find((i) => i.id === s) ?? Ua[0],
@@ -1612,6 +1730,13 @@ function At(s) {
   s.root.position.set(s.pos.x, e, s.pos.z);
   const t = s.anim === "dodge" ? Math.sin(Math.min(1, s.animT / 0.34) * Math.PI) * 0.42 : 0;
   (s.root.rotation.set(t, s.yaw, 0), s.root.scale.setScalar(s.scale));
+  if (!s.alive && s.kind === "enemy" && s.dying > 0) {
+    const t = Math.min(1, s.dying / 0.45);
+    if (s.fall) s.root.position.addScaledVector(s.fall, 0.76 * t * (2 - t));
+    s.root.position.y += 0.31 * Math.sin(Math.PI * t);
+    s.root.rotation.z = 0.38 * t;
+    s.root.scale.multiplyScalar(Math.max(0.001, 1 - Math.max(0, s.dying - 0.58) * 2.2));
+  }
   const n = (0.035 - e) / Math.max(0.001, s.scale);
   ((s.blob.position.y = n), (s.marker.position.y = n + 0.02));
   const i = s.alive && s.root.visible;
@@ -1876,7 +2001,7 @@ function On(s, e, t) {
       },
       r.weapon,
     );
-  return ((l.title = r.title), (l.kit = r.kit), Rx(l, r, i), l);
+  return ((l.originWave = s), (l.originBoss = n), (l.title = r.title), (l.kit = r.kit), Rx(l, r, i), l);
 }
 const Xc = ["gold", "snow", "volcano", "forest", "desert"],
   qc = {
@@ -2032,6 +2157,8 @@ export function partyAPI(a) {
       return unit;
     },
     sound: artSound,
+    bossVoice,
+    dress,
     dispose: wr,
   };
 }
@@ -2193,7 +2320,7 @@ export class Wx {
     const t = this.pilot().alive
       ? this.pilot()
       : (this.remoteFighters.find((p) => p.hero.alive)?.hero ?? this.pilot());
-    return (this.forward(t.yaw, Ee), e.set(t.pos.x + Ee.x * 1.2, 0, t.pos.z + Ee.z * 1.2));
+    return (this.forward(t.yaw, Ee), e.set(t.pos.x + Ee.x * 0.48, 0, t.pos.z + Ee.z * 0.48));
   }
   enemyViews() {
     if (this.inspecting) return [];
@@ -2245,6 +2372,7 @@ export class Wx {
     const e = this.heroes[this.activeIndex];
     ((e.name = this.heroName),
       outfit(e, this.discipline, this.lib, this.progress.levels),
+      dress(e, this.progress.suit),
       (e.alive = !0),
       (e.hp = e.maxHp),
       (e.root.visible = !0),
@@ -2530,6 +2658,7 @@ export class Wx {
       : this.chainT > 0 && this.chainStep < 2 && (t = this.chainStep + 1),
       (this.chainT = 0),
       this.faceStickOrFoe(e),
+      this.aimAssist(e, 0.065, true),
       (e.anim = "attack"),
       (e.animT = 0),
       (e.atkStep = t),
@@ -2762,7 +2891,11 @@ export class Wx {
   steer(e, t, n, i, r) {
     const o = jt.length();
     if (o > 0.12) {
-      e.yaw = Yi(e.yaw, Math.atan2(jt.x, jt.z), t, r ? 12 : 16);
+      const target = r && e.swing ? this.nearestFoe(e.pos, e.swing.range + 0.5) : null;
+      const facing = target
+        ? Math.atan2(target.pos.x - e.pos.x, target.pos.z - e.pos.z)
+        : Math.atan2(jt.x, jt.z);
+      e.yaw = Yi(e.yaw, facing, t, target ? 24 : 17);
       const a = e.speed * (this.rageT > 0 ? 1.18 : 1) * i * Math.min(1, o);
       ((e.vel.x = yn(e.vel.x, (jt.x / o) * a, t, r ? 11 : 14)),
         (e.vel.z = yn(e.vel.z, (jt.z / o) * a, t, r ? 11 : 14)),
@@ -3107,10 +3240,10 @@ export class Wx {
           (this.maxCombo = Math.max(this.maxCombo, this.combo)),
           this.shaveUltimates()));
       const y = t >= 30;
-      ((this.hitStop = Math.max(this.hitStop, y ? 0.078 : 0.042)),
+      ((this.hitStop = Math.max(this.hitStop, u ? (y || g ? 0.052 : 0.021) : 0)),
         g
           ? ((this.poke = 0.08), (this.pokeAmp = 0.12))
-          : (this.shake = Math.min(0.9, this.shake + (y ? 0.16 : 0.07))),
+          : (this.shake = Math.min(0.27, this.shake + (y ? 0.075 : 0.028))),
         Ye.hit(y || g, this.combo));
       const x = g ? `${Math.round(t)}!` : String(Math.round(t));
       (this.vfx.number(vt(e.pos, 1.15 * e.scale), x, g ? "crit" : y || p > 1 ? "big" : ""),
@@ -3139,12 +3272,24 @@ export class Wx {
     ((e.kind === "hero" || e.driven) && t > 0 && (this.glow = Math.min(this.glow, 4)),
       e.hp <= 0 && this.kill(e));
   }
+  fallEffect(e) {
+    if (preferences.splatter) this.vfx.droplets(e.pos);
+    this.vfx.ring(e.pos, e.accent, 0.15, 1.25, 0.23);
+    e.fall = e.vel.clone().setY(0).normalize();
+  }
   kill(e) {
     if (e.kind === "enemy" && e.enemyKind === "boss" && e.team === "foe") {
       this.recruitBoss(e);
       return;
     }
     if (e.alive) {
+      if (e.kind === "enemy" && e.team === "foe") {
+        this.fallEffect(e);
+        if (!this.training && this.combo >= 5 && this.combo % 5 === 0) {
+          xt(0.16, 540, 920, "triangle", 0.08);
+          this.vfx.popup(vt(e.pos, 1.7), "سلسلة " + this.combo);
+        }
+      }
       if (
         ((e.alive = !1),
         (e.hp = 0),
@@ -3791,25 +3936,33 @@ export class Wx {
     this.projectiles = t;
   }
   separate() {
-    const e = [...this.friendlies(), ...this.enemies.filter((t) => t.alive && t.hop < 0.8)];
-    for (let t = 0; t < e.length; t++)
-      for (let n = t + 1; n < e.length; n++) {
-        const i = e[t],
-          r = e[n],
-          o = r.pos.x - i.pos.x,
-          a = r.pos.z - i.pos.z,
-          l = Math.hypot(o, a) || 1e-4,
-          c = i.radius + r.radius;
-        if (l >= c) continue;
-        const h = (c - l) * 0.55,
-          u = o / l,
-          d = a / l,
-          p = i.kind === "hero",
-          g = r.kind === "hero",
-          _ = p ? 0.35 : 1,
-          m = g ? 0.35 : 1;
-        ((i.pos.x -= u * h * _), (i.pos.z -= d * h * _), (r.pos.x += u * h * m), (r.pos.z += d * h * m));
-      }
+    const units = [...this.friendlies(), ...this.enemies.filter((u) => u.alive && u.hop < 0.8)];
+    // Two soft passes handle a crowd without pushing the player off their intended line.
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < units.length; i++)
+        for (let j = i + 1; j < units.length; j++) {
+          const a = units[i],
+            b = units[j];
+          const heroA = a.kind === "hero" || a.driven,
+            heroB = b.kind === "hero" || b.driven;
+          if ((heroA && a.anim === "dodge") || (heroB && b.anim === "dodge")) continue;
+          const gap = a.radius + b.radius + (heroA || heroB ? 0.43 : 0.22);
+          const dx = b.pos.x - a.pos.x,
+            dz = b.pos.z - a.pos.z;
+          const d = Math.hypot(dx, dz);
+          if (d >= gap) continue;
+          const angle = (i * 13 + j) * 2.4;
+          const x = d > 1e-6 ? dx / d : Math.cos(angle),
+            z = d > 1e-6 ? dz / d : Math.sin(angle);
+          const wa = heroA ? (heroB ? 1 : 0) : a.enemyKind === "boss" ? 0.62 : 1;
+          const wb = heroB ? (heroA ? 1 : 0) : b.enemyKind === "boss" ? 0.62 : 1;
+          const correction = ((gap - d) * 0.81) / (wa + wb);
+          a.pos.x -= x * correction * wa;
+          a.pos.z -= z * correction * wa;
+          b.pos.x += x * correction * wb;
+          b.pos.z += z * correction * wb;
+        }
+    }
   }
   clampAll() {
     this.clampPos(this.active().pos, this.active().radius);
@@ -4051,24 +4204,45 @@ export class Wx {
     let o = 0;
     for (; e + o < r;) (this.spawnTrash(), (o += 1));
   }
+  spawnPoint(hero, angle, distance, radius) {
+    // Pick a clear sector, including when the player is at the wall facing out.
+    const others = [...this.friendlies(), ...this.enemies.filter((unit) => unit.alive)];
+    const point = new R(),
+      best = new R();
+    let score = -Infinity;
+    for (let i = 0; i < 12; i++) {
+      const yaw = angle + i * 2.399963;
+      point.set(hero.pos.x + Math.sin(yaw) * distance, 0, hero.pos.z + Math.cos(yaw) * distance);
+      this.clampPos(point, radius);
+      let clearance = this.dist(point, hero.pos) - 4;
+      for (const unit of others)
+        clearance = Math.min(clearance, this.dist(point, unit.pos) - radius - unit.radius);
+      if (clearance > score) {
+        score = clearance;
+        best.copy(point);
+      }
+      if (score > 0.85) break;
+    }
+    return best;
+  }
   spawnTrash() {
-    const e = this.pilot(),
-      t = Math.random() * Math.PI * 2,
-      n = (6.4 + Math.random() * 2.2) * this.arenaMul(),
-      i = this.rollTrash(),
-      r = this.spawnEnemy(i, e.pos.x + Math.sin(t) * n, e.pos.z + Math.cos(t) * n);
-    r.aiT = -0.25 - Math.random() * 0.3;
+    const pos = this.spawnPoint(
+      this.pilot(),
+      Math.random() * Math.PI * 2,
+      (6.4 + Math.random() * 2.2) * this.arenaMul(),
+      0.82,
+    );
+    const foe = this.spawnEnemy(this.rollTrash(), pos.x, pos.z);
+    foe.aiT = -0.25 - Math.random() * 0.3;
   }
   beginBoss() {
     if (this.phase !== "hunt") return;
     this.phase = "boss";
     const e = this.pilot(),
-      t = Math.sin(e.yaw),
-      n = Math.cos(e.yaw),
       i = On(this.wave, this.lib, this.bossIndex(this.wave));
     this.party?.scaleEnemy(i);
     ((i.team = "foe"),
-      i.pos.set(e.pos.x + t * 7.4 * this.arenaMul(), 0, e.pos.z + n * 7.4 * this.arenaMul()),
+      i.pos.copy(this.spawnPoint(e, e.yaw, 7.4 * this.arenaMul(), i.radius)),
       this.clampPos(i.pos, i.radius),
       (i.yaw = Math.atan2(e.pos.x - i.pos.x, e.pos.z - i.pos.z)),
       (i.ai = "intro"),
@@ -4078,9 +4252,10 @@ export class Wx {
       At(i),
       (this.flash = 0.7));
     const r = this.biomeLabel(this.wave);
-    (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), Ye.roar());
+    (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), bossVoice(false, this.wave));
   }
   recruitBoss(e) {
+    bossVoice(true, this.wave);
     (this.dropLegend(e.pos), (e.alive = !0), (e.team = "ally"));
     this.lastEcho = null;
     for (const map of [this.chill, this.frost, this.shock, this.burn]) map.delete(e.uid);
@@ -4088,9 +4263,7 @@ export class Wx {
     this.saveRecord();
     for (const attack of this.telegraphs) attack.done = true;
     for (const orb of this.projectiles) orb.life = 0;
-    const t = Math.round(
-      this.active().maxHp * (this.isRanged(e) ? 1.22 : 1.38) * (1 + this.progress.levels.bond * 0.15),
-    );
+    this.unlockSuit(this.wave);
     const roster = this.allies.filter((ally) => ally.alive && !ally.driven);
     if (roster.length >= 3) {
       const oldest = roster[0];
@@ -4100,12 +4273,8 @@ export class Wx {
       if (this.legend) this.equipLegend(this.legend.element, this.legend.tier + 1);
       else if (this.drops[0]) this.drops[0].tier++;
     }
-    e.scale = Math.min(1.36, e.scale);
-    e.radius = Math.min(0.79, e.radius);
-    e.speed = Math.min(5.4, e.speed * 1.35);
-    ((e.maxHp = t),
-      (e.hp = t),
-      (e.anim = "idle"),
+    this.fitAlly(e);
+    ((e.anim = "idle"),
       (e.animT = 0),
       (e.stagger = 0),
       (e.hop = 0),
@@ -4156,9 +4325,11 @@ export class Wx {
         this.banner("قاضية جديدة", o.short, `${o.name} · ${i}`, 1.7);
       } else if (r) {
         this.offerId = r;
+        this.saveCheckpoint();
         return;
       }
     }
+    this.saveCheckpoint();
     this.fillMobs();
   }
   isRanged(e) {
@@ -4184,6 +4355,7 @@ export class Wx {
       (this.offerId = null),
       (this.mode = "playing"),
       (this.phase = "hunt"),
+      this.saveCheckpoint(),
       this.fillMobs(),
       Ye.ui());
   }
@@ -4222,9 +4394,13 @@ export class Wx {
         this.runMods.push(jh(this.runMods.length, n)));
     }
   }
-  applyRound(e) {
+  applyRound(e, restoring = false) {
     this.growRun(e);
-    const rare = rareRealm(e, this.runBiomes[e - 2]);
+    const rare = restoring
+      ? ["mirage", "abyss"].includes(this.runBiomes[e - 1])
+        ? this.runBiomes[e - 1]
+        : null
+      : rareRealm(e, this.runBiomes[e - 2]);
     if (rare) this.runBiomes[e - 1] = rare;
     this.realm = this.runBiomes[e - 1];
     this.eventT = rare ? 3 : e > 1 && Math.random() < 0.3 ? 5 : 0;
@@ -4275,6 +4451,121 @@ export class Wx {
   }
   debugRestart() {
     return (this.startRun(), this.planView());
+  }
+  checkpoint() {
+    try {
+      const v = JSON.parse(localStorage.getItem("wahaj-journey-v1"));
+      const valid = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+      if (
+        !v ||
+        !valid(v.wave, 2, 1000000) ||
+        !Object.hasOwn(classes, v.job) ||
+        !Object.hasOwn(qc, v.realm) ||
+        !Ix.includes(v.type) ||
+        !Object.hasOwn(Yc, v.mod) ||
+        !valid(v.boss, 0, bn.length - 1) ||
+        !Array.isArray(v.arts) ||
+        !valid(v.arts.length, 1, 3) ||
+        !v.arts.every((x) => Dx.has(x)) ||
+        !Array.isArray(v.charges) ||
+        v.charges.length !== v.arts.length ||
+        !v.charges.every((x) => Number.isFinite(x) && x >= 0 && x <= 100) ||
+        !Array.isArray(v.team) ||
+        v.team.length > 3 ||
+        !v.team.every((x) => valid(x.wave, 1, v.wave - 1) && valid(x.id, 0, bn.length - 1)) ||
+        (v.legend && (!["fire", "bolt", "ice"].includes(v.legend.element) || !valid(v.legend.tier, 1, 12))) ||
+        !valid(v.defeated, 0, 1e9) ||
+        !valid(v.drops, 0, 1e7) ||
+        (v.offer && !Dx.has(v.offer))
+      )
+        return null;
+      return v;
+    } catch {
+      return null;
+    }
+  }
+  saveCheckpoint() {
+    if (this.party || this.training || this.wave < 2 || this.mode !== "playing") return;
+    this.saveRecord();
+    const save = {
+      wave: this.wave,
+      job: this.discipline,
+      realm: this.realm,
+      type: this.roundWave,
+      mod: this.roundMod,
+      boss: this.bossIndex(this.wave),
+      arts: this.loadout,
+      charges: this.ultCharge,
+      offer: this.offerId,
+      legend: this.legend,
+      drops: this.legendDrops,
+      defeated: this.defeated,
+      team: this.allies.filter((x) => x.alive).map((x) => ({ wave: x.originWave, id: x.originBoss })),
+    };
+    try {
+      localStorage.setItem("wahaj-journey-v1", JSON.stringify(save));
+    } catch {
+      this.notify("تعذّر حفظ الدائرة على الجهاز");
+    }
+  }
+  resumeRun() {
+    const v = this.checkpoint();
+    if (!v || this.party) return false;
+    this.discipline = v.job;
+    this.startRun();
+    this.clearCombat();
+    this.wave = v.wave;
+    this.growRun(v.wave);
+    this.runBiomes[v.wave - 1] = v.realm;
+    this.runBosses[v.wave - 1] = v.boss;
+    this.runWaves[v.wave - 1] = v.type;
+    this.runMods[v.wave - 1] = v.mod;
+    this.applyRound(v.wave, true);
+    this.defeated = v.defeated;
+    this.recruited = v.wave - 1;
+    this.killGoal = this.goalFor(v.wave);
+    this.loadout = v.arts;
+    this.activeUlt = v.arts[0];
+    this.ultCharge = v.charges;
+    this.offerId = v.offer || null;
+    this.legendDrops = v.drops;
+    if (v.legend) this.equipLegend(v.legend.element, v.legend.tier);
+    for (const [i, member] of v.team.entries()) {
+      const ally = On(member.wave, this.lib, member.id);
+      ally.team = "ally";
+      this.fitAlly(ally);
+      ally.pos.set((i - 1) * 2.3, 0, 2.4);
+      this.scene.add(ally.root);
+      this.allies.push(ally);
+      At(ally);
+    }
+    if (!this.offerId) this.fillMobs();
+    this.hintT = 0;
+    this.banner("متابعة الرحلة", "الدائرة " + this.wave, this.biomeLabel(this.wave), 1.6);
+    return true;
+  }
+  unlockSuit(wave) {
+    const reward = milestone(this.progress, wave);
+    if (reward) {
+      const persisted = saveProgress(this.progress);
+      this.notify("✦ فُتح زي " + reward.name + (persisted ? " · جهّزه من الهدايا" : " · تعذّر الحفظ"));
+    }
+  }
+  fitAlly(e) {
+    e.scale = Math.min(1.36, e.scale);
+    e.radius = Math.min(0.79, e.radius);
+    e.speed = Math.min(5.4, e.speed * 1.35);
+    e.hp = e.maxHp = Math.round(
+      this.active().maxHp * (this.isRanged(e) ? 1.22 : 1.38) * (1 + this.progress.levels.bond * 0.15),
+    );
+  }
+  notify(message) {
+    if (typeof document === "undefined") return;
+    const toast = ge("#gift-toast");
+    clearTimeout(this.notice);
+    toast.textContent = message;
+    toast.hidden = false;
+    this.notice = setTimeout(() => (toast.hidden = true), 3200);
   }
   saveRecord() {
     let e = { round: 0, kills: 0 };
@@ -5341,7 +5632,8 @@ export class Wx {
       this.vfx.slash(e.pos, e.yaw, e.accent, 2.1, 2.5, 2));
   }
   hintLine() {
-    return this.phase === "boss" ? "اهزم الزعيم لينضم إلى فريقك" : "اهزم الوحوش حتى يظهر زعيم الدائرة";
+    if (this.wave > 1 || this.training || this.phase !== "hunt") return "";
+    return this.hintT > 2 ? "اضغط مطوّلًا على هجوم" : "تفادَ الدوائر الحمراء";
   }
   banner(e, t, n, i) {
     ((this.bannerK = e), (this.bannerB = t), (this.bannerS = n), (this.bannerT = i));
@@ -5504,9 +5796,12 @@ class Yx {
       }
     );
   }
-  endFrame() {
+  endFrame(keepActions = false) {
+    // Preserve a quick tap through impact freeze until the simulation can consume it.
+    this.muteEdge = false;
+    if (keepActions) return;
     for (const e of Qc) this.edges[e] = !1;
-    ((this.muteEdge = !1), (this.ultEdge = -1));
+    this.ultEdge = -1;
   }
   moveStick(e, t, n) {
     const i = e - this.originX,
@@ -5912,6 +6207,24 @@ class Qx {
         size: 0.22 + Math.random() * 0.28,
         color: Math.random() > 0.7 ? Ar : t,
         g: 6,
+      });
+    }
+  }
+  droplets(pos) {
+    const tint = new ie("#d63552");
+    for (let j = 0; j < 7; j++) {
+      const angle = j * 2.4;
+      this.dusts.emit({
+        x: pos.x,
+        y: 0.88,
+        z: pos.z,
+        vx: Math.sin(angle) * 2.6,
+        vy: 1 + Math.random() * 2,
+        vz: Math.cos(angle) * 2.6,
+        life: 0.33 + Math.random() * 0.16,
+        size: 0.14 + Math.random() * 0.12,
+        color: tint,
+        g: 12,
       });
     }
   }
@@ -6409,6 +6722,15 @@ async function ev(s) {
     Mr();
     Ye.ui();
   });
+  ge("#continue").onclick = () => {
+    const save = a.checkpoint();
+    if (!save) return;
+    ge('#classes [data-key="' + save.job + '"]').click();
+    Mr();
+    u.releaseAll();
+    a.setProfile(I, M.value, E, A);
+    if (a.resumeRun()) f();
+  };
   const practiceClass = ge("#practice-class"),
     practiceArt = ge("#practice-art");
   for (const [job, info] of Object.entries(classes)) practiceClass.add(new Option(info.name, job));
@@ -6561,7 +6883,7 @@ async function ev(s) {
         _e = a.hitStop > 0 || a.shotHold || a.paused ? 0 : X * a.timeScale;
       (a.noteFit(n.aspect),
         rooms.frame(_e, X, Be, Z),
-        u.endFrame(),
+        u.endFrame(te && !a.paused && !a.party?.slot),
         tv(X, a, n, $, W),
         i.update(Z / 1e3),
         o.update(te ? 0 : X),
@@ -6609,8 +6931,8 @@ function tv(s, e, t, n, i) {
   }
   if (
     (i.set(r.x + zt.x * o, zt.y * o, r.z + zt.z * o),
-    e.snapCam ? (t.position.copy(i), (e.snapCam = !1)) : t.position.lerp(i, 1 - Math.exp(-3.6 * s)),
-    n.set(r.x, 1.15, r.z),
+    e.snapCam ? (t.position.copy(i), (e.snapCam = !1)) : t.position.lerp(i, 1 - Math.exp(-6.4 * s)),
+    n.lerp(Zc.set(r.x, 1.1, r.z), t.position.distanceTo(i) < 0.001 ? 1 : 1 - Math.exp(-10 * s)),
     t.lookAt(n),
     e.shake > 0.001 &&
       ((t.position.x += (Math.random() - 0.5) * e.shake),
@@ -6687,8 +7009,9 @@ function nv(s, e) {
         const I = y.querySelector("span"),
           E = y.querySelector("b"),
           A = y.querySelector("em");
-        (I && (I.textContent = f.short),
-          E && (E.textContent = f.storm || f.charge < 100 ? `${x}ث` : f.short),
+        (I && icon(I, f.id),
+          y.setAttribute("aria-label", f.name),
+          E && (E.textContent = f.storm || f.charge < 100 ? `${x}ث` : ""),
           A && (A.style.transform = `scaleX(${Math.max(0, Math.min(1, f.charge / 100))})`),
           y.classList.toggle("ready", f.charge >= 100 || f.storm),
           y.classList.toggle("storm", f.storm),
@@ -6702,8 +7025,10 @@ function nv(s, e) {
       if (!y) return;
       const x = f.querySelector("b"),
         I = f.querySelector("em"),
-        E = y.storm ? t.storm.toFixed(1) : `${Math.max(0, Math.ceil((100 - y.charge) / 10))}`;
-      (x && (x.textContent = y.storm || y.charge < 100 ? `${E}ث` : y.short),
+        E = y.storm
+          ? t.storm.toFixed(1)
+          : `${Math.max(0, Math.ceil((100 - y.charge) / (s.roundMod === "assault" ? 16 : 10)))}`;
+      (x && (x.textContent = y.storm || y.charge < 100 ? `${E}ث` : ""),
         I && (I.style.transform = `scaleX(${Math.max(0, Math.min(1, y.charge / 100))})`),
         f.classList.toggle("ready", y.charge >= 100 || y.storm),
         f.classList.toggle("storm", y.storm));
@@ -6713,7 +7038,7 @@ function nv(s, e) {
   ) {
     ((ge("#offer-name").textContent = t.offer.name), (ge("#offer-line").textContent = t.offer.line));
     const f = ge("#offer-badge");
-    ((f.textContent = t.offer.short), (f.style.background = t.offer.color));
+    icon(f, t.offer.id);
     const M = ge("#replace-row"),
       y = `${t.offer.id}:${t.ults.map((x) => x.id).join(",")}`;
     M.dataset.sig !== y &&
@@ -6722,7 +7047,9 @@ function nv(s, e) {
       t.ults.forEach((x, I) => {
         const E = document.createElement("button");
         ((E.type = "button"),
-          (E.textContent = `استبدال ${x.name}`),
+          E.appendChild(document.createElement("span")),
+          icon(E.firstChild, x.id),
+          E.append("استبدال " + x.name),
           E.addEventListener("click", () => s.chooseUlt(I)),
           M.appendChild(E));
       }));
@@ -6756,12 +7083,13 @@ function nv(s, e) {
   ((g.textContent = t.hint),
     g.classList.toggle("on", t.hint.length > 0 && !t.banner && t.mode === "playing"),
     ge("#banner").classList.toggle("on", !!t.banner),
+    ge("#banner").classList.toggle("boss-arrival", !!t.boss),
     t.banner &&
       ((ge("#bnK").textContent = t.banner.kicker),
       (ge("#bnB").textContent = t.banner.big),
       (ge("#bnS").textContent = t.banner.sub)),
-    (ge("#flash").style.opacity = String(Math.min(preferences.motion ? 0.76 : 0.24, t.flash))),
-    (ge("#hurt").style.opacity = String(Math.min(1, t.hurt))),
+    (ge("#flash").style.opacity = String(Math.min(preferences.motion ? 0.34 : 0.08, t.flash))),
+    (ge("#hurt").style.opacity = String(Math.min(0.68, t.hurt))),
     (ge("#slow").style.opacity = s.timeScale < 0.95 ? "1" : "0"),
     ge("#end").classList.toggle("on", t.showEnd),
     t.showEnd &&
@@ -6787,6 +7115,16 @@ function Zh() {
   (t && (t.textContent = String(s.round || 0)), n && (n.textContent = String(s.kills || 0)));
 }
 function iv(s, e, t, n, i) {
+  const hero = s.pilot(),
+    pin = ge("#hero-pin");
+  pin.hidden = s.inspecting || !hero.alive || s.mode !== "playing";
+  if (!pin.hidden) {
+    i.copy(hero.root.position);
+    i.y += hero.scale * 2.18;
+    i.project(e);
+    pin.style.transform =
+      "translate3d(" + ((i.x + 1) * innerWidth) / 2 + "px," + ((1 - i.y) * innerHeight) / 2 + "px,0)";
+  }
   const r = s.enemyViews();
   for (; n.length < r.length;) {
     const o = document.createElement("div");
@@ -6898,6 +7236,7 @@ function ov(s) {
     partySlot: s.party?.slot,
     team: s.party?.players.map(({ hero }) => ({
       job: hero.job,
+      suit: hero.suit,
       x: hero.pos.x,
       z: hero.pos.z,
       hp: hero.hp,

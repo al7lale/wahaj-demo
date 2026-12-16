@@ -152,6 +152,13 @@ export class Party {
   input(index, input) {
     const player = this.players[index];
     if (!player || !input) return;
+    if (
+      player.hero.suit === undefined &&
+      Number.isSafeInteger(input.suit) &&
+      input.suit >= 0 &&
+      input.suit <= 1000000
+    )
+      this.api.dress(player.hero, input.suit);
     const next = controls(input);
     for (const key of ["light", "dodge", "skill"]) next[key] ||= player.input[key];
     if (player.input.ult === 0) next.ult = 0;
@@ -194,6 +201,7 @@ export class Party {
     const g = this.game;
     const players = this.players.map(({ hero, controller: c }) => ({
       ...unitView(hero),
+      suit: hero.suit,
       cd: round(hero.cd),
       rage: round(c.rageT),
       cdMax: round(hero.cdMax),
@@ -279,6 +287,9 @@ export class Party {
       g.onEclipse(g.eclipseOn);
     }
     g.mode = frame.mode === "defeat" ? "defeat" : "playing";
+    if (g.phase !== frame.phase && ["boss", "celebrate"].includes(frame.phase))
+      this.api.bossVoice?.(frame.phase === "celebrate", frame.wave);
+    if (g.phase !== frame.phase && frame.phase === "celebrate") g.unlockSuit(frame.wave);
     g.phase = frame.phase;
     g.wave = frame.wave;
     g.runBiomes[g.wave - 1] = g.realm;
@@ -289,7 +300,18 @@ export class Party {
     g.recruited = frame.recruited;
     g.endDelay = frame.end ? 0 : 1;
     this.frozen = frame.paused;
-    for (const { hero, index } of this.players) applyUnit(hero, frame.players[index]);
+    for (const { hero, index } of this.players) {
+      const view = frame.players[index];
+      if (
+        index !== this.slot &&
+        hero.suit === undefined &&
+        Number.isSafeInteger(view.suit) &&
+        view.suit >= 0 &&
+        view.suit <= 1000000
+      )
+        this.api.dress(hero, view.suit);
+      applyUnit(hero, view);
+    }
     g.active().cd = me.cd;
     g.active().cdMax = me.cdMax;
     g.rageT = me.rage;
@@ -318,6 +340,7 @@ export class Party {
         this.owned.set(view.id, unit);
       }
       keep.add(view.id);
+      if (unit.alive && !view.alive && unit.team === "foe") g.fallEffect(unit);
       applyUnit(unit, view);
       (view.team === "ally" ? g.allies : g.enemies).push(unit);
     }
@@ -385,6 +408,7 @@ export class Party {
     g.paintEyes();
     for (const unit of [...this.owned.values(), ...this.players.map((p) => p.hero)]) {
       if (unit.goal) unit.pos.lerp(unit.goal, 1 - Math.exp(-24 * dt));
+      if (!unit.alive && unit.kind === "enemy") unit.dying += dt;
       unit.walk += dt * Math.min(9, unit.vel.length());
     }
     for (const shot of g.projectiles) shot.mesh.rotation.y += dt * 24;
