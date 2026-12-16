@@ -115,7 +115,9 @@ function applyUnit(unit, view) {
   unit.team = view.team;
 }
 export class Party {
-  constructor(game, api, roster, slot) {
+  survival = 0;
+  spent = false;
+  constructor(game, api, roster, slot, bots = false) {
     this.game = game;
     this.api = api;
     this.slot = slot;
@@ -129,11 +131,21 @@ export class Party {
     game.party = this;
     for (const [index, job] of roster.entries()) {
       const hero = index === slot ? game.active() : api.hero(job);
-      hero.pos.set(index === 0 ? 0 : index === 1 ? 1.9 : -1.9, 0, 0);
-      hero.name = index + 1 + " · " + classes[job].name;
+      hero.pos.set([0, 1.9, -1.9, 0][index], 0, index === 3 ? 2.15 : 0);
+      hero.name = (bots && index ? "بوت " : "") + (index + 1) + " · " + classes[job].name;
       hero.teammate = index !== slot;
       const controller = index === slot ? game : slot ? null : fighter(game, hero);
-      this.players.push({ hero, controller, input: idle(), index });
+      this.players.push({
+        bot: !!bots && index > 0,
+        kills: 0,
+        revives: 0,
+        aid: 0,
+        rescued: false,
+        hero,
+        controller,
+        input: idle(),
+        index,
+      });
     }
     game.remoteFighters = this.players.filter((player) => player.index !== slot);
     if (!slot) {
@@ -165,11 +177,97 @@ export class Party {
     player.input = next;
     player.silence = 0;
   }
+  botInput(player, dt) {
+    const g = this.game,
+      h = player.hero,
+      c = player.controller;
+    const foe = g.nearestFoe(h.pos, 100);
+    const down = this.players.find((p) => !p.hero.alive && !p.rescued);
+    const medic =
+      down &&
+      this.players
+        .filter((p) => p.bot && p.hero.alive)
+        .sort((a, b) => g.dist(a.hero.pos, down.hero.pos) - g.dist(b.hero.pos, down.hero.pos))[0];
+    const rescue = medic === player && this.players.filter((p) => p.hero.alive).length > 1;
+    const target = rescue ? down.hero : foe;
+    if (!target) return idle();
+    const dist = g.dist(h.pos, target.pos);
+    const ranged = ["mage", "ninja"].includes(h.job);
+    const reach = ranged ? 8.4 : h.job === "lancer" ? 2.7 : 2.15;
+    let move = dist > (rescue ? 1.25 : ranged ? 6.3 : 1.85) ? 1 : !rescue && ranged && dist < 3.4 ? -0.8 : 0;
+    const attack = !!foe && g.dist(h.pos, foe.pos) < reach;
+    player.cool = Math.max(0, (player.cool || 0) - dt);
+    const dodge =
+      !rescue &&
+      !player.cool &&
+      g.telegraphs.some((t) => !t.done && t.dur - t.t < 0.24 && g.dist(t.pos, h.pos) < t.radius + 0.45);
+    if (dodge) {
+      move = -1;
+      player.cool = 2.4;
+    }
+    const dx = ((target.pos.x - h.pos.x) * move) / Math.max(0.01, dist),
+      dz = ((target.pos.z - h.pos.z) * move) / Math.max(0.01, dist);
+    const ready = attack && !h.swing && h.anim !== "skill" && h.anim !== "dodge";
+    return {
+      x: (dx - dz) * Math.SQRT1_2,
+      y: -(dx + dz) * Math.SQRT1_2,
+      dodge,
+      light: ready,
+      lightHeld: attack,
+      skill: ready && h.cd <= 0 && !rescue,
+      ult: ready && c.ultCharge[0] >= 100 && !c.stormT ? 0 : -1,
+    };
+  }
+  rescue(player, helper) {
+    const h = player.hero;
+    this.game.resetHero(h, true);
+    h.iFrame = 1.6;
+    h.hp = Math.ceil(h.maxHp * 0.55);
+    player.rescued = true;
+    player.aid = 0;
+    player.input = idle();
+    player.controller.buf = null;
+    player.controller.chainT = 0;
+    player.controller.chainStep = 0;
+    helper.revives++;
+    this.game.vfx.ring(h.pos, h.accent, 0.2, 2.2, 0.48);
+  }
+  aidTeam(dt) {
+    const g = this.game;
+    if (g.mode !== "playing" || g.phase === "celebrate") return;
+    const up = this.players.filter((p) => p.hero.alive);
+    if (!up.length) return;
+    const fallen = this.players.filter((p) => !p.hero.alive);
+    if (up.length === 1 && !this.spent) {
+      this.survival = Math.min(6, this.survival + dt);
+      if (this.survival >= 5.9999) {
+        this.spent = true;
+        this.survival = 0;
+        for (const p of fallen) this.rescue(p, up[0]);
+        g.banner("عودة الفريق", up[0].hero.name, "أنقذ جميع رفاقه", 1.4);
+      }
+      return;
+    }
+    this.survival = 0;
+    for (const p of fallen) {
+      if (p.rescued) continue;
+      const helper = up.find((a) => g.dist(a.hero.pos, p.hero.pos) < 2.25);
+      if (p.helper !== helper?.index) {
+        p.aid = 0;
+        p.helper = helper?.index;
+      }
+      if (!helper) continue;
+      p.aid += dt;
+      if (p.aid >= 1.9999) this.rescue(p, helper);
+    }
+  }
   step(dt, real) {
+    this.aidTeam(dt);
     for (const player of this.game.remoteFighters) {
       // An interrupted guest stream must not leave an attack or joystick stuck.
       player.silence = (player.silence ?? 0) + real;
       if (player.silence > 0.55) player.input = idle();
+      if (player.bot && player.hero.alive) player.input = this.botInput(player, dt);
       const { hero, controller: c, input } = player;
       if (!hero.alive) {
         player.input = idle();
@@ -185,10 +283,21 @@ export class Party {
     }
   }
   revive() {
+    const up = this.players.filter((p) => p.hero.alive);
+    if (up.length === 1 && !this.spent) up[0].revives += this.players.length - 1;
+    this.spent = false;
+    this.survival = 0;
+    for (const p of this.players) {
+      p.aid = 0;
+      p.rescued = false;
+      p.helper = undefined;
+    }
     for (const player of this.players) {
       const h = player.hero;
       if (!h.alive) {
         this.game.resetHero(h, true);
+        player.controller.buf = null;
+        player.controller.chainT = 0;
         h.iFrame = 1;
         h.pos.set(player.index * 1.6, 0, 0);
       }
@@ -199,7 +308,11 @@ export class Party {
   // Clients receive only positions, combat state and transient visuals, never storage/profile data.
   snapshot() {
     const g = this.game;
-    const players = this.players.map(({ hero, controller: c }) => ({
+    const players = this.players.map(({ hero, controller: c, kills, revives, aid, rescued }) => ({
+      kills,
+      revives,
+      aid: round(aid),
+      rescued,
       ...unitView(hero),
       suit: hero.suit,
       cd: round(hero.cd),
@@ -211,6 +324,8 @@ export class Party {
     }));
     return {
       type: "frame",
+      survival: round(this.survival),
+      spent: this.spent,
       players,
       wave: g.wave,
       mod: g.roundMod,
@@ -286,6 +401,8 @@ export class Party {
       this.eclipse = g.eclipseOn = frame.eclipse;
       g.onEclipse(g.eclipseOn);
     }
+    this.survival = number(frame.survival);
+    this.spent = !!frame.spent;
     g.mode = frame.mode === "defeat" ? "defeat" : "playing";
     if (g.phase !== frame.phase && ["boss", "celebrate"].includes(frame.phase))
       this.api.bossVoice?.(frame.phase === "celebrate", frame.wave);
@@ -302,6 +419,12 @@ export class Party {
     this.frozen = frame.paused;
     for (const { hero, index } of this.players) {
       const view = frame.players[index];
+      Object.assign(this.players[index], {
+        kills: number(view.kills),
+        revives: number(view.revives),
+        aid: number(view.aid),
+        rescued: !!view.rescued,
+      });
       if (
         index !== this.slot &&
         hero.suit === undefined &&
@@ -437,5 +560,5 @@ export class Party {
   }
 }
 export function validRoster(list) {
-  return Array.isArray(list) && list.length >= 2 && list.length <= 3 && list.every((job) => jobs.has(job));
+  return Array.isArray(list) && list.length >= 2 && list.length <= 4 && list.every((job) => jobs.has(job));
 }

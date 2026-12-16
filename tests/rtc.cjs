@@ -29,13 +29,13 @@ setTimeout(() => {
     secure: false,
     config: { iceServers: [] },
   };
-  const peers = ["ABCDEFGH", "guest-ABCD2345", "guest-ABCD6789"].map(
-    (id) => new Peer("wahaj-ii-3-" + id, opts),
+  const peers = ["ABCDEFGH", "guest-ABCD2345", "guest-ABCD6789", "guest-HJKL2345"].map(
+    (id) => new Peer("wahaj-ii-4-" + id, opts),
   );
   await Promise.all(peers.map((p) => once(p, "open")));
   const [host, ...guests] = peers;
   for (const [i, guest] of guests.entries()) {
-    const job = ["ninja", "heavy"][i];
+    const job = ["ninja", "heavy", "lancer"][i];
     const incoming = once(host, "connection");
     const link = guest.connect(host.id, { serialization: "json", reliable: true, metadata: { job } });
     const open = once(link, "open");

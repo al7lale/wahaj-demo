@@ -70,7 +70,7 @@ function localServer() {
       if (!c.id) {
         if (
           typeof msg.id !== "string" ||
-          !/^wahaj-ii-3-(guest-)?[A-Z2-9]{8}$/.test(msg.id) ||
+          !/^wahaj-ii-4-(guest-)?[A-Z2-9]{8}$/.test(msg.id) ||
           clients.has(msg.id)
         )
           return c.close();
@@ -86,7 +86,7 @@ function localServer() {
           !host?.host ||
           c.host ||
           c.peers.size ||
-          host.peers.size >= 2 ||
+          host.peers.size >= 3 ||
           typeof msg.job !== "string" ||
           msg.job.length > 12
         )

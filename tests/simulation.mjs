@@ -328,14 +328,15 @@ test("all eight ultimate casts route to distinct moving geometry; lightning rege
 });
 test("coop validates roles and bounds movement and ultimate inputs", () => {
   assert.equal(validRoster(["mage", "__proto__"]), false);
-  assert.equal(validRoster(["mage", "heavy", "mage", "ninja"]), false);
+  assert.ok(validRoster(["mage", "heavy", "mage", "ninja"]));
+  assert.ok(!validRoster(["mage", "heavy", "mage", "ninja", "mage"]));
   const input = controls({ x: 123, y: -124, ult: 2 });
   assert.ok(Math.hypot(input.x, input.y) <= 1.0001);
   assert.equal(input.ult, -1);
 });
-for (const size of [2, 3])
+for (const size of [2, 3, 4])
   test(size + "-player host simulates attacks, death, recruitment and return; guest mirrors frames", () => {
-    const jobs = ["heavy", "ninja", "mage"].slice(0, size);
+    const jobs = ["heavy", "ninja", "mage", "lancer"].slice(0, size);
     const host = run(jobs[0]),
       guest = run(jobs[1]);
     const party = new Party(host, partyAPI(host), jobs, 0),
@@ -540,4 +541,67 @@ test("a player facing the rim is not overlapped by fresh spawns", () => {
     assert.ok(g.dist(hero.pos, enemy.pos) > 4);
     assert.ok(enemy.pos.length() <= g.arenaRadius());
   }
+});
+test("four heroes: rescuer, last stand, score replication and one boss until it falls", () => {
+  const jobs = ["warrior", "mage", "heavy", "ninja"];
+  const g = run(jobs[0]),
+    peer = run(jobs[3]);
+  const team = new Party(g, partyAPI(g), jobs, 0),
+    client = new Party(peer, partyAPI(peer), jobs, 3);
+  const [host, mage, heavy, ninja] = team.players;
+  g.kill(host.hero);
+  mage.hero.pos.copy(host.hero.pos);
+  heavy.hero.pos.set(6, 0, 0);
+  for (let i = 0; i < 20; i++) team.aidTeam(0.1);
+  assert.equal(mage.revives, 1);
+  assert.ok(host.hero.alive);
+  for (const p of [host, mage, heavy]) g.kill(p.hero);
+  for (let i = 0; i < 59; i++) team.aidTeam(0.1);
+  assert.ok(!host.hero.alive);
+  team.aidTeam(0.1);
+  assert.ok(team.players.every((p) => p.hero.alive));
+  assert.equal(ninja.revives, 3);
+  const mob = g.enemies[0];
+  ninja.controller.damage(mob, 5000, ninja.hero.pos, 0, 0, 1, 0, ninja.hero.accent);
+  assert.equal(ninja.kills, 1);
+  assert.equal(host.kills, 0);
+  client.receive(JSON.parse(JSON.stringify(team.snapshot())));
+  assert.equal(client.players[3].revives, 3);
+  assert.equal(client.players[3].kills, 1);
+  for (const p of [host, mage, heavy]) g.kill(p.hero);
+  team.aidTeam(7);
+  assert.ok(!host.hero.alive);
+  const first = boss(g);
+  g.kill(first, ninja.hero);
+  g.advanceRound();
+  assert.equal(team.spent, false);
+  const next = boss(g);
+  g.kill(next, ninja.hero);
+  assert.deepEqual(
+    g.allies.map((x) => x.uid),
+    [first.uid],
+  );
+  assert.equal(g.phase, "celebrate");
+  g.advanceRound();
+  g.kill(first);
+  const last = boss(g);
+  g.kill(last, ninja.hero);
+  assert.deepEqual(
+    g.allies.filter((x) => x.alive).map((x) => x.uid),
+    [last.uid],
+  );
+  assert.equal(ninja.kills, 4);
+  client.close();
+  team.close();
+});
+test("bot trio plays without a network, rescues host and lands killing blows", () => {
+  const g = run(),
+    team = new Party(g, partyAPI(g), ["warrior", "heavy", "mage", "ninja"], 0, true);
+  g.kill(g.active());
+  tick(g, 400);
+  assert.ok(g.active().alive);
+  assert.ok(team.players.slice(1).some((p) => p.revives > 0));
+  tick(g, 600);
+  assert.ok(team.players.slice(1).some((p) => p.kills > 0));
+  team.close();
 });

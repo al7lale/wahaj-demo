@@ -22,6 +22,8 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <div id="rescue-pins"></div>
+    <div id="team-call"></div>
     <div id="hero-pin" hidden aria-hidden="true"></div>
     <div id="gift-toast" role="status" hidden></div>
     <div id="fxlayer"></div>
@@ -103,6 +105,7 @@
       <div class="card">
         <h3>إيقاف</h3>
         <div id="run-info"></div>
+        <div class="team-board" id="pause-board"></div>
         <button id="resume" class="pri" type="button">متابعة اللعب</button>
         <button id="restart" type="button">إعادة من الدائرة 1</button>
         <button id="retitle" type="button">العودة لاختيار الفئة</button>
@@ -183,10 +186,11 @@
         <div id="best-line"></div>
       </section>
       <dialog id="room" aria-labelledby="room-title">
-        <h2 id="room-title">فريق وهج · ٢ أو ٣ لاعبين</h2>
+        <h2 id="room-title">فريق وهج · ٢ إلى ٤ لاعبين</h2>
         <strong id="room-role"></strong>
         <p id="room-status" role="status"></p>
         <div id="room-actions">
+          <button id="bots" type="button">تشكيلة فورية · أنت و٣ بوتات</button>
           <button type="button" id="create-room" class="accept">إنشاء غرفة</button>
           <form id="join-form">
             <input
@@ -210,12 +214,13 @@
         <p id="team-list"></p>
         <button id="begin-room" class="accept" type="button" hidden>ابدأ الجولة</button>
         <p>
-          اختَر فئتك قبل الدخول. لكل بطل قاضيته، ويعود من سقط في الدائرة التالية. تُستخدم ترقيات المضيف ويُحفظ
-          التقدّم لديه. مغادرة أي لاعب تنهي الجولة.
+          اقترب من رفيق سقط لثانيتين لإنعاشه. آخر بطل يصمد ٦ ثوانٍ يعيد الجميع مرة في الدائرة. ينضم زعيم واحد
+          حتى يسقط. شاهد الترتيب عند الإيقاف. تُستخدم ترقيات المضيف ويُحفظ التقدّم لديه. مغادرة أي لاعب تنهي
+          الجولة.
         </p>
         <p id="room-network">
-          يتطلّب الإنترنت وفتح اللعبة على كل جهاز. يُستخدم PeerJS للاتصال وقد يظهر عنوان الشبكة للاعبين. شارك
-          الرمز مع من تثق به فقط.
+          الغرف بالرمز تتطلّب الإنترنت وفتح اللعبة على كل جهاز. يُستخدم PeerJS للاتصال وقد يظهر عنوان الشبكة
+          للاعبين. شارك الرمز مع من تثق به فقط.
         </p>
         <button type="button" id="leave-room">رجوع</button>
       </dialog>
@@ -316,8 +321,9 @@
         </tr>
       </table>
       <p class="tip">
-        كل دائرة تنتهي بزعيم. إذا سقط ينضم إليك. يتناغم حليفان كل ٦ ثوانٍ للشفاء أو الهجوم. عند انضمام رابع،
-        يغادر الأقدم ويطوّر السلاح الأسطوري المجهّز. اللعبة تستمر حتى يسقط البطل.
+        في اللعب الجماعي لديك حليف زعيم واحد. اقترب من الساقط ثانيتين أو اصمد وحدك ٦ ثوانٍ. في اللعب الفردي كل
+        دائرة تنتهي بزعيم ينضم إليك. يتناغم حليفان كل ٦ ثوانٍ للشفاء أو الهجوم. عند انضمام رابع، يغادر الأقدم
+        ويطوّر السلاح الأسطوري المجهّز. اللعبة تستمر حتى يسقط البطل.
       </p>
       <button id="helpClose" class="pri" type="button">تمام</button>
     </div>
@@ -326,6 +332,7 @@
       <div class="logo sm">وَهَج</div>
       <h2 id="endTitle">انتصار</h2>
       <p id="endSub"></p>
+      <div class="team-board" id="end-board"></div>
       <ul id="stats">
         <li><span>الدائرة اللي وصلتها</span><b id="stRound">1</b></li>
         <li><span>الزعماء المنضمّون</span><b id="stBoss">0</b></li>

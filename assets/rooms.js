@@ -5,7 +5,7 @@ const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const code = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => alphabet[n % 32]).join("");
 const get = (id) => document.getElementById(id);
 const peerOptions = { secure: true };
-const protocol = "wahaj-ii-3-";
+const protocol = "wahaj-ii-4-";
 const idle = { x: 0, y: 0, ult: -1 };
 export function setupRooms(game, api, startUi, unlock) {
   const local = document.querySelector('meta[name="wahaj-lan"]');
@@ -57,7 +57,7 @@ export function setupRooms(game, api, startUi, unlock) {
     list(team);
     get("begin-room").hidden = team.length < 2;
     status.textContent =
-      team.length === 1 ? "شارك الرمز مع صديق أو اثنين" : "الفريق جاهز · " + team.length + " / 3";
+      team.length === 1 ? "شارك الرمز مع ثلاثة أصدقاء كحد أقصى" : "الفريق جاهز · " + team.length + " / 4";
     for (const conn of s.links) conn.send({ type: "lobby", team });
   }
   function play(s, team, slot, size) {
@@ -65,7 +65,7 @@ export function setupRooms(game, api, startUi, unlock) {
       throw Error("invalid roster");
     game.arenaSize = size;
     game.pushArena();
-    new Party(game, api, team, slot);
+    new Party(game, api, team, slot, s.bots);
     lastSend = -100;
     wasPaused = false;
     document.body.classList.add("coop");
@@ -84,7 +84,7 @@ export function setupRooms(game, api, startUi, unlock) {
     conn.on("close", drop);
     conn.on("error", drop);
     conn.on("open", () => {
-      if (session !== s || game.party || s.links.length >= 2 || !Object.hasOwn(classes, conn.metadata?.job)) {
+      if (session !== s || game.party || s.links.length >= 3 || !Object.hasOwn(classes, conn.metadata?.job)) {
         conn.close();
         return;
       }
@@ -102,7 +102,8 @@ export function setupRooms(game, api, startUi, unlock) {
           if (game.party && data.type === "input") game.party.input(s.links.indexOf(conn) + 1, data.keys);
         } else if (!game.party) {
           if (data.type === "lobby" && validRoster(data.team)) list(data.team);
-          if (data.type === "start" && [1, 2].includes(data.slot)) play(s, data.team, data.slot, data.size);
+          if (data.type === "start" && [1, 2, 3].includes(data.slot))
+            play(s, data.team, data.slot, data.size);
         } else if (data.type === "frame") game.party.receive(data);
       } catch (error) {
         console.warn(error);
@@ -134,7 +135,7 @@ export function setupRooms(game, api, startUi, unlock) {
         if (!game.party) unavailable();
       });
       peer.on("connection", (conn) => {
-        if (session !== s || !host || game.party || s.links.length >= 2) {
+        if (session !== s || !host || game.party || s.links.length >= 3) {
           conn.on("open", () => conn.close());
           return;
         }
@@ -166,6 +167,17 @@ export function setupRooms(game, api, startUi, unlock) {
   dialog.oncancel = (event) => {
     event.preventDefault();
     close();
+  };
+  get("bots").onclick = () => {
+    if (session || game.party) return;
+    unlock();
+    const pool = ["heavy", "mage", "ninja", "samurai", "warrior", "lancer"].filter(
+      (job) => job !== game.discipline,
+    );
+    const team = [game.discipline, pool.shift(), pool.shift(), pool[Math.floor(Math.random() * pool.length)]];
+    session = { host: true, bots: true, links: [], size: game.arenaSize };
+    play(session, team, 0, game.arenaSize);
+    game.banner("فرقة وهج", "٣ بوتات معك", "اقترب من رفيقك لإنعاشه", 1.7);
   };
   get("create-room").onclick = () => open(true);
   get("join-form").onsubmit = (e) => {
@@ -200,6 +212,10 @@ export function setupRooms(game, api, startUi, unlock) {
     if (!party) return game.update(dt, real, keys);
     if (session.host) {
       game.update(dt, real, keys);
+      if (session.bots) {
+        party.events.length = 0;
+        return;
+      }
       if (now - lastSend >= 50 || wasPaused !== game.paused) {
         send(party.snapshot());
         lastSend = now;

@@ -1002,3 +1002,171 @@ body:not(.playing) #gift-toast {
     font-size: 20px;
   }
 }
+#room #bots {
+  width: 100%;
+  margin-bottom: 10px;
+  background: #164441;
+  border-color: #4cbcae;
+  color: #b6fff5;
+}
+.team-board,
+#team-call,
+#rescue-pins {
+  display: none;
+}
+.coop .team-board {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 2px 14px;
+  line-height: 1.45;
+  direction: rtl;
+  min-width: 260px;
+  background: #0a1221ed;
+  border-radius: 12px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f1f4ff;
+}
+.team-board span:nth-child(3n + 1) {
+  text-align: right;
+}
+.team-board span:nth-child(-n + 3),
+.team-board .gold {
+  color: #ffd586;
+}
+.team-board .mint {
+  color: #72ffe3;
+}
+.team-board .gold:before {
+  content: "★ ";
+}
+.team-board .mint:before {
+  content: "✚ ";
+}
+.coop #team-call:not(:empty),
+.coop #rescue-pins {
+  display: block;
+  position: fixed;
+  pointer-events: none;
+  z-index: 6;
+  left: 0;
+  top: 0;
+}
+.coop #team-call:not(:empty) {
+  top: auto;
+  bottom: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0c2433ef;
+  border: 1px solid #52e1ca;
+  padding: 4px 12px;
+  font-size: 14px;
+  color: #acffea;
+  font-weight: bold;
+  border-radius: 12px;
+  text-align: center;
+}
+#rescue-pins b {
+  position: absolute;
+  left: -16px;
+  top: -16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font: bold 22px/32px sans-serif;
+  text-align: center;
+  color: white;
+  background: conic-gradient(#13b9a4 var(--fill), #0a223bea 0);
+  border: 2px solid #75ffe3;
+}
+.coop #pause .card,
+.coop #end {
+  max-height: 95dvh;
+  overflow: auto;
+  touch-action: pan-y;
+  justify-content: safe center;
+}
+.coop #pause .card > * {
+  flex-shrink: 0;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .coop #pause .card {
+    display: grid;
+    width: min(94vw, 680px);
+    grid-template-columns: 1.4fr 1fr;
+    align-items: center;
+    padding: 10px;
+  }
+  .coop #pause-board {
+    grid-column: 1;
+    grid-row: 1/5;
+  }
+  .coop #end .logo,
+  .coop #stats,
+  .coop #pause h3 {
+    display: none;
+  }
+  .coop #end {
+    gap: 4px;
+    padding: 6px;
+  }
+  .coop #end > * {
+    margin: 0;
+    flex-shrink: 0;
+  }
+  .coop #team-call:not(:empty) {
+    font-size: 12px;
+    bottom: 4%;
+  }
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  #room[open] {
+    width: min(94vw, 740px);
+    padding: 12px 18px;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    column-gap: 18px;
+    align-items: center;
+  }
+  #room h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+  #room h2,
+  #room-role,
+  #room-status,
+  #room-actions,
+  #invite,
+  #team-list,
+  #begin-room {
+    grid-column: 1;
+  }
+  #room #team-list:empty {
+    display: none;
+  }
+  #room p {
+    font-size: 12px;
+    margin: 3px 0;
+  }
+  #room #room-network {
+    grid-column: 2;
+    grid-row: 4/6;
+  }
+  #room #begin-room + p {
+    grid-column: 2;
+    grid-row: 1/4;
+  }
+  #room #leave-room {
+    grid-column: 2;
+    grid-row: 6/8;
+  }
+  #room #room-actions {
+    grid-row: 4/8;
+  }
+  #room #bots,
+  #room #create-room {
+    margin: 3px 0;
+    min-height: 40px;
+  }
+}

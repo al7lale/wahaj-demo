@@ -2846,7 +2846,10 @@ export class Wx {
         (this.poke = 0.08),
         (this.pokeAmp = 0.18),
         this.vfx.element(e, o.pos, t.pos),
-        e === "fire" && o.alive && o.team !== "ally" && this.burn.set(o.uid, 1.45),
+        e === "fire" &&
+          o.alive &&
+          o.team !== "ally" &&
+          ((o.burnOwner = this.active()), this.burn.set(o.uid, 1.45)),
         e === "ice" &&
           o.alive &&
           o.enemyKind !== "boss" &&
@@ -3196,7 +3199,7 @@ export class Wx {
           (e.hitSet.add(l.uid),
           this.damage(l, n, e.pos, i, r, o, a, e.accent, e.element, !0, e.kind === "hero" || e.driven)));
   }
-  damage(e, t, n, i, r, o, a, l, c = null, h = !0, u = !1) {
+  damage(e, t, n, i, r, o, a, l, c = null, h = !0, u = !1, source = this.active()) {
     if (!e.alive || ((e.kind === "hero" || e.driven) && e.iFrame > 0)) return;
     const d = e.kind === "enemy" && e.team !== "ally";
     if (u && d)
@@ -3270,14 +3273,19 @@ export class Wx {
             Ye.hurt(),
             this.vfx.number(vt(e.pos, 1.5), String(Math.round(t)), "player"));
     ((e.kind === "hero" || e.driven) && t > 0 && (this.glow = Math.min(this.glow, 4)),
-      e.hp <= 0 && this.kill(e));
+      e.hp <= 0 && this.kill(e, source));
   }
   fallEffect(e) {
     if (preferences.splatter) this.vfx.droplets(e.pos);
     this.vfx.ring(e.pos, e.accent, 0.15, 1.25, 0.23);
     e.fall = e.vel.clone().setY(0).normalize();
   }
-  kill(e) {
+  kill(e, source) {
+    if (!e.alive) return;
+    if (this.party && e.kind === "enemy" && e.team === "foe") {
+      const scorer = this.party.players.find((p) => p.hero === source);
+      if (scorer) scorer.kills++;
+    }
     if (e.kind === "enemy" && e.enemyKind === "boss" && e.team === "foe") {
       this.recruitBoss(e);
       return;
@@ -3306,7 +3314,7 @@ export class Wx {
       ) {
         if (this.party) {
           if (!this.party.players.some((p) => p.hero.alive)) this.defeatHero();
-          else this.banner(e.name, "سقط بطل", "يعود في الدائرة التالية", 1.5);
+          else this.banner(e.name, "سقط بطل", "اقترب للإنعاش", 1.2);
           return;
         }
         if (this.offerSoul(e)) return;
@@ -3925,7 +3933,8 @@ export class Wx {
           !l.alive ||
             l.team === "ally" ||
             (this.dist(l.pos, i.pos) <= i.radius + l.radius * 0.65 &&
-              ((o = !0), this.damage(l, i.dmg, i.pos, 2.2, 0.12, 1, 0, new ie("#9ad7ff"), null, !1)));
+              ((o = !0),
+              this.damage(l, i.dmg, i.pos, 2.2, 0.12, 1, 0, new ie("#9ad7ff"), null, !1, false, null)));
       else
         for (const l of this.friendlies())
           this.dist(l.pos, i.pos) <= i.radius + l.radius * 0.7 &&
@@ -4227,7 +4236,7 @@ export class Wx {
   }
   spawnTrash() {
     const pos = this.spawnPoint(
-      this.pilot(),
+      this.friendlies().find((unit) => unit.kind === "hero") ?? this.pilot(),
       Math.random() * Math.PI * 2,
       (6.4 + Math.random() * 2.2) * this.arenaMul(),
       0.82,
@@ -4238,7 +4247,7 @@ export class Wx {
   beginBoss() {
     if (this.phase !== "hunt") return;
     this.phase = "boss";
-    const e = this.pilot(),
+    const e = this.friendlies().find((unit) => unit.kind === "hero") ?? this.pilot(),
       i = On(this.wave, this.lib, this.bossIndex(this.wave));
     this.party?.scaleEnemy(i);
     ((i.team = "foe"),
@@ -4273,6 +4282,7 @@ export class Wx {
       if (this.legend) this.equipLegend(this.legend.element, this.legend.tier + 1);
       else if (this.drops[0]) this.drops[0].tier++;
     }
+    const retained = this.party && roster.length > 0;
     this.fitAlly(e);
     ((e.anim = "idle"),
       (e.animT = 0),
@@ -4284,21 +4294,28 @@ export class Wx {
       this.cancelThreats(e.uid),
       (this.enemies = this.enemies.filter((n) => n !== e)));
     for (const n of this.enemies) n.alive && ((n.alive = !1), (n.hp = 0), (n.anim = "dead"), (n.dying = 0));
-    (this.allies.push(e),
-      (this.recruited += 1),
-      (this.phase = "celebrate"),
+    if (retained) {
+      e.alive = false;
+      wr(e);
+    } else {
+      this.allies.push(e);
+      this.recruited++;
+    }
+    ((this.phase = "celebrate"),
       (this.celebrateT = 2),
       (this.flash = 1),
       (this.hitStop = Math.max(this.hitStop, 0.08)),
       this.vfx.finisher(e.pos, e.accent),
       this.banner(
-        "انضم لفريقك!",
+        retained ? "هُزم الزعيم" : "انضم لفريقك!",
         e.name,
-        this.lastEcho
-          ? "انتقلت روح الحليف الأقدم إلى سلاحك"
-          : this.allies.length >= 2
-            ? "تناغم الأرواح كل ٦ ثوانٍ"
-            : "التقط السلاح المضيء",
+        retained
+          ? "حليفك مستمر · " + roster[0].name
+          : this.lastEcho
+            ? "انتقلت روح الحليف الأقدم إلى سلاحك"
+            : this.allies.length >= 2
+              ? "تناغم الأرواح كل ٦ ثوانٍ"
+              : "التقط السلاح المضيء",
         1.7,
       ),
       Ye.win());
@@ -4696,7 +4713,7 @@ export class Wx {
             (i.anim = "attack"),
             (i.atkStep = 1),
             (i.yaw = Math.atan2(r.pos.x - i.pos.x, r.pos.z - i.pos.z)),
-            this.damage(r, 18, i.pos, 2.4, 0.14, 1, 0, i.accent, null, !1),
+            this.damage(r, 18, i.pos, 2.4, 0.14, 1, 0, i.accent, null, !1, false, null),
             this.vfx.slash(i.pos, i.yaw, i.accent, 1.2, 1.6, 0));
     }
     this.spreadAllies();
@@ -4900,7 +4917,7 @@ export class Wx {
     const n = e.enemyKind === "boss" ? 0.6 : 1,
       i = 0.85 + t.tier * 0.15;
     if (t.element === "fire") {
-      (this.burn.set(e.uid, 3 * n * i), this.markStatus(e, Gt.fire));
+      ((e.burnOwner = this.active()), this.burn.set(e.uid, 3 * n * i), this.markStatus(e, Gt.fire));
       return;
     }
     if (t.element === "bolt") {
@@ -4955,6 +4972,8 @@ export class Wx {
               new ie(Gt.fire),
               null,
               !1,
+              false,
+              n.burnOwner ?? null,
             ),
           Math.random() < 0.35 && this.vfx.spark(vt(n.pos, 1.1), new ie(Gt.fire)));
       }
@@ -6952,7 +6971,74 @@ function tv(s, e, t, n, i) {
     (Math.abs(t.fov - a) > 0.01 || e.fovKick > 0.01) && t.updateProjectionMatrix(),
     (e.fovKick *= Math.exp(-3.2 * s)));
 }
+function teamBoard(game) {
+  const team = game.party;
+  if (!team) return;
+  const pending = team.players.filter((p) => !p.hero.alive && !p.rescued);
+  const text =
+    team.survival > 0
+      ? "اصمد " + Math.ceil(6 - team.survival) + " ث · تعود الفرقة"
+      : !game.active().alive
+        ? team.players[team.slot].rescued
+          ? "تعود في الدائرة التالية"
+          : "بانتظار الإنقاذ"
+        : pending.length
+          ? "اقترب من + للإنعاش"
+          : "";
+  const call = ge("#team-call");
+  call.textContent = game.mode === "playing" && game.phase !== "celebrate" ? text : "";
+  const board = game.paused ? ge("#pause-board") : game.hud.showEnd ? ge("#end-board") : null;
+  if (!board) return;
+  const rows = team.players.slice().sort((a, b) => b.kills - a.kills || b.revives - a.revives);
+  const most = Math.max(...rows.map((p) => p.revives));
+  const key = JSON.stringify(rows.map((p) => [p.hero.name, p.kills, p.revives, p.index === team.slot]));
+  if (board.dataset.key === key) return;
+  board.dataset.key = key;
+  board.replaceChildren();
+  function row(name, kills, revives, top, medic) {
+    for (const [i, value] of [name, kills, revives].entries()) {
+      const cell = document.createElement("span");
+      cell.textContent = value;
+      if (i === 1 && top) cell.className = "gold";
+      if (i === 2 && medic) cell.className = "mint";
+      board.append(cell);
+    }
+  }
+  row("ترتيب المباراة", "قتل", "إنعاش");
+  for (const p of rows)
+    row(
+      p.hero.name + (p.index === team.slot ? " • أنت" : ""),
+      p.kills,
+      p.revives,
+      p.kills > 0 && p.kills === rows[0].kills,
+      most > 0 && p.revives === most,
+    );
+}
+function aidMarkers(game, camera, point) {
+  const team = game.party;
+  if (!team) return;
+  const layer = ge("#rescue-pins");
+  while (layer.children.length < team.players.length) layer.append(document.createElement("b"));
+  for (const [index, pin] of Array.from(layer.children).entries()) {
+    const p = team.players[index];
+    pin.hidden =
+      !p ||
+      p.hero.alive ||
+      p.rescued ||
+      team.survival > 0 ||
+      game.phase === "celebrate" ||
+      game.mode !== "playing";
+    if (pin.hidden) continue;
+    point.copy(p.hero.pos).setY(0.95).project(camera);
+    const x = Math.max(20, Math.min(innerWidth - 20, ((point.x + 1) * innerWidth) / 2)),
+      y = Math.max(30, Math.min(innerHeight - 24, ((1 - point.y) * innerHeight) / 2));
+    pin.style.transform = "translate(" + x + "px," + y + "px)";
+    pin.style.setProperty("--fill", Math.min(100, p.aid * 50) + "%");
+    pin.textContent = p.aid ? Math.ceil(2 - p.aid) : "+";
+  }
+}
 function nv(s, e) {
+  teamBoard(s);
   const t = s.hud;
   if (s.training) {
     ge("#practice-art").disabled = s.stormT > 0;
@@ -7115,6 +7201,7 @@ function Zh() {
   (t && (t.textContent = String(s.round || 0)), n && (n.textContent = String(s.kills || 0)));
 }
 function iv(s, e, t, n, i) {
+  aidMarkers(s, e, i);
   const hero = s.pilot(),
     pin = ge("#hero-pin");
   pin.hidden = s.inspecting || !hero.alive || s.mode !== "playing";

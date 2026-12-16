@@ -1,4 +1,4 @@
-// Chromium runs three separate contexts against the actual LAN server on loopback.
+// Chromium runs four separate contexts against the actual LAN server on loopback.
 const { chromium } = require("playwright");
 const { resolve } = require("node:path");
 const assert = require("node:assert/strict");
@@ -38,16 +38,16 @@ let errors = [];
     headless: true,
     args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
   });
-  const jobs = ["heavy", "ninja", "mage"];
+  const jobs = ["heavy", "ninja", "mage", "lancer"];
   let pages = [];
   try {
     pages = await Promise.all(jobs.map((job) => client(browser, port, job)));
-    const [host, second, third] = pages;
+    const [host, second, third, fourth] = pages;
     await host.click("#create-room");
     await host.waitForSelector("#copy-room");
     let key = await host.textContent("#copy-room");
     assert.match(key, /^[A-Z2-9]{8}$/);
-    for (const [index, page] of [second, third].entries()) {
+    for (const [index, page] of [second, third, fourth].entries()) {
       await page.fill("#room-code", key.toLowerCase());
       await page.click("#join-room");
       await host.waitForFunction(
@@ -56,12 +56,12 @@ let errors = [];
       );
       console.log(index + 2, "players connected");
     }
-    // A fourth browser cannot join this room or send controls to its host.
+    // A fifth browser cannot join this room or send controls to its host.
     const extra = await third.evaluate(async (key) => {
       const { LanPeer } = await import("./assets/lan.js");
       return new Promise((resolve) => {
-        const peer = new LanPeer("wahaj-ii-3-guest-ABCD2345");
-        peer.on("open", () => peer.connect("wahaj-ii-3-" + key, { metadata: { job: "mage" } }));
+        const peer = new LanPeer("wahaj-ii-4-guest-ABCD2345");
+        peer.on("open", () => peer.connect("wahaj-ii-4-" + key, { metadata: { job: "mage" } }));
         peer.on("error", () => {
           peer.destroy();
           resolve("full");
@@ -72,7 +72,7 @@ let errors = [];
     await host.click("#begin-room");
     await Promise.all(
       pages.map(async (page, index) => {
-        await page.waitForFunction(() => window.__WAHAJ?.team?.length === 3);
+        await page.waitForFunction(() => window.__WAHAJ?.team?.length === 4);
         const team = await page.evaluate(() => window.__WAHAJ.team.map((hero) => hero.job));
         assert.deepEqual(team, jobs);
         await page.waitForFunction(() => window.__WAHAJ.team[1].suit === 1);
