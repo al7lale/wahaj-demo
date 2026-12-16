@@ -605,3 +605,56 @@ test("bot trio plays without a network, rescues host and lands killing blows", (
   assert.ok(team.players.slice(1).some((p) => p.kills > 0));
   team.close();
 });
+import { continueGame, ledger } from "../assets/season.js";
+test("tower boss pulses, textures, team damage winner and rally limit", () => {
+  const g = run(),
+    team = new Party(g, partyAPI(g), ["warrior", "mage"], 0);
+  g.wave = 10;
+  const king = boss(g);
+  assert.equal(king.elite, 2);
+  king.ai = "chase";
+  king.pulse = 0;
+  g.updateBoss(king, 0.04);
+  assert.ok(g.telegraphs.length >= 2);
+  king.rig.traverse((m) => {
+    if (m.material?.userData.face) assert.equal(m.material.emissiveIntensity, 0);
+  });
+  team.players[1].controller.damage(king, king.maxHp * 3, g.active().pos, 0, 0, 1, 0, king.accent);
+  assert.equal(g.champion, 1);
+  assert.ok(team.players[1].controller.ultCharge[0] >= 35);
+  for (let i = 0; i < 15; i++) {
+    g.mode = "defeat";
+    assert.ok(continueGame(g));
+    assert.equal(g.assisted, true);
+  }
+  g.mode = "defeat";
+  assert.ok(!continueGame(g));
+  assert.equal(ledger().free, 0);
+  team.close();
+});
+test("milestone gem only once per season, spent after free rallies, assisted scores frozen", async () => {
+  const { record, tier } = await import("../assets/season.js");
+  saved.delete("wahaj-season-1");
+  const g = run();
+  g.wave = 5;
+  globalThis.window = {};
+  globalThis.location = { search: "" };
+  try {
+    record(g, true);
+    record(g, true);
+    assert.equal(ledger().gems, 1);
+    for (let i = 0; i < 16; i++) {
+      g.mode = "defeat";
+      assert.ok(continueGame(g));
+    }
+    assert.equal(ledger().gems, 0);
+    g.wave = 10;
+    record(g, true);
+    assert.equal(ledger().solo.wave, 5);
+    assert.equal(tier(ledger().solo.wave), "فضي");
+    assert.equal(ledger().gems, 0);
+  } finally {
+    delete globalThis.window;
+    delete globalThis.location;
+  }
+});

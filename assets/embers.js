@@ -129,8 +129,8 @@ export function saveProgress(state) {
 export function difficulty(wave) {
   const w = Math.max(0, wave - 1);
   return {
-    life: 1 + 0.105 * w + 0.055 * Math.min(w, 8),
-    power: 1 + 0.045 * w + 0.065 * Math.sqrt(w),
+    life: 1 + 0.105 * w + 0.055 * Math.min(w, 8) + 0.075 * Math.floor(w / 5),
+    power: 1 + 0.045 * w + 0.065 * Math.sqrt(w) + 0.025 * Math.floor(w / 5),
     speed: 1 + (0.42 * w) / (w + 7),
   };
 }

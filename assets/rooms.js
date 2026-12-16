@@ -1,3 +1,5 @@
+import { voiceChat } from "./voice.js";
+import { ledger, alias, flag } from "./season.js";
 import { classes } from "./embers.js";
 import { Party, controls, validRoster } from "./party.js";
 
@@ -29,6 +31,7 @@ export function setupRooms(game, api, startUi, unlock) {
     session = null;
     if (old) {
       clearTimeout(old.timer);
+      old.stopVoice?.();
       game.party?.close();
       game.arenaSize = old.size;
       game.pushArena();
@@ -60,12 +63,22 @@ export function setupRooms(game, api, startUi, unlock) {
       team.length === 1 ? "شارك الرمز مع ثلاثة أصدقاء كحد أقصى" : "الفريق جاهز · " + team.length + " / 4";
     for (const conn of s.links) conn.send({ type: "lobby", team });
   }
-  function play(s, team, slot, size) {
+  function identity() {
+    return { nick: alias(get("hero-name").value), region: ledger().country };
+  }
+  function play(s, team, slot, size, ids = [], profiles = []) {
     if (!validRoster(team) || team[slot] !== game.discipline || !["small", "mid", "large"].includes(size))
       throw Error("invalid roster");
     game.arenaSize = size;
     game.pushArena();
     new Party(game, api, team, slot, s.bots);
+    for (const p of game.party.players) {
+      const profile = profiles[p.index];
+      if (profile && alias(profile.nick))
+        p.hero.name = p.index + 1 + " · " + flag(profile.region) + " " + alias(profile.nick);
+    }
+    if (!local && !s.bots && Array.isArray(ids) && ids.length === team.length)
+      s.stopVoice = voiceChat(s.peer, ids, get("voice"), (msg) => game.notify(msg));
     lastSend = -100;
     wasPaused = false;
     document.body.classList.add("coop");
@@ -103,7 +116,7 @@ export function setupRooms(game, api, startUi, unlock) {
         } else if (!game.party) {
           if (data.type === "lobby" && validRoster(data.team)) list(data.team);
           if (data.type === "start" && [1, 2, 3].includes(data.slot))
-            play(s, data.team, data.slot, data.size);
+            play(s, data.team, data.slot, data.size, data.ids, data.profiles);
         } else if (data.type === "frame") game.party.receive(data);
       } catch (error) {
         console.warn(error);
@@ -154,7 +167,7 @@ export function setupRooms(game, api, startUi, unlock) {
             peer.connect(protocol + key, {
               serialization: "json",
               reliable: true,
-              metadata: { job: game.discipline },
+              metadata: { job: game.discipline, profile: identity() },
             }),
           );
       });
@@ -197,8 +210,10 @@ export function setupRooms(game, api, startUi, unlock) {
     if (!s?.host || !s.links.length || game.party) return;
     const team = roster(s),
       size = game.arenaSize;
-    s.links.forEach((c, i) => c.send({ type: "start", team, slot: i + 1, size }));
-    play(s, team, 0, size);
+    const ids = [s.peer.id, ...s.links.map((link) => link.peer)],
+      profiles = [identity(), ...s.links.map((link) => link.metadata.profile)];
+    s.links.forEach((c, i) => c.send({ type: "start", team, slot: i + 1, size, ids, profiles }));
+    play(s, team, 0, size, ids, profiles);
   };
   function send(data) {
     for (const c of session.links) if (c.open && (c.dataChannel?.bufferedAmount ?? 0) < 65536) c.send(data);

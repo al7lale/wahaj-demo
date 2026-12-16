@@ -1170,3 +1170,109 @@ body:not(.playing) #gift-toast {
     min-height: 40px;
   }
 }
+#voice[hidden],
+#rally[hidden] {
+  display: none !important;
+}
+#voice[aria-pressed="true"] {
+  color: #77ffe3;
+  background: #104b4d;
+}
+#rally,
+#league button:not(.accept),
+#league input,
+#league select {
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 42px;
+  border-radius: 9px;
+  background: #101927;
+  color: #ffdfae;
+  border: 1px solid #947044;
+  font:
+    bold 14px Cairo,
+    sans-serif;
+  padding: 5px 8px;
+}
+#league input,
+#league select {
+  color: #eef6ff;
+}
+#league input {
+  user-select: text;
+}
+#league {
+  width: min(94vw, 540px);
+}
+#league .rank-line {
+  display: flex;
+  gap: 7px;
+  margin: 8px 0;
+}
+.rank-line > * {
+  flex: 1;
+}
+#league #publish-score,
+#rally {
+  background: #10504a;
+  color: #c6fff7;
+  border-color: #48c6ae;
+}
+#league button:disabled,
+#rally:disabled {
+  opacity: 0.52;
+}
+#rank-me {
+  padding: 8px;
+  border: 2px solid #c38e68;
+  border-radius: 12px;
+  color: #ffdeab;
+}
+#rank-me[data-tier="فضي"] {
+  border-color: silver;
+}
+#rank-me[data-tier="ذهبي"] {
+  border-color: gold;
+}
+#rank-me[data-tier="ماسي"] {
+  border-color: #59e8fc;
+}
+#rank-me[data-tier="أسطوري"] {
+  border-color: #da9afa;
+}
+#rank-list {
+  max-height: 27dvh;
+  overflow: auto;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  margin: 6px 0;
+}
+#rank-list li {
+  padding: 5px;
+  border-bottom: 1px solid #ffffff20;
+}
+#rank-list [data-self="true"] {
+  color: #81ffdf;
+}
+#pin {
+  color: #ffcf77;
+  user-select: text;
+}
+.extras #open-league {
+  color: #ffdd97;
+  border-color: #ffcb85;
+  background: linear-gradient(120deg, #50341e, #201728);
+}
+@media (orientation: portrait) {
+  .extras #continue {
+    grid-column: auto;
+    justify-self: stretch;
+  }
+  .extras {
+    gap: 4px;
+  }
+  .extras button {
+    font-size: 13px;
+  }
+}

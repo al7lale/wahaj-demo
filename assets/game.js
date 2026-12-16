@@ -1,3 +1,4 @@
+import { record, setupSeason, showContinue } from "./season.js";
 import { icon, milestone, costume } from "./journey.js";
 import { setupRooms } from "./rooms.js";
 import { signatureWeapon, missile, elementalFX } from "./arts.js";
@@ -1077,6 +1078,7 @@ function ax(s, e) {
         const u = h.clone();
         return (
           (u.userData.owned = !0),
+          (u.userData.face = /Head|Skull|Jaw|Face/i.test(a.name)),
           u instanceof We &&
             u.emissiveIntensity < 0.05 &&
             (u.emissive.set("#fff6e8"), (u.emissiveIntensity = 0.08)),
@@ -1514,7 +1516,7 @@ function Mx(s, e, t) {
       const u = Array.isArray(h.material) ? h.material : [h.material];
       for (const d of u)
         d instanceof We &&
-          (d.color.lerp(i, t ? 0.42 : 0.34),
+          (d.color.lerp(i, /Head|Skull|Eyes|Jaw|Face/i.test(h.name) ? 0 : t ? 0.22 : 0.12),
           h.name.includes("Eyes") && (d.emissive.set(n), (d.emissiveIntensity = t ? 1.1 : 0.7)));
     }));
   const r = s.marker.material;
@@ -1553,9 +1555,9 @@ function Sx(s, e, t, n) {
         u = /Sword|Axe|Shield|Staff|Wand|Helmet|Metal|Armor|Pauldron/i.test(c.name);
       for (const d of h)
         d instanceof We &&
-          (d.color.copy(u ? r : i),
+          (d.color.lerp(u ? r : i, u ? 0.56 : 0.25),
           d.emissive.copy(o),
-          (d.emissiveIntensity = c.name.includes("Eyes") ? 1.05 : u ? 0.28 : 0.16),
+          (d.emissiveIntensity = c.name.includes("Eyes") ? 0.78 : d.userData.face ? 0 : u ? 0.11 : 0.045),
           c.name.includes("Eyes") && d.color.copy(o));
     }));
   const a = s.marker.material;
@@ -1582,7 +1584,7 @@ function Sr(s, e) {
   for (const n of s.mats) {
     const i = n.userData.baseEm,
       r = n.userData.baseEmI ?? 0;
-    i && (Hc.copy(i).lerp(ux, t), n.emissive.copy(Hc), (n.emissiveIntensity = r + t * 0.85));
+    i && (Hc.copy(i).lerp(ux, t), n.emissive.copy(Hc), (n.emissiveIntensity = r + t * (n.userData.face ? 0.14 : 0.5)));
   }
 }
 function br(s, e) {
@@ -2001,6 +2003,21 @@ function On(s, e, t) {
       },
       r.weapon,
     );
+  if (s % 5 === 0) {
+    const apex = s % 10 === 0;
+    l.hp = l.maxHp = Math.round(l.maxHp * (apex ? 1.55 : 1.28));
+    l.scale *= apex ? 1.22 : 1.1;
+    l.elite = apex ? 2 : 1;
+    l.pulse = 3.2;
+    l.name = (apex ? "سلطان البرج · " : "حارس البرج · ") + l.name;
+    for (let j = 0; j < l.elite; j++) {
+      const halo = new ne(Kt.halo, Bo(apex ? "#bb70fa" : "#ffab31", "#ffdd93"));
+      halo.position.y = 2.18 + j * 0.14;
+      halo.rotation.x = Math.PI / 2;
+      halo.scale.setScalar(1.23 - j * 0.25);
+      l.root.add(halo);
+    }
+  }
   return ((l.originWave = s), (l.originBoss = n), (l.title = r.title), (l.kit = r.kit), Rx(l, r, i), l);
 }
 const Xc = ["gold", "snow", "volcano", "forest", "desert"],
@@ -2348,6 +2365,9 @@ export class Wx {
     return e;
   }
   startRun(training = false) {
+    this.assisted = false;
+    this.season = new Date().toISOString().slice(0, 7);
+    this.champion = -1;
     this.training = training;
     this.practiceDamage = 0;
     this.inspecting = training;
@@ -3224,6 +3244,10 @@ export class Wx {
       this.vfx.ring(e.pos, l, 0.35, 2.2, 0.32);
       xt(0.25, 1040, 240, "triangle", 0.14);
     }
+    if (d && e.enemyKind === "boss" && this.party) {
+      const player = this.party.players.find((p) => p.hero === source);
+      if (player) player.contribution = (player.contribution || 0) + Math.min(t, e.hp);
+    }
     if (d && this.training) this.practiceDamage += Math.min(e.hp, t);
     ((e.hp -= t), (e.flash = 1));
     const _ = e.pos.x - n.x,
@@ -3375,6 +3399,7 @@ export class Wx {
       this.banner("روح البوس", n.name, "أكمل هذه الدائرة", 1.3));
   }
   defeatHero() {
+    record(this);
     const e = this.active();
     ((e.alive = !1),
       (e.hp = 0),
@@ -3621,6 +3646,17 @@ export class Wx {
     }
   }
   updateBoss(e, t) {
+    if (e.elite && e.ai !== "intro" && (e.pulse -= t) <= 0) {
+      e.pulse = (e.elite === 2 ? 5.6 : 7.2) - (e.evolved ? 1.4 : 0);
+      const target = this.pickTarget(e);
+      const count = e.elite + (e.evolved ? 1 : 0);
+      for (let k = 0; k < count; k++) {
+        const pos = target.pos.clone();
+        pos.x += k === 0 ? 0 : k === 1 ? 2.7 : -2.7;
+        this.pushCircle(e, pos, 1.78, 1.28 + k * 0.22, this.threat(15), 3);
+      }
+      this.vfx.popup(vt(e.pos, 2), "صدع البرج");
+    }
     if (!e.evolved && e.hp <= e.maxHp * 0.5) {
       e.evolved = true;
       e.title = "الصورة المحرّرة";
@@ -3630,7 +3666,7 @@ export class Wx {
       e.marker.getObjectByName("boss-ring").material.color.set("#ffbf5c");
       for (const mat of e.mats) {
         mat.userData.baseEm.copy(e.accent);
-        mat.userData.baseEmI = 0.48;
+        mat.userData.baseEmI = mat.userData.face ? 0 : 0.16;
       }
       this.vfx.shockwave(e.pos, e.accent, 4);
       this.banner("تحوّل الزعيم", e.name, "احذر دائرة الانفجار", 1.25);
@@ -4247,6 +4283,8 @@ export class Wx {
   beginBoss() {
     if (this.phase !== "hunt") return;
     this.phase = "boss";
+    this.champion = -1;
+    for (const p of this.party?.players || []) p.contribution = 0;
     const e = this.friendlies().find((unit) => unit.kind === "hero") ?? this.pilot(),
       i = On(this.wave, this.lib, this.bossIndex(this.wave));
     this.party?.scaleEnemy(i);
@@ -4265,6 +4303,14 @@ export class Wx {
   }
   recruitBoss(e) {
     bossVoice(true, this.wave);
+    if (this.party) {
+      const best = this.party.players.slice().sort((a, b) => b.contribution - a.contribution)[0];
+      if (best.contribution > 0) {
+        this.champion = best.index;
+        best.controller.ultCharge[0] = Math.min(100, best.controller.ultCharge[0] + 35);
+      }
+    }
+    record(this, true);
     (this.dropLegend(e.pos), (e.alive = !0), (e.team = "ally"));
     this.lastEcho = null;
     for (const map of [this.chill, this.frost, this.shock, this.burn]) map.delete(e.uid);
@@ -4327,6 +4373,7 @@ export class Wx {
       t = this.wave;
     ((this.wave += 1), (this.kills = 0), (this.killGoal = this.goalFor(this.wave)), (this.phase = "hunt"));
     const n = this.active();
+    record(this);
     n.alive && !e && (n.hp = n.maxHp);
     for (const r of this.allies) r.alive && (r.hp = r.maxHp);
     (Ye.heal(), this.vfx.ring(n.pos, new ie("#ffe08a"), 0.2, 3.4, 0.45), this.applyRound(this.wave));
@@ -4531,6 +4578,7 @@ export class Wx {
     this.discipline = v.job;
     this.startRun();
     this.clearCombat();
+    this.assisted = true;
     this.wave = v.wave;
     this.growRun(v.wave);
     this.runBiomes[v.wave - 1] = v.realm;
@@ -6750,6 +6798,7 @@ async function ev(s) {
     a.setProfile(I, M.value, E, A);
     if (a.resumeRun()) f();
   };
+  setupSeason(a);
   const practiceClass = ge("#practice-class"),
     practiceArt = ge("#practice-art");
   for (const [job, info] of Object.entries(classes)) practiceClass.add(new Option(info.name, job));
@@ -6986,12 +7035,19 @@ function teamBoard(game) {
           ? "اقترب من + للإنعاش"
           : "";
   const call = ge("#team-call");
-  call.textContent = game.mode === "playing" && game.phase !== "celebrate" ? text : "";
+  call.textContent =
+    game.mode === "playing" && game.phase === "celebrate" && team.players[game.champion]
+      ? "★ أعلى ضرر · " + team.players[game.champion].hero.name + " · شحن +٣٥٪"
+      : game.mode === "playing" && game.phase !== "celebrate"
+        ? text
+        : "";
   const board = game.paused ? ge("#pause-board") : game.hud.showEnd ? ge("#end-board") : null;
   if (!board) return;
   const rows = team.players.slice().sort((a, b) => b.kills - a.kills || b.revives - a.revives);
   const most = Math.max(...rows.map((p) => p.revives));
-  const key = JSON.stringify(rows.map((p) => [p.hero.name, p.kills, p.revives, p.index === team.slot]));
+  const key = JSON.stringify(
+    rows.map((p) => [p.hero.name, p.kills, p.revives, p.contribution, p.index === team.slot]),
+  );
   if (board.dataset.key === key) return;
   board.dataset.key = key;
   board.replaceChildren();
@@ -7007,7 +7063,9 @@ function teamBoard(game) {
   row("ترتيب المباراة", "قتل", "إنعاش");
   for (const p of rows)
     row(
-      p.hero.name + (p.index === team.slot ? " • أنت" : ""),
+      p.hero.name +
+        (p.index === team.slot ? " • أنت" : "") +
+        (p.contribution ? " · ⚔ " + Math.round(p.contribution) : ""),
       p.kills,
       p.revives,
       p.kills > 0 && p.kills === rows[0].kills,
@@ -7053,6 +7111,8 @@ function nv(s, e) {
     ]
       .filter(Boolean)
       .join(" · ");
+  if (t.showEnd) showContinue(s);
+  else ge("#rally").hidden = true;
   if (t.showEnd)
     ge("#earned").textContent = s.party?.slot ? "يُحفظ جمر الفريق لدى المضيف" : "الجمر المكتسب · " + s.earned;
   ((ge("#wave").textContent = t.waveLabel),

@@ -41,6 +41,7 @@
       <div id="topbar">
         <div id="leftmeta">
           <div id="viewbar">
+            <button id="voice" hidden aria-label="محادثة صوتية">🎙</button>
             <button id="zoom-in" type="button" aria-label="تقريب"><b>+</b><small>تقريب</small></button>
             <button id="zoom-out" type="button" aria-label="تبعيد"><b>−</b><small>تبعيد</small></button>
             <button id="btn-pause" type="button" aria-label="إيقاف">⏸</button>
@@ -133,8 +134,58 @@
       <div class="extras">
         <button id="train" type="button">✦ ساحة التجربة</button>
         <button type="button" id="open-gifts">الهدايا والأزياء</button>
-        <button type="button" id="continue" hidden></button>
+        <button type="button" id="open-league">♛ دوري وهج</button
+        ><button type="button" id="continue" hidden></button>
       </div>
+      <dialog id="league">
+        <h2>دوري وهج</h2>
+        <p id="season-label"></p>
+        <div class="rank-line">
+          <input id="nickname" maxlength="16" aria-label="الاسم المستعار" /><select
+            id="nation"
+            aria-label="علم الدولة"
+          >
+            <option value="ZZ">بدون علم</option>
+          </select>
+        </div>
+        <p>رمزك على هذا الجهاز · <b id="pin" dir="ltr"></b></p>
+        <div id="rank-me"></div>
+        <div class="rank-line">
+          <select id="rank-mode" aria-label="النمط">
+            <option value="solo">فردي</option>
+            <option value="team">فريق</option>
+          </select>
+          <select id="rank-scope" aria-label="المجموعة">
+            <option value="world">العالم</option>
+            <option value="country">دولتي</option>
+            <option value="friends">أصدقائي</option>
+          </select>
+          <select id="rank-sort" aria-label="ترتيب">
+            <option value="wave">الدائرة</option>
+            <option value="kills">القتل</option>
+            <option value="saves">الإنعاش</option>
+          </select>
+        </div>
+        <p id="rank-status" role="status"></p>
+        <ol id="rank-list"></ol>
+        <div class="rank-line">
+          <input id="friend" maxlength="10" placeholder="رمز الصديق" dir="ltr" /><button id="add-pin">
+            أضف للمقارنة
+          </button>
+        </div>
+        <p>
+          نتائج تجريبية من الجهاز. النشر يُظهر الاسم والعلم والرمز وأفضل أرقامك للجميع. استخدم لقبًا. لا تُحسب
+          البوتات أو المتابعة من الحفظ أو الاستكمال.
+        </p>
+        <div class="rank-line">
+          <button id="publish-score">نشر نتيجتي</button><button id="unpublish">حذف نتائجي العامة</button>
+        </div>
+        <p>
+          تبدأ بالبرونزي، ثم الفضي عند ٥ والذهبي عند ١٠ والماسي عند ٢٠ والأسطوري عند ٣٠. اجتز كل خامس زعيم لأول مرة في الموسم لتكسب
+          جوهرة. تتجدد المحاولات عند منتصف الليل بتوقيت UTC.
+        </p>
+        <button id="close-league" class="accept">حفظ ورجوع</button>
+      </dialog>
       <dialog id="gifts" aria-labelledby="gift-heading">
         <h2 id="gift-heading">كنز الرحلة</h2>
         <p id="streak"></p>
@@ -219,8 +270,8 @@
           الجولة.
         </p>
         <p id="room-network">
-          الغرف بالرمز تتطلّب الإنترنت وفتح اللعبة على كل جهاز. يُستخدم PeerJS للاتصال وقد يظهر عنوان الشبكة
-          للاعبين. شارك الرمز مع من تثق به فقط.
+          اسمك وعلمك يظهران للفريق. الميكروفون اختياري. الغرف بالرمز تتطلّب الإنترنت وفتح اللعبة على كل جهاز.
+          يُستخدم PeerJS للاتصال وقد يظهر عنوان الشبكة للاعبين. شارك الرمز مع من تثق به فقط.
         </p>
         <button type="button" id="leave-room">رجوع</button>
       </dialog>
@@ -341,6 +392,7 @@
         <li><span>أعلى عدد وحوش</span><b id="stBestKills">0</b></li>
       </ul>
       <p id="earned"></p>
+      <button type="button" id="rally" hidden></button>
       <button type="button" id="home">اختيار الفئة والتطوير</button>
       <button id="again" class="pri" type="button">العب من جديد</button>
     </div>

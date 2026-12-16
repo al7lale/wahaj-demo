@@ -1,5 +1,5 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "7";
+const CACHE = PREFIX + "8";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -20,6 +20,8 @@ const PRECACHE = [
   "./assets/cairo-latin-700-normal-C3GYtKbV.woff2",
   "./assets/cairo-latin-900-normal-CZYZHNME.woff2",
   "./assets/game.js",
+  "./assets/season.js",
+  "./assets/voice.js",
   "./assets/journey.js",
   "./assets/champions.webp",
   "./assets/elements.webp",
@@ -67,6 +69,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  if(new URL(req.url).pathname.endsWith("/ranks"))return;
   if (req.method !== "GET") return;
   let url;
   try {

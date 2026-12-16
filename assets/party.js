@@ -1,3 +1,4 @@
+import { record } from "./season.js";
 import { classes } from "./embers.js";
 import { R as Vec, ie as Color } from "./three-runtime.js";
 import { missile, palette } from "./arts.js";
@@ -314,6 +315,7 @@ export class Party {
       aid: round(aid),
       rescued,
       ...unitView(hero),
+      contribution: round(this.players.find((p) => p.hero === hero).contribution || 0),
       suit: hero.suit,
       cd: round(hero.cd),
       rage: round(c.rageT),
@@ -324,6 +326,8 @@ export class Party {
     }));
     return {
       type: "frame",
+      assisted: g.assisted,
+      champion: g.champion,
       survival: round(this.survival),
       spent: this.spent,
       players,
@@ -403,6 +407,10 @@ export class Party {
     }
     this.survival = number(frame.survival);
     this.spent = !!frame.spent;
+    const victory = g.phase !== frame.phase && frame.phase === "celebrate";
+    const save = frame.wave !== g.wave || victory || frame.mode !== g.mode;
+    g.assisted = !!frame.assisted;
+    g.champion = frame.champion;
     g.mode = frame.mode === "defeat" ? "defeat" : "playing";
     if (g.phase !== frame.phase && ["boss", "celebrate"].includes(frame.phase))
       this.api.bossVoice?.(frame.phase === "celebrate", frame.wave);
@@ -421,6 +429,7 @@ export class Party {
       const view = frame.players[index];
       Object.assign(this.players[index], {
         kills: number(view.kills),
+        contribution: number(view.contribution),
         revives: number(view.revives),
         aid: number(view.aid),
         rescued: !!view.rescued,
@@ -435,6 +444,7 @@ export class Party {
         this.api.dress(hero, view.suit);
       applyUnit(hero, view);
     }
+    if (save) record(g, victory);
     g.active().cd = me.cd;
     g.active().cdMax = me.cdMax;
     g.rageT = me.rage;
