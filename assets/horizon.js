@@ -610,15 +610,10 @@ function arrival(id){
   return build();
 }
 
-export function createHorizon(scene,sky,ground,arena,keep){
+export function createHorizon(scene,sky,ground,arena){
   const {material,time}=landscapeMaterial();
   const flash=new Material({vertexColors:true,transparent:true,depthWrite:false,side:DoubleSide,toneMapped:false});
   let portal, since=0, bossSeen=false;
-  // Retain original floor, solar seal, rim, and live weather. The old
-  // decorative meshes must stay hidden across legacy quality changes.
-  for(const child of arena.children){
-    if(!keep.includes(child) && !child.isPoints)child.traverse(o=>o.layers.disableAll());
-  }
   let current="", low=false, vista, pair;
   const refresh=()=>{
     const id=current||"gold";

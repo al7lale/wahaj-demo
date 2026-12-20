@@ -5,3 +5,22 @@ Target budgets are 16.7 ms at 60 FPS and 33.3 ms at 30 FPS. The existing auto-qu
 Initial integration at 480×270 Low, SwiftShader, headless Chrome. See evidence/soak-initial.jsonl for 30-second samples. 18,155 rendered animation callbacks over 1,814 seconds (10.0/s); 4,251 intervals exceeded 100 ms. Other software-rendered browser tests ran concurrently. The harness recorded 90 stage entries, 85 boss encounters and 396 view changes including run restarts. It held attack, skipped offers, used accelerated debug kills and replaced alternative goals with hunts, while running the actual render loop in real time. No captured JS error, crash or camera drift beyond 2.67e-15 units. JS heap samples fluctuated from 21 to 54 MiB (last 51); geometries 95–116, textures 25–141, calls 57–253 and triangles 18,370–105,591. No monotone resource increase observed. These samples cannot exclude leaks or measure GPU memory.
 ## Follow-up benchmark
 A later run at the original 844×390 viewport, quality auto, gave 5.22 FPS over 40 intervals, mean 191.45 ms and worst 608.4 ms. 38 intervals exceeded 50 ms. The load event took 3,417.7 ms compared with 956.4 ms in the first run. Different random scenes and variable machine load limit the comparison. After adaptation the sampled frame had a 708×327 buffer, 90 calls, 38,872 triangles, 53 textures, 52 geometries, four enemies, zero active combat particles and 21.3 MiB JS heap. Reported orbit distance stayed 13 before and after rotation. No physical-device frame-rate claim follows from these numbers.
+## Seed 2026, low-end rendering experiment
+Chrome 844×390 with SwiftShader, auto quality, snow, same browser harness before and after the cleanup. The harness sampled 40 startup callbacks, then reset wave one through the local fixture with damage immunity and collected 200 live callbacks. The slowest 1% is the reciprocal of the mean of the two slowest intervals. These are single runs with variable combat rolls, CPU load and shader compilation times. No GPU time or phone hardware was measured.
+
+| Metric | [Previous](evidence/profile/profile.json) | [Adaptive](evidence/adaptive/profile.json) |
+|---|---:|---:|
+| Load event ms | 986 | 2713 |
+| Startup FPS | 5.44 | 5.73 |
+| Mean steady FPS | 8.91 | 11.14 |
+| Mean ms | 112.26 | 89.75 |
+| Slowest 1% FPS | 2.67 | 2.67 |
+| Worst interval ms | 535 | 436 |
+| Over 50 ms | 198 | 195 |
+| Final rendering buffer | 708×327 | 510×235 |
+| Draw calls | 100 | 92 |
+| Triangles | 38,242 | 37,698 |
+| Textures / geometries | 51 / 41 | 51 / 41 |
+| JS heap MiB | 17.10 | 17.11 |
+
+Auto mode steps down beyond Low at sustained rates below 24 FPS and restores resolution after longer stable samples. Manual quality, thermal and safe modes retain explicit caps. Legacy hidden scenery creation and animation were removed from the live world. The tradeoff is softer 3D imagery with unchanged HTML controls. The slower load event needs repeated cold starts. Orbit and FOV remained stable through scaling and resize.

@@ -1,0 +1,47 @@
+{
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "load": 2712.5,
+  "realm": "snow",
+  "startup": {
+    "count": 40,
+    "drift": 1.7763568394002505e-15,
+    "ms": 174.56750000007452,
+    "fps": 5.728443152359821,
+    "low1": null,
+    "worst": 848.2000000029802,
+    "over50": 35,
+    "heapMiB": 21.636603355407715,
+    "calls": 90,
+    "triangles": 37618,
+    "particles": 33,
+    "textures": 51,
+    "geometries": 41,
+    "enemies": 4,
+    "buffer": [
+      609,
+      281
+    ],
+    "game": "playing"
+  },
+  "steady": {
+    "count": 200,
+    "drift": 1.7763568394002505e-15,
+    "ms": 89.7539999999851,
+    "fps": 11.141564721351315,
+    "low1": 2.66595574512404,
+    "worst": 436.40000000596046,
+    "over50": 195,
+    "heapMiB": 17.113707542419434,
+    "calls": 92,
+    "triangles": 37698,
+    "particles": 4,
+    "textures": 51,
+    "geometries": 41,
+    "enemies": 4,
+    "buffer": [
+      510,
+      235
+    ],
+    "game": "playing"
+  }
+}

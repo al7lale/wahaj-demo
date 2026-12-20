@@ -371,23 +371,6 @@ function p_() {
   const i = new hi(e);
   return ((i.colorSpace = gt), (i.wrapS = i.wrapT = Ei), i.repeat.set(6, 6), i);
 }
-function yr(s, e) {
-  const t = document.createElement("canvas");
-  ((t.width = 128), (t.height = 256));
-  const n = t.getContext("2d");
-  if (!n) return new hi(t);
-  ((n.fillStyle = s),
-    n.fillRect(0, 0, 128, 256),
-    (n.fillStyle = e),
-    n.fillRect(18, 0, 18, 256),
-    n.fillRect(92, 0, 18, 256),
-    (n.fillStyle = "rgba(255,255,255,0.85)"),
-    n.beginPath(),
-    n.arc(64, 78, 22, 0, Math.PI * 2),
-    n.fill());
-  const i = new hi(t);
-  return ((i.colorSpace = gt), i);
-}
 // Reuse the game renderer and the live skeleton in a small, separately lit portrait scene.
 function portraitStudio() {
   const studio = new M0(),
@@ -508,143 +491,8 @@ function v_(s, stone) {
     m.add(x));
   const I = new ne(new _n(Fr - 0.18, Fr + 0.02, 80), new De({ color: "#ffb15a", side: at, toneMapped: !1 }));
   ((I.rotation.x = -Math.PI / 2), (I.position.y = 0.06), m.add(I));
-  const E = new We({ color: "#f4e6cc", roughness: 0.7 }),
-    A = new We({ color: "#e7d3ae", roughness: 0.75 }),
-    C = $r(4),
-    w = (G, se, Y, T) => {
-      const v = new Qe(),
-        k = new ne(new Rt(0.38, 0.48, Y, 8), T ? A : E);
-      if (((k.position.y = Y / 2), (k.castShadow = !0), (k.receiveShadow = !0), v.add(k), T)) {
-        const q = new ne(new Dt(0.7, 0.35, 0.5), E);
-        (q.position.set(0.2, Y + 0.05, 0.1), (q.rotation.z = 0.4), (q.castShadow = !0), v.add(q));
-      } else {
-        const q = new ne(new Dt(1.25, 0.26, 1.25), A);
-        ((q.position.y = Y + 0.12), (q.castShadow = !0), v.add(q));
-      }
-      (v.position.set(G, 0, se), (v.rotation.y = C() * Math.PI), m.add(v));
-    },
-    S = new We({ color: "#c4a574", roughness: 0.85 }),
-    P = new We({ color: "#3fbf62", roughness: 0.72 });
-  const obelisks = [];
-  for (const G of [
-    [-8.2, -6.4],
-    [8.6, -5.2],
-    [-7.4, 7.2],
-    [6.8, 8.1],
-    [-2.2, 9.4],
-  ]) {
-    const se = new Qe(),
-      Y = new ne(new Rt(0.18, 0.26, 1.5, 6), S);
-    ((Y.position.y = 0.75), (Y.castShadow = !1));
-    const T = new ne(new cs(0.69, 0), P);
-    T.scale.set(0.7, 1.56, 0.7);
-    obelisks.push(T);
-    ((T.position.y = 1.85),
-      (T.castShadow = !1),
-      se.add(Y, T),
-      se.position.set(G[0], 0, G[1]).normalize().multiplyScalar(14.8),
-      m.add(se));
-  }
-  for (let G = 0; G < 10; G++) {
-    const se = (G / 10) * Math.PI * 2 + 0.2,
-      Y = 14.7;
-    w(Math.sin(se) * Y, Math.cos(se) * Y, G % 3 === 0 ? 1.5 + C() : 3.1 + C() * 0.9, G % 3 === 0);
-  }
-  const O = Math.sin(sn) * 14.6,
-    F = Math.cos(sn) * 14.6,
-    K = Math.cos(sn),
-    $ = -Math.sin(sn);
-  (w(O + K * 1.6, F + $ * 1.6, 4.2, !1), w(O - K * 1.6, F - $ * 1.6, 3.4, !0));
-  const W = new ne(new Dt(3.4, 0.32, 0.42), A);
-  (W.position.set(O, 3.5, F), (W.rotation.y = sn), (W.rotation.z = 0.08), (W.castShadow = !0), m.add(W));
-  const Q = [],
-    H = new We({ color: "#f0d7b0", roughness: 0.45, metalness: 0.15 }),
-    ae = new De({
-      color: "#ff9a32",
-      transparent: !0,
-      opacity: 0.9,
-      blending: $t,
-      depthWrite: !1,
-      toneMapped: !1,
-    });
-  for (let G = 0; G < 4; G++) {
-    const se = (G / 4) * Math.PI * 2 + 0.4,
-      Y = Math.sin(se) * 13.55,
-      T = Math.cos(se) * 13.55,
-      v = new ne(new Rt(0.42, 0.28, 0.38, 10), H);
-    (v.position.set(Y, 0.45, T), (v.castShadow = !0), m.add(v));
-    const k = new ne(new Rt(0.12, 0.16, 0.5, 8), H);
-    (k.position.set(Y, 0.2, T), m.add(k));
-    const q = new ne(new ui(0.22, 0.55, 8), ae);
-    (q.position.set(Y, 0.9, T), m.add(q), Q.push(q));
-  }
-  const de = [],
-    Z = [
-      yr("#e25a22", "#ffd08a"),
-      yr("#2f6a4a", "#d8ffe8"),
-      yr("#5a32a8", "#d8c6ff"),
-      yr("#1f6e8a", "#c8fbff"),
-    ];
-  for (let G = 0; G < 4; G++) {
-    const se = (G / 4) * Math.PI * 2 + 0.9,
-      Y = Math.sin(se) * 14.2,
-      T = Math.cos(se) * 14.2,
-      v = new ne(new Rt(0.06, 0.06, 2.6, 6), A);
-    (v.position.set(Y, 1.3, T), (v.castShadow = !0), m.add(v));
-    const k = new ne(new Hs(0.7, 1.15), new We({ map: Z[G], side: at, roughness: 0.7 }));
-    (k.position.set(Y + Math.cos(se) * 0.4, 1.85, T - Math.sin(se) * 0.4),
-      (k.rotation.y = se),
-      m.add(k),
-      de.push({ mesh: k, base: se }));
-  }
-  const Re = new We({
-      color: "#8ef6ff",
-      emissive: "#1ad4e6",
-      emissiveIntensity: 0.8,
-      roughness: 0.2,
-      metalness: 0.1,
-    }),
-    Be = new We({ color: "#d9a6ff", emissive: "#a05cff", emissiveIntensity: 0.7, roughness: 0.25 });
-  for (let G = 0; G < 5; G++) {
-    const se = 0.6 + G * 1.25,
-      Y = 13.3 + (G % 2) * 0.8,
-      T = new ne(new cs(0.28 + (G % 3) * 0.08, 0), G % 2 ? Re : Be);
-    (T.position.set(Math.sin(se) * Y, 0.45 + (G % 2) * 0.2, Math.cos(se) * Y),
-      (T.rotation.y = se),
-      (T.castShadow = !0),
-      m.add(T));
-  }
-  const X = new We({ color: "#f7ecd8", roughness: 0.8 });
-  for (let G = 0; G < 16; G++) {
-    const se = C() * Math.PI * 2,
-      Y = 13.2 + C() * 2.4,
-      T = new ne(new jr(0.18 + C() * 0.28, 0), X);
-    (T.position.set(Math.sin(se) * Y, 0.12, Math.cos(se) * Y),
-      T.rotation.set(C(), C(), C()),
-      (T.scale.y = 0.6 + C() * 0.5),
-      (T.castShadow = !0),
-      (T.receiveShadow = !0),
-      m.add(T));
-  }
-  const te = new We({ color: "#3ecf62", roughness: 0.7 }),
-    _e = ["#ff7aa2", "#ffe36b", "#8af0ff", "#ffffff"];
-  for (let G = 0; G < 48; G++) {
-    const se = C() * Math.PI * 2,
-      Y = 12.7 + C() * 3.4,
-      T = new ne(new ui(0.1, 0.42, 5), te);
-    if ((T.position.set(Math.sin(se) * Y, 0.18, Math.cos(se) * Y), m.add(T), G % 3 === 0)) {
-      const v = new ne(
-        new Tn(0.08, 8, 6),
-        new We({
-          color: _e[G % _e.length],
-          roughness: 0.4,
-          emissive: _e[G % _e.length],
-          emissiveIntensity: 0.25,
-        }),
-      );
-      (v.position.set(Math.sin(se) * Y, 0.4, Math.cos(se) * Y), m.add(v));
-    }
-  }
+  // Scenery is batched in horizon.js. Only the floor, seal and weather live here.
+  const C = $r(4);
   const le = new Qe(),
     Ae = new ne(
       new _n(2.15, 2.19, 64),
@@ -847,23 +695,12 @@ function v_(s, stone) {
       (Y.color.set(se.floor),
         (Y.roughness = G === "snow" || G === "abyss" ? 0.59 : 0.8),
         seal.material.color.set(se.ringA),
-        P.color.set(se.edge),
-        P.emissive.set(se.edge),
-        (P.emissiveIntensity = 0.36),
-        S.color.set(se.stone),
-        te.color.set(se.stone),
-        X.color.set(se.stone),
-        obelisks.forEach((obelisk, index) => {
-          obelisk.scale.y = G === "abyss" || G === "snow" ? 2.3 : 1.25 + index * 0.15;
-        }),
         (seal.material.opacity = G === "gold" ? 0.12 : G === "volcano" ? 0.19 : 0.14),
         c.color.set(se.ringB).lerp(new ie("#d2eaff"), 0.54),
         h.color.set(se.ringA).lerp(new ie("#ffeade"), 0.55),
         (Y.needsUpdate = !0),
         _.material.color.set(se.outer).multiplyScalar(0.35),
         y.color.set(se.stone),
-        E.color.set(se.stone),
-        A.color.set(se.stone),
         I.material.color.set(se.edge),
         Ae.material.color.set(se.ringA),
         Ie.material.color.set(se.ringB),
@@ -880,7 +717,7 @@ function v_(s, stone) {
       dt,
       new Ja({ color: "#fff6c2", size: 0.07, transparent: !0, opacity: 0.9, depthWrite: !1, toneMapped: !1 }),
     );
-  const horizon = createHorizon(s, i, _, m, [M, x, I, seal, le]);
+  const horizon = createHorizon(s, i, _, m);
   return (
     m.add(Ge),
     {
@@ -898,8 +735,6 @@ function v_(s, stone) {
           M.material.bumpMap = bump;
           M.material.needsUpdate = true;
         }
-        for (const child of m.children)
-          if (child.isMesh && child.geometry.parameters?.height === 0.42) child.visible = level === "high";
       },
       drawArena: arenaView(M, I, x, seal),
       setScale(G) {
@@ -948,14 +783,9 @@ function v_(s, stone) {
       },
       update(G,phase,bossPos) {
         horizon.update(G,preferences.motion,phase,bossPos);
-        for (let Y = 0; Y < Q.length; Y++) {
-          const T = 0.85 + Math.sin(G * 11 + Y * 1.7) * 0.16;
-          Q[Y].scale.set(T, 0.75 + Math.sin(G * 14 + Y) * 0.28, T);
-        }
-        for (const Y of de)
-          ((Y.mesh.rotation.y = Y.base + Math.sin(G * 2.2 + Y.base) * 0.22),
-            (Y.mesh.position.y = 1.85 + Math.sin(G * 1.8 + Y.base) * 0.05));
+        if (!preferences.motion) return;
         le.rotation.y = G * 0.15;
+        if (!Ge.visible) return;
         const se = dt.getAttribute("position");
         for (let Y = 0; Y < Ue; Y++) {
           const T = st[Y * 3 + 1];
@@ -6827,6 +6657,7 @@ async function ev(s) {
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(), f(), _.classList.remove("on"));
     }));
   let autoLevel = window.devicePixelRatio > 2 ? "medium" : "high";
+  let lowScale = 1;
   let sampleStart = 0,
     frames = 0,
     slow = 0,
@@ -6835,7 +6666,9 @@ async function ev(s) {
     const ultra=preferences.quality==="ultra";
     const level = Na.get("safe")==="1" || preferences.thermal ? "low" :
       preferences.quality==="auto" ? autoLevel : ultra ? "high" : preferences.quality;
-    const cap = level === "high" ? (ultra?2:1.75) : level === "medium" ? 1.18 : 0.84;
+    const adaptive = preferences.quality==="auto" && !preferences.thermal && Na.get("safe")!=="1";
+    const cap = level === "high" ? (ultra?2:1.75) : level === "medium" ? 1.18 :
+      adaptive ? Math.min(.84, Math.max(.84*lowScale, 224/Math.min(innerWidth,innerHeight))) : .84;
     const budget = level === "high" ? (ultra?4600000:3100000) : level === "medium" ? 1700000 : 950000;
     const ratio = Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(budget / Math.max(1,innerWidth * innerHeight)));
     e.setPixelRatio(Math.min(cap,ratio*preferences.resolution/100,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight))));
@@ -6867,7 +6700,15 @@ async function ev(s) {
     if (preferences.thermal || preferences.quality !== "auto" || Na.get("safe") === "1") return;
     slow = fps < Math.min(44,(preferences.cap||60)*.86) ? slow + 1 : 0;
     fast = fps >= Math.min(58,(preferences.cap||60)*.965) ? fast + 1 : 0;
-    if (slow >= 2 && autoLevel !== "low") {
+    // Only scale the drawing buffer on sustained overload. The UI stays at CSS
+    // resolution. Recover in smaller steps after a longer stable period.
+    if (autoLevel==="low" && slow>=2 && fps<24 && lowScale>.72) {
+      lowScale=Math.max(.72,lowScale-.14);
+      applyQuality();
+    } else if (autoLevel==="low" && fast>=6 && lowScale<1) {
+      lowScale=Math.min(1,lowScale+.14);
+      applyQuality();
+    } else if (slow >= 2 && autoLevel !== "low") {
       autoLevel = autoLevel === "high" ? "medium" : "low";
       applyQuality();
     } else if (fast >= 8 && autoLevel !== "high") {
