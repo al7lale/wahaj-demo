@@ -73,12 +73,13 @@ async function test(n, scenario = {}) {
     await until(()=> room.game, "start");
     const g = room.game;
     // Keep players alive while the software GPU processes four concurrent scenes.
-    for (const p of g.party.players) p.hero.iFrame = 200;
+    if (!scenario.normalCombat) for (const p of g.party.players) p.hero.iFrame = 200;
     await all(p => p.waitForFunction(count => window.__WAHAJ.team?.length === count,n));
     console.log("dedicated players",n,"connected");
     await all((p,i)=>p.waitForFunction(mode=>window.__view?.mode===mode,["classic","third","first","classic"][i]));
     if (scenario.run) {
-      await scenario.run({ room, g, pages, all, until });
+      if (scenario.normalCombat) await scenario.run({ pages, all });
+      else await scenario.run({ room, g, pages, all, until });
       assert.deepEqual(errors,[]);
       return;
     }

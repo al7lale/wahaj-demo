@@ -54,8 +54,6 @@ export function localize(classes,arts,tree) {
     for(const key of ["aria-label","placeholder"])if(node.hasAttribute(key))node.setAttribute(key,tr(node.getAttribute(key)));
   }
   document.title="WAHAJ II · Oath of Ash";
-  document.getElementById("keys").textContent="WASD Move · Space Attack · Shift Dodge · E Skill · Q/U/Y Ultimate · C Camera";
-  document.getElementById("camera-instructions").textContent="Drag to rotate. Press C to switch. Adjust distance in settings. Unlock for wheel controls.";
   document.querySelector("#help .tip").textContent="Stay near a fallen teammate for two seconds to revive them. Once per round, the last survivor can endure six seconds to revive the whole party. Solo bosses join your team until permanently defeated or replaced.";
   const info=document.querySelectorAll("#room > p:not([id])");
   if(info[0])info[0].textContent="In peer rooms the host controls progress. Leaving ends the peer session. For shared server combat, choose Server adventure.";

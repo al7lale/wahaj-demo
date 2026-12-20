@@ -10,7 +10,7 @@ const defaults=mode=>({
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const key="wahaj-camera-v2";
 const get=id=>document.getElementById(id);
-export function cameraRig(game,cam,renderer,input,debug) {
+export function cameraRig(game,cam,renderer,input,debug,preferences) {
   const canvas=renderer.domElement, pointers=new Set(), target=new Vec(), aim=new Vec();
   let store={},mode="classic",hands,drag,dirty=true,timer,lockTarget,hitTime=0,hitAngle=0;
   try {store=JSON.parse(localStorage.getItem(key))||{};}catch{}
@@ -127,7 +127,7 @@ export function cameraRig(game,cam,renderer,input,debug) {
   document.addEventListener("visibilitychange",reset);
   window.addEventListener("pagehide",reset);
   window.addEventListener("keydown",e=>{
-    if(!e.repeat&&active()&&!e.target.matches("input,select,textarea")&&e.code==="KeyC"&&!e.ctrlKey&&!e.metaKey)cycle();
+    if(!e.repeat&&active()&&!e.target.matches("input,select,textarea")&&e.code===preferences.cameraKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey)cycle();
   });
   canvas.addEventListener("pointerdown",e=>{
     if(!active()||drag||e.button!==0)return;
@@ -143,7 +143,9 @@ export function cameraRig(game,cam,renderer,input,debug) {
     clearTimeout(timer);timer=setTimeout(save,250);
   });
   canvas.addEventListener("wheel",e=>{
-    if(!active()||e.ctrlKey||p.locked||mode==="first")return;
+    if(!active())return;
+    if(e.ctrlKey){e.preventDefault();return}
+    if(p.locked||mode==="first")return;
     e.preventDefault();game.nudgeZoom(e.deltaY);
   },{passive:false});
   for(const name of ["gesturestart","gesturechange","gestureend"])
@@ -238,7 +240,7 @@ export function cameraRig(game,cam,renderer,input,debug) {
     dirty=false;
     if(debug){
       const {render,memory}=renderer.info;
-      metrics={mode,cut,distance:p.distance,actual:cam.position.distanceTo(target),fov:p.fov,actualFov:cam.fov,
+      metrics={mode,cut,attacking:input.held.light,distance:p.distance,actual:cam.position.distanceTo(target),fov:p.fov,actualFov:cam.fov,
         locked:p.locked,pointers:pointers.size,yaw:p.yaw,angle:p.angle,target:target.toArray(),viewport:[innerWidth,innerHeight],
         buffer:[canvas.width,canvas.height],dpr:devicePixelRatio,calls:render.calls,triangles:render.triangles,
         particles:(game.vfx.glow.live||0)+(game.vfx.dusts.live||0),textures:memory.textures,geometries:memory.geometries,enemies:game.enemies.length};

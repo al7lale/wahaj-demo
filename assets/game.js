@@ -5699,7 +5699,7 @@ class Yx {
     (window.addEventListener("keydown", (a) => this.onKey(a, !0)),
       window.addEventListener("keyup", (a) => this.onKey(a, !1)),
       window.addEventListener("blur", () => this.releaseAll()),
-      window.addEventListener("contextmenu", (a) => a.preventDefault()));
+      e.addEventListener("contextmenu", (a) => a.preventDefault()));
     const r = (a) => {
       a.pointerId === this.stickId &&
         ((this.stickId = null),
@@ -5790,12 +5790,15 @@ class Yx {
     ((this.stickX = c * u), (this.stickY = -h * u));
   }
   onKey(e, t) {
-    if (e.repeat || e.target?.matches?.("input,select") || e.target?.closest?.("dialog")) return;
+    // Always release a held key, even if a dialog took focus after keydown.
+    if (t && (e.repeat || e.ctrlKey || e.metaKey || e.altKey ||
+      e.target?.matches?.("input,select,textarea,[contenteditable]") || e.target?.closest?.("dialog"))) return;
+    if (!t && !this.down.has(e.code)) return;
     t ? this.down.add(e.code) : this.down.delete(e.code);
     const n = jx(e.code);
-    (n && (e.preventDefault(), this.setAction(n, t, "key")),
+    (n && (e.preventDefault(), this.setAction(n, t, e.code)),
       t && e.code === "KeyM" && (this.muteEdge = !0),
-      t && e.code === "KeyQ" && (this.ultEdge = 0),
+      t && e.code === preferences.ultimateKey && (this.ultEdge = 0),
       t && e.code === "KeyU" && (this.ultEdge = 1),
       t && e.code === "KeyY" && (this.ultEdge = 2));
   }
@@ -6850,7 +6853,7 @@ async function ev(s) {
     ge("#mute").addEventListener("click", () => {
       (Mr(), Dc(), Vo());
     }));
-  const view = cameraRig(a, n, e, u, Na.has("debug"));
+  const view = cameraRig(a, n, e, u, Na.has("debug"), preferences);
   controlLayout(u,preferences);
   const F = Na.get("shot");
   (F === "solo" ||

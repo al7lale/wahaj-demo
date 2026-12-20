@@ -3,7 +3,7 @@ export const tuningDefaults={
   resolution:100, shadows:true, environment:true, detail:true, effects:true, particles:100,
   cap:0, thermal:false, master:100, musicLevel:100, effectsLevel:100, ambience:30,
   joystick:100, buttons:100, opacity:100, leftHand:false, insetX:0, insetY:0, zone:50,
-  attackKey:"KeyJ", dodgeKey:"KeyK", skillKey:"KeyE",
+  attackKey:"KeyJ", dodgeKey:"KeyK", skillKey:"KeyE", ultimateKey:"KeyQ", cameraKey:"KeyC",
 };
 const controls=[
   ["resolution","دقة العرض","Render scale",50,120],
@@ -27,10 +27,27 @@ const controls=[
   ["zone","نطاق الحركة","Stick area",30,60],
   ["attackKey","هجوم","Attack",["KeyJ","KeyF","KeyX","KeyZ"]],
   ["skillKey","مهارة","Skill",["KeyE","KeyR","KeyV","KeyT"]],
-  ["dodgeKey","تفادي","Dodge",["KeyK","KeyG","KeyB","KeyN"]]
+  ["dodgeKey","تفادي","Dodge",["KeyK","KeyG","KeyB","KeyN"]],
+  ["ultimateKey","القاضية الأولى","Ultimate 1",["KeyQ","KeyH","KeyP"]],
+  ["cameraKey","تبديل الكاميرا","Switch view",["KeyC","KeyI","KeyO"]]
 ];
 export function setupTuning(p,applyQuality,volume){
   const node=document.getElementById("tuning");
+  function hints(){
+    const en=document.documentElement.lang==="en";
+    const [attack,dodge,skill,ultimate,camera]=["attack","dodge","skill","ultimate","camera"].map(k=>p[k+"Key"].slice(3));
+    const labels={
+      attack:attack+" / Space",dodge:dodge+" / Shift",skill:skill+" / L",ultimate:ultimate+" / U / Y"
+    };
+    for(const field of document.querySelectorAll("[data-hotkey]"))
+      field.textContent=labels[field.dataset.hotkey];
+    document.getElementById("keys").textContent=en
+      ? "WASD Move · "+attack+" Attack · "+dodge+" Dodge · "+skill+" Skill · "+labels.ultimate+" Ultimate · "+camera+" Camera"
+      : "WASD حركة · "+attack+" هجوم · "+dodge+" تفادي · "+skill+" مهارة · "+labels.ultimate+" قاضية · "+camera+" كاميرا";
+    document.getElementById("camera-instructions").textContent=en
+      ? "Drag to rotate. Press "+camera+" to switch. Adjust distance in settings. Unlock for wheel controls."
+      : "اسحب للتدوير واضغط "+camera+" لتبديل المنظور. اضبط المسافة من الإعدادات، أو افتح القفل لاستخدام العجلة.";
+  }
   function layout(){
     document.body.classList.toggle("southpaw",p.leftHand);
     const style=document.body.style;
@@ -40,6 +57,7 @@ export function setupTuning(p,applyQuality,volume){
   }
   function commit(i){
     if(i<8)applyQuality();
+    if(i>=12)hints();
     if(i===8)volume();
     layout();
     try{localStorage.setItem("wahaj-ii-options",JSON.stringify(p))}catch{}
@@ -54,6 +72,7 @@ export function setupTuning(p,applyQuality,volume){
     const label=document.createElement("label"),out=document.createElement("output");
     const choice=Array.isArray(min), flag=min===undefined;
     const field=document.createElement(choice?"select":"input");
+    if(choice&&!min.includes(p[k]))p[k]=tuningDefaults[k];
     if(choice)for(const value of min)field.add(new Option(String(value||"∞").replace("Key",""),value));
     else if(flag)field.type="checkbox";
     else Object.assign(field,{type:"range",min,max,step:5});
@@ -78,5 +97,6 @@ export function setupTuning(p,applyQuality,volume){
     refresh.forEach(fn=>fn());commit(12);
   };
   node.lastElementChild.append(reset);
+  hints();
   layout();
 }
