@@ -1,5 +1,5 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "10";
+const CACHE = PREFIX + "12";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -25,6 +25,8 @@ const PRECACHE = [
   "./assets/tuning.js",
   "./assets/insignia.js",
   "./assets/realms.js",
+  "./assets/locale.js",
+  "./assets/control-layout.js",
   "./assets/horizon.js",
   "./assets/coop.js",
   "./assets/arena.js", "./assets/game.js",

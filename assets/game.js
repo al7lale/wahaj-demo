@@ -1,3 +1,5 @@
+import { controlLayout } from "./control-layout.js";
+import { en as english, tr, localize } from "./locale.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
@@ -4530,7 +4532,7 @@ export class Wx {
   }
   modLabel(e) {
     const t = e <= 1 ? "none" : (this.runMods[this.planIndex(e)] ?? "none");
-    return Yc[t];
+    return tr(Yc[t]);
   }
   bossIndex(e) {
     return this.runBosses[this.planIndex(e)];
@@ -6695,6 +6697,7 @@ function characterRenderer(renderer) {
   };
 }
 async function ev(s) {
+  localize(classes,al,tree);
   let e;
   try {
     e = new v0({
@@ -6949,7 +6952,7 @@ async function ev(s) {
       const range = panel.querySelector("input");
       range.value = Math.round(100 / distance);
       panel.querySelector("output").textContent = range.value + "%";
-      panel.querySelector("button:last-child").textContent = saved ? "حفظ" : "تعذّر الحفظ";
+      panel.querySelector("button:last-child").textContent = english ? (saved?"Save":"Save failed") : saved ? "حفظ" : "تعذّر الحفظ";
     }
     if (a.paused) redrawZoom = true;
     return saved;
@@ -6964,7 +6967,7 @@ async function ev(s) {
     };
     reset.onclick = () => a.setZoom(1);
     save.onclick = () => {
-      if (a.onZoom(a.zoomUser)) save.textContent = "تم الحفظ ✓";
+      if (a.onZoom(a.zoomUser)) save.textContent = english?"Saved ✓":"تم الحفظ ✓";
       pause.classList.remove("adjusting");
     };
   }
@@ -6997,6 +7000,7 @@ async function ev(s) {
       (Mr(), Dc(), Vo());
     }));
   const view = cameraRig(a, n, e, u, Na.has("debug"));
+  controlLayout(u,preferences);
   const F = Na.get("shot");
   (F === "solo" ||
     F === "boss" ||
@@ -7205,22 +7209,22 @@ function nv(s, e) {
   const t = s.hud;
   if (s.training) {
     ge("#practice-art").disabled = s.stormT > 0;
-    ge("#practice-score").textContent = s.inspecting ? "تحرّك أو هاجم للتجربة" : "الضرر · " + s.practiceDamage;
+    ge("#practice-score").textContent = s.inspecting ? (english?"Move or attack to begin":"تحرّك أو هاجم للتجربة") : (english?"Damage · ":"الضرر · ") + s.practiceDamage;
   }
   if (s.paused)
     ge("#run-info").textContent = [
       classes[s.discipline].name,
-      s.biomeLabel(s.wave),
-      s.modLabel(s.wave),
-      "الجمر " + s.progress.points,
+      tr(s.biomeLabel(s.wave)),
+      tr(s.modLabel(s.wave)),
+      (english?"Embers ":"الجمر ") + s.progress.points,
     ]
       .filter(Boolean)
       .join(" · ");
   if (t.showEnd) showContinue(s);
   else ge("#rally").hidden = true;
   if (t.showEnd)
-    ge("#earned").textContent = s.party?.slot ? "يُحفظ جمر الفريق لدى المضيف" : "الجمر المكتسب · " + s.earned;
-  ((ge("#wave").textContent = t.waveLabel),
+    ge("#earned").textContent = english ? (s.party?.slot ? "The host saves party embers" : "Embers earned · "+s.earned) : s.party?.slot ? "يُحفظ جمر الفريق لدى المضيف" : "الجمر المكتسب · " + s.earned;
+  ((ge("#wave").textContent = tr(t.waveLabel)),
     (ge("#heroName").textContent = t.heroName),
     ge("#combo").classList.toggle("on", t.combo >= 2),
     (ge("#comboN").textContent = `×${t.combo}`),
@@ -7232,12 +7236,12 @@ function nv(s, e) {
     rv(s),
     (ge("#heroHp").style.transform = `scaleX(${Math.max(0, t.heroHp / Math.max(1, t.heroMax))})`),
     (ge("#quota").textContent = t.boss
-      ? "الزعيم في الحلبة"
-      : challengeLabel(s) || `الوحوش: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
+      ? tr("الزعيم في الحلبة")
+      : challengeLabel(s) || `${english?"Enemies":"الوحوش"}: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
     ge("#boss").classList.toggle("on", !!t.boss && t.mode === "playing"),
     t.boss &&
       ((ge("#bossName").textContent = t.boss.name),
-      (ge("#bossTitle").textContent = t.boss.title),
+      (ge("#bossTitle").textContent = tr(t.boss.title)),
       (ge("#bossHp").style.transform = `scaleX(${Math.max(0, t.boss.hp / t.boss.max)})`)));
   const a = ge("#ult-slots"),
     l = t.ults.map((f) => f.id).join("|");
@@ -7279,7 +7283,7 @@ function nv(s, e) {
         E = y.storm
           ? t.storm.toFixed(1)
           : `${Math.max(0, Math.ceil((100 - y.charge) / (s.roundMod === "assault" ? 16 : 10)))}`;
-      (x && (x.textContent = y.storm || y.charge < 100 ? `${E}ث` : ""),
+      (x && (x.textContent = y.storm || y.charge < 100 ? `${E}${english?"s":"ث"}` : ""),
         I && (I.style.transform = `scaleX(${Math.max(0, Math.min(1, y.charge / 100))})`),
         f.classList.toggle("ready", y.charge >= 100 || y.storm),
         f.classList.toggle("storm", y.storm));
@@ -7300,7 +7304,7 @@ function nv(s, e) {
         ((E.type = "button"),
           E.appendChild(document.createElement("span")),
           icon(E.firstChild, x.id),
-          E.append("استبدال " + x.name),
+          E.append((english?"Replace ":"استبدال ") + x.name),
           E.addEventListener("click", () => s.chooseUlt(I)),
           M.appendChild(E));
       }));
@@ -7331,20 +7335,20 @@ function nv(s, e) {
       (x.style.background = M.accent));
   });
   const g = ge("#hint");
-  ((g.textContent = t.hint),
+  ((g.textContent = tr(t.hint)),
     g.classList.toggle("on", t.hint.length > 0 && !t.banner && t.mode === "playing"),
     ge("#banner").classList.toggle("on", !!t.banner),
     ge("#banner").classList.toggle("boss-arrival", !!t.boss),
     t.banner &&
-      ((ge("#bnK").textContent = t.banner.kicker),
-      (ge("#bnB").textContent = t.banner.big),
-      (ge("#bnS").textContent = t.banner.sub)),
+      ((ge("#bnK").textContent = tr(t.banner.kicker)),
+      (ge("#bnB").textContent = tr(t.banner.big)),
+      (ge("#bnS").textContent = tr(t.banner.sub))),
     (ge("#flash").style.opacity = String(Math.min(preferences.motion ? 0.34 : 0.08, t.flash))),
     (ge("#hurt").style.opacity = String(Math.min(0.68, t.hurt))),
     (ge("#slow").style.opacity = s.timeScale < 0.95 ? "1" : "0"),
     ge("#end").classList.toggle("on", t.showEnd),
     t.showEnd &&
-      ((ge("#endTitle").textContent = t.endTitle),
+      ((ge("#endTitle").textContent = tr(t.endTitle)),
       (ge("#endSub").textContent = t.endSub),
       (ge("#stRound").textContent = String(t.wave)),
       (ge("#stBoss").textContent = String(t.recruited)),
@@ -7358,7 +7362,7 @@ function Zh() {
   } catch {}
   const e = document.querySelector("#best-line");
   e &&
-    (e.textContent = s.round
+    (e.textContent = english ? (s.round ? `Best round ${s.round} · Most kills ${s.kills}` : "Defeat bosses to recruit them") : s.round
       ? `أعلى دائرة ${s.round} · أكثر الوحوش هزيمةً ${s.kills}`
       : "اهزم الزعماء وضمّهم إلى صفوفك");
   const t = document.querySelector("#stBestRound"),

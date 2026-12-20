@@ -50,3 +50,22 @@ body.training #hero-pin[hidden],#reticle[hidden],#hit-bearing[hidden]{display:no
   body.touch #actions{scale:min(var(--buttons),.91);right:calc(8px + var(--safe-r) + min(12px,var(--insetX)))}
   body.touch.southpaw #actions{left:calc(8px + var(--safe-l) + min(12px,var(--insetX)));right:auto}
 }
+/* The lobby art reserves its right-hand side for the class picker in either language. */
+html[lang=en] #title{direction:rtl}
+html[lang=en] #title>*{direction:ltr}
+html[lang=en] #title .lobby {direction:ltr}
+html[lang=en] #title .lobby button {line-height:1.15}
+html[lang=en] #title .lobby h1{direction:ltr}
+html[lang=en] #title .lobby #class-line{line-height:1.3}
+html[lang=en] .setting {gap:8px}
+body:not(.touch) #layout-open,#layout-tools[hidden]{display:none!important}
+body.placing #pause{display:none!important}
+body.placing #actions{opacity:1}
+body.placing #actions button{outline:2px dashed #ffe7a7;touch-action:none}
+body.placing #hud{background:#080f1fa8}
+body.placing #topbar,body.placing #hint,body.placing #banner,body.placing #coop-hud{visibility:hidden}
+#layout-tools{display:flex;align-items:center;position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:110;background:#101c2af5;border:1px solid #806645;padding:4px;border-radius:12px;gap:5px;color:white;max-width:98vw;font-size:13px}
+#layout-tools button{background:#293e58;color:#ffe4a6;border-radius:8px;border:0;min-height:44px;padding:6px 12px;font-size:14px}
+#layout-tools #layout-save{background:#ffc975;color:#241503}
+#layout-note{min-width:80px;padding:0 4px}
+@media(max-width:430px){#layout-tools{width:96vw;justify-content:space-between}#layout-tools button{padding:6px 8px}}

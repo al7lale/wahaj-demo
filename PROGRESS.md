@@ -8,3 +8,4 @@
 - M14–16 IN DEVELOPMENT. Six class trims, boss and realm silhouettes, shared batches, separate weapon pass, portal effects, tuning and bilingual camera settings. Full animation and translation passes outstanding.
 - M17–19 TESTED in part. Mobile sizes, GPU loss restoration, first 30-minute rendered stress pass and CPU fallback checked. Final hardware QA and production budgets outstanding.
 - M20 Local development build available. This is an intermediate checkpoint. See TEST_REPORT.md and KNOWN_ISSUES.md before claiming completion.
+- M16 TESTED. Localized core navigation, touch control editor, handedness/orientation slots, stick overlap rejection, persistence and English/Arabic switching passed in Chrome. Camera and mobile suites passed again.

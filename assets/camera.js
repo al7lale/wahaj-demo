@@ -29,13 +29,13 @@ export function cameraRig(game,cam,renderer,input,debug) {
   let p=data[mode];
   function save(){
     clearTimeout(timer);
-    try{localStorage.setItem(key,JSON.stringify({...data,mode,lang}))}catch{}
+    try{localStorage.setItem(key,JSON.stringify({...data,mode,lang,siteLang:document.documentElement.lang}))}catch{}
   }
   const angleMin=()=>mode==="classic"?18:mode==="third"?0:-70;
   const active=()=>game.mode==="playing"&&!game.paused&&!game.inspecting&&!dialog.open;
   const dialog=get("camera-settings"), diagnostics=get("camera-debug");
   const labels={classic:["كلاسيكي","Classic"],third:["خلف البطل","Third person"],first:["منظور البطل","First person"]};
-  let lang=store.lang===1?1:0;
+  let lang=store.siteLang===document.documentElement.lang && [0,1].includes(store.lang) ? store.lang : Number(document.documentElement.lang==="en");
   const fields=[
     ["distance","المسافة","Distance",3,26,.1],
     ["locked","قفل المسافة","Distance lock"],

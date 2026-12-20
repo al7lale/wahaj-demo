@@ -113,6 +113,10 @@
       </div>
     </div>
 
+    <div id="layout-tools" hidden>
+      <span id="layout-note"></span><button id="layout-reset">افتراضي</button>
+      <button id="layout-cancel">إلغاء</button><button id="layout-save">حفظ</button>
+    </div>
     <div id="pause">
       <div class="card">
         <h3>إيقاف</h3>
@@ -124,6 +128,7 @@
           <div>تبعيد<input type="range" min="23" max="433" value="100" id="pause-zoom">تقريب</div>
           <div><button type="button">افتراضي</button><button type="button">حفظ</button></div>
         </section>
+        <button type="button" id="layout-open">توزيع الأزرار</button>
         <button id="resume" class="pri" type="button">متابعة اللعب</button>
         <button id="restart" type="button">إعادة من الدائرة 1</button>
         <button id="retitle" type="button">العودة لاختيار الفئة</button>
@@ -295,6 +300,7 @@
       </dialog>
       <dialog id="options">
         <h2>إعدادات الرحلة</h2>
+        <label class="setting">اللغة · Language<select id="language"><option value="ar">العربية</option><option value="en">English</option></select></label>
         <div id="picks">
           <button id="pick-boy" class="pick on" type="button">راشد</button>
           <button id="pick-girl" class="pick" type="button">نورة</button>
@@ -362,11 +368,11 @@
         </tr>
         <tr class="trow">
           <td>تقريب / تبعيد</td>
-          <td>أزرار أعلى الشاشة، أو قرص بإصبعين، أو عجلة الفأرة</td>
+          <td id="camera-instructions">اسحب للتدوير واضغط C لتبديل المنظور. اضبط المسافة من الإعدادات، أو افتح القفل لاستخدام العجلة.</td>
         </tr>
         <tr class="trow">
           <td>إيقاف</td>
-          <td>يوقف القتال. يمكنك المتابعة أو تغيير البطل</td>
+          <td>يوقف القتال الفردي. تستمر مغامرة الخادم.</td>
         </tr>
         <tr class="trow">
           <td>قاضية</td>

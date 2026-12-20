@@ -1,3 +1,4 @@
+import {en,tr} from "./locale.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
 import { claim, daily, costume, icon } from "./journey.js";
 const get = (id) => document.getElementById(id);
@@ -35,8 +36,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   select(Object.hasOwn(classes, preferences.job) ? preferences.job : "warrior");
   function gifts() {
     const prize = daily(state);
-    get("open-gifts").textContent = prize.claimed ? "الأزياء والهدايا" : "✦ هديتك اليومية";
-    get("streak").textContent = "اليوم " + prize.streak + " · ارجع بكرة لتحافظ على السلسلة";
+    get("open-gifts").textContent = tr(prize.claimed ? "الأزياء والهدايا" : "✦ هديتك اليومية");
+    get("streak").textContent = en ? "Day "+prize.streak+" · Return tomorrow to keep your streak" : "اليوم " + prize.streak + " · ارجع بكرة لتحافظ على السلسلة";
     get("days").replaceChildren();
     [1, 1, 2, 1, 2, 2, 4].forEach((amount, i) => {
       const cell = document.createElement("div");
@@ -70,7 +71,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     }
     const save = game.checkpoint();
     get("continue").hidden = !save;
-    if (save) get("continue").textContent = "تابع " + classes[save.job].name + " · الدائرة " + save.wave;
+    if (save) get("continue").textContent = (en?"Continue ":"تابع ") + classes[save.job].name + (en?" · Round ":" · الدائرة ") + save.wave;
   }
   get("claim").onclick = () => {
     if (!claim(state)) return;
@@ -83,8 +84,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   function redraw() {
     gifts();
     get("points").textContent = state.points;
-    get("wallet").textContent = "رصيد الجمر · " + state.points;
-    get("secret").textContent = state.secret
+    get("wallet").textContent = (en?"Embers · ":"رصيد الجمر · ") + state.points;
+    get("secret").textContent = en ? (state.secret?"Perfect dodges restore your skill and boost damage.":"Hidden talent · Perfectly dodge three times in one run.") : state.secret
       ? "رجع الزمن مفتوح · التفادي المثالي يعيد المهارة ويزيد الضرر"
       : "موهبة خفية · أتقن التفادي ثلاث مرات في محاولة واحدة";
     get("branches").replaceChildren();
@@ -94,7 +95,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
         rank = state.levels[key];
       choice.disabled = cost === null || state.points < cost;
       const needs = [node.requires, node.also].filter((k) => k && !state.levels[k]).map((k) => tree[k].name);
-      const status = rank === 3 ? "مكتمل" : needs.length ? "يتطلّب " + needs.join(" و ") : "الكلفة · " + cost;
+      const status = rank === 3 ? (en?"Max":"مكتمل") : needs.length ? (en?"Requires ":"يتطلّب ") + needs.join(en?" & ":" و ") : (en?"Cost · ":"الكلفة · ") + cost;
       choice.innerHTML =
         node.name + " " + rank + "/3<small>" + node.effect + "</small><small>" + status + "</small>";
       choice.onclick = () => {
@@ -131,7 +132,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     };
   }
   get("fps").hidden = !preferences["fps-toggle"];
-  get("start").textContent = "ابدأ القتال";
+  get("start").textContent = tr("ابدأ القتال");
   get("start").disabled = false;
   return redraw;
 }
