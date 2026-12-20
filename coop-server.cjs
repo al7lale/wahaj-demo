@@ -119,6 +119,12 @@ function beginStage(room) {
     foe.hp = foe.maxHp = Math.ceil(foe.hp * (1 + (z.slots.length - 1) * .43) /
       (1 + (active.length - 1) * .43));
   });
+  if(name==="rescue") {
+    // Only the support party can charge the seal. The isolated hero keeps
+    // fighting. Opening the route never grants kills, loot or a resurrection.
+    const support=stage.zones[1];
+    stage.seal={x:support.x+2.35,z:support.z+2.35,radius:2.25,ticks:0,required:45};
+  }
   const label={rescue:"إنقاذ",teams:"فريقان",corners:"الزوايا",islands:"الجزر",paths:"الممرات"};
   g.banner("✦ " + count, label[stage.variant] || "تحدّي الدوائر",
     "اهزم وحوشك ثم ساعد رفاقك", 2);
@@ -169,9 +175,23 @@ function stepStage(room, dt) {
       for (const e of g.enemies) if (e.zone === z && e.alive) contain(e.pos, z);
     }
   }
-  if (stage.name === "rescue" && stage.zones[1].open) stage.zones[0].open = true;
+  if(stage.seal) {
+    const seal=stage.seal, [isolated,support]=stage.zones;
+    const charging=support.slots.some(i=>{
+      const h=players[i].hero;
+      return members[i].socket && h.alive &&
+        Math.hypot(h.pos.x-seal.x,h.pos.z-seal.z)<=seal.radius;
+    });
+    if(charging)seal.ticks++;
+    if(seal.ticks>=seal.required) {
+      isolated.open=support.open=true;
+      stage.unsealed=true;
+    }
+    if(support.open)isolated.open=true;
+  }
   if (!stage.remaining || stage.zones.every(z => z.open)) {
     stage.joined = true;
+    delete stage.seal;
     stage.zones = [];
     gather(g);
     g.banner("✦", "التقاء الفريق", "أكملوا القتال معًا", 1.5);
@@ -209,6 +229,7 @@ async function start(room) {
     if (g.phase !== "hunt") return;
     room.stage.zones = [];
     delete room.stage.shelter;
+    delete room.stage.seal;
     room.stage.joined = true;
     gather(g);
     boss();

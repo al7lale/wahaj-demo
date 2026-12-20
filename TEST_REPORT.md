@@ -40,3 +40,7 @@ Chrome journey checks also resumed the ninja on wave four after three assisted v
 Chrome touch emulation at 390×844 enters training combat after each class change and verifies that the reticle is hidden in inspection and restored in gameplay. The first screenshot attempt caught studio previews. After adding the explicit attack and reticle check, screenshots of the sword, spear and axe showed combat. The axe head crossed the center, so its narrow-screen pose was lowered and tilted. Rechecked both the swing and its recovery. Final camera suite reported 1.77636e-15 maximum distance error, 0° FOV error and a successful context restoration. The view-model scale and pose do not participate in damage calculations.
 
 The extended 4-context normal combat test went through the first four-way split to a second shared boss and wave three in 47 s. See MULTIPLAYER.md.
+
+## Rescue and shelter release checks
+
+The updated 88-test Node suite and standalone SQLite rank test passed. In a three-profile Chrome run with seed 13, the isolated hero fought while two teammates approached the violet seal. Every client confirmed early release via the seal flag and reported the shared second boss by 42 s. A two-profile run with seed 8 tracked the moving safe area, saw the warning timer and reached the shared boss at 44 s. Both used normal controls without HP overrides. A server-side test checks a missed shelter pulse separately. This verifies one seed per case. See [objective evidence](evidence/README.md).

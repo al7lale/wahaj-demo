@@ -18,6 +18,8 @@
 
 - M12 TESTED. Four isolated Chrome profiles used keyboard events to clear two stages with normal combat rules. Observed four separated positions, a second shared boss and wave three at 47 s. The separate controlled rescue fixture restored a downed hero once and preserved the lost boss ally. The party plate now shows the two-second rescue hint and progress. See MULTIPLAYER.md and evidence/combat.
 
-- M07 and M16 TESTED. Chrome showed the five original world hazard cues, local standings and bilingual core controls. The three-victory journey fixture restored the class, outfit and ability icons. The latest Node run passed all 87 tests and a separate SQLite check.
+- M07 and M16 TESTED. Chrome showed the five original world hazard cues, local standings and bilingual core controls. The three-victory journey fixture restored the class, outfit and ability icons. The pre-seal Node run passed all 87 tests and a separate SQLite check.
 - M18 TESTED. A second rendered 30-minute run at 2b6cc35 covered all 15 shapes, all 24 solo goal identifiers, 81 entries and 82 bosses with no watchdog resets. See evidence/soak-current.jsonl for accelerated combat in real time.
 - M03–06 and M19 TESTED on emulators. Chrome three-pointer input, context recovery and both orientations passed again. Windows Playwright WebKit initially lost 3D output on buffer resizing. Verified a Windows-only workaround with real screenshot checks on rotation both ways. Adjusted portrait weapon poses and cleared the reticle from training inspection. Physical Safari testing still open.
+
+- M11–12 TESTED. Added a shared, server-timed rescue seal. Three independent Chrome clients charged the seal and reached the second boss in ordinary combat. Two followed the shelter and reached the next boss. Node test total is now 88/88 plus SQLite. Commands, controls and caveats are in MULTIPLAYER.md.

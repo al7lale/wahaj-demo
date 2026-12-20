@@ -58,3 +58,7 @@
 [السيف](after/portrait-warrior.png) · [الرمح](after/portrait-lancer.png) · [الفأس](after/portrait-heavy.png) · [بعد الضربة](after/portrait-axe-rest.png)
 
 [انقسام الفريق بأوامر لعب عادية](combat/natural-split.png) · [الزعيم الثاني بعد الالتقاء](combat/natural-rally.png) · [الجولة الثالثة](combat/natural-third.png)
+
+[ختم الإنقاذ مع ثلاثة لاعبين](combat/natural-rescue-objective.png) · [المواجهة المشتركة بعد فك العزل](combat/natural-rescue-boss.png)
+
+[منطقة الأمان المتحركة للاعبين](combat/natural-shelter-objective.png) · [الزعيم بعد انتهاء التحذير](combat/natural-shelter-boss.png)

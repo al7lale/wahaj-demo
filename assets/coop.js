@@ -67,7 +67,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   new ResizeObserver(positionPanel).observe(meta);
   window.addEventListener("resize",positionPanel);
   const rings = [];
-  let warning=false;
+  let warning=false,unsealed=false;
   let session;
   function actions(show) {
     byId("coop-actions").hidden = !show;
@@ -136,7 +136,10 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     const { stage, players, connected } = frame;
     if(game.layoutWave!==game.wave || game.layout?.shape!==stage.shape)
       setStage(game,{shape:stage.shape,objective:"hunt"});
-    const zones=stage.shelter ? [stage.shelter] : stage.zones;
+    const zones=stage.shelter ? [stage.shelter] :
+      stage.seal ? [...stage.zones,stage.seal] : stage.zones;
+    if(stage.unsealed && !unsealed)api.sound("bolt");
+    unsealed=!!stage.unsealed;
     if (rings.length!==zones.length && rings.length) clearRings();
     const pulse=stage.shelter?.warning<=1.7;
     if(pulse && !warning)api.sound("bolt");
@@ -149,13 +152,16 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
         game.scene.add(ring);
       }
       rings[i].position.set(z.x,.085,z.z);
-      rings[i].material.color.set(stage.shelter ? (pulse?"#ff734a":"#2bffe1") : z.open ? "#5cffe0" : "#ffb858");
+      rings[i].material.color.set(z===stage.seal ? "#cf89ff" : stage.shelter ? (pulse?"#ff734a":"#2bffe1") : z.open ? "#5cffe0" : "#ffb858");
     }
     const me = players[game.party.slot];
+    const direction=(x,z)=>{
+      const angle=Math.atan2(z-me.p[1],x-me.p[0])+(game.viewYaw ?? Math.PI/4);
+      return "→↘↓↙←↖↑↗"[((Math.round(angle*4/Math.PI)%8)+8)%8];
+    };
     const rows = players.map(({ hp, max, p, alive, aid, rescued }, i) => {
       const z = stage.zones.find(zone => zone.slots.includes(i));
-      const angle = Math.atan2(p[1] - me.p[1], p[0] - me.p[0]) + (game.viewYaw ?? Math.PI / 4);
-      const arrow = i === game.party.slot ? "◆" : "→↘↓↙←↖↑↗"[((Math.round(angle * 4 / Math.PI)%8)+8)%8];
+      const arrow = i===game.party.slot ? "◆" : direction(p[0],p[1]);
       const health=alive ? Math.ceil(100*hp/max)+"%" : rescued ? "—" :
         "✚ "+Math.min(100,Math.floor(50*aid))+"%";
       return (connected[i] ? arrow : "×") + " " + (i+1) + "   " + health +
@@ -167,6 +173,14 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       rows.splice(0,rows.length,...pairs);
     }
     if (stage.zones.length) rows.unshift(t("التقاء", "Rally") + " · " + Math.ceil(stage.remaining));
+    if(stage.seal){
+      const {x,z,radius,ticks,required}=stage.seal;
+      const helping=stage.zones[1].slots.includes(game.party.slot);
+      const inside=Math.hypot(x-me.p[0],z-me.p[1])<=radius;
+      const hint=helping ? (inside ? t("اثبت","Hold") :
+        direction(x,z)+" "+t("الختم البنفسجي","Violet seal")) : t("اصمد","Hold out");
+      rows.unshift(hint+" · "+Math.floor(100*ticks/required)+"%");
+    }
     if (stage.shelter) rows.unshift(t("الأمان","Shelter")+" · "+Math.ceil(stage.shelter.warning));
     if (stage.variant==="survival" && !stage.joined) rows.unshift(t("صمود","Survive")+" · "+Math.ceil(stage.remaining));
     if(frame.survival>0)rows.unshift(t("اصمد","Survive")+" · "+Math.ceil(6-frame.survival));

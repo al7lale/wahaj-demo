@@ -92,3 +92,22 @@ $env:CAPTURES='evidence/combat-repeat'
 node tests/coop-combat.cjs
 Remove-Item Env:EXTENDED_COMBAT
 ~~~
+
+## Rescue and shelter
+
+In rescue hunts the first player fights alone. The rest of the group can hold the violet seal for a total of 1.5 seconds to rally early. The server tracks at most one unit of progress per 30 Hz tick across all living, connected supporters. A direction arrow and shared percentage appear on the HUD. The team may still clear its enemies, and the 28-second release, disconnect recovery and unconditional boss gathering remain in effect. The seal awards no loot or extra lives. Other formations have no seal.
+
+Use the following independent browser cases one at a time after setting the paths in RUN_GUIDE.md.
+
+~~~powershell
+$env:CAPTURES="evidence/party-objectives-repeat"
+$env:COOP_OBJECTIVE="rescue"
+node tests/coop-combat.cjs
+$env:COOP_OBJECTIVE="shelter"
+node tests/coop-combat.cjs
+Remove-Item Env:COOP_OBJECTIVE
+~~~
+
+The rescue run uses seed 13 with three clients. In the recorded run the support team charged the seal, and all three observed the server's unsealed flag and shared second boss at 42 seconds. The automation reads replicated state and sends normal key events. The independent CPU test verifies partial charge retention, the 45-tick threshold with multiple heroes, no kill credit from the rally, a missing support team, a timer release and one boss even when the gate is called twice.
+
+The two-client shelter case used seed 8 with the same normal combat rules. Both followed the moving shelter, observed the countdown and reported a single second boss with the shelter cleared at the 44-second sample. This is local Windows Chrome automation.

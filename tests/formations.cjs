@@ -63,3 +63,53 @@ test("dedicated loot goes to the collecting player only, once and in recovered s
  assert.equal(fresh.players[1].rank,1);
  assert.equal(fresh.players[0].relic,"bolt");
 });
+test("server rescue seal charges once per tick, frees everyone and never gates a boss", async()=>{
+ const room={seed:13,members:["heavy","lancer","mage"].map(job=>({job,nick:job,suit:0,
+   socket:{readyState:1,bufferedAmount:0,send(){}}}))};
+ await start(room);
+ const g=room.game;
+ g.wave=2; room.stage=null;beginStage(room);
+ const {seal,zones}=room.stage;
+ assert.equal(room.stage.name,"rescue");
+ assert(g.layout.contains(seal));
+ assert(Math.hypot(seal.x-zones[1].x,seal.z-zones[1].z)+seal.radius<zones[1].radius);
+ function place(i,at=seal){
+   const h=g.party.players[i].hero;
+   h.iFrame=2;h.pos.set(at.x,0,at.z);h.vel.set(0,0,0);
+ }
+ const saved=room.members[1].socket;
+ room.members[1].socket=null;
+ place(1);place(2,zones[1]);update(room);
+ assert.equal(seal.ticks,0);
+ room.members[1].socket=saved;
+ for(let n=0;n<seal.required-1;n++){
+   place(1);place(2);update(room);
+ }
+ assert.equal(seal.ticks,44);
+ assert.equal(room.stage.joined,false);
+ place(1,zones[1]);place(2,zones[1]);update(room);
+ assert.equal(seal.ticks,44);
+ const alive=g.enemies.filter(e=>e.alive).length;
+ place(1);update(room);
+ assert.equal(room.stage.unsealed,true);
+ assert.equal(room.stage.joined,true);
+ assert.equal(room.stage.seal,undefined);
+ assert.equal(g.enemies.filter(e=>e.alive).length,alive);
+ assert(g.party.players.every(p=>p.hero.pos.length()<2.1));
+ room.stage=null;beginStage(room);
+ assert(room.stage.seal);
+ room.stage.remaining=.01;
+ update(room);
+ assert(room.stage.joined && !room.stage.seal && !room.stage.unsealed);
+ room.stage=null;beginStage(room);
+ const sockets=room.members.map(m=>m.socket);
+ room.members[1].socket=room.members[2].socket=null;
+ update(room);
+ assert(room.stage.joined && !room.stage.seal && !room.stage.unsealed);
+ room.members.forEach((m,i)=>m.socket=sockets[i]);
+ room.stage=null;beginStage(room);
+ assert(room.stage.seal);
+ g.beginBoss();g.beginBoss();
+ assert.equal(room.stage.seal,undefined);
+ assert.equal(g.enemies.filter(e=>e.alive && e.enemyKind==="boss").length,1);
+});

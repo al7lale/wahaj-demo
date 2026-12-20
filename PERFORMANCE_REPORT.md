@@ -42,3 +42,7 @@ Run at 2b6cc35 on the same PC. Headless Chrome, SwiftShader, Low, 480×270 CSS p
 | Draw calls and triangles | 63–266 and 24,378–94,870 |
 
 All 15 layouts, ten worlds, two rare variants and 24 solo objective identifiers appeared. Runtime logs had no page or console errors. The last window showed no sustained decline relative to the opening window. JS heap fluctuated with progression. This does not rule out a GPU resource leak. The scripted soak precedes the world strike, close-view cue, keyboard test expansion and latest viewport changes. A Node suite overlapped startup. No other game browser suite ran during the soak.
+
+## Transport sample with rescue seal
+
+At 15 snapshots/s the accelerated ten-wave simulation logged approximately 55,301 / 59,765 / 64,784 / 69,755 serialized JSON bytes per second per client with one through four participants respectively. These are application payload estimates from the simulation test. They exclude transport overhead and are not a measured internet throughput requirement.
