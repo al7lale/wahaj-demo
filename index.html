@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#080d16" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -19,9 +19,18 @@
     <link rel="stylesheet" crossorigin href="./assets/index-Bvnx6QnO.css" />
     <link rel="stylesheet" href="./assets/wahaj-visual-v1.css" />
     <link rel="stylesheet" href="./assets/embers.css" />
+    <link rel="stylesheet" href="./assets/view.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
+    <dialog id="camera-settings">
+      <header><strong data-ar="الكاميرا" data-en="Camera"></strong>
+        <button id="view-language">ع / EN</button><button id="view-close" aria-label="إغلاق">✓</button></header>
+      <select id="view-mode" aria-label="Camera mode"></select>
+      <div id="view-fields"></div>
+      <footer><button id="view-reset" data-ar="توسيط" data-en="Recenter"></button>
+        <button id="view-default" data-ar="استعادة الافتراضي" data-en="Defaults"></button></footer>
+    </dialog>
     <div id="rescue-pins"></div>
     <div id="team-call"></div>
     <div id="hero-pin" hidden aria-hidden="true"></div>
@@ -32,6 +41,7 @@
     <div id="slow"></div>
 
     <div id="hud">
+      <div id="reticle" hidden></div><div id="hit-bearing" hidden></div><pre id="camera-debug" dir="ltr" hidden></pre>
       <div id="practice">
         <select id="practice-class" aria-label="الفئة"></select
         ><select id="practice-art" aria-label="جرّب قاضية"></select
@@ -42,6 +52,7 @@
         <div id="leftmeta">
           <div id="viewbar">
             <button id="voice" hidden aria-label="محادثة صوتية">🎙</button>
+            <button id="switch-camera" aria-label="تبديل الكاميرا"><b>◉</b><small>ISO</small></button>
             <button id="zoom-in" type="button" aria-label="تقريب"><b>+</b><small>تقريب</small></button>
             <button id="zoom-out" type="button" aria-label="تبعيد"><b>−</b><small>تبعيد</small></button>
             <button id="btn-pause" type="button" aria-label="إيقاف">⏸</button>
@@ -107,9 +118,10 @@
         <h3>إيقاف</h3>
         <div id="run-info"></div>
         <div class="team-board" id="pause-board"></div>
+        <button class="open-camera">إعدادات الكاميرا · Camera</button>
         <section class="zoom-panel">
           <label for="pause-zoom">تقريب الحلبة <output>100%</output></label>
-          <div>تبعيد<input type="range" min="57" max="133" value="100" id="pause-zoom">تقريب</div>
+          <div>تبعيد<input type="range" min="23" max="433" value="100" id="pause-zoom">تقريب</div>
           <div><button type="button">افتراضي</button><button type="button">حفظ</button></div>
         </section>
         <button id="resume" class="pri" type="button">متابعة اللعب</button>
@@ -295,9 +307,10 @@
           <button id="s-mid" class="weap" type="button">وسط</button>
           <button id="s-large" class="weap" type="button">كبيرة</button>
         </div>
+        <button class="open-camera">إعدادات الكاميرا · Camera</button>
         <section class="zoom-panel">
           <label for="menu-zoom">تقريب الحلبة <output>100%</output></label>
-          <div>تبعيد<input type="range" min="57" max="133" value="100" id="menu-zoom">تقريب</div>
+          <div>تبعيد<input type="range" min="23" max="433" value="100" id="menu-zoom">تقريب</div>
           <div><button type="button">افتراضي</button><button type="button">حفظ</button></div>
         </section>
         <label class="setting"
@@ -311,7 +324,7 @@
         <label class="setting">صوت الزعيم<input type="checkbox" id="voices" checked /></label>
         <label class="setting">رذاذ دم كرتوني<input type="checkbox" id="splatter" /></label>
         <label class="setting">الموسيقى<input type="checkbox" id="music" checked /></label>
-        <label class="setting">اهتزاز الكاميرا<input type="checkbox" id="motion" checked /></label>
+        <label class="setting">حركة المؤثرات<input type="checkbox" id="motion" checked /></label>
         <label class="setting">عرض معدل الإطارات<input type="checkbox" id="fps-toggle" /></label>
         <button class="accept" type="button">تم</button>
       </dialog>

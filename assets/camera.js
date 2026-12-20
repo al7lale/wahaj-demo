@@ -1,0 +1,211 @@
+import {R as Vec} from "./three-runtime.js";
+import {createHands} from "./viewmodel.js";
+const modes=["classic","third","first"], start=Math.PI/4;
+const defaults=mode=>({
+  yaw:start, angle:mode==="classic"?40:mode==="third"?17:8,
+  distance:mode==="classic"?13:mode==="third"?6:0, locked:true,
+  fov:mode==="classic"?40:mode==="third"?58:72, horizontal:1,vertical:1,
+  invert:false, shoulder:.55, align:false, target:false, crosshair:true, shake:0
+});
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const key="wahaj-camera-v2";
+const get=id=>document.getElementById(id);
+export function cameraRig(game,cam,renderer,input,debug) {
+  const canvas=renderer.domElement, pointers=new Set(), target=new Vec(), aim=new Vec();
+  let store={},mode="classic",hands,drag,dirty=true,timer,lockTarget,hitTime=0,hitAngle=0;
+  try {store=JSON.parse(localStorage.getItem(key))||{};}catch{}
+  if(modes.includes(store.mode)) mode=store.mode;
+  const data={};
+  for(const id of modes){
+    const d=data[id]=defaults(id);
+    for(const k of Object.keys(d)){
+      const v=store[id]?.[k];
+      if(typeof v===typeof d[k] && (typeof v==="boolean"||Number.isFinite(v))) d[k]=v;
+    }
+    if(!store[id] && id==="classic") d.distance*=game.zoomUser;
+    d.distance=id==="first"?0:clamp(d.distance,3,26);
+    d.fov=clamp(d.fov,30,105);
+  }
+  let p=data[mode];
+  function save(){
+    clearTimeout(timer);
+    try{localStorage.setItem(key,JSON.stringify({...data,mode,lang}))}catch{}
+  }
+  const angleMin=()=>mode==="classic"?18:mode==="third"?0:-70;
+  const active=()=>game.mode==="playing"&&!game.paused&&!game.inspecting&&!dialog.open;
+  const dialog=get("camera-settings"), diagnostics=get("camera-debug");
+  const labels={classic:["كلاسيكي","Classic"],third:["خلف البطل","Third person"],first:["منظور البطل","First person"]};
+  let lang=store.lang===1?1:0;
+  const fields=[
+    ["distance","المسافة","Distance",3,26,.1],
+    ["locked","قفل المسافة","Distance lock"],
+    ["fov","مجال الرؤية","Field of view",30,105,1],
+    ["angle","الميل","Pitch",-70,80,1],
+    ["horizontal","حساسية أفقية","Horizontal",.1,3,.1],
+    ["vertical","حساسية عمودية","Vertical",.1,3,.1],
+    ["invert","عكس المحور الرأسي","Invert Y"],
+    ["shoulder","إزاحة الكتف","Shoulder",-1.4,1.4,.05],
+    ["align","محاذاة تلقائية","Auto align"],
+    ["target","تتبع الخصم","Lock on"],
+    ["crosshair","مؤشر التصويب","Crosshair"],
+    ["shake","شدة الاهتزاز","Shake",0,1,.05]
+  ];
+  function sync(){
+    const first=mode==="first";
+    for(const panel of document.querySelectorAll(".zoom-panel input")){panel.min=mode==="classic"?50:23;panel.max=mode==="classic"?433:200;}
+    get("view-mode").value=mode;
+    get("switch-camera").title=labels[mode][lang]+" (C)";
+    get("switch-camera").lastElementChild.textContent=["ISO","TPS","FPS"][modes.indexOf(mode)];
+    for(const k of ["zoom-in","zoom-out"])get(k).hidden=p.locked||first;
+    for(const node of document.querySelectorAll(".zoom-panel"))node.hidden=first;
+    for(const [k] of fields){
+      const el=get("view-"+k);
+      el.parentElement.hidden=(first&&["distance","locked","align"].includes(k))||
+        (k==="shoulder"&&mode!=="third")||(k==="crosshair"&&!first);
+      if(k==="angle")el.min=angleMin();
+      if(el.type==="checkbox") el.checked=p[k];
+      else {el.value=p[k];el.nextElementSibling.value=+p[k].toFixed(2)}
+    }
+    if(!first){
+      game.zoomUser=p.distance/defaults(mode).distance;
+      game.onZoom(game.zoomUser);
+    }
+    dirty=true;
+  }
+  function build(){
+    get("view-fields").replaceChildren();
+    for(const [k,ar,en,min,max,step] of fields){
+      const row=document.createElement("label"), el=document.createElement("input");
+      row.textContent=lang?en:ar;
+      el.id="view-"+k;
+      el.type=min==null?"checkbox":"range";
+      if(min!=null)Object.assign(el,{min,max,step});
+      el.oninput=()=>{
+        p[k]=min==null?el.checked:+el.value;
+        save();sync();
+      };
+      row.append(el,document.createElement("output"));
+      get("view-fields").append(row);
+    }
+    get("view-mode").replaceChildren(...modes.map(id=>new Option(labels[id][lang],id)));
+    dialog.dir=lang?"ltr":"rtl";
+    dialog.querySelectorAll("[data-en]").forEach(node=>node.textContent=lang?node.dataset.en:node.dataset.ar);
+    sync();
+  }
+  function select(id){
+    mode=id;p=data[mode];lockTarget=null;
+    game.snapCam=true;
+    save();sync();
+  }
+  function cycle(){select(modes[(modes.indexOf(mode)+1)%3])}
+  get("view-mode").onchange=e=>select(e.target.value);
+  get("switch-camera").onclick=cycle;
+  get("view-reset").onclick=()=>{
+    p.yaw=start;p.angle=defaults(mode).angle;
+    save();sync();
+  };
+  get("view-default").onclick=()=>{data[mode]=defaults(mode);select(mode)};
+  get("view-language").onclick=()=>{lang=1-lang;save();build()};
+  document.querySelectorAll(".open-camera").forEach(b=>b.onclick=()=>{input.releaseAll();build();dialog.showModal()});
+  get("view-close").onclick=()=>dialog.close();
+  game.setZoom=value=>{
+    if(mode!=="first"){
+      p.distance=clamp(value*defaults(mode).distance,3,26);
+      sync();save();
+    }
+    return game.zoomUser;
+  };
+  build();
+  const stop=e=>{
+    pointers.delete(e.pointerId);
+    if(drag?.id===e.pointerId){drag=null;save()}
+  };
+  const reset=()=>{drag=null;pointers.clear();input.releaseAll();save()};
+  for(const event of ["pointerup","pointercancel","lostpointercapture"])window.addEventListener(event,stop,true);
+  window.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")pointers.add(e.pointerId)},true);
+  window.addEventListener("blur",reset);
+  document.addEventListener("visibilitychange",reset);
+  window.addEventListener("pagehide",reset);
+  window.addEventListener("keydown",e=>{
+    if(!e.repeat&&active()&&!e.target.matches("input,select,textarea")&&e.code==="KeyC"&&!e.ctrlKey&&!e.metaKey)cycle();
+  });
+  canvas.addEventListener("pointerdown",e=>{
+    if(!active()||drag||e.button!==0)return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  });
+  canvas.addEventListener("pointermove",e=>{
+    if(!active()||drag?.id!==e.pointerId)return;
+    p.yaw-=(e.clientX-drag.x)*.006*p.horizontal;
+    p.angle=clamp(p.angle+(e.clientY-drag.y)*.28*p.vertical*(p.invert?-1:1),angleMin(),80);
+    drag.x=e.clientX;drag.y=e.clientY;
+    clearTimeout(timer);timer=setTimeout(save,250);
+  });
+  canvas.addEventListener("wheel",e=>{
+    if(!active()||e.ctrlKey||p.locked||mode==="first")return;
+    e.preventDefault();game.nudgeZoom(e.deltaY);
+  },{passive:false});
+  for(const name of ["gesturestart","gesturechange","gestureend"])
+    for(const node of [canvas,get("hud")])node.addEventListener(name,e=>{if(active())e.preventDefault()},{passive:false});
+  function relative(command){
+    // The simulation expects axes in the original 45-degree basis.
+    const delta=p.yaw-start, c=Math.cos(delta), s=Math.sin(delta);
+    const {x,y}=command;
+    command.x=x*c-y*s;command.y=x*s+y*c;
+    return command;
+  }
+  game.onLocalHit=(dx,dz)=>{hitTime=.6;hitAngle=Math.atan2(-dx,-dz)};
+  let metrics={},last=0;
+  function render(dt,scene){
+    const pilot=game.pilot(),hero=pilot.alive?pilot:(game.remoteFighters.find(a=>a.hero.alive)?.hero||pilot);
+    const first=mode==="first", pos=hero.pos;
+    if(!lockTarget?.alive||!p.target||lockTarget.pos.distanceTo(pos)>15)
+      lockTarget=p.target?game.nearestFoe(pos,14):null;
+    if(!drag&&(lockTarget||(p.align&&!first&&hero.anim==="run"))){
+      const yaw=lockTarget?Math.atan2(pos.x-lockTarget.pos.x,pos.z-lockTarget.pos.z):hero.yaw+Math.PI;
+      const diff=yaw-p.yaw;
+      p.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-6*dt));
+    }
+    aim.set(pos.x,first?1.57*hero.scale:mode==="third"?1.22:1.1,pos.z);
+    if(mode==="third"){
+      aim.x+=p.shoulder*Math.cos(p.yaw);aim.z-=p.shoulder*Math.sin(p.yaw);
+    }
+    const snap=game.snapCam||first||!dt||target.distanceToSquared(aim)>36;
+    target.lerp(aim,snap?1:1-Math.exp(-15*dt));
+    game.snapCam=false;
+    game.viewYaw=p.yaw;
+    const pitch=p.angle*Math.PI/180, radial=p.distance*Math.cos(pitch);
+    cam.position.set(target.x+radial*Math.sin(p.yaw),target.y+p.distance*Math.sin(pitch),target.z+radial*Math.cos(p.yaw));
+    const shake=p.shake*Math.min(.05,(game.shake+game.poke)*.06);
+    cam.rotation.set(-pitch,p.yaw,shake*Math.sin(game.simClock*64),"YXZ");
+    game.shake*=Math.exp(-6*dt);game.poke=Math.max(0,game.poke-dt);
+    game.camDist=p.distance;
+    if(cam.fov!==p.fov){cam.fov=p.fov;cam.updateProjectionMatrix()}
+    get("reticle").hidden=!first||!p.crosshair;
+    const arrow=get("hit-bearing");
+    hitTime-=dt;
+    arrow.hidden=hitTime<=0||mode==="classic";
+    if(!arrow.hidden)arrow.style.transform="rotate("+(p.yaw-hitAngle)+"rad)";
+    const visible=hero.root.visible;
+    if(first)hero.root.visible=false;
+    renderer.info.autoReset=false;renderer.info.reset();
+    try{renderer.render(scene,cam)}finally{hero.root.visible=visible}
+    if(first&&hero.alive)(hands??=createHands())(renderer,hero,cam.aspect);
+    dirty=false;
+    if(debug){
+      const {render,memory}=renderer.info;
+      metrics={mode,distance:p.distance,actual:cam.position.distanceTo(target),fov:p.fov,actualFov:cam.fov,
+        locked:p.locked,pointers:pointers.size,yaw:p.yaw,angle:p.angle,target:target.toArray(),viewport:[innerWidth,innerHeight],
+        buffer:[canvas.width,canvas.height],dpr:devicePixelRatio,calls:render.calls,triangles:render.triangles,
+        textures:memory.textures,geometries:memory.geometries,enemies:game.enemies.length};
+      window.__view=metrics;
+      if(!diagnostics.hidden&&performance.now()-last>150){
+        last=performance.now();
+        diagnostics.textContent=Object.entries(metrics).map(([k,v])=>k+" "+(Array.isArray(v)?v.map(n=>+n.toFixed(2)).join(" "):typeof v==="number"?+v.toFixed(4):v)).join("\n");
+      }
+    }
+  }
+  if(debug&&new URLSearchParams(location.search).has("camera")) diagnostics.hidden=false;
+  return {render,relative,dirty:()=>dirty,locked:()=>p.locked};
+}

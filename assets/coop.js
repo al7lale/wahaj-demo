@@ -1,0 +1,242 @@
+import { Party, controls } from "./party.js";
+import { classes } from "./embers.js";
+import { ne as Mesh, De as Basic, _n as Ring } from "./three-runtime.js";
+
+const byId = id => document.getElementById(id);
+const cacheKey = "wahaj-dedicated";
+const isEnglish = () => document.documentElement.lang === "en";
+const t = (ar, en) => isEnglish() ? en : ar;
+function restore() {
+  try { return JSON.parse(sessionStorage.getItem(cacheKey)); } catch { return null; }
+}
+function remember(value) {
+  try {
+    if (value) sessionStorage.setItem(cacheKey, JSON.stringify(value));
+    else sessionStorage.removeItem(cacheKey);
+  } catch {}
+}
+
+function setupPanel() {
+  const open = document.createElement("button");
+  open.id = "coop-open";
+  open.style.cssText = "width:100%;margin-bottom:6px;color:#ffcb77";
+  byId("room-actions").prepend(open);
+  const panel = document.createElement("dialog");
+  panel.id = "coop";
+  panel.innerHTML = `<style>
+  #coop {padding:18px;width:min(27rem,92vw);max-height:90dvh;overflow:auto;color:#ffe0a0;
+    background:radial-gradient(ellipse at top,#26364c,#0c1321 74%);border:1px solid #c5975f;border-radius:16px}
+  #coop [hidden], body.dedicated #rally, body.dedicated #restart {display:none!important}
+  #coop button,#coop input {font:inherit;font-size:16px;color:inherit;background:#182233;
+    border:1px solid #946634;border-radius:8px;min-height:44px;margin:4px 0;width:100%}
+  #coop #coop-create,#coop #coop-ready {background:#ffc97a;color:#271914;font-weight:bold}
+  #coop form {display:flex;gap:6px} #coop input {text-align:center;min-width:0;text-transform:uppercase}
+  #coop #coop-code {letter-spacing:.2em;font-size:22px;font-weight:bold}
+  #coop p {margin:8px 0;line-height:1.6;white-space:pre-line}
+  #coop-hud {position:fixed;z-index:5;pointer-events:none;left:max(5px,env(safe-area-inset-left));top:max(39%,150px);
+    font:600 12px/1.52 system-ui;background:#0b1725cc;color:#fff2ba;border-left:2px solid #68dfd2;
+    padding:4px 7px;white-space:pre;border-radius:4px;direction:ltr}
+  </style>
+  <strong id="coop-title"></strong><p id="coop-status" role="status"></p>
+  <div id="coop-actions">
+    <button id="coop-resume"></button><button id="coop-create"></button>
+    <form id="coop-form"><input id="coop-key" dir="ltr" maxlength="8" required>
+    <button id="coop-join"></button></form>
+  </div>
+  <button dir="ltr" id="coop-code" hidden></button><p id="coop-list"></p>
+  <button id="coop-ready" hidden></button><button id="coop-close"></button>`;
+  const hud = document.createElement("div");
+  hud.id = "coop-hud";
+  hud.hidden = true;
+  document.body.append(panel, hud);
+  return { open, panel, hud };
+}
+
+export function setupCoop(legacy, game, api, startUi, unlock) {
+  if (!document.querySelector('meta[name="wahaj-lan"]')) return legacy;
+  const { open, panel, hud } = setupPanel();
+  const status = byId("coop-status"), code = byId("coop-code"), ready = byId("coop-ready");
+  const rings = [];
+  let session;
+  function actions(show) {
+    byId("coop-actions").hidden = !show;
+    ready.hidden = code.hidden = true;
+    byId("coop-list").textContent = "";
+    byId("coop-resume").hidden = !restore()?.token;
+  }
+  byId("open-room").addEventListener("click", () => {
+    open.textContent = t("مغامرة الخادم · ١–٤", "Server adventure · 1–4");
+  });
+  open.onclick = () => {
+    byId("room").close();
+    byId("coop-title").textContent = open.textContent;
+    byId("coop-key").placeholder = t("رمز الغرفة", "Invite code");
+    byId("coop-key").setAttribute("aria-label", byId("coop-key").placeholder);
+    byId("coop-create").textContent = t("إنشاء غرفة خاصة", "Create private room");
+    byId("coop-join").textContent = t("انضمام", "Join");
+    byId("coop-close").textContent = t("رجوع", "Back");
+    byId("coop-resume").textContent = t("استعادة الاتصال", "Reconnect");
+    status.textContent = t("التقدّم مشترك في هذه الجلسة · لا يتوقف القتال عند الإيقاف المؤقت",
+      "Shared session progress · Combat continues while paused");
+    actions(true);
+    panel.showModal();
+  };
+  function transmit(s, data) {
+    if (s?.socket?.readyState === 1 && s.socket.bufferedAmount < 8192) s.socket.send(JSON.stringify(data));
+  }
+  function clearRings() {
+    for (const ring of rings) {
+      ring.removeFromParent();
+      ring.geometry.dispose();
+      ring.material.dispose();
+    }
+    rings.length = 0;
+  }
+  function close() {
+    const old = session;
+    if (!old) return legacy.close();
+    session = null;
+    clearTimeout(old.timer);
+    transmit(old, { type: "leave" });
+    old.socket?.close();
+    if (old.playing) {
+      remember(null);
+      game.party?.close();
+      game.authoritative = false;
+      game.arenaSize = old.size;
+      game.discipline = old.job;
+      game.avatarIndex = old.avatar;
+      game.pushArena();
+    }
+    document.body.classList.remove("coop", "dedicated");
+    hud.hidden = true;
+    clearRings();
+    panel.close();
+  }
+  function fail(s) {
+    if (session !== s) return;
+    if (s.playing) byId("retitle").click();
+    else close();
+    if (s.token) remember(null);
+    open.click();
+    status.textContent = t("تعذّر الاتصال أو انتهت الغرفة", "Room unavailable or closed");
+  }
+  function updateHud(frame) {
+    const { stage, players, connected } = frame;
+    if (!stage.zones.length && rings.length) clearRings();
+    for (const [i,z] of stage.zones.entries()) {
+      if (!rings[i]) {
+        const ring = rings[i] = new Mesh(new Ring(z.radius-.14, z.radius, 64), new Basic({ toneMapped:false }));
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(z.x, .085, z.z);
+        game.scene.add(ring);
+      }
+      rings[i].material.color.set(z.open ? "#5cffe0" : "#ffb858");
+    }
+    const me = players[game.party.slot];
+    const rows = players.map(({ hp, max, p }, i) => {
+      const z = stage.zones.find(zone => zone.slots.includes(i));
+      const angle = Math.atan2(p[1] - me.p[1], p[0] - me.p[0]) + (game.viewYaw ?? Math.PI / 4);
+      const arrow = i === game.party.slot ? "◆" : "→↘↓↙←↖↑↗"[(Math.round(angle * 4 / Math.PI)+8)%8];
+      return (connected[i] ? arrow : "×") + " " + (i+1) + "   " + Math.ceil(100*hp/max) + "%" +
+        (z ? z.open ? " ✓" : " ⚔" + z.left : "");
+    });
+    if (stage.zones.length) rows.unshift(t("التقاء", "Rally") + " · " + Math.ceil(stage.remaining));
+    hud.textContent = rows.join("\n");
+    hud.hidden = game.mode !== "playing";
+    if (new URLSearchParams(location.search).has("debug")) {
+      hud.dataset.stage = JSON.stringify(stage);
+      hud.dataset.tick = frame.tick;
+    }
+  }
+  function receive(s, msg) {
+    if (msg.type === "ended") return fail(s);
+    if (msg.type === "lobby") {
+      code.hidden = ready.hidden = false;
+      code.textContent = msg.code;
+      const me = msg.roster[msg.slot];
+      status.textContent = t("شارك الرمز قبل الجاهزية · تبدأ الجولة عند جاهزية الجميع",
+        "Share the code first. Starts when everyone is ready.");
+      ready.disabled = me.ready;
+      ready.textContent = me.ready ? t("بانتظار الفريق", "Waiting") : t("جاهز", "Ready");
+      byId("coop-list").textContent = msg.roster.map(p =>
+        (p.ready ? "✓ " : "◇ ") + p.nick + " · " + (isEnglish() ? p.job : classes[p.job].name)).join("\n");
+    } else if (msg.type === "play") {
+      s.token = msg.token;
+      s.code = msg.code;
+      s.attempt = 0;
+      remember({ code: s.code, token: s.token });
+      if (s.playing) return;
+      game.authoritative = true;
+      game.arenaSize = "large";
+      game.discipline = msg.roster[msg.slot].job;
+      game.avatarIndex = msg.roster[msg.slot].girl ? 2 : 0;
+      const team = new Party(game, api, msg.roster.map(p => p.job), msg.slot, false, true);
+      for (const p of team.players) p.hero.name = msg.roster[p.index].nick;
+      s.playing = true;
+      document.body.classList.add("coop", "dedicated");
+      panel.close();
+      startUi();
+    } else if (msg.type === "frame" && s.playing) {
+      game.party.receive(msg);
+      updateHud(msg);
+    }
+  }
+  function connect(s) {
+    const endpoint = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/team";
+    const ws = s.socket = new WebSocket(endpoint);
+    ws.onopen = () => transmit(s, { coop: 1, create: !s.code, code: s.code, token: s.token,
+      job: game.discipline, nick: byId("hero-name").value, girl: game.avatarIndex === 2, suit: game.progress.suit });
+    ws.onmessage = evt => {
+      if (session !== s || ws !== s.socket) return;
+      try { receive(s, JSON.parse(evt.data)); }
+      catch (e) { console.error(e); fail(s); }
+    };
+    ws.onclose = () => {
+      if (session !== s || ws !== s.socket) return;
+      if (!s.playing || ++s.attempt > 25) return fail(s);
+      hud.textContent = t("إعادة الاتصال…", "Reconnecting…");
+      s.timer = setTimeout(() => connect(s), Math.min(2000, s.attempt * 450));
+    };
+  }
+  function join(info) {
+    if (session || game.party) return;
+    unlock();
+    actions(false);
+    status.textContent = t("جارٍ الاتصال…", "Connecting…");
+    session = { ...info, attempt:0, seq:0, sent:-100, job:game.discipline, size:game.arenaSize, avatar:game.avatarIndex };
+    connect(session);
+  }
+  byId("coop-close").onclick = () => session ? close() : panel.close();
+  panel.oncancel = () => { if (session) close(); };
+  byId("coop-create").onclick = () => join({});
+  byId("coop-resume").onclick = () => join(restore());
+  byId("coop-form").onsubmit = e => {
+    e.preventDefault();
+    const key = byId("coop-key").value.trim().toUpperCase();
+    if (key.length === 8) join({code:key});
+    else status.textContent = t("الرمز ثمانية أحرف وأرقام", "Enter the eight-character code");
+  };
+  ready.onclick = () => transmit(session, { type:"ready" });
+  code.onclick = () => navigator.clipboard?.writeText(code.textContent).catch(() => {});
+  function input(s, keys) { transmit(s, { type:"input", seq:++s.seq, keys }); }
+  return {
+    close,
+    pause() {
+      if (session?.playing) input(session, controls({}));
+      else legacy.pause();
+    },
+    frame(dt, real, keys, now) {
+      const s = session;
+      if (!s?.playing) return legacy.frame(dt, real, keys, now);
+      const k = controls(game.paused ? {} : keys);
+      if (now - s.sent >= 40 || k.light || k.skill || k.dodge || k.ult === 0 || game.paused) {
+        input(s, k);
+        s.sent = now;
+      }
+      game.party.render(real);
+    },
+  };
+}
+
+

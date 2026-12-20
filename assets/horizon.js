@@ -1,0 +1,491 @@
+// Geometry beyond the combat rim. One opaque batch per landscape, one for the guardian pair.
+// Positions are arena-local, so changing arena size never rebuilds geometry.
+import {
+  Et as Geometry, yt as Attribute, De as Material, ne as Mesh, ie as Color,
+  at as DoubleSide, R as Vector3, w_ as Loader
+} from "./three-runtime.js";
+
+const { sin, cos, PI } = Math, tau = PI * 2;
+const colors = {
+  // zenith, sky, horizon, fog, distant silhouettes, near ground, accent
+  gold:    [0x355d96, 0xed9187, 0xffe8a3, 0xffc092, 0x926479, 0xbc7653, 0xffca57],
+  snow:    [0x101337, 0x215692, 0x92ffef, 0x9bc8ec, 0x4468a1, 0x82c9e8, 0xc3ffff],
+  volcano: [0x211329, 0x773143, 0xff803d, 0xa03c33, 0x352338, 0x261e34, 0xff681e],
+  forest:  [0x123946, 0x539885, 0xfffeba, 0x76bc9c, 0x174256, 0x134d4f, 0x6bffcb],
+  desert:  [0x312454, 0xb74f79, 0xffbb79, 0xf48c71, 0x702c58, 0xd37549, 0xfbd771],
+  abyss:   [0x130c2a, 0x612f9e, 0xfe99f5, 0xa253be, 0x32204a, 0x41265a, 0xf6beff],
+  mirage:  [0x170e3a, 0x7f4ba3, 0xffb599, 0xd283a5, 0x56365a, 0xad5f5d, 0xfbdfa1]
+};
+
+function rng() {
+  let state = 211;
+  return () => ((state = Math.imul(1664525, state) + 1013904223 >>> 0) / 4294967296);
+}
+function skyMap(texture, id) {
+  const [top, mid, horizon] = colors[id].map(n => "#" + n.toString(16).padStart(6,"0"));
+  const random = rng();
+  const canvas = texture.image;
+  const w = canvas.width = 1024, h = canvas.height = w / 2;
+  const c = canvas.getContext("2d");
+  c.scale(w / 2048, h / 1024);
+  const sky = c.createLinearGradient(0,100,0,540);
+  sky.addColorStop(0, top);
+  sky.addColorStop(.71, mid);
+  sky.addColorStop(.96, horizon);
+  sky.addColorStop(1, horizon);
+  c.fillStyle = sky;
+  c.fillRect(0,0,2048,1024);
+  const night = ["snow","abyss","desert","mirage"].includes(id);
+  if (night) {
+    for(let j=0;j<670;j++){
+      c.fillStyle = "rgba(255,255,255," + random() + ")";
+      c.fillRect(random()*2048, random()*420, 1.4,1.4);
+    }
+  }
+  if(id === "snow" || id === "abyss"){
+    for(let x=0;x<2048;x+=2){
+      const t=x*tau/2048, y=335 + 33*sin(t*4)+18*sin(t*7);
+      const veil=c.createLinearGradient(0,y-190,0,y+26);
+      veil.addColorStop(0,"#5555ff00");
+      veil.addColorStop(.86,id === "snow" ? "#57ffcdab" : "#ea94ffab");
+      veil.addColorStop(1,"#80ffcf00");
+      c.globalAlpha=.6+.22*sin(t*21)+.18*random();
+      c.fillStyle=veil;
+      c.fillRect(x,y-190,2,218);
+    }
+    c.globalAlpha=1;
+  }
+  // The sphere's equator faces -X at U=0 and -Z at U=.75.
+  const x=1710, y=night ? 329 : 389, r=id === "desert" ? 46 : 28;
+  const light=c.createRadialGradient(x,y,0,x,y,r*6);
+  light.addColorStop(0,"#fffbd9");light.addColorStop(.165,"#fffbd9");
+  light.addColorStop(.17,night ? "#e1cafe66" : "#fff79788");
+  light.addColorStop(1,"#ffcc9300");
+  c.fillStyle=light;c.fillRect(x-r*6,y-r*6,r*12,r*12);
+  for(let j=0;j<60;j++){
+    const u=random()*2048, v=220+random()*275;
+    c.fillStyle=id === "volcano" ? "#30192b39" : "#fff2b41c";
+    for(const d of [-2048,0,2048]){
+      c.beginPath();c.ellipse(u+d,v,random()*65+20,random()*6+1,0,0,tau);c.fill();
+    }
+  }
+  texture.needsUpdate=true;
+}
+
+function batch(){
+  const position=[], rgb=[], wind=[], palette=new Map();
+  function tri(a,b,c,color,shade=1,motion=0){
+    if(!palette.has(color)) palette.set(color,new Color(color));
+    const tone=palette.get(color);
+    for(const p of [a,b,c]){
+      position.push(...p);
+      rgb.push(tone.r*shade,tone.g*shade,tone.b*shade);
+      wind.push(motion);
+    }
+  }
+  function quad(a,b,c,d,...args){
+    tri(a,b,c,...args);tri(c,d,a,...args);
+  }
+  // Horizontal ring loft. Positive lean offsets just the upper ring.
+  function loft(x,y,z,r,h,to,color,n=6,lean=0,motion=0,depth=1,angle=0) {
+    const at=(a,r,y,shift)=>[
+      x+shift+r*(sin(a)*cos(angle)+cos(a)*depth*sin(angle)),y,
+      z+r*(cos(a)*depth*cos(angle)-sin(a)*sin(angle))
+    ];
+    for(let j=0;j<n;j++){
+      const a=j*tau/n+PI/n,b=a+tau/n;
+      const A=at(a,r,y,0),B=at(b,r,y,0),C=at(b,to,y+h,lean),D=at(a,to,y+h,lean);
+      const k=.77+.29*sin(a+angle+1.4);
+      tri(A,B,C,color,k,motion);
+      if(to>0){
+        tri(A,C,D,color,k,motion);
+        tri(C,D,[x+lean,y+h,z],color,1.18,motion);
+      }
+    }
+  }
+  function build(){
+    const g=new Geometry();
+    for(const [name,a,n] of [["position",position,3],["color",rgb,3],["wind",wind,1]])
+      g.setAttribute(name,new Attribute(new Float32Array(a),n));
+    g.computeBoundingSphere();
+    return g;
+  }
+  return {tri,quad,loft,build};
+}
+function landscape(id,low){
+  const {loft,quad,tri,build}=batch(), random=rng();
+  const [,,,,rock,ground,glow]=colors[id];
+  const snow=id==="snow" || id==="abyss", fire=id==="volcano", sand=id==="desert" || id==="mirage";
+  const point=(a,r,y)=>[sin(a)*r,y,cos(a)*r];
+  const scatter=(count,inner,width,fn)=>{
+    for(let i=0;i<count;i++){
+      const a=(i+random()*.35)*tau/count;
+      const [x,,z]=point(a,inner+random()*width,0);
+      fn(x,z,a,i);
+    }
+  };
+  // Terrain includes the undercroft, with ridged dune crests or lake/river banks.
+  let last;
+  for(const radius of [12.66,14,18,21,25,32,40,46,52,60,68]){
+    const ring=[];
+    for(let k=0;k<72;k++){
+      const a=k*tau/72;
+      const u=radius<15 ? 0 : (radius-14)/40;
+      const y=sand ? u*(3+3*sin(5*a+radius*.37)+1.9*cos(9*a+radius*.15)) :
+        (snow && radius<32 ? 0 : u*(2.4*random()+3*sin(a*8)));
+      ring.push(point(a,radius,-.012+y));
+    }
+    if(last) for(let k=0;k<72;k++){
+      const q=(k+1)%72;
+      const river=radius===21 && (fire||id==="forest");
+      quad(last[k],ring[k],ring[q],last[q],river ? (fire ? glow : 0x42c8bd) : ground,
+        river ? 1.3 : .84+.13*random()+.17*sin(k+radius*.62), river ? 2 : 0);
+    }
+    last=ring;
+  }
+  scatter(low?20:36,42,13,(x,z,a,j)=>{
+    const h=9+random()*17;
+    if(fire && j%4===1){
+      loft(x,-4,z,14,h,3,rock,9);
+      loft(x,h-4,z,3.1,.6,2,glow,9,0,2);
+      for(let n=0;n<3;n++){
+        const v=a+PI+(n-1)*.47;
+        const p=(r,o,y)=>[x+sin(v)*r+o*cos(v),y,z+cos(v)*r-o*sin(v)];
+        quad(p(3.1,-.5,h-4),p(3.1,.5,h-4),p(14.3,1,-4),p(14.3,-1,-4),glow,1,2);
+      }
+    } else if(sand){
+      loft(x,-4,z,9,h*.8,5,rock,7);
+      loft(x,h*.8-4,z,5.3,1,5.1,ground,7);
+    } else {
+      loft(x,-4,z,12,h*.7,3.6,rock,7);
+      loft(x,h*.7-4,z,3.6,h*.3,0,snow ? 0xe0f6ff : rock,7);
+    }
+  });
+  if(id==="gold"){
+    // Eight angled tiers, vaulted arcade, forked standards, and lit palace spires.
+    const cream=0xffd09a,shadow=0xb75f43;
+    for(let j=0;j<32;j++){
+      const a=j*tau/32+tau/64, b=a+tau/32;
+      const wall=(r,y,s,h,c,k=1)=>quad(point(a,r,y),point(b,r,y),point(b,s,h),point(a,s,h),c,k);
+      for(let l=0;l<4;l++){
+        const r=17+l, y=.6*l;
+        wall(r,y,r,y+.6,shadow);
+        wall(r,y+.6,r+1,y+.6,cream);
+      }
+      const [x,,z]=point(a,21,0);
+      loft(x,0,z,.64,6,.44,cream,8);
+      loft(x,5.6,z,.72,.44,.76,glow,8);
+      wall(21,7.98,21,8.35,glow);
+      wall(21,8.35,21.6,8.35,cream);
+      for(let n=0;n<8;n++){
+        const arc=u=>point(a+(b-a)*(.5-.5*cos(u)),21,6+1.86*sin(u));
+        const A=arc(n*PI/8),B=arc((n+1)*PI/8);
+        quad(A,B,[B[0],8,B[2]],[A[0],8,A[2]],cream,.84+.12*cos(a));
+      }
+      if(j%2===1){
+        const f=(u,y)=>point(a+u,20.2,y);
+        quad(f(-.04,8.38),f(.04,8.38),f(.04,5),f(-.04,5),0xb71b45,1,1);
+        tri(f(-.04,5),f(.04,5),f(0,4),glow,1,1);
+        quad(f(0,7.6),f(.026,6.4),f(0,5.7),f(-.026,6.4),glow,1.4,1);
+      }
+    }
+    scatter(low?28:68,31,11,(x,z,a,j)=>{
+      const h=6+random()*9+(j%6===0?7:0);
+      loft(x,-4,z,2.6,h+4,2.4,0xbf7863,6);
+      loft(x,h,z,2.6,.6,2.6,cream,6);
+      loft(x,h+.6,z,2.7,4,0,j%6===0 ? glow : 0x773454,6);
+    });
+    scatter(10,14,.6,(x,z)=>{
+      loft(x,0,z,.45,1.2,.21,shadow);
+      loft(x,1.2,z,.23,.42,.61,glow);
+      loft(x,1.62,z,.34,.81,0,0xff9025,6,0,2);
+      loft(x,1.64,z,.39,.42,0,0xfff4a9,6,0,2);
+    });
+  } else if(snow){
+    scatter(low?30:78,22,15,(x,z)=>{
+      const h=3+random()*6;
+      loft(x,-1,z,.47,h*.45+1,.24,rock,5);
+      for(let j=0;j<3;j++){
+        const w=h*(.23-j*.038),y=h*(.19+.19*j);
+        loft(x,y,z,w,h*.43,0,0x184c65,6);
+        loft(x,y+h*.07,z,w*.97,h*.38,0,0xe1faff,6);
+      }
+    });
+    scatter(12,14.2,3,(x,z)=>{
+      for(let j=0;j<4;j++){
+        const h=1+random()*4,dx=x+random()*1.5;
+        loft(dx,0,z,.47,h,.34,j%2?0x3cadff:glow,5,.42);
+        loft(dx+.42,h,z,.34,.8,0,glow,5,.12);
+      }
+    });
+    for(let i=-2;i<=2;i++){
+      const x=i*4,z=-28+Math.abs(i)*2,h=12-Math.abs(i)*2;
+      loft(x,-1,z,3.1,h+1,2.2,0x4d6093,8);
+      loft(x,h,z,2.7,.6,2.6,0xf4fcff,8);
+      loft(x,h+.6,z,2.7,6,0,rock,8);
+      for(let j=-1;j<=1;j++)loft(x+j,h-4,z+2.56,.31,2,.34,glow,4);
+    }
+  } else if(fire){
+    scatter(low?35:76,14.2,13,(x,z,a,i)=>{
+      const h=1+random()**2*8;
+      const r=.55+random()*.8;
+      loft(x,-2,z,r,h+2,r*.82,rock,6,.2);
+      if(i%3===0){
+        loft(x+.2,h,z,r*.85,.13,r*.85,glow,6,0,2);
+        loft(x+.2,h+.13,z,r*.85,.55,r*.7,rock,6);
+      }
+    });
+    scatter(low?15:36,18,16,(x,z,a,i)=>{
+      const y=4+random()*10;
+      loft(x,y,z,0,1.4,.68,rock,5,0,3);
+      loft(x,y+1.4,z,.68,.12,.68,glow,5,0,3);
+      loft(x,y+1.52,z,.68,.54,.47,rock,5,0,3);
+    });
+    // Glow spilling through fractured basalt shelves.
+    for(let j=0;j<12;j++){
+      const a=j*tau/12+.12;
+      let left=point(a,12.7,.012), right=point(a+.008,12.7,.012);
+      for(let i=1;i<=5;i++){
+        const u=a+random()*.14;
+        const l=point(u,12.7+i*1.2,.008), r=point(u+.019*i,12.7+i*1.2,.008);
+        quad(left,l,r,right,glow,1.4,2);
+        left=l;right=r;
+      }
+    }
+  } else if(id==="forest"){
+    scatter(low?21:42,15.5,19,(x,z,a,i)=>{
+      const y=8+random()*9, r=1+random()*1.5;
+      loft(x,-1.8,z,r*1.45,y+1.8,r*.57,0x482139,8,1.5);
+      for(let j=0;j<5;j++){
+        const b=a+j*tau/5;
+        loft(x+1.5*sin(b),-.14,z+1.5*cos(b),1.04,3,.05,0x622f43,5,.1);
+        const u=x+1.5+sin(b)*3, v=z+cos(b)*3, height=y+j*.52-2;
+        const tint=[0x0f5751,0x268062,0x41ae65,0x79c85d,0x9dd865][j];
+        loft(u,height,v,.25,2.4,4.6,tint,7,.5,1);
+        loft(u+.5,height+2.4,v,4.6,2.5,.86,tint,7,.5,1);
+        loft(u,height-3,v,.05,4,.13,0x82d857,4,0,1);
+        loft(u,height-3.37,v,.16,.48,.07,glow,5,0,1);
+      }
+    });
+    scatter(low?28:80,13.1,3,(x,z,a,i)=>{
+      const h=.2+random()*.96, cap=i%2 ? 0xeb8afa : glow;
+      loft(x,0,z,.18,h,.1,0xf2ffe2,5);
+      loft(x,h,z,h*.59,h*.47,.08,cap,7,.1,2);
+      for(let j=0;j<4;j++)
+        loft(x,.02,z+j*.05,.23,h*(.4+random()),0,0x20cb78,4,random()*1.5-.75,1);
+    });
+    for(const x of [-24,24]){
+      loft(x,-1,-8,5,10,4,rock,8);
+      for(let i=-3;i<=3;i++)
+        loft(x-Math.sign(x)*3.68,-1,-8+i,.85,10.2,.66,i%2 ? glow : 0x44ceff,6,0,4);
+    }
+  } else {
+    // Tomb complexes linked by half-buried processional roads.
+    for(const a of [0,2,3.74,4.6]){
+      const [x,,z]=point(a,37,0);
+      for(let j=0;j<7;j++)loft(x,j*2-3,z,13-j*1.76,2.1,12-j*1.76,ground,4,0,0,1,a);
+      loft(x,11,z,2.1,3,0,glow,4,0,0,1,a);
+    }
+    scatter(15,15.3,6,(x,z,a,i)=>{
+      const h=i%3===1 ? 8+random()*3 : 1+random()*3;
+      loft(x,-1,z,1.55,2,1.42,rock,4,0,0,1,a);
+      loft(x,1,z,1,h,.71,0x9e5344,4,0,0,1,a);
+      for(let j=0;j<3;j++)loft(x,h+j*.3,z,.84,.13,.84,glow,4,0,0,1,a);
+      loft(x,h+1,z,.71,1.7,0,i%3===1 ? glow : rock,4,0,0,1,a);
+    });
+    for(let j=0;j<8;j++){
+      const x=-20+j*.38,z=-8+j*1.3,h=2+2*sin(j*.42);
+      loft(x,-.8,z,.38,h,.2,0xf4c995,6,1);
+      loft(x+1,h-.8,z,.2,1.3,0,0xf4c995,6,1.2);
+    }
+  }
+  return build();
+}
+
+// The source GLB is authorable in Blender. Fold its individual objects into a
+// single vertex-colored mesh for both sides of the gate, including lighting.
+async function guardians() {
+  const {scene} = await new Loader().loadAsync(new URL("../models/guardian.glb",import.meta.url).href);
+  scene.updateMatrixWorld(true);
+  const {tri,build}=batch();
+  const p=new Vector3();
+  scene.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const {index,attributes}=mesh.geometry;
+    const count=index?.count ?? attributes.position.count;
+    for(const angle of [PI*1.25-.22,PI*1.25+.22]){
+      const get=i=>{
+        p.fromBufferAttribute(attributes.position,index?index.getX(i):i).applyMatrix4(mesh.matrixWorld);
+        return [(16-p.z)*sin(angle)-p.x*cos(angle),p.y,(16-p.z)*cos(angle)+p.x*sin(angle)];
+      };
+      for(let j=0;j<count;j+=3){
+        const i=index?index.getX(j):j;
+        p.fromBufferAttribute(attributes.normal,i).transformDirection(mesh.matrixWorld);
+        const shade=.77+.41*p.y+.28*p.x+.2*p.z;
+        tri(get(j),get(j+1),get(j+2),mesh.material.color.getHex(),shade);
+      }
+    }
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+  return build();
+}
+
+function landscapeMaterial(){
+  const time={value:0};
+  const material=new Material({vertexColors:true,side:DoubleSide,toneMapped:false});
+  // Cut away scenery on the near side of the arena when looking inward.
+  // No camera transforms, extra render passes, transparent layers or raycasts.
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.landTime=time;
+    const vary="varying vec3 landPoint; varying float landPulse;\n";
+    shader.vertexShader=vary+"uniform float landTime; attribute float wind;\n"+shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+      float phase=landTime*1.9+position.x*.7+position.z*.38;
+      landPulse=1.;
+      if(wind==1.) transformed.x+=sin(phase+position.y*.93)*.17;
+      if(wind==2.) landPulse=1.28+.45*sin(phase*2.+position.y*1.7);
+      if(wind==3.) transformed.y+=sin(phase)*.48;
+      if(wind==4.) landPulse=1.17+.34*sin(phase+position.y*3.);
+      landPoint=(modelMatrix*vec4(transformed,1.)).xyz;`
+    );
+    shader.fragmentShader=vary+shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+      if (landPoint.y > .035 && dot(cameraPosition.xz-landPoint.xz,landPoint.xz)>-8.) discard;
+      diffuseColor.rgb*=landPulse;`
+    );
+  };
+  return {material,time};
+}
+
+// The apparition is rooted at the first reported boss position, never follows
+// an attacker and has no collisions. Keep its center clear for attack cues.
+function arrival(id){
+  const {quad,tri,loft,build}=batch(), [,,,,stone,,accent]=colors[id];
+  const at=(r,a)=>[sin(a)*r,.065,cos(a)*r];
+  for(let j=0;j<36;j++){
+    const a=tau*j/36,b=a+tau/39;
+    quad(at(1.66,a),at(1.66,b),at(1.78,b),at(1.78,a),accent,1.6);
+    if(j%3===0)tri(at(1.85,a-.1),at(1.85,a+.1),at(2.25,a),accent,1.2);
+  }
+  if(id==="gold"){
+    for(const x of [-1.95,1.95]){
+      loft(x,0,1.35,.37,3.5,.24,accent,8);
+      for(const y of [.3,3.21])loft(x,y,1.35,.44,.21,.44,stone,8);
+    }
+    for(let j=0;j<16;j++){
+      const arch=(i,r)=>[r*cos(i*PI/16),3.5+r*sin(i*PI/16),1.35];
+      quad(arch(j,2.2),arch(j,1.69),arch(j+1,1.69),arch(j+1,2.2),j%2?accent:0xfff0c6);
+    }
+  }else{
+    for(let j=0;j<=10;j++){
+      const a=(j-5)*PI/10,x=2.35*sin(a),z=2.35*cos(a);
+      const h=1.45+cos(a)*1.7+.55*cos(j*PI);
+      if(id==="volcano"){
+        loft(x,0,z,.26,h,0,accent,5,.42*sin(a));
+        loft(x,h+.4,z,.18,.42,0,0xffeca7,4);
+      }else if(id==="forest"){
+        loft(x,0,z,.19,h,.06,stone,6,-x*.34);
+        loft(x*.66,h,z,.35,.9,0,accent,5,-x*.28);
+      }else if(id==="desert"||id==="mirage"){
+        loft(x,0,z,.39,h,.26,stone,4);
+        loft(x,h,z,.26,.66,0,accent,4);
+      }else{
+        loft(x,0,z,.44,h,0,j%2?accent:0xfffcff,5,.54*sin(a));
+      }
+    }
+  }
+  return build();
+}
+
+export function createHorizon(scene,sky,ground,arena,keep){
+  const {material,time}=landscapeMaterial();
+  const flash=new Material({vertexColors:true,transparent:true,depthWrite:false,side:DoubleSide,toneMapped:false});
+  let portal, since=0, bossSeen=false;
+  // Retain original floor, solar seal, rim, and live weather. The old
+  // decorative meshes must stay hidden across legacy quality changes.
+  for(const child of arena.children){
+    if(!keep.includes(child) && !child.isPoints)child.traverse(o=>o.layers.disableAll());
+  }
+  let current="", low=false, vista, pair;
+  const refresh=()=>{
+    const id=current||"gold";
+    if(vista){
+      arena.remove(vista);
+      vista.geometry.dispose();
+    }
+    vista=new Mesh(landscape(id,low),material);
+    vista.name="Horizon "+id;
+    arena.add(vista);
+    if(pair)pair.visible=id==="gold";
+  };
+  // The undercroft is also visible between bridges and around narrow arenas.
+  // Keep its original repeat and shadow reception, replace the bright turf.
+  const map=ground.material.map, brush=map.image.getContext("2d"), random=rng();
+  brush.fillStyle="#dfdfdf";
+  brush.fillRect(0,0,512,512);
+  for(let i=0;i<1000;i++){
+    brush.fillStyle=random()<.5?"#ffffff35":"#44444425";
+    brush.fillRect(random()*512,random()*512,2+random()*31,.5+random()*2.5);
+  }
+  map.needsUpdate=true;
+  ground.position.y=-.6;
+  sky.material.toneMapped=false;
+  function biome(key){
+    const next=Object.hasOwn(colors,key)?key:"gold";
+    sky.material.color.set(0xffffff);
+    ground.material.color.setHex(colors[next][5]).multiplyScalar(.4);
+    scene.fog.color.setHex(colors[next][3]);
+    if(next!==current){
+      current=next;
+      skyMap(sky.material.map,current);
+      refresh();
+    }
+  }
+  biome("gold");
+  guardians().then(g=>{
+    pair=new Mesh(g,material);
+    pair.name="Solar sentinels";
+    pair.visible=current==="gold";
+    arena.add(pair);
+  }).catch(()=>console.warn("Optional gate statues unavailable"));
+  return {
+    update(t,motion,phase,bossPos){
+      if(phase!=="boss")bossSeen=false;
+      if(phase==="boss" && bossPos && !bossSeen){
+        bossSeen=true;
+        since=t;
+        if(!portal){
+          portal=new Mesh(arrival(current),flash);
+          portal.name="Boss arrival";
+          scene.add(portal);
+        }
+        portal.position.set(bossPos.x,0,bossPos.z);
+        portal.rotation.y=Math.atan2(bossPos.x,bossPos.z);
+      }
+      if(portal){
+        const f=(t-since)/1.65;
+        if(!bossSeen||f>=1){
+          scene.remove(portal);
+          portal.geometry.dispose();
+          portal=null;
+        }else{
+          flash.opacity=.8*Math.min(1,2*(1-f));
+          portal.scale.y=motion?.03+.97*Math.min(1,f*5):1;
+        }
+      }
+      time.value=motion?t:0;
+      material.color.copy(sky.material.color);
+      scene.fog.near=15*arena.scale.x;
+      scene.fog.far=72*arena.scale.x;
+    },
+    quality(level){
+      const next=level==="low";
+      if(low!==next){low=next;refresh()}
+    },
+    biome
+  };
+}
+

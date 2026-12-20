@@ -1,0 +1,23 @@
+html,body {touch-action:auto}
+#title,dialog,#pause .card,#options {touch-action:pan-y pinch-zoom}
+input[type=text],input:not([type]),select {font-size:16px!important}
+.playing #c,.playing #hud,.playing #actions,.playing #stickzone,.playing #hud button {touch-action:none}
+#viewbar [hidden],.zoom-panel[hidden],#view-fields [hidden]{display:none!important}
+#camera-settings{box-sizing:border-box;background:linear-gradient(150deg,#182b40,#0b101d 75%);color:#fff1d4;border:1px solid #ac874c;border-radius:22px;padding:0 18px;width:min(420px,94vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 40px #0008}
+#camera-settings::backdrop{background:#020711ac}
+#camera-settings header,#camera-settings footer{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:8px 0;background:#142134;z-index:1}
+#camera-settings footer{bottom:0;top:auto;background:#0b101d}
+#camera-settings strong {flex:1;color:#ffda98;font-size:19px}
+#camera-settings button,#camera-settings select,.open-camera{background:#24364c;color:#ffe2a4;min-height:42px;border:1px solid #896d46;border-radius:12px;padding:5px 14px;font:700 14px inherit}
+#camera-settings select,.open-camera{width:100%;margin:6px 0}
+#view-fields label{display:grid;grid-template-columns: 1fr 44% 42px;align-items:center;gap:4px;min-height:44px;border-bottom:1px solid #ffffff19;font-size:14px}
+#view-fields input{width:100%;margin:0;accent-color:#ffbd57;height:32px;direction:ltr}
+#view-fields input[type=checkbox]{justify-self:end;width:23px;grid-column:3}
+#view-fields output{color:#ffd389;text-align:center;direction:ltr}
+#camera-debug{position:absolute;left:2%;top:24%;font:11px/1.15 monospace;color:#d1fff2;background:#010614cf;padding:7px;z-index:12;pointer-events:none}
+#reticle,#hit-bearing{position:absolute;inset:0;margin:auto;pointer-events:none;z-index:3}
+#reticle{width:6px;height:6px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000}
+#hit-bearing{height:145px;width:26px}
+#hit-bearing:before{content:"";display:block;background:#ff573a;clip-path:polygon(0 100%,50% 0,100% 100%,50% 62%);height:14px}
+@media(max-width:540px){#viewbar{flex-wrap:wrap;max-width:142px} #viewbar button{min-width:39px}}
+

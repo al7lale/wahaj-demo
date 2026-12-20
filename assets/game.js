@@ -1,3 +1,7 @@
+import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
+import { cameraRig } from "./camera.js";
+import { createHorizon } from "./horizon.js";
+import { setupCoop } from "./coop.js";
 import { record, setupSeason, showContinue } from "./season.js";
 import { icon, milestone, costume } from "./journey.js";
 import { setupRooms } from "./rooms.js";
@@ -311,13 +315,6 @@ const Ye = {
   Fr = 12.35,
   zt = new R(4.9, 6.7, 4.9),
   sl = 40;
-function h_(s, e = 1) {
-  const t = Math.max(0.82, Math.min(s, 2.4)),
-    n = Math.tan((sl * Math.PI) / 360) * t,
-    i = 2 * Math.hypot(zt.x, zt.y, zt.z) * n,
-    r = 22 * e;
-  return Math.min(5.2 * e, Math.max(0.95, r / Math.max(0.8, i)));
-}
 const Pa = new R(-zt.x, 0, -zt.z).normalize(),
   u_ = new R(-Pa.z, 0, Pa.x).normalize(),
   Uc = Pa,
@@ -859,10 +856,12 @@ function v_(s, stone) {
       dt,
       new Ja({ color: "#fff6c2", size: 0.07, transparent: !0, opacity: 0.9, depthWrite: !1, toneMapped: !1 }),
     );
+  const horizon = createHorizon(s, i, _, m, [M, x, I, seal, le]);
   return (
     m.add(Ge),
     {
       setQuality(level) {
+        horizon.quality(level);
         const pixels = level === "high" ? 1536 : 768;
         if (a.shadow.mapSize.x !== pixels) {
           a.shadow.map?.dispose();
@@ -878,6 +877,7 @@ function v_(s, stone) {
         for (const child of m.children)
           if (child.isMesh && child.geometry.parameters?.height === 0.42) child.visible = level === "high";
       },
+      drawArena: arenaView(M, I, x, seal),
       setScale(G) {
         const se = Math.max(1, Math.min(1.75, G));
         m.scale.set(se, 1, se);
@@ -922,7 +922,8 @@ function v_(s, stone) {
         }
         ((u.intensity = 1.45), (u.distance = Math.max(4.5, Y)));
       },
-      update(G) {
+      update(G,phase,bossPos) {
+        horizon.update(G,preferences.motion,phase,bossPos);
         for (let Y = 0; Y < Q.length; Y++) {
           const T = 0.85 + Math.sin(G * 11 + Y * 1.7) * 0.16;
           Q[Y].scale.set(T, 0.75 + Math.sin(G * 14 + Y) * 0.28, T);
@@ -946,6 +947,7 @@ function v_(s, stone) {
       },
       setBiome(G) {
         Ke(G);
+        horizon.biome(G);
       },
     }
   );
@@ -2215,7 +2217,7 @@ export class Wx {
   hurt = 0;
   snapCam = !0;
   camDist = 1;
-  desiredDist = 1;
+
   zoomUser = 1;
   paused = !1;
   rageT = 0;
@@ -2381,7 +2383,7 @@ export class Wx {
     this.hurt = 0;
     this.shake = 0;
     this.poke = 0;
-    this.fovKick = 0;
+
     this.lastEcho = null;
     this.earned = 0;
     this.buffT = 0;
@@ -2545,10 +2547,7 @@ export class Wx {
       this.glow = yn(this.glow, r, t, 2.2);
     } else this.glow = 0;
     if (
-      (this.snapCam
-        ? (this.camDist = this.desiredDist)
-        : (this.camDist = yn(this.camDist, this.desiredDist, t, 2.4)),
-      this.poseRage(t),
+      (this.poseRage(t),
       (this.mode === "playing" || this.mode === "wavebreak") && (this.fightTime += t),
       !this.shotHold && this.mode === "playing" && !this.offerId && this.soulT <= 0 && this.tickUltimate(t),
       (this.mode === "victory" || this.mode === "defeat") && this.endDelay > 0 && (this.endDelay -= t),
@@ -2577,8 +2576,9 @@ export class Wx {
           this.updateDrops(e),
           this.tickStatus(e),
           this.separate(),
-          this.clampAll(),
           this.pullVortex(e),
+          this.clampAll(),
+          tickStage(this, e),
           this.tickMeteors(e),
           this.fillMobs(),
           this.cullDead())));
@@ -2789,7 +2789,7 @@ export class Wx {
       (this.stormT = 3),
       (this.stormTick = 0.38),
       (this.flash = 0.85),
-      (this.fovKick = -4.2),
+
       (this.slowT = 0.12),
       (this.timeScale = 0.45),
       this.banner("", Bn(this.activeUlt).name, "", 1.1),
@@ -3249,6 +3249,7 @@ export class Wx {
       if (player) player.contribution = (player.contribution || 0) + Math.min(t, e.hp);
     }
     if (d && this.training) this.practiceDamage += Math.min(e.hp, t);
+    if (e === this.pilot()) this.onLocalHit?.(n.x-e.pos.x,n.z-e.pos.z);
     ((e.hp -= t), (e.flash = 1));
     const _ = e.pos.x - n.x,
       m = e.pos.z - n.z,
@@ -3562,6 +3563,7 @@ export class Wx {
     }
   }
   tickChase(e, t, n, i) {
+    if (steer(this, e, n, t)) return;
     const r = e.enemyKind;
     if (r === "caster") {
       if ((this.forward(e.yaw, Ee), i < 4.3))
@@ -3694,7 +3696,7 @@ export class Wx {
         (e.vel.z = Ee.z * this.pace(e) * 0.85),
         (e.anim = "run"),
         (e.walk += t * 5),
-        e.aiT > 1.2 && ((e.ai = "recover"), (e.aiT = 0), (e.attack = ""), (this.desiredDist = 1)));
+        e.aiT > 1.2 && ((e.ai = "recover"), (e.aiT = 0), (e.attack = "")));
       return;
     }
     if (e.ai === "windup") {
@@ -3707,6 +3709,7 @@ export class Wx {
       e.aiT > (e.evolved ? 0.42 : 0.68) * a && ((e.ai = "chase"), (e.aiT = 0));
       return;
     }
+    if (steer(this, e, n, t)) return;
     const i = this.dist(e.pos, n.pos),
       r = this.pace(e) * (e.evolved ? 1.14 : 1);
     i > 3.4
@@ -4016,6 +4019,7 @@ export class Wx {
     for (const e of this.enemies) e.alive && this.clampPos(e.pos, e.radius);
   }
   clampPos(e, t) {
+    if (this.layout && this.layout.shape !== "circle") return this.layout.clamp(e, t);
     const n = this.arenaRadius() - Math.min(t * 0.45, 1.4),
       i = Math.hypot(e.x, e.z);
     if (i > n) {
@@ -4424,6 +4428,7 @@ export class Wx {
       Ye.ui());
   }
   rollRun() {
+    this.stageSeed = Math.floor(Math.random() * 4294967296);
     let e = this.lastOpen;
     try {
       e = localStorage.getItem("wahaj-open") || e;
@@ -4467,6 +4472,7 @@ export class Wx {
       : rareRealm(e, this.runBiomes[e - 2]);
     if (rare) this.runBiomes[e - 1] = rare;
     this.realm = this.runBiomes[e - 1];
+    setStage(this);
     this.eventT = rare ? 3 : e > 1 && Math.random() < 0.3 ? 5 : 0;
     this.event = rare === "mirage" ? "نعمة السراب" : rare === "abyss" ? "مدّ الهاوية" : "زخّة الشهب";
     this.onEclipse(false);
@@ -4552,6 +4558,7 @@ export class Wx {
     if (this.party || this.training || this.wave < 2 || this.mode !== "playing") return;
     this.saveRecord();
     const save = {
+      stageSeed: this.stageSeed,
       wave: this.wave,
       job: this.discipline,
       realm: this.realm,
@@ -4580,6 +4587,7 @@ export class Wx {
     this.clearCombat();
     this.assisted = true;
     this.wave = v.wave;
+    if (Number.isInteger(v.stageSeed)) this.stageSeed = v.stageSeed >>> 0;
     this.growRun(v.wave);
     this.runBiomes[v.wave - 1] = v.realm;
     this.runBosses[v.wave - 1] = v.boss;
@@ -4735,6 +4743,11 @@ export class Wx {
       } else {
         const g = ((o + 0.5) / n) * Math.PI * 2 + this.simClock * 0.18;
         ((l = Math.sin(g) * 6.8 * this.arenaMul()), (c = Math.cos(g) * 6.8 * this.arenaMul()));
+      }
+      if (r && steer(this, i, r, e)) {
+        i.pos.x += i.vel.x * e;
+        i.pos.z += i.vel.z * e;
+        continue;
       }
       const h = l - i.pos.x,
         u = c - i.pos.z,
@@ -5229,12 +5242,6 @@ export class Wx {
         Math.round((this.burn.get(e.uid) ?? 0) * 10) / 10)
       : 0;
   }
-  noteFit(e) {
-    const t = h_(e, this.arenaMul()) * this.zoomUser;
-    (Math.abs(t - this.camDist) > Math.max(0.55, this.camDist * 0.34) &&
-      ((this.camDist = t), (this.snapCam = !0)),
-      (this.desiredDist = t));
-  }
   nudgeZoom(e) {
     this.setZoom(this.zoomUser + (e > 0 ? 0.1 : -0.1));
   }
@@ -5620,7 +5627,7 @@ export class Wx {
     (this.clearCombat(),
       (this.phase = "boss"),
       this.onBiome("gold"),
-      (this.zoomUser = 1.25),
+
       (this.snapCam = !0));
     const e = this.active();
     (e.pos.set(0, 0, 0),
@@ -5650,7 +5657,7 @@ export class Wx {
       At(e));
   }
   poseStride() {
-    (this.clearCombat(), this.onBiome("gold"), (this.zoomUser = 0.88), (this.snapCam = !0));
+    (this.clearCombat(), this.onBiome("gold"), (this.snapCam = !0));
     const e = this.active();
     (e.pos.set(0, 0, 0), (e.yaw = sn), (e.anim = "attack"), (e.atkStep = 1));
     const t = si("light", 1, "sword");
@@ -5824,7 +5831,8 @@ class Yx {
     const o = (a) => {
       a.pointerId === this.stickId && this.moveStick(a.clientX, a.clientY, i);
     };
-    (t.addEventListener("pointermove", o),
+    this.resetStick = () => r({pointerId:this.stickId});
+    (t.addEventListener("lostpointercapture", r),
       window.addEventListener("pointermove", o),
       window.addEventListener("pointerup", r),
       window.addEventListener("pointercancel", r));
@@ -5885,7 +5893,7 @@ class Yx {
     ((this.stickX = c * u), (this.stickY = -h * u));
   }
   onKey(e, t) {
-    if (e.repeat || e.target?.matches?.("input,select")) return;
+    if (e.repeat || e.target?.matches?.("input,select") || e.target?.closest?.("dialog")) return;
     t ? this.down.add(e.code) : this.down.delete(e.code);
     const n = jx(e.code);
     (n && (e.preventDefault(), this.setAction(n, t, "key")),
@@ -5895,6 +5903,8 @@ class Yx {
       t && e.code === "KeyY" && (this.ultEdge = 2));
   }
   releaseAll() {
+    this.resetStick?.();
+    this.endFrame();
     (this.down.clear(), (this.stickId = null), (this.stickX = 0), (this.stickY = 0));
     for (const e of Qc) (this.sources[e].clear(), (this.held[e] = !1));
   }
@@ -6823,7 +6833,7 @@ async function ev(s) {
   ge("#leave-practice").onclick = () => ge("#retitle").click();
   let studio;
   const drawCharacters = characterRenderer(e);
-  const rooms = setupRooms(a, partyAPI(a), f, Mr);
+  const rooms = setupCoop(setupRooms(a, partyAPI(a), f, Mr), a, partyAPI(a), f, Mr);
   ge("#home").onclick = () => ge("#retitle").click();
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
@@ -6912,10 +6922,11 @@ async function ev(s) {
         g.classList.remove("on"),
         _.classList.remove("on"));
     }),
-    sv(s, a),
+
     ge("#mute").addEventListener("click", () => {
       (Mr(), Dc(), Vo());
     }));
+  const view = cameraRig(a, n, e, u, Na.has("debug"));
   const F = Na.get("shot");
   (F === "solo" ||
     F === "boss" ||
@@ -6936,8 +6947,6 @@ async function ev(s) {
     F === "stride") &&
     (a.primeShot(F), f());
   const K = [],
-    $ = new R(),
-    W = new R(),
     Q = new R();
   let H = performance.now();
   const ae = () => {
@@ -6968,13 +6977,9 @@ async function ev(s) {
       }
       if (!a.paused) pause.classList.remove("adjusting");
       if (a.paused && pause.classList.contains("on")) {
-        if (redrawZoom) {
+        if (redrawZoom || view.dirty()) {
           redrawZoom = false;
-          a.noteFit(n.aspect);
-          a.camDist = a.desiredDist;
-          a.snapCam = true;
-          tv(0, a, n, $, W);
-          e.render(t, n);
+          view.render(0, t);
         }
         u.endFrame();
         requestAnimationFrame(de);
@@ -6983,21 +6988,21 @@ async function ev(s) {
       if (!a.paused && !a.inspecting) monitor(Z);
       else sampleStart = frames = 0;
       score(a);
-      const Be = u.snapshot();
+      const Be = view.relative(u.snapshot());
       Be.mute && (Mr(), Dc(), Vo());
       const X = a.paused ? 0 : Re;
       a.hitStop > 0 && (a.hitStop = Math.max(0, a.hitStop - X));
       const te = (a.hitStop > 0 && !a.shotHold) || a.paused,
         _e = a.hitStop > 0 || a.shotHold || a.paused ? 0 : X * a.timeScale;
-      (a.noteFit(n.aspect),
-        rooms.frame(_e, X, Be, Z),
+      (rooms.frame(_e, X, Be, Z),
         u.endFrame(te && !a.paused && !a.party?.slot),
-        tv(X, a, n, $, W),
-        i.update(Z / 1e3),
+
+        i.drawArena(a),
+        i.update(Z / 1e3, a.phase, a.phase==='boss' ? a.enemies.find(v=>v.alive && v.enemyKind==='boss')?.pos : null),
         o.update(te ? 0 : X),
         i.illuminate(o.arts, o.limit),
         drawCharacters(t, a.active()),
-        a.inspecting ? (studio ??= portraitStudio())(e, n, a.active(), a.fightTime) : e.render(t, n),
+        a.inspecting ? inspectHero(a,n,e,studio ??= portraitStudio()) : view.render(X, t),
         iv(a, n, r, K, Q));
       if (Z - lastUI >= 32) {
         nv(a, u);
@@ -7012,53 +7017,14 @@ async function ev(s) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 }
-function tv(s, e, t, n, i) {
-  if (e.mode === "title" && !e.shotHold) {
-    const l = performance.now() / 1e3,
-      c = Math.PI / 4 + Math.sin(l * 0.22) * 0.1;
-    (t.position.set(Math.sin(c) * 6.2, 7.1, Math.cos(c) * 6.2), t.lookAt(0, 1.15, 0));
-    return;
-  }
-  const r = e.focus();
-  if (e.training && e.inspecting) {
-    const distance = Math.max(e.discipline === "heavy" ? 5.65 : 4.95, 2.35 / t.aspect);
-    t.position.set(distance * 0.4, 1.85, distance * 0.91);
-    t.lookAt(0, e.discipline === "heavy" ? 1.32 : 1.16, 0);
-    e.snapCam = false;
-    return;
-  }
-  const o = e.camDist * (e.training ? 0.76 : 1);
-  if (!preferences.motion) {
-    e.shake = 0;
-    e.poke = 0;
-    e.fovKick = 0;
-  }
-  if (e.phase === "boss") {
-    const boss = e.enemies.find((unit) => unit.enemyKind === "boss" && unit.alive);
-    if (boss) r.lerp(boss.pos, 0.2);
-  }
-  if (
-    (i.set(r.x + zt.x * o, zt.y * o, r.z + zt.z * o),
-    e.snapCam ? (t.position.copy(i), (e.snapCam = !1)) : t.position.lerp(i, 1 - Math.exp(-6.4 * s)),
-    n.lerp(Zc.set(r.x, 1.1, r.z), t.position.distanceTo(i) < 0.001 ? 1 : 1 - Math.exp(-10 * s)),
-    t.lookAt(n),
-    e.shake > 0.001 &&
-      ((t.position.x += (Math.random() - 0.5) * e.shake),
-      (t.position.y += (Math.random() - 0.5) * e.shake * 0.45),
-      (t.position.z += (Math.random() - 0.5) * e.shake),
-      (e.shake *= Math.exp(-5.5 * s))),
-    e.poke > 0)
-  ) {
-    const l = e.pokeAmp * (e.poke / 0.08);
-    ((t.position.x += (Math.random() - 0.5) * l),
-      (t.position.y += (Math.random() - 0.5) * l * 0.45),
-      (t.position.z += (Math.random() - 0.5) * l),
-      (e.poke = Math.max(0, e.poke - s)));
-  }
-  const a = sl + e.fovKick;
-  ((t.fov += (a - t.fov) * (1 - Math.exp(-8 * s))),
-    (Math.abs(t.fov - a) > 0.01 || e.fovKick > 0.01) && t.updateProjectionMatrix(),
-    (e.fovKick *= Math.exp(-3.2 * s)));
+function inspectHero(game,camera,renderer,studio) {
+  const heavy = game.discipline === "heavy";
+  const distance = Math.max(heavy ? 5.65 : 4.95, 2.35 / camera.aspect);
+  camera.fov = sl;
+  camera.updateProjectionMatrix();
+  camera.position.set(distance * .4,1.85,distance * .91);
+  camera.lookAt(0,heavy ? 1.32 : 1.16,0);
+  studio(renderer,camera,game.active(),game.fightTime);
 }
 function teamBoard(game) {
   const team = game.party;
@@ -7168,7 +7134,7 @@ function nv(s, e) {
     (ge("#heroHp").style.transform = `scaleX(${Math.max(0, t.heroHp / Math.max(1, t.heroMax))})`),
     (ge("#quota").textContent = t.boss
       ? "الزعيم في الحلبة"
-      : `الوحوش: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
+      : challengeLabel(s) || `الوحوش: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
     ge("#boss").classList.toggle("on", !!t.boss && t.mode === "playing"),
     t.boss &&
       ((ge("#bossName").textContent = t.boss.name),
@@ -7341,37 +7307,6 @@ function iv(s, e, t, n, i) {
     }
   }
 }
-function sv(s, e) {
-  const t = new Map();
-  let n = 0,
-    i = 1;
-  const r = (l) =>
-    !!l.target?.closest?.("button, #stickzone, #actions, #pause, #ultpick, #help, #title, #end");
-  (s.addEventListener("pointerdown", (l) => {
-    if (!r(l) && (t.set(l.pointerId, { x: l.clientX, y: l.clientY }), t.size === 2)) {
-      const [c, h] = [...t.values()];
-      ((n = Math.hypot(c.x - h.x, c.y - h.y) || 1), (i = e.zoomUser));
-    }
-  }),
-    s.addEventListener("pointermove", (l) => {
-      if (!t.has(l.pointerId) || (t.set(l.pointerId, { x: l.clientX, y: l.clientY }), t.size !== 2 || n <= 0))
-        return;
-      const [c, h] = [...t.values()],
-        u = Math.hypot(c.x - h.x, c.y - h.y);
-      e.setZoom(i * n / Math.max(1, u));
-    }));
-  const o = (l) => t.delete(l.pointerId);
-  (s.addEventListener("pointerup", o), s.addEventListener("pointercancel", o));
-  let a = 0;
-  window.addEventListener(
-    "wheel",
-    (l) => {
-      e.mode !== "title" && !e.paused &&
-        (l.preventDefault(), (a += l.deltaY), !(Math.abs(a) < 60) && (e.nudgeZoom(a > 0 ? 1 : -1), (a = 0)));
-    },
-    { passive: !1 },
-  );
-}
 function rv(s) {
   const e = s.soulCards(),
     t = s.soulT > 0 && e.length > 0;
@@ -7403,6 +7338,7 @@ function Vo() {
 function ov(s) {
   const e = s.active();
   window.__WAHAJ = {
+    previewWorld: id => { if (!s.party && Xc.includes(id)) s.onBiome(id); },
     testArt: (kind) => {
       if (s.party || !Dx.has(kind) || s.mode !== "playing") return;
       s.clearCombat();
@@ -7451,6 +7387,16 @@ function ov(s) {
     dropPower: () => s.debugDropPower(),
     crit: () => s.debugCrit(),
     rings: s.ringColors(),
+    layout: s.layout?.shape,
+    stageSeed: s.stageSeed,
+    objective: s.challenge?.kind || "hunt",
+    previewArena: (shape, objective = "hunt") => {
+      if (!s.party && s.mode === "playing") {
+        setStage(s,{shape, objective});
+        s.pilot().iFrame = 20;
+        s.bannerT = s.hintT = 0;
+      }
+    },
     arena: s.arenaRadius(),
     size: s.arenaSize,
     setArena: (t) => s.debugArena(t),

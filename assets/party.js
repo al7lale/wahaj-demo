@@ -118,7 +118,7 @@ function applyUnit(unit, view) {
 export class Party {
   survival = 0;
   spent = false;
-  constructor(game, api, roster, slot, bots = false) {
+  constructor(game, api, roster, slot, bots = false, replica = false) {
     this.game = game;
     this.api = api;
     this.slot = slot;
@@ -128,14 +128,14 @@ export class Party {
     this.roster = roster;
     this.players = [];
     game.startRun();
-    if (slot) game.clearCombat();
+    if (slot || replica) game.clearCombat();
     game.party = this;
     for (const [index, job] of roster.entries()) {
       const hero = index === slot ? game.active() : api.hero(job);
       hero.pos.set([0, 1.9, -1.9, 0][index], 0, index === 3 ? 2.15 : 0);
       hero.name = (bots && index ? "بوت " : "") + (index + 1) + " · " + classes[job].name;
       hero.teammate = index !== slot;
-      const controller = index === slot ? game : slot ? null : fighter(game, hero);
+      const controller = index === slot ? game : slot || replica ? null : fighter(game, hero);
       this.players.push({
         bot: !!bots && index > 0,
         kills: 0,
@@ -149,7 +149,7 @@ export class Party {
       });
     }
     game.remoteFighters = this.players.filter((player) => player.index !== slot);
-    if (!slot) {
+    if (!slot && !replica) {
       for (const foe of game.enemies) this.scaleEnemy(foe);
       game.vfx.relay = (...args) => {
         if (this.events.length < 36) this.events.push(args);
@@ -383,7 +383,7 @@ export class Party {
     if (
       !Number.isSafeInteger(frame.wave) ||
       frame.wave < 1 ||
-      frame.wave > g.wave + 1 ||
+      (!g.authoritative && frame.wave > g.wave + 1) ||
       !["mirage", "abyss", "forest", "gold", "snow", "volcano", "desert"].includes(frame.realm)
     )
       throw Error("Invalid realm");
@@ -536,7 +536,6 @@ export class Party {
     if (this.frozen) dt = 0;
     g.simClock += dt;
     g.hintT = Math.max(0, g.hintT - dt);
-    g.camDist += (g.desiredDist - g.camDist) * (1 - Math.exp(-4 * dt));
     g.poseRage(dt);
     g.paintEyes();
     for (const unit of [...this.owned.values(), ...this.players.map((p) => p.hero)]) {

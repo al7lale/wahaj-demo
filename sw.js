@@ -1,5 +1,5 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "9";
+const CACHE = PREFIX + "10";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -19,7 +19,13 @@ const PRECACHE = [
   "./assets/cairo-latin-400-normal-Dh7otpdh.woff2",
   "./assets/cairo-latin-700-normal-C3GYtKbV.woff2",
   "./assets/cairo-latin-900-normal-CZYZHNME.woff2",
-  "./assets/game.js",
+  "./assets/camera.js",
+  "./assets/viewmodel.js",
+  "./assets/view.css",
+  "./assets/horizon.js",
+  "./assets/coop.js",
+  "./assets/arena.js", "./assets/game.js",
+  "./models/guardian.glb",
   "./assets/season.js",
   "./assets/voice.js",
   "./assets/journey.js",
@@ -108,3 +114,4 @@ self.addEventListener("fetch", (event) => {
       }),
   );
 });
+

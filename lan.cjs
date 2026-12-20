@@ -16,7 +16,8 @@ const mime = {
   ".glb": "model/gltf-binary",
   ".webmanifest": "application/manifest+json",
 };
-function localServer() {
+function localServer(options) {
+  const coop = require("./coop-server.cjs").hub(options);
   const clients = new Map();
   const http = createServer(async (req, res) => {
     const path = req.url.split("?")[0] || "/",
@@ -48,6 +49,7 @@ function localServer() {
     verifyClient: ({ origin, req }) => origin === "http://" + req.headers.host,
   });
   ws.on("connection", (c) => {
+    c.on("error", () => c.terminate());
     c.peers = new Set();
     const send = (peer, message) => {
       if (peer.readyState === 1 && peer.bufferedAmount < 262144) peer.send(JSON.stringify(message));
@@ -67,6 +69,10 @@ function localServer() {
         return c.close();
       }
       if (!msg || typeof msg !== "object") return c.close();
+      if (!c.id && (msg.coop || c.coop)) {
+        c.coop = true;
+        return coop(c, msg, raw.length);
+      }
       if (!c.id) {
         if (
           typeof msg.id !== "string" ||
@@ -115,9 +121,10 @@ if (require.main === module) {
   const ips = Object.values(networkInterfaces())
     .flat()
     .filter((i) => i.family === "IPv4" && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address));
-  const address = ips[0]?.address || "127.0.0.1";
+  const address = process.env.HOST || ips[0]?.address || "127.0.0.1";
+  const port = Number(process.env.PORT || 3000);
   const server = localServer();
-  server.listen(3000, address, () =>
-    console.log("وهج · افتحوا هذا الرابط على نفس الشبكة\nhttp://" + address + ":3000/\nCtrl+C لإيقاف الغرفة"),
+  server.listen(port, address, () =>
+    console.log("وهج · افتحوا هذا الرابط على نفس الشبكة\nhttp://" + address + ":" + port + "/\nCtrl+C لإيقاف الغرفة"),
   );
 }

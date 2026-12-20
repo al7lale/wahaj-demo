@@ -1,0 +1,307 @@
+// Node 22.13+ authoritative simulation. Only the browser client ships in assets/.
+const { randomBytes, randomInt } = require("node:crypto");
+const { readFile } = require("node:fs/promises");
+const { join } = require("node:path");
+const { Wx, partyAPI, ox } = require("./assets/game.js");
+const { Party, controls } = require("./assets/party.js");
+const { classes } = require("./assets/embers.js");
+const { alias } = require("./assets/season.js");
+const { M0: Scene, Qe: Group, w_: Loader } = require("./assets/three-runtime.js");
+let library;
+function preload() {
+  globalThis.self ??= globalThis;
+  globalThis.createImageBitmap ??= async () => ({ width: 1, height: 1 });
+  return library ??= ox(async (file) => {
+    const b = await readFile(join(__dirname, "models", file));
+    return new Loader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), "");
+  });
+}
+
+function effects() {
+  // Keep combat meshes for the original simulation. Relay transient FX as events.
+  const visual = { set() {}, update() {}, dispose() {} };
+  const point = (v) => [v.x, v.z];
+  return new Proxy({
+    makeOrb: () => new Group(),
+    slash(p, yaw, color, arc, range, step) { this.relay?.("slash", point(p), color.getHex(), yaw, step, arc, range); },
+    element(kind, p, src) { this.relay?.(kind, point(p), point(src)); },
+    shockwave(p, c, radius) { this.relay?.("wave", point(p), c.getHex(), radius); },
+    burst(p, c) { this.relay?.("burst", point(p), c.getHex()); },
+    relay: null,
+  }, { get: (obj, name) => name in obj ? obj[name] : () => visual });
+}
+
+const defaults = { shared: 60, individual: 20, teams: 10, rescue: 10 };
+function formation(seed, wave, active, previous, weights = defaults) {
+  const draw = (s) => {
+    let n = Math.imul(s ^ (s >>> 16), 0x45d9f3b);
+    n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
+  if (wave === 1 || active < 2 || previous?.split) return "shared";
+  let roll = draw(seed + wave) * Object.values(weights).reduce((a, b) => a + b, 0);
+  for (const [name, weight] of Object.entries(weights)) {
+    if ((roll -= weight) < 0) return name;
+  }
+  return "shared";
+}
+
+function gather(game) {
+  const players = game.party.players;
+  for (const { hero, index } of players) {
+    const angle = index * Math.PI * 2 / players.length;
+    hero.pos.set(Math.cos(angle) * 2, 0, Math.sin(angle) * 2);
+    hero.vel.set(0, 0, 0);
+  }
+  for (const ally of game.allies) if (ally.alive) ally.pos.set(0, 0, 0);
+  for (const shot of game.projectiles) shot.life = 0;
+  for (const warning of game.telegraphs) warning.done = true;
+}
+
+function beginStage(room) {
+  const { game: g, members, seed } = room;
+  const active = g.party.players.filter(p => members[p.index].socket);
+  const name = formation(seed, g.wave, active.length, room.stage, room.weights);
+  const stage = room.stage = {
+    name, wave: g.wave, seed: (seed + g.wave) >>> 0, split: name !== "shared",
+    zones: [], remaining: 0, joined: false,
+  };
+  if (!stage.split) return;
+  stage.remaining = 28;
+  const count = name === "individual" ? active.length : 2;
+  for (let j = 0; j < count; j++) {
+    const a = Math.PI / 4 + 2 * j * Math.PI / count;
+    const zone = { x: 12 * Math.cos(a), z: 12 * Math.sin(a), radius: count > 2 ? 6 : 8,
+      slots: [], left: 0, open: false };
+    stage.zones.push(zone);
+  }
+  active.forEach(({ hero, index }, j) => {
+    const z = stage.zones[name === "rescue" ? Number(j !== 0) : j % count];
+    hero.pos.set(z.x - 1.6, 0, z.z + z.slots.length * 1.5 - 0.75);
+    z.slots.push(index);
+  });
+  g.enemies.filter(e => e.alive).forEach((foe, i) => {
+    const z = stage.zones[i % count];
+    foe.pos.set(z.x + 2.4, 0, z.z + 1.7 * z.left++ - 1.5);
+    foe.zone = z;
+    // Individual encounters should not have the HP of a full-party monster.
+    foe.hp = foe.maxHp = Math.ceil(foe.hp * (1 + (z.slots.length - 1) * .43) /
+      (1 + (active.length - 1) * .43));
+  });
+  g.banner("✦ " + count, name === "rescue" ? "إنقاذ" : name === "teams" ? "فريقان" : "تحدّي الدوائر",
+    "اهزم وحوشك ثم ساعد رفاقك", 2);
+}
+
+function contain(pos, zone) {
+  const dx = pos.x - zone.x, dz = pos.z - zone.z;
+  const scale = (zone.radius - .45) / Math.hypot(dx, dz);
+  if (scale < 1) {
+    pos.x = zone.x + dx * scale;
+    pos.z = zone.z + dz * scale;
+  }
+}
+
+function stepStage(room, dt) {
+  const { game: g, stage, members } = room;
+  if (stage.wave !== g.wave) return beginStage(room);
+  if (!stage.split || stage.joined || g.phase !== "hunt") return;
+  stage.remaining = Math.max(0, stage.remaining - dt);
+  const players = g.party.players;
+  for (const z of stage.zones) {
+    z.left = g.enemies.filter(e => e.alive && e.zone === z).length;
+    z.open ||= !z.left || !z.slots.some(i => members[i].socket && players[i].hero.alive);
+    if (!z.open) {
+      for (const i of z.slots) contain(players[i].hero.pos, z);
+      for (const e of g.enemies) if (e.zone === z && e.alive) contain(e.pos, z);
+    }
+  }
+  if (stage.name === "rescue" && stage.zones[1].open) stage.zones[0].open = true;
+  if (!stage.remaining || stage.zones.every(z => z.open)) {
+    stage.joined = true;
+    stage.zones = [];
+    gather(g);
+    g.banner("✦", "التقاء الفريق", "أكملوا القتال معًا", 1.5);
+  }
+}
+
+async function start(room) {
+  const lib = await preload();
+  if (room.closed || room.members.some(m => !m.socket)) return;
+  const g = room.game = new Wx(new Scene(), effects(), lib);
+  g.authoritative = true;
+  g.discipline = room.members[0].job;
+  g.arenaSize = "large";
+  g.progress.suit = room.members[0].suit;
+  g.avatarIndex = room.members[0].girl ? 2 : 0;
+  const party = new Party(g, partyAPI(g), room.members.map(m => m.job), 0);
+  for (const p of party.players) {
+    const m = room.members[p.index];
+    p.hero.name = m.nick;
+    if (p.index) party.api.dress(p.hero, m.suit);
+  }
+  party.scaleEnemy = foe => {
+    const count = room.members.filter(m => m.socket).length;
+    foe.hp = foe.maxHp = Math.round(foe.maxHp * (1 + Math.max(0, count - 1) *
+      (foe.enemyKind === "boss" ? .78 : .43)));
+  };
+  // Keep the normal kill goal but stop replenishment inside locked challenges.
+  const fill = g.fillMobs.bind(g), boss = g.beginBoss.bind(g);
+  g.fillMobs = () => {
+    if (room.stage?.wave === g.wave && room.stage.split && !room.stage.joined) return;
+    fill();
+  };
+  g.beginBoss = () => {
+    if (g.phase !== "hunt") return;
+    room.stage.zones = [];
+    room.stage.joined = true;
+    gather(g);
+    boss();
+  };
+  beginStage(room);
+  room.tick = 0;
+  for (const m of room.members) welcome(room, m);
+}
+
+function update(room) {
+  const { game: g, members } = room;
+  const dt = 1 / 30;
+  const host = g.party.players[0];
+  host.silence = (host.silence || 0) + dt;
+  if (host.silence > .55) host.input = controls({});
+  g.hitStop = Math.max(0, g.hitStop - dt);
+  g.update(g.hitStop ? 0 : dt * g.timeScale, dt, host.input);
+  if (!g.hitStop) host.input = controls({ x: host.input.x, y: host.input.y, lightHeld: host.input.lightHeld });
+  stepStage(room, dt);
+  if (++room.tick % 2) return;
+  const frame = g.party.snapshot();
+  frame.tick = room.tick;
+  frame.stage = room.stage;
+  frame.connected = members.map(m => !!m.socket);
+  frame.loot = frame.loot.slice(0, 5);
+  const raw = JSON.stringify(frame);
+  for (const { socket } of members) {
+    if (socket?.readyState === 1 && socket.bufferedAmount < 65536) socket.send(raw);
+  }
+}
+
+function send(socket, packet) {
+  if (socket?.readyState === 1) socket.send(JSON.stringify(packet));
+}
+function welcome(room, member) {
+  send(member.socket, {
+    type: room.game ? "play" : "lobby", code: room.code, token: member.token,
+    slot: room.members.indexOf(member),
+    roster: room.members.map(({ job, nick, ready, girl }) => ({ job, nick, ready, girl })),
+  });
+}
+function lobby(room) {
+  for (const m of room.members) welcome(room, m);
+}
+
+function hub({ weights = defaults, rooms = new Map(), makeSeed = () => randomInt(2 ** 32) } = {}) {
+  function destroy(room) {
+    clearInterval(room.timer);
+    room.closed = true;
+    rooms.delete(room.code);
+    for (const m of room.members) {
+      send(m.socket, { type: "ended" });
+      m.socket?.close();
+    }
+  }
+  function create() {
+    let code;
+    do {
+      code = Array.from(randomBytes(8), n => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
+    } while (rooms.has(code));
+    const room = { code, members: [], weights, seed: makeSeed(), last: Date.now(), heartbeat: 0 };
+    rooms.set(code, room);
+    room.timer = setInterval(() => {
+      const now = Date.now();
+      if (++room.heartbeat >= 150) {
+        room.heartbeat = 0;
+        for (const { socket } of room.members) if (socket) {
+          if (socket.unresponsive) socket.terminate();
+          else { socket.unresponsive = true; socket.ping(); }
+        }
+      }
+      if (!room.members.some(m => m.socket)) {
+        if (!room.game || now - room.last > 60000) destroy(room);
+        return;
+      }
+      room.last = now;
+      if (!room.game) return;
+      try { update(room); }
+      catch (err) {
+        console.error("Co-op simulation stopped", err);
+        destroy(room);
+      }
+    }, 1000 / 30);
+    room.timer.unref();
+    return room;
+  }
+  return (socket, msg, size) => {
+    const reject = () => {
+      send(socket, { type: "ended" });
+      socket.close();
+    };
+    if (socket.readyState !== 1 || size > 1024) return reject();
+    const second = Math.floor(Date.now() / 1000);
+    if (socket.window !== second) { socket.window = second; socket.count = 0; }
+    if (++socket.count > 90) return socket.close();
+    if (!socket.room) {
+      if (msg.coop !== 1 || typeof msg.job !== "string" || !Object.hasOwn(classes, msg.job)) return reject();
+      if (msg.create && (rooms.size >= 32 || msg.token)) return reject();
+      const room = msg.create ? create() : rooms.get(msg.code);
+      if (!room) return reject();
+      let m;
+      if (msg.token) {
+        m = room.members.find(m => m.token === msg.token);
+        if (!m || !room.game) return reject();
+        m.socket?.terminate();
+      } else {
+        if (room.game || room.starting || room.members.length >= 4) return reject();
+        m = { job: msg.job, nick: alias(msg.nick) || classes[msg.job].name, girl: !!msg.girl,
+          token: randomBytes(24).toString("hex"), ready: false, seq: -1,
+          suit: Number.isSafeInteger(msg.suit) && msg.suit >= 0 && msg.suit <= 1000000 ? msg.suit : 0 };
+        room.members.push(m);
+      }
+      socket.room = room;
+      socket.member = m;
+      m.seq = -1;
+      m.socket = socket;
+      socket.on("pong", () => { socket.unresponsive = false; });
+      socket.on("close", () => {
+        if (m.socket !== socket || room.closed) return;
+        m.socket = null;
+        if (!room.game) {
+          room.members.splice(room.members.indexOf(m), 1);
+          lobby(room);
+        } else room.game.party.players[room.members.indexOf(m)].input = controls({});
+      });
+      if (room.game) welcome(room, m);
+      else lobby(room);
+      return;
+    }
+    const { room, member } = socket;
+    if (member.socket !== socket || room.closed) return;
+    if (msg.type === "leave") {
+      member.token = null;
+      return socket.close();
+    }
+    if (room.game) {
+      if (msg.type !== "input" || !Number.isSafeInteger(msg.seq) || msg.seq <= member.seq ||
+          typeof msg.keys !== "object" || !msg.keys) return;
+      member.seq = msg.seq;
+      room.game.party.input(room.members.indexOf(member), controls(msg.keys));
+    } else if (msg.type === "ready" && !room.starting) {
+      member.ready = true;
+      lobby(room);
+      if (room.members.every(m => m.ready)) {
+        room.starting = true;
+        start(room).catch(err => { console.error("Could not start co-op", err); destroy(room); });
+      }
+    }
+  };
+}
+module.exports = { hub, start, update, formation };
+
