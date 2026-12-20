@@ -60,6 +60,7 @@ function fighter(game, hero) {
     banner: game.banner.bind(game),
     award: game.award.bind(game),
   });
+  if (game.authoritative) { controller.legend=null; controller.legendLabel=""; }
   controller.makeMeteors();
   return controller;
 }
@@ -317,6 +318,8 @@ export class Party {
       ...unitView(hero),
       contribution: round(this.players.find((p) => p.hero === hero).contribution || 0),
       suit: hero.suit,
+      relic:g.authoritative ? c.legend?.element : undefined,
+      rank:g.authoritative ? c.legend?.tier : undefined,
       cd: round(hero.cd),
       rage: round(c.rageT),
       cdMax: round(hero.cdMax),
@@ -417,8 +420,8 @@ export class Party {
     if (g.phase !== frame.phase && frame.phase === "celebrate") g.unlockSuit(frame.wave);
     g.phase = frame.phase;
     g.wave = frame.wave;
-    g.runBiomes[g.wave - 1] = g.realm;
-    g.runMods[g.wave - 1] = g.roundMod = frame.mod;
+    g.runBiomes[g.planIndex(g.wave)] = g.realm;
+    g.runMods[g.planIndex(g.wave)] = g.roundMod = frame.mod;
     g.kills = frame.kills;
     g.killGoal = frame.goal;
     g.defeated = frame.defeated;
@@ -442,6 +445,11 @@ export class Party {
         view.suit <= 1000000
       )
         this.api.dress(hero, view.suit);
+      if(g.authoritative && index!==this.slot && view.relic && hero.relic!==view.relic &&
+        ["fire","bolt","ice"].includes(view.relic)){
+        g.tintHeldWeapon(hero, {element:view.relic});
+        hero.relic=view.relic;
+      }
       applyUnit(hero, view);
     }
     if (save) record(g, victory);
@@ -454,12 +462,12 @@ export class Party {
     g.stormT = me.storm;
     g.activeSlot = me.storm > 0 ? 0 : -1;
     g.combo = me.combo;
-    if (
-      frame.legend &&
-      ["fire", "bolt", "ice"].includes(frame.legend) &&
-      (g.legend?.element !== frame.legend || g.legend?.tier !== frame.tier)
-    )
-      g.equipLegend(frame.legend, frame.tier);
+    const relic = g.authoritative ? me.relic : frame.legend;
+    const rank = g.authoritative ? me.rank : frame.tier;
+    if (["fire", "bolt", "ice"].includes(relic) &&
+        Number.isInteger(rank) && rank>=1 && rank<=12 &&
+        (g.legend?.element !== relic || g.legend?.tier !== rank))
+      g.equipLegend(relic, rank);
     g.bannerT = 0;
     if (frame.banner) g.banner(frame.banner.kicker, frame.banner.big, frame.banner.sub, 1);
     if (frame.paused) g.banner("الفريق", "توقّف مؤقت", "بانتظار المضيف", 1);

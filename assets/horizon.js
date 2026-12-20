@@ -13,6 +13,11 @@ const colors = {
   volcano: [0x211329, 0x773143, 0xff803d, 0xa03c33, 0x352338, 0x261e34, 0xff681e],
   forest:  [0x123946, 0x539885, 0xfffeba, 0x76bc9c, 0x174256, 0x134d4f, 0x6bffcb],
   desert:  [0x312454, 0xb74f79, 0xffbb79, 0xf48c71, 0x702c58, 0xd37549, 0xfbd771],
+  sky:     [0x273d9f, 0x69bdf5, 0xfffbd8, 0xe0efff, 0x8172be, 0x829dd4, 0xffe6a1],
+  castle:  [0x100d32, 0x3f3864, 0xcd6583, 0x82638a, 0x261e3a, 0x3b3657, 0xffc47e],
+  ocean:   [0x6cfaf1, 0x057e9e, 0x063660, 0x086987, 0x164867, 0x14616c, 0x64ffdd],
+  cavern:  [0x130c28, 0x472367, 0x7f449e, 0x633990, 0x2b1646, 0x462568, 0xf595ff],
+  cosmic:  [0x070a24, 0x292459, 0x7e44bc, 0x564399, 0x1c1542, 0x312854, 0x66f5ff],
   abyss:   [0x130c2a, 0x612f9e, 0xfe99f5, 0xa253be, 0x32204a, 0x41265a, 0xf6beff],
   mirage:  [0x170e3a, 0x7f4ba3, 0xffb599, 0xd283a5, 0x56365a, 0xad5f5d, 0xfbdfa1]
 };
@@ -35,11 +40,41 @@ function skyMap(texture, id) {
   sky.addColorStop(1, horizon);
   c.fillStyle = sky;
   c.fillRect(0,0,2048,1024);
-  const night = ["snow","abyss","desert","mirage"].includes(id);
+  if(id==="cosmic" || id==="sky"){
+    const below=c.createLinearGradient(0,540,0,1024);
+    below.addColorStop(0,horizon);
+    below.addColorStop(.55,id==="cosmic"?"#171435":"#a8d4ff");
+    below.addColorStop(1,id==="cosmic"?"#050422":"#fffbf4");
+    c.fillStyle=below;
+    c.fillRect(0,540,2048,484);
+  }
+  const night = ["snow","abyss","desert","mirage","castle","cosmic","cavern"].includes(id);
+  if(id==="ocean"||id==="cosmic"){
+    c.save();
+    c.globalCompositeOperation="lighter";
+    for(let k=0;k<42;k++){
+      const u=random()*2048;
+      if(id==="ocean"){
+        const beam=c.createLinearGradient(0,100,0,500);
+        beam.addColorStop(0,"#7dfefa44");
+        beam.addColorStop(1,"#81f8fa00");
+        c.fillStyle=beam;
+        c.beginPath();c.moveTo(u,100);c.lineTo(u+30,100);
+        c.lineTo(u-150,500);c.lineTo(u-244,500);c.fill();
+      }else{
+        const v=300+85*Math.sin(u*.009)+random()*100;
+        const mist=c.createRadialGradient(u,v,0,u,v,146);
+        mist.addColorStop(0,k%2?"#cf4ce832":"#208dff3a");
+        mist.addColorStop(1,"#1d114900");
+        c.fillStyle=mist;c.fillRect(u-146,v-146,292,292);
+      }
+    }
+    c.restore();
+  }
   if (night) {
     for(let j=0;j<670;j++){
       c.fillStyle = "rgba(255,255,255," + random() + ")";
-      c.fillRect(random()*2048, random()*420, 1.4,1.4);
+      c.fillRect(random()*2048, random()*(id==="cosmic"?1024:420), 1.4,1.4);
     }
   }
   if(id === "snow" || id === "abyss"){
@@ -57,12 +92,23 @@ function skyMap(texture, id) {
   }
   // The sphere's equator faces -X at U=0 and -Z at U=.75.
   const x=1710, y=night ? 329 : 389, r=id === "desert" ? 46 : 28;
+  if(id==="cosmic"){
+    for(const [u,v,size] of [[1440,342,43],[1875,388,21],[510,315,79],[918,244,25],[237,368,41]]){
+      const orb=c.createRadialGradient(u+size*.55,v-size*.68,0,u,v,size*1.05);
+      orb.addColorStop(0,"#bddbff");orb.addColorStop(.43,"#a06bb6");
+      orb.addColorStop(.9,"#230d40");orb.addColorStop(1,"#af70ff");
+      c.fillStyle=orb;c.beginPath();c.arc(u,v,size,0,tau);c.fill();
+      c.strokeStyle="#dcaaffbf";c.lineWidth=3;
+      c.beginPath();c.ellipse(u,v,size*1.68,size*.23,-.27,0,PI);c.stroke();
+    }
+  }
+  if(id==="ocean"||id==="cavern")return;
   const light=c.createRadialGradient(x,y,0,x,y,r*6);
   light.addColorStop(0,"#fffbd9");light.addColorStop(.165,"#fffbd9");
   light.addColorStop(.17,night ? "#e1cafe66" : "#fff79788");
   light.addColorStop(1,"#ffcc9300");
   c.fillStyle=light;c.fillRect(x-r*6,y-r*6,r*12,r*12);
-  for(let j=0;j<60;j++){
+  for(let j=0;j<(id==="cosmic"?0:60);j++){
     const u=random()*2048, v=220+random()*275;
     c.fillStyle=id === "volcano" ? "#30192b39" : "#fff2b41c";
     for(const d of [-2048,0,2048]){
@@ -124,6 +170,73 @@ function landscape(id,low){
       fn(x,z,a,i);
     }
   };
+  // Each outer realm has its own horizon silhouette. Floating regions leave
+  // void below the rim instead of drawing the terrestrial foothills.
+  if(id==="sky"){
+    scatter(low?11:19,23,19,(x,z,a,i)=>{
+      const y=2+random()*12,w=3+random()*4;
+      loft(x,y-1.9*w,z,.21,1.9*w,w,rock,7,0,3);
+      loft(x,y,z,w,.72,w*.93,0xeef9ff,7,0,3);
+      loft(x,y+.72,z,w*.89,.32,w*.72,0x72cca1,7,0,3);
+      // Tiers, fluted columns and a pyramidal pediment.
+      const h=y+1;
+      if(i%2===0){
+        for(const dx of [-1.7,1.7])for(const dz of [-1.7,1.7]){
+          loft(x+dx,h,z+dz,.42,4,.32,0xfff4da,7,0,3);
+          loft(x+dx,h+3.43,z+dz,.53,.49,.57,glow,7,0,3);
+        }
+        loft(x,h+3.91,z,3.9,.46,4.12,glow,4,0,3);
+        loft(x,h+4.37,z,4.12,2.62,0,0x498bbf,4,0,3);
+        loft(x,h+6.88,z,.3,1.21,0,glow,5,0,3);
+      }
+      for(let j=-1;j<=1;j++){
+        const u=x-sin(a)*(w-.32)+j*cos(a)*.49;
+        const v=z-cos(a)*(w-.32)-j*sin(a)*.49;
+        loft(u,-16,v,.17,16+y+.57,.41,j?0x75ddf1:0xf6ffff,6,0,4);
+      }
+      if(i%3===0){
+        const bridge=(q,s)=>point(a+q,Math.hypot(x,z)+s,h+.06);
+        for(let j=0;j<8;j++)
+          quad(bridge(j*.04,-.95),bridge(j*.04,.95),bridge((j+1)*.04,.95),bridge((j+1)*.04,-.95),0xacfcff,1.18,3);
+      }
+    });
+    scatter(low?18:36,19,36,(x,z,a,i)=>{
+      const y=-8+random()*6;
+      for(let j=0;j<3;j++){
+        const u=x+j*3,v=z+cos(j*2)*2,r=3+random()*5;
+        loft(u,y-3,v,.2,3,r,0xdcd8ff,7,0,5);
+        loft(u,y,v,r,1.4+random()*1.8,1,0xfffaff,7,0,5);
+      }
+    });
+    return build();
+  }
+  if(id==="cosmic"){
+    scatter(low?14:23,18,14,(x,z,a,j)=>{
+      const y=1+random()*11;
+      loft(x,y-3,z,.12,3,2.1,rock,5,0,3);
+      loft(x,y,z,2.12,.23,2.12,glow,5,0,3);
+      loft(x,y+.23,z,2.12,.6,1.9,ground,5,0,3);
+      if(j%3===0){
+        // Fractured concentric stargates.
+        const arc=(q,r)=>[x+cos(a)*cos(q)*r,y+4.45+sin(q)*r,z-sin(a)*cos(q)*r];
+        for(let k=0;k<32;k++){
+          const l=k*tau/32,r=(k+.95)*tau/32;
+          quad(arc(l,3.67),arc(l,4.11),arc(r,4.11),arc(r,3.67),k%4?0x9e6ada:glow,1,3);
+          quad(arc(l,3.44),arc(l,3.53),arc(r,3.53),arc(r,3.44),glow,1,3);
+          if(k%4===0)tri(arc(l,4.12),arc(l+.19,4.12),arc(l+.09,5.22),0xf8b2ff,1,3);
+        }
+      }else{
+        loft(x,y+.83,z,.93,6,.47,rock,4,0,3);
+        loft(x,y+6.83,z,.47,1.72,0,0xea92ff,4,0,3);
+      }
+    });
+    scatter(low?34:83,14.5,23,(x,z,a,j)=>{
+      const y=random()*24-10;
+      loft(x,y,z,.06,.9,.48,j%4?rock:glow,4,0,3);
+      loft(x,y+.9,z,.48,.4,0,ground,4,0,3);
+    });
+    return build();
+  }
   // Terrain includes the undercroft, with ridged dune crests or lake/river banks.
   let last;
   for(const radius of [12.66,14,18,21,25,32,40,46,52,60,68]){
@@ -142,6 +255,97 @@ function landscape(id,low){
         river ? 1.3 : .84+.13*random()+.17*sin(k+radius*.62), river ? 2 : 0);
     }
     last=ring;
+  }
+  if(id==="castle"){
+    const grey=0x5a506e;
+    scatter(low?14:24,26,8,(x,z,a,i)=>{
+      const h=8+random()*8+(i%5===0?8:0);
+      loft(x,-3,z,4.5,h+3,3.37,ground,8);
+      loft(x,h,z,3.46,.81,3.82,grey,8);
+      loft(x,h+.81,z,3.92,h*.55,0,rock,8);
+      loft(x,h*1.55+.7,z,.12,1.6,.06,glow,4);
+      for(let j=-1;j<=1;j++){
+        const u=a+j*.48,X=x-sin(u)*3.62,Z=z-cos(u)*3.62;
+        loft(X,h-5,Z,.42,3,.42,j?glow:0xff476e,6,0,2);
+        loft(X,h-2,Z,.42,.9,0,j?glow:0xff476e,6,0,2);
+      }
+    });
+    for(let k=0;k<24;k++){
+      const a=k*tau/24,b=(k+1)*tau/24;
+      const [x,,z]=point(a,19,0);
+      loft(x,-.3,z,.57,6,.46,grey,6);
+      loft(x,5.7,z,.68,2.6,0,rock,6);
+      for(let j=0;j<8;j++){
+        const arc=(u,d)=>point(a+(b-a)*u,19,3.2+2.98*(1-Math.abs(2*u-1)**1.4)+d);
+        quad(arc(j/8,0),arc(j/8,.5),arc((j+1)/8,.5),arc((j+1)/8,0),grey);
+      }
+      loft(x*.968,2.4,z*.968,.24,.53,.18,glow,6,0,2);
+    }
+    scatter(low?21:43,13.8,4,(x,z,a,i)=>{
+      const h=.61+random()*.96;
+      loft(x,0,z,.56,h,.49,grey,4,.16,0,.43,a);
+      loft(x+.16,h,z,.5,.36,0,rock,4,.05,0,.4,a);
+      if(i%3===0){
+        loft(x,h+.6,z,.04,.65,.34,0x98f3ff,7,0,3);
+        loft(x,h+1.25,z,.34,.42,0,0xe9eaff,7,0,3);
+      }
+    });
+    return build();
+  }
+  if(id==="ocean"){
+    scatter(low?18:31,22,11,(x,z,a,i)=>{
+      const h=3+random()*10;
+      loft(x,-2,z,1.46,h+2,.99,0x337b83,10);
+      loft(x,h,z,1.44,.76,1.48,rock,7);
+      loft(x,h+.76,z,1.49,.39,.84,0x659e77,7);
+      if(i%4===0)loft(x,h+1.1,z,.21,3.2,.89,glow,6,.62,1);
+    });
+    scatter(low?27:55,13.6,6,(x,z,a,i)=>{
+      const h=.61+random()*1.56;
+      if(i%3===1){
+        for(let j=-1;j<=1;j++){
+          loft(x+j*.21,0,z,.19,h*1.5,0,0x32ca96,5,j*.49,1);
+        }
+      }else{
+        const tint=[0xfb6472,0xff9b71,0x995aed,0x60eac8][i%4];
+        loft(x,0,z,.19,h,.081,tint,6,0,1);
+        for(const j of [-1,1]){
+          loft(x,h*.37,z,.14,h*.26,.091,tint,5,j*.48,1);
+          loft(x+j*.48,h*.63,z,.092,h*.42,.064,tint,5,j*.054,1);
+          loft(x+j*.534,h*1.05,z,.07,.2,0,glow,5,0,1);
+        }
+      }
+      if(i%2)loft(x,h,z,.083,.11,0,glow,6,0,7);
+    });
+    scatter(low?5:11,16,6,(x,z,a,i)=>{
+      const y=3+random()*7;
+      for(let j=0;j<7;j++){
+        const u=x+sin(j*1.2)*1.2,v=y+cos(j*1.43),w=z+j*.52;
+        const tint=i%2?0xffbc71:glow;
+        quad([u-.38,v,w],[u,v+.14,w],[u+.26,v,w],[u,v-.14,w],tint,1,6);
+        tri([u-.29,v,w],[u-.57,v+.21,w],[u-.57,v-.21,w],tint,1,6);
+      }
+    });
+    return build();
+  }
+  if(id==="cavern"){
+    scatter(low?36:61,23,9,(x,z,a,i)=>{
+      const h=8+random()*18;
+      loft(x,-3,z,5.4,h+3,3.32,rock,7);
+      loft(x,h,z,3.32,7,8,ground,7);
+      loft(x*.81,24,z*.81,1.1,-random()*17,0,0x713890,6);
+      if(i%5===0)loft(x*.74,0,z*.74,1.26,23,.37,0x64adff,6,0,4);
+    });
+    scatter(low?18:35,14,5,(x,z,a,i)=>{
+      for(let j=-1;j<=1;j++){
+        const h=1.2+random()*6;
+        const tint=[0x744ae5,0x4696f0,0xae4adc][(i+j+3)%3];
+        loft(x+j*.62,-.4,z,.63,h,.46,tint,6,j*.79,2);
+        loft(x+j*1.41,h-.4,z,.46,1.45,0,i%2?glow:0x64ffff,6,j*.31,2);
+      }
+      if(i%2)loft(x,7+random()*6,z,.21,1,0,glow,4,0,3);
+    });
+    return build();
   }
   scatter(low?20:36,42,13,(x,z,a,j)=>{
     const h=9+random()*17;
@@ -346,8 +550,14 @@ function landscapeMaterial(){
       landPulse=1.;
       if(wind==1.) transformed.x+=sin(phase+position.y*.93)*.17;
       if(wind==2.) landPulse=1.28+.45*sin(phase*2.+position.y*1.7);
-      if(wind==3.) transformed.y+=sin(phase)*.48;
+      if(wind==3.) transformed.y+=sin(landTime*1.55+position.x*.13+position.z*.09)*.48;
       if(wind==4.) landPulse=1.17+.34*sin(phase+position.y*3.);
+      if(wind==5.) transformed.x+=4.*sin(landTime*.26+position.z*.025);
+      if(wind==6.){
+        transformed.x+=2.7*sin(landTime*.52+position.z*.2);
+        transformed.y+=.26*sin(landTime*1.9+position.z*.4);
+      }
+      if(wind==7.) transformed.y+=mod(landTime*.91+abs(position.x),12.);
       landPoint=(modelMatrix*vec4(transformed,1.)).xyz;`
     );
     shader.fragmentShader=vary+shader.fragmentShader.replace(
@@ -370,7 +580,7 @@ function arrival(id){
     quad(at(1.66,a),at(1.66,b),at(1.78,b),at(1.78,a),accent,1.6);
     if(j%3===0)tri(at(1.85,a-.1),at(1.85,a+.1),at(2.25,a),accent,1.2);
   }
-  if(id==="gold"){
+  if(id==="gold"||id==="castle"){
     for(const x of [-1.95,1.95]){
       loft(x,0,1.35,.37,3.5,.24,accent,8);
       for(const y of [.3,3.21])loft(x,y,1.35,.44,.21,.44,stone,8);
@@ -383,13 +593,13 @@ function arrival(id){
     for(let j=0;j<=10;j++){
       const a=(j-5)*PI/10,x=2.35*sin(a),z=2.35*cos(a);
       const h=1.45+cos(a)*1.7+.55*cos(j*PI);
-      if(id==="volcano"){
+      if(id==="volcano"||id==="cosmic"){
         loft(x,0,z,.26,h,0,accent,5,.42*sin(a));
         loft(x,h+.4,z,.18,.42,0,0xffeca7,4);
-      }else if(id==="forest"){
+      }else if(id==="forest"||id==="ocean"){
         loft(x,0,z,.19,h,.06,stone,6,-x*.34);
         loft(x*.66,h,z,.35,.9,0,accent,5,-x*.28);
-      }else if(id==="desert"||id==="mirage"){
+      }else if(id==="desert"||id==="mirage"||id==="sky"){
         loft(x,0,z,.39,h,.26,stone,4);
         loft(x,h,z,.26,.66,0,accent,4);
       }else{
@@ -437,6 +647,7 @@ export function createHorizon(scene,sky,ground,arena,keep){
     const next=Object.hasOwn(colors,key)?key:"gold";
     sky.material.color.set(0xffffff);
     ground.material.color.setHex(colors[next][5]).multiplyScalar(.4);
+    ground.visible=next!=="cosmic"&&next!=="sky";
     scene.fog.color.setHex(colors[next][3]);
     if(next!==current){
       current=next;

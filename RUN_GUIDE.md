@@ -27,3 +27,5 @@ node tests/endurance.cjs 1800
 node tests/benchmark.cjs after
 ```
 The benchmark expects the local server on 3140. Other browser suites start ephemeral servers or intercept requests locally. Store captures in new directories if you need to preserve earlier runs.
+## Extra suites
+With npm available, npm test runs the CPU suites sequentially. Browser scripts use Playwright supplied separately. The equivalent standalone commands include node tests/director.mjs, node tests/formations.cjs, node tests/realms.cjs and node tests/coop-latency.cjs. For repeatable stage selection, open /?debug=1&seed=2026 and start a solo run. In the developer console, __WAHAJ.previewStage(6) selects the first late realm in this fixture. Use a separate browser profile because debug gameplay can change local records.

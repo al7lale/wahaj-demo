@@ -157,10 +157,39 @@ export function cameraRig(game,cam,renderer,input,debug) {
   }
   game.onLocalHit=(dx,dz)=>{hitTime=.6;hitAngle=Math.atan2(-dx,-dz)};
   let metrics={},last=0;
+  const blocked=[];
+  const sight=new Vec(), offset=new Vec();
+  // Cut away only meshes on the camera-to-hero segment. Preserve warning
+  // geometry, ground rings and all simulation objects (including sockets).
+  function cutaway(actor,hero,length) {
+    if(actor===hero||!actor.root.visible)return;
+    offset.copy(actor.root.position);
+    offset.y+=1.15*actor.scale;
+    offset.sub(cam.position);
+    const along=offset.dot(sight);
+    if(along<-.25 || along>length-.38)return;
+    const radius=Math.max(.62*actor.scale,actor.radius);
+    if(offset.lengthSq()-along*along>radius*radius)return;
+    for(const part of actor.root.children){
+      if(!part.visible||part===actor.blob||part===actor.marker)continue;
+      blocked.push(part);
+      part.visible=false;
+    }
+  }
+  function occlusion(hero) {
+    sight.copy(hero.root.position);
+    sight.y+=hero.scale*1.12;
+    sight.sub(cam.position);
+    const length=sight.length();
+    sight.normalize();
+    for(const actor of game.enemies)cutaway(actor,hero,length);
+    for(const actor of game.allies)cutaway(actor,hero,length);
+    for(const other of game.remoteFighters)cutaway(other.hero,hero,length);
+  }
   function render(dt,scene){
     const pilot=game.pilot(),hero=pilot.alive?pilot:(game.remoteFighters.find(a=>a.hero.alive)?.hero||pilot);
     const first=mode==="first", pos=hero.pos;
-    if(!lockTarget?.alive||!p.target||lockTarget.pos.distanceTo(pos)>15)
+    if(!lockTarget?.alive||lockTarget.team==="ally"||!game.enemies.includes(lockTarget)||!p.target||lockTarget.pos.distanceTo(pos)>15)
       lockTarget=p.target?game.nearestFoe(pos,14):null;
     if(!drag&&(lockTarget||(p.align&&!first&&hero.anim==="run"))){
       const yaw=lockTarget?Math.atan2(pos.x-lockTarget.pos.x,pos.z-lockTarget.pos.z):hero.yaw+Math.PI;
@@ -175,6 +204,7 @@ export function cameraRig(game,cam,renderer,input,debug) {
     const snap=game.snapCam||first||!dt||target.distanceToSquared(aim)>36;
     target.lerp(aim,snap?1:1-Math.exp(-15*dt));
     game.snapCam=false;
+    p.yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw));
     game.viewYaw=p.yaw;
     game.viewFirst=first;
     const pitch=p.angle*Math.PI/180, radial=p.distance*Math.cos(pitch);
@@ -187,17 +217,28 @@ export function cameraRig(game,cam,renderer,input,debug) {
     get("reticle").hidden=!first||!p.crosshair;
     const arrow=get("hit-bearing");
     hitTime-=dt;
-    arrow.hidden=hitTime<=0||mode==="classic";
-    if(!arrow.hidden)arrow.style.transform="rotate("+(p.yaw-hitAngle)+"rad)";
+    const threat=mode!=="classic"&&game.nearestFoe(pos,7);
+    const bearing=threat ? p.yaw-Math.atan2(pos.x-threat.pos.x,pos.z-threat.pos.z) : 0;
+    const outside=threat && Math.cos(bearing)<Math.cos(Math.atan(Math.tan(p.fov*Math.PI/360)*cam.aspect));
+    arrow.hidden=mode==="classic"||(!outside&&hitTime<=0);
+    if(!arrow.hidden){
+      arrow.classList.toggle("nearby",hitTime<=0);
+      arrow.style.transform="rotate("+(hitTime>0?p.yaw-hitAngle:bearing)+"rad)";
+    }
     const visible=hero.root.visible;
-    if(first)hero.root.visible=false;
+    if(first)hero.root.visible=false;else occlusion(hero);
     renderer.info.autoReset=false;renderer.info.reset();
-    try{renderer.render(scene,cam)}finally{hero.root.visible=visible}
+    const cut=blocked.length;
+    try{renderer.render(scene,cam)}finally{
+      hero.root.visible=visible;
+      for(const mesh of blocked)mesh.visible=true;
+      blocked.length=0;
+    }
     if(first&&hero.alive)(hands??=createHands())(renderer,hero,cam.aspect);
     dirty=false;
     if(debug){
       const {render,memory}=renderer.info;
-      metrics={mode,distance:p.distance,actual:cam.position.distanceTo(target),fov:p.fov,actualFov:cam.fov,
+      metrics={mode,cut,distance:p.distance,actual:cam.position.distanceTo(target),fov:p.fov,actualFov:cam.fov,
         locked:p.locked,pointers:pointers.size,yaw:p.yaw,angle:p.angle,target:target.toArray(),viewport:[innerWidth,innerHeight],
         buffer:[canvas.width,canvas.height],dpr:devicePixelRatio,calls:render.calls,triangles:render.triangles,
         particles:(game.vfx.glow.live||0)+(game.vfx.dusts.live||0),textures:memory.textures,geometries:memory.geometries,enemies:game.enemies.length};

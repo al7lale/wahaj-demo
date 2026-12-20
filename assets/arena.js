@@ -1,4 +1,4 @@
-import { Et as Geometry, yt as Attribute, ne as Mesh, _n as Ring, Dt as Box, cs as Gem, De as Basic, R as Vec, ie as Color } from "./three-runtime.js";
+import { Et as Geometry, yt as Attribute, ne as Mesh, _n as Ring, Dt as Box, cs as Gem, De as Basic, R as Vec, ie as Color, Tn as Sphere, on as Torus } from "./three-runtime.js";
 
 // Local XZ cells overlap by at least a boss diameter at every connection.
 // The floor, collision and route graph are derived from these same cells.
@@ -262,7 +262,110 @@ const labels = {
   portals:["أغلق البوابات","Seal portals"], artifacts:["اضرب الآثار","Strike relics"],
   escort:["رافق الحارس","Guide wisp"], crystal:["احمِ البلورة","Guard crystal"],
   route:["اعبر الممرات","Cross halls"], escape:["الحق بالبوابة","Reach gate"],
+  wind:["اشحن المنارات","Charge beacons"], souls:["حرّر الأرواح","Free spirits"],
+  current:["اتبع الفقاعة","Follow bubble"], resonance:["حطّم البلورات","Break crystals"],
+  eclipse:["ادخل المدار","Enter orbit"],
 };
+const trials = {
+  sky:{kind:"wind",count:3,color:"#ffe789"},
+  castle:{kind:"souls",count:3,color:"#b5ffcf"},
+  ocean:{kind:"current",count:4,color:"#5cffff"},
+  cavern:{kind:"resonance",count:3,color:"#f1a3ff"},
+  cosmic:{kind:"eclipse",count:1,color:"#a7acff"},
+};
+const warningOwner={uid:"realm-trial"};
+const trialRadius={wind:1.55,souls:1.55,current:2.1,resonance:1.55,eclipse:1.85};
+
+// Use the existing telegraph path for timing, immunity, cancellation and damage.
+// Keep a single warning and defer to the scheduled stage event and enemy attacks.
+function warn(g,c,pos) {
+  if (c.elapsed<c.quietUntil || (g.eventT>0 && g.eventT<2.3)) return false;
+  if (g.telegraphs.some(t=>!t.done && (t.owner===warningOwner.uid || t.pos.distanceTo(pos)<4))) return false;
+  g.pushCircle(warningOwner,pos,1.85,2,g.threat(7),2);
+  c.quietUntil=c.elapsed+3;
+  return true;
+}
+
+function activate(g,c,target) {
+  target.progress=1;
+  g.vfx.ring(target.pos,c.color,.25,1.85,.55);
+  g.vfx.burst(target.pos,c.color,12,4);
+}
+
+function tickTrial(g,c,hero,dt) {
+  const t=c.targets[c.index];
+  const near=hero.pos.distanceTo(t.pos)<=trialRadius[c.kind];
+  if (c.kind==="wind") {
+    // A charged beacon grounds a lightning strike. The next one is safe.
+    if (near) t.progress+=dt/.55;
+    if (t.progress<1) return false;
+    activate(g,c,t);
+    if (++c.index===c.targets.length) return true;
+    warn(g,c,t.pos);
+    return false;
+  }
+  if (c.kind==="souls") {
+    // Rescue two captives, then return to the central sanctuary.
+    if (c.index<2) {
+      for (let i=0;i<2;i++) {
+        const entry=c.targets[i];
+        if (entry.progress===1 || hero.pos.distanceTo(entry.pos)>trialRadius.souls) continue;
+        activate(g,c,entry);
+        warn(g,c,entry.pos);
+        c.index++;
+      }
+      return false;
+    }
+    if (near) t.progress+=dt/1.25;
+    return t.progress>=1;
+  }
+  if (c.kind==="current") {
+    // Only the bubble moves. The player retains normal movement and attack timing.
+    const destination=c.targets[c.destination].pos;
+    const via=g.layout.waypoint(t.pos,destination,.65) || destination;
+    const dx=via.x-t.pos.x,dz=via.z-t.pos.z;
+    const factor=Math.min(1,dt*1.65/(Math.hypot(dx,dz)||1));
+    t.pos.x+=dx*factor;
+    t.pos.z+=dz*factor;
+    g.layout.clamp(t.pos,.65);
+    if (t.pos.distanceTo(destination)<.25) c.destination=c.destination%3+1;
+    if (near) t.progress+=dt/9;
+    if (c.elapsed>=c.next) {
+      warn(g,c,t.pos);
+      c.next+=6;
+    }
+    return t.progress>=1;
+  }
+  if (c.kind==="resonance") {
+    // Count each confirmed attack window once. A shattering crystal releases shards.
+    if (!hero.swing?.hit || hero.swing===c.lastHit) return false;
+    c.lastHit=hero.swing;
+    for (const crystal of c.targets) {
+      if (crystal.progress===1 || hero.pos.distanceTo(crystal.pos)>trialRadius.resonance) continue;
+      crystal.progress+=.5;
+      if (crystal.progress<1) g.vfx.burst(crystal.pos,c.color,7,3);
+      else {
+        activate(g,c,crystal);
+        if (++c.broken===c.targets.length) return true;
+        warn(g,c,crystal.pos);
+      }
+      break;
+    }
+    return false;
+  }
+  // Cosmic trial: step into the orbit, then clear the marked blast before impact.
+  // A missed pulse never erases earlier successes or restricts the kill quota.
+  if (c.detonateAt) {
+    if (c.elapsed<c.detonateAt) return false;
+    if (hero.pos.distanceTo(t.pos)>2.45) {
+      g.vfx.ring(t.pos,c.color,.4,2.5,.55);
+      c.escapes++;
+    }
+    c.detonateAt=0;
+  } else if (near && warn(g,c,t.pos)) c.detonateAt=c.elapsed+2;
+  return c.escapes===3;
+}
+
 export function setStage(g, preview) {
   const plan = preview ?? stagePlan(g.authoritative || g.training ? 1 : g.wave, g.party ? 421 : g.stageSeed, !!g.party);
   g.layout=buildArena(plan.shape,g.arenaRadius());
@@ -275,10 +378,12 @@ export function setStage(g, preview) {
   g.layoutWave=g.wave;
   g.clampAll();
   for (const item of [...g.drops,...g.potions]) g.layout.clamp(item.pos,0.5);
-  const kind=plan.objective;
+  const trial = !preview && !g.party && !g.authoritative && !g.training && g.wave>=6 &&
+    Object.hasOwn(trials,g.realm) ? trials[g.realm] : null;
+  const kind=trial?.kind ?? plan.objective;
   g.challenge=null;
   if (!Object.hasOwn(labels,kind)) return;
-  const count=({seals:4,capture:3,treasure:6,hold:1,crystal:1,portals:2,artifacts:3,escort:2,route:2,escape:1})[kind] || 0;
+  const count=trial?.count || ({seals:4,capture:3,treasure:6,hold:1,crystal:1,portals:2,artifacts:3,escort:2,route:2,escape:1})[kind] || 0;
   const targets=[];
   // If projecting a point onto a narrow bridge would overlap a previous
   // marker, retry on an inner ring, then fall back to the normal hunt.
@@ -287,12 +392,19 @@ export function setStage(g, preview) {
     const r=kind==="hold" || kind==="crystal" ? 0 : g.arenaRadius()*.61;
     const pos=new Vec(r*Math.sin(theta),0,r*Math.cos(theta)).multiplyScalar(i<count ? 1 : .54);
     if (kind==="route") pos.set(i===0?6:-6,0,i===0?-6.7:6.7).multiplyScalar(g.arenaRadius()/12.35);
+    if (kind==="eclipse" || (kind==="souls" && i===2)) pos.set(0,0,0);
     g.layout.clamp(pos,1.5);
     if (!g.layout.contains(pos,1.4) || targets.some(p=>p.pos.distanceTo(pos)<3)) continue;
     targets.push({pos,progress:0});
   }
   if (targets.length<count) return;
   g.challenge={kind,targets,elapsed:0,next:1,goal:count || Math.min(28,10+g.wave)};
+  if (trial) {
+    Object.assign(g.challenge,{trial:true,color:new Color(trial.color),index:0,next:4,
+      quietUntil:0,broken:0,escapes:0,destination:1});
+    if (kind==="current") targets[0].pos.set(0,0,0);
+    return;
+  }
   if (kind==="elites") g.challenge.goal=2;
   if (kind==="escort") {
     // Guide the wisp along the same path graph used by the enemies.
@@ -305,14 +417,19 @@ export function setStage(g, preview) {
 export function challengeLabel(g) {
   const c=g.challenge;
   const m=g.layout?.motion;
+  const english=globalThis.document?.documentElement?.lang==="en";
+  if (c?.detonateAt && g.phase==="hunt") return (english?"Leave orbit ":"غادر المدار ")+Math.ceil(c.detonateAt-c.elapsed);
   if (m?.warning && g.phase==="hunt") {
     const rotation=g.layout.shape==="rotating";
-    const action=document.documentElement.lang==="en" ?
+    const action=english ?
       (rotation?"Rotation in ":"Collapse in ") : (rotation?"دوران خلال ":"انهيار خلال ");
     return action+Math.ceil(m.warning);
   }
   if (!c || g.phase!=="hunt") return "";
-  const title=labels[c.kind][document.documentElement.lang==="en" ? 1 : 0];
+  const title=labels[c.kind][english ? 1 : 0];
+  if (c.kind==="souls") return c.index===2 ? (english?"Return to centre":"عُد إلى المركز") : title+" "+c.index+"/2";
+  if (c.kind==="eclipse") return title+" "+c.escapes+"/3";
+  if (c.kind==="current") return title+" "+Math.floor(c.targets[0].progress*100)+"%";
   if (c.kind==="elites") return title+" "+c.targets.filter(t=>!t.unit.alive).length+"/2";
   if (c.kind==="escort") return title;
   if (c.kind==="crystal") return title+" "+Math.ceil(14-c.elapsed)+" · "+Math.ceil(100*(1-c.targets[0].progress))+"%";
@@ -321,6 +438,7 @@ export function challengeLabel(g) {
   return title+" "+c.targets.filter(t=>t.progress>=1).length+"/"+c.goal;
 }
 function resolveObjective(g,c,hero,dt) {
+  if (c.trial) return tickTrial(g,c,hero,dt);
   if (c.kind==="escape" && g.layout.motion?.time<3) return false;
   if (c.kind==="purity") {
     // A heal ends the shortcut. It never disables a potion or ally's heal.
@@ -386,6 +504,11 @@ function resolveObjective(g,c,hero,dt) {
 export function tickStage(g,dt) {
   advanceFloor(g,dt);
   const c=g.challenge;
+  if (c?.trial && g.phase!=="hunt") {
+    g.cancelThreats(warningOwner.uid);
+    g.challenge=null;
+    return;
+  }
   if (!c || g.phase!=="hunt" || g.mode!=="playing" || !g.pilot().alive) return;
   c.elapsed+=dt;
   const hero=g.pilot();
@@ -394,6 +517,7 @@ export function tickStage(g,dt) {
     g.pushCircle({uid:"stars"},hero.pos,1.95,1.45,g.threat(9),3);
   }
   if (resolveObjective(g,c,hero,dt)) {
+    if (c.trial) g.cancelThreats(warningOwner.uid);
     g.challenge=null;
     if (c.kind==="treasure") g.collectPotion(hero.pos,"power");
     g.beginBoss();
@@ -464,6 +588,8 @@ export function arenaView(floor,ring,wall,seal) {
   const meshes=[floor,ring,wall];
   const gem=new Gem(.47,0), hoop=new Ring(.91,1,32);
   const glow=new Basic({color:"#51ffea",toneMapped:false}), gold=new Basic({color:"#ffe272",toneMapped:false});
+  const sphere=new Sphere(.43,12,9), orbit=new Torus(.48,.075,6,20);
+  const trialMaterial=new Basic({toneMapped:false});
   const outline=new Mesh(ring.geometry,new Basic({color:"#ff883c",toneMapped:false}));
   outline.rotation.x=-Math.PI/2;
   outline.position.y=.055;
@@ -510,6 +636,7 @@ export function arenaView(floor,ring,wall,seal) {
     }
     const c=game.mode==="playing" && game.phase==="hunt" && game.challenge;
     const count=c ? c.targets.length : 0;
+    if (c?.trial) trialMaterial.color.copy(c.color);
     while (markers.length<count) {
       const stone=new Mesh(gem,gold), halo=new Mesh(hoop,glow);
       halo.rotation.x=-Math.PI/2;
@@ -519,15 +646,34 @@ export function arenaView(floor,ring,wall,seal) {
     }
     for (let i=0;i<markers.length;i++) {
       const {stone,halo}=markers[i], t=i<count && c.targets[i];
-      stone.visible=halo.visible=!!t && t.progress<1;
+      const active=!!t && t.progress<1 &&
+        (c.kind!=="wind" || i===c.index) &&
+        (c.kind!=="current" || i===0) &&
+        (c.kind!=="souls" || i!==2 || c.index===2);
+      stone.visible=halo.visible=active;
       if (!stone.visible) continue;
+      stone.material=c.trial?trialMaterial:gold;
+      stone.geometry=c.kind==="eclipse" || c.kind==="wind" ? orbit :
+        c.kind==="souls" || c.kind==="current" ? sphere : gem;
+      stone.rotation.z=0;
       halo.position.copy(t.pos); halo.position.y=.09;
       const range={hold:2.75,crystal:2.4,elites:.94,escort:i===0?3.2:.6};
-      halo.scale.setScalar(range[c.kind]||1.55);
+      halo.scale.setScalar(trialRadius[c.kind]||range[c.kind]||1.55);
       stone.position.copy(t.pos);
       stone.position.y=game.layout.heightAt(t.pos.x)+(t.unit?2.85:1)+.11*Math.sin(game.simClock*2+i);
       stone.rotation.y=game.simClock*1.8;
       stone.scale.y=1.55*(1-t.progress);
+      if (c.kind==="current") stone.scale.y=1+.1*Math.sin(game.simClock*4);
+      if (c.kind==="eclipse") {
+        halo.visible=!c.detonateAt;
+        stone.scale.y=1;
+        stone.rotation.z=game.simClock*2.5;
+        stone.rotation.y=game.simClock*1.1;
+      }
+      if (c.kind==="resonance") {
+        stone.rotation.z=.2*Math.sin(i+game.simClock);
+        stone.scale.y=2.1*(1-t.progress);
+      }
     }
     const level=terrain.get(game.scene);
     if (level) for (const [mesh,alert] of level.alerts) if (mesh.visible) alert.conform();

@@ -22,3 +22,9 @@ Counts below are generated landscape triangles only, excluding the sky, original
 | Volcanic Abyss | 4,017 | 6,780 |
 | Enchanted Forest | 13,080 | 25,556 |
 | Desert and rare mirage | 3,784 | 4,456 |
+| Floating Sky Kingdom | 4,753 | 8,761 |
+| Haunted Castle | 5,324 | 7,300 |
+| Underwater City | 4,728 | 7,735 |
+| Crystal Caverns | 4,644 | 7,190 |
+| Celestial Realm | 1,998 | 3,691 |
+The five additional solo realms are described by assets/realms.js. Their enemy ornament meshes and vertex colors are original procedural work created here. Materials are owned per actor and the five geometries are reused. No paid assets were imported.

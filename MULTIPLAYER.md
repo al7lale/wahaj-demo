@@ -26,12 +26,12 @@ node lan.cjs
 
 The first wave is shared. Subsequent hunt phases use a seed per room and wave with weights of 60 shared, 20 individual, 10 two-team and 10 rescue. Set `localServer({weights:{shared:60,individual:20,teams:10,rescue:10}})` programmatically to tune. A solo participant and the stage following a split force shared play. This increases observed shared frequency. The seed controls formations, while the existing server simulation rolls combat and biomes. A full deterministic replay is not provided.
 
-Challenges are bounded circular areas of a single large arena. Solo zones, alternating teams and a one-versus-rest rescue layout use the same combat rules. Completed zones open to help others. When all defenders fall or disconnect their zone opens. After 28 seconds the remaining hunt continues together. Remaining enemies must still be defeated. The boss transition gathers everyone and surviving recruited allies in one physical space before spawning one boss. No room leader command, per-player boss or client damage packet exists.
+Challenges are bounded circular areas within one battlefield. The current director selects shared combat, timed survival or a moving shelter for shared hunts. Individual hunts can use circles, corners, islands or paths. Alternating teams share a bridge and rescue uses a one-versus-rest split. These variants use the same combat rules. Completed zones open to help others. When all defenders fall or disconnect their zone opens. After 28 seconds the remaining hunt continues together. Remaining enemies must still be defeated. The boss transition gathers everyone and surviving recruited allies in one physical space before spawning one boss. No room leader command, per-player boss or client damage packet exists.
 
 ## Limits and deployment
 
 * Private LAN development only. No public endpoint, account service, TLS or persistent authoritative storage is included. Bind only to trusted interfaces. Production hosting requires a long-running Node process with WebSocket upgrade support, HTTPS/WSS and matching secure origin validation, connection limits, authenticated identities, a credential recovery policy, private session storage, monitoring and load testing. Static hosting alone cannot run the dedicated simulation.
-* The new mode uses base stats, shared legendary equipment and session rewards, without persistent shared inventory, client upgrade imports or paid revivals. A disconnected hero remains vulnerable. Full anti-idle replacement, rollback, simulated adverse-network verification, all nine formation types, varied terrain in dedicated mode and cosmetic parity remain open. Barriers constrain movement but permit ranged assistance across zones.
+* The new mode uses base stats, shared legendary equipment and session rewards, without persistent shared inventory, client upgrade imports or paid revivals. A disconnected hero remains vulnerable. Full anti-idle replacement, rollback, WAN and packet-loss verification, distinct noncombat objectives for each challenge and cosmetic parity remain open. Barriers constrain movement but permit ranged assistance across zones.
 * `node --test tests/coop-simulation.cjs` accelerates ten stages for each party size. `node tests/coop.cjs` uses Playwright and installed Chromium via CHROMIUM_PATH. Set CAPTURES to a directory for screenshots. Supply 1, 2 or 3 as a command-line argument to change player count. Tests use direct in-process fixtures to accelerate hunt kills, set a stationary high-HP boss, prevent early wipes, extend the split timer for captures, disconnect sockets and force transitions. Damage checks use actual independent browser inputs. The fixtures are not accessible through the server protocol.
 
 
@@ -44,4 +44,32 @@ Challenges are bounded circular areas of a single large arena. Solo zones, alter
 * Final four-browser run of `node tests/coop.cjs` passed with no captured client errors. The host used a touch-enabled mobile viewport and the other three contexts desktop input. Each contributed to one boss. All read the same 10,000 initial and 9,638 final HP after input release, swing completion and projectile resolution. The first recruitment and stage-two split were visible in all contexts. The test severed one socket and observed automatic recovery, downed a teammate, staggered the zone clears, verified convergence to one second boss, killed the recruited ally and reconnected again. All four replicas reported zero living recruited allies. These are local Chrome profiles on one machine, not four physical devices.
 * See [lobby](evidence/coop/room.png), [shared spawn](evidence/coop/shared.png), [boss](evidence/coop/boss.png), [first](evidence/coop/challenge-1.png), [second](evidence/coop/challenge-2.png), [third](evidence/coop/challenge-3.png) and [fourth challenge](evidence/coop/challenge-4.png), [convergence](evidence/coop/convergence.png) and [second boss](evidence/coop/reunited-boss.png). The split capture timer was extended to 180 s for the software GPU. The small teammate compass can partly cover the original ally names in short viewports. The final captures show a downed teammate, with the remaining players in the shared boss arena.
 * All six accelerated test cases passed in the final simulation run, including a non-browser protocol test for repeated sequence rejection, stale command clearing, host disconnect, slot recovery and forced reunion after the normal 28-second period of inactivity.
+
+
+## Multiplayer QA matrix
+
+The browser fixtures use a local server and independent Chrome profiles. The standard fixture is `node tests/coop.cjs N` where N is the number of players. The extended fixture is `node tests/coop-latency.cjs`. An accelerated check exercises protocol and simulation behavior with scripted setup or kills. It does not establish balance, a natural unassisted clear or WAN performance.
+
+| # | Acceptance scenario | Evidence and limits |
+|---|---|---|
+| 1 | Four players start and clear shared combat | Four replicas entered one stage and sent attacks. The server fixture accelerated hunt kills. |
+| 2 | Four temporary arenas | The same four sockets received a stage-two challenge in four separate bounded zones. |
+| 3 | Staggered clears and reunion | Zone kills were triggered in sequence and the server advanced to convergence without a leader command. |
+| 4 | One boss health pool | All four keyboard attacks contributed to the same boss. Its settled HP was identical on all clients. |
+| 5 | Disconnect during split | The fixture terminated the fourth socket in wave two. The challenge remained available to the others. |
+| 6 | State recovery | A new socket reclaimed the slot and the browser received wave two. The server simulation separately tested host recovery and stale input clearing. |
+| 7 | Defeat during split | A forced knockout in a four-player split allowed the survivors to continue into one boss fight. |
+| 8 | Camera isolation | Four clients simultaneously used classic, third person, first person and classic views. The frame protocol carries no camera state. |
+| 9 | Joint boss clearance and next wave | All four reached wave two and the first recruitment. The standard test accelerates the final blow. |
+| 10 | Extended alternating progression | See the extended fixture below. |
+| 11 | Recruited boss | All four saw one living recruited unit after the first transition. |
+| 12 | Permanent loss | A recruited ally fell. Another socket reconnect left every replica with zero recruited units. |
+| 13 | Smaller groups | Standard browser runs with 1, 2 and 3 players reported settled boss HP of 9,901, 9,891 and 9,681 in their respective 10,000-HP fixtures. Splits allocated 2 and 3 zones respectively. The overridden HP does not assess difficulty. |
+| 14 | Latency and duplication | See the extended fixture below. |
+| 15 | Mixed screen sizes | The four-player stage transition used one emulated touch viewport at 844×390 and three desktop-style viewports at 640×360. Attacks were driven by keyboard on all four. |
+
+The standard runs cover the earlier shared and circular challenge implementation. Rerun the standard fixture after changes to rendering, stage variants or client synchronization.
+
+
+Current formation coverage is split between browser and Node tests. `node --test tests/formations.cjs` passed in three simulated party sizes, exercising all nine variants, zone containment, a moving-shelter damage pulse and two consecutive calls to the boss gate. Each simulation created one shared boss. The five late realms are currently solo-only. Dedicated sessions use the original worlds and rare encounters.
 

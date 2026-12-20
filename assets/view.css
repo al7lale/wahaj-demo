@@ -17,6 +17,7 @@ input[type=text],input:not([type]),select {font-size:16px!important}
 #camera-debug{position:absolute;left:2%;top:24%;font:11px/1.15 monospace;color:#d1fff2;background:#010614cf;padding:7px;z-index:12;pointer-events:none}
 #reticle,#hit-bearing{position:absolute;inset:0;margin:auto;pointer-events:none;z-index:3}
 #reticle{width:6px;height:6px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000}
+#hit-bearing.nearby:before{background:#ffd467;opacity:.85;height:9px}
 #hit-bearing{height:145px;width:26px}
 #hit-bearing:before{content:"";display:block;background:#ff573a;clip-path:polygon(0 100%,50% 0,100% 100%,50% 62%);height:14px}
 @media(max-width:540px){#viewbar{flex-wrap:wrap;max-width:142px} #viewbar button{min-width:39px}}

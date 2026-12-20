@@ -1,3 +1,4 @@
+import { setStage } from "./arena.js";
 import { Party, controls } from "./party.js";
 import { classes } from "./embers.js";
 import { ne as Mesh, De as Basic, _n as Ring } from "./three-runtime.js";
@@ -57,6 +58,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   const { open, panel, hud } = setupPanel();
   const status = byId("coop-status"), code = byId("coop-code"), ready = byId("coop-ready");
   const rings = [];
+  let warning=false;
   let session;
   function actions(show) {
     byId("coop-actions").hidden = !show;
@@ -123,25 +125,34 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   }
   function updateHud(frame) {
     const { stage, players, connected } = frame;
-    if (!stage.zones.length && rings.length) clearRings();
-    for (const [i,z] of stage.zones.entries()) {
+    if(game.layoutWave!==game.wave || game.layout?.shape!==stage.shape)
+      setStage(game,{shape:stage.shape,objective:"hunt"});
+    const zones=stage.shelter ? [stage.shelter] : stage.zones;
+    if (rings.length!==zones.length && rings.length) clearRings();
+    const pulse=stage.shelter?.warning<=1.7;
+    if(pulse && !warning)api.sound("bolt");
+    warning=pulse;
+    for (const [i,z] of zones.entries()) {
       if (!rings[i]) {
         const ring = rings[i] = new Mesh(new Ring(z.radius-.14, z.radius, 64), new Basic({ toneMapped:false }));
         ring.rotation.x = -Math.PI / 2;
         ring.position.set(z.x, .085, z.z);
         game.scene.add(ring);
       }
-      rings[i].material.color.set(z.open ? "#5cffe0" : "#ffb858");
+      rings[i].position.set(z.x,.085,z.z);
+      rings[i].material.color.set(stage.shelter ? (pulse?"#ff734a":"#2bffe1") : z.open ? "#5cffe0" : "#ffb858");
     }
     const me = players[game.party.slot];
     const rows = players.map(({ hp, max, p }, i) => {
       const z = stage.zones.find(zone => zone.slots.includes(i));
       const angle = Math.atan2(p[1] - me.p[1], p[0] - me.p[0]) + (game.viewYaw ?? Math.PI / 4);
-      const arrow = i === game.party.slot ? "◆" : "→↘↓↙←↖↑↗"[(Math.round(angle * 4 / Math.PI)+8)%8];
+      const arrow = i === game.party.slot ? "◆" : "→↘↓↙←↖↑↗"[((Math.round(angle * 4 / Math.PI)%8)+8)%8];
       return (connected[i] ? arrow : "×") + " " + (i+1) + "   " + Math.ceil(100*hp/max) + "%" +
         (z ? z.open ? " ✓" : " ⚔" + z.left : "");
     });
     if (stage.zones.length) rows.unshift(t("التقاء", "Rally") + " · " + Math.ceil(stage.remaining));
+    if (stage.shelter) rows.unshift(t("الأمان","Shelter")+" · "+Math.ceil(stage.shelter.warning));
+    if (stage.variant==="survival" && !stage.joined) rows.unshift(t("صمود","Survive")+" · "+Math.ceil(stage.remaining));
     hud.textContent = rows.join("\n");
     hud.hidden = game.mode !== "playing";
     if (new URLSearchParams(location.search).has("debug")) {

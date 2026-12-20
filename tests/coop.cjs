@@ -13,9 +13,9 @@ async function until(check, label, timeout = 40000) {
     await sleep(80);
   }
 }
-async function test(n) {
+async function test(n, scenario = {}) {
   const rooms = new Map();
-  const server = serverFactory({ rooms, weights:{ individual:1 } });
+  const server = serverFactory({ rooms, ...(scenario.server ?? { weights:{ individual:1 } }) });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const url = "http://127.0.0.1:" + server.address().port + "/?debug=1&safe=1";
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH,
@@ -41,6 +41,7 @@ async function test(n) {
         localStorage.setItem("wahaj-ii-options",JSON.stringify({quality:"low"}));
         localStorage.setItem("wahaj-camera-v2",JSON.stringify({mode}));
       }, ["classic","third","first","classic"][i]);
+      if (scenario.init) await page.addInitScript(scenario.init);
       await page.goto(url);
       await page.waitForFunction(() => window.__WAHAJ?.ready);
       await page.click('[data-key="'+job+'"]');
@@ -66,6 +67,11 @@ async function test(n) {
     await all(p => p.waitForFunction(count => window.__WAHAJ.team?.length === count,n));
     console.log("dedicated players",n,"connected");
     await all((p,i)=>p.waitForFunction(mode=>window.__view?.mode===mode,["classic","third","first","classic"][i]));
+    if (scenario.run) {
+      await scenario.run({ room, g, pages, all, until });
+      assert.deepEqual(errors,[]);
+      return;
+    }
     await shot("shared");
     await all(p => p.keyboard.down("j"));
     await until(()=>g.party.players.every(p=>p.input.lightHeld), "attack replication");
@@ -143,5 +149,7 @@ async function test(n) {
     server.close();
   }
 }
-test(Number(process.argv[2] || 4)).then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});
+module.exports = test;
+if (require.main === module)
+  test(Number(process.argv[2] || 4)).then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildArena, setStage, stagePlan, shapes, objectives, tickStage } from "../assets/arena.js";
+import { buildArena, setStage, stagePlan, shapes, objectives, tickStage, challengeLabel } from "../assets/arena.js";
 import { R as Vec } from "../assets/three-runtime.js";
 
 test("seeded bags stay deterministic without adjacent repetitions",()=>{
@@ -233,4 +233,90 @@ test("terraces have walkable ramps and conforming warnings with isolated cleanup
     assert.equal(groundHeight(scene,9),0);
     draw(game);
   }
+});
+
+const realmTrials={sky:"wind",castle:"souls",ocean:"current",cavern:"resonance",cosmic:"eclipse"};
+function lateRun(realm,shape="circle",size=1) {
+  const stageSeed=0x57ab;
+  let wave=6;
+  while (wave<21 && stagePlan(wave,stageSeed).shape!==shape) wave++;
+  assert(wave<21);
+  const hero={alive:true,radius:.44,pos:new Vec()};
+  const game={
+    realm,wave,stageSeed,mode:"playing",phase:"hunt",telegraphs:[],calls:0,warnings:0,
+    active:()=>hero,pilot:()=>hero,arenaRadius:()=>size*12.35,threat:v=>v,clampAll(){},
+    enemies:[],allies:[],drops:[],potions:[],vfx:{ring(){},burst(){}},
+    pushCircle({uid},pos,radius,dur,damage) {
+      assert.equal(this.telegraphs.length,0);
+      assert.equal(this.phase,"hunt");
+      assert(this.layout.contains(pos));
+      assert(radius<2 && dur>=2 && damage===7);
+      this.warnings++;
+      this.telegraphs.push({pos:pos.clone(),owner:uid,dur});
+    },
+    cancelThreats(uid){this.telegraphs=this.telegraphs.filter(t=>t.owner!==uid);},
+    beginBoss(){this.calls++;this.phase="boss";},
+  };
+  setStage(game);
+  assert.equal(game.layout.shape,shape);
+  assert.equal(game.challenge?.kind,realmTrials[realm]);
+  return game;
+}
+function advanceTrial(game,dt) {
+  game.telegraphs=game.telegraphs.filter(t=>(t.dur-=dt)>0);
+  tickStage(game,dt);
+}
+
+for (const realm of Object.keys(realmTrials)) {
+  test(realm+" objective, warning and single boss handoff across every shape and size",()=>{
+    for (const shape of shapes) for (const size of [1,1.35,1.75]) {
+      const game=lateRun(realm,shape,size), hero=game.active();
+      for (let f=0;f<720 && game.challenge;f++) {
+        const c=game.challenge;
+        for(const target of c.targets) assert(game.layout.contains(target.pos,.62));
+        assert(challengeLabel(game).length>0);
+        if (realm==="cosmic" && c.detonateAt) hero.pos.set(3.4,0,0);
+        else if (realm==="cavern") {
+          hero.pos.copy(c.targets.find(t=>t.progress<1).pos);
+          if (f%15===0) hero.swing={hit:true};
+        } else hero.pos.copy(c.targets[c.index].pos);
+        advanceTrial(game,1/30);
+      }
+      assert.equal(game.calls,1,shape+" "+size);
+      assert.equal(game.challenge,null);
+      assert(game.warnings>0);
+      assert.equal(game.telegraphs.length,0);
+      advanceTrial(game,5);
+      assert.equal(game.calls,1);
+    }
+  });
+}
+
+test("trials respect fallback hunts, telegraph priority, room isolation and the wave threshold",()=>{
+  for (const realm of Object.keys(realmTrials)) {
+    for (const skip of [{party:{}},{authoritative:true},{training:true},{wave:5}]) {
+      const game=Object.assign(lateRun(realm),skip);
+      setStage(game);
+      assert(!game.challenge?.trial);
+    }
+    const game=lateRun(realm);
+    game.phase="boss";
+    tickStage(game,1);
+    assert.equal(game.calls,0);
+    assert(!game.challenge);
+  }
+  const game=lateRun("cosmic");
+  game.eventT=1;
+  advanceTrial(game,.1);
+  assert.equal(game.warnings,0);
+  game.eventT=0;
+  game.telegraphs.push({pos:new Vec(),dur:1,owner:"foe"});
+  advanceTrial(game,.1);
+  assert.equal(game.warnings,0);
+  for(let i=0;i<100;i++) advanceTrial(game,.05);
+  assert.equal(game.challenge.escapes,0);
+  assert(game.warnings>0);
+  game.phase="boss";
+  advanceTrial(game,.1);
+  assert.equal(game.telegraphs.length,0);
 });

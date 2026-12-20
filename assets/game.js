@@ -1,3 +1,4 @@
+import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { tuningDefaults, setupTuning } from "./tuning.js";
@@ -218,7 +219,7 @@ function bossVoice(defeated, wave) {
 let airTime=0;
 function ambience(game) {
   if(!nn || Ti || game.paused || game.mode!=="playing" || nn.currentTime<airTime || !preferences.ambience)return;
-  const [a,b,interval]=({gold:[450,250,2.7],snow:[1100,380,2.3],volcano:[120,56,1.35],forest:[760,1540,2.1],desert:[300,860,3.2]})[game.realm]||[170,280,3];
+  const [a,b,interval]=({gold:[450,250,2.7],snow:[1100,380,2.3],volcano:[120,56,1.35],forest:[760,1540,2.1],desert:[300,860,3.2],sky:[850,1700,3],castle:[140,350,3.7],ocean:[270,100,2],cavern:[1540,1950,2.2],cosmic:[700,80,4]})[game.realm]||[170,280,3];
   en(interval,a,b,1.6,.075,"bandpass",0,preferences.ambience);
   if(game.realm==="forest")xt(.24,1350,1840,"sine",.026,.5,preferences.ambience);
   airTime=nn.currentTime+interval;
@@ -832,6 +833,13 @@ function v_(s, stone) {
         edge: "#f17aff",
         ringB: "#fc90ff",
       };
+      if(Object.hasOwn(kingdoms,G)&&!Ut[G]){
+        const [, ,edge,ringB,outer]=kingdoms[G];
+        const base=Ut[{sky:"snow",castle:"volcano",ocean:"forest",cavern:"abyss",cosmic:"mirage"}[G]];
+        const floor={sky:"#d5cbaa",castle:"#816877",ocean:"#32898d",cavern:"#9474b4",cosmic:"#685487"}[G];
+        Ut[G]={...base, floor, edge, outer, ringA:edge, ringB, mote:ringB, hemi:ringB, ground:outer,
+          weather:G==="sky"?"snow":G==="castle"?"ember":"float"};
+      }
       const se = Ut[G] ?? Ut.gold,
         Y = M.material;
       (Y.color.set(se.floor),
@@ -1597,6 +1605,7 @@ function bx() {
   };
 }
 function Sr(s, e) {
+  if(s.mantle) drift(s,e);
   const t = s.flash;
   for (const n of s.mats) {
     const i = n.userData.baseEm,
@@ -2040,6 +2049,7 @@ function On(s, e, t) {
 }
 const Xc = ["gold", "snow", "volcano", "forest", "desert"],
   qc = {
+    ...Object.fromEntries(lateIds.map(id=>[id,kingdoms[id][0]])),
     gold: "الساحة الذهبية",
     snow: "عالم الثلج",
     volcano: "عالم البركان",
@@ -2059,39 +2069,25 @@ const Xc = ["gold", "snow", "volcano", "forest", "desert"],
     assault: "هجوم مضاعف",
     eclipse: "كسوف!",
   };
-function jh(s, e) {
-  return s <= 0
-    ? "none"
-    : s >= 2 && e !== "eclipse" && Math.random() < 0.2
-      ? "eclipse"
-      : Kc[Math.floor(Math.random() * Kc.length)];
-}
-function zo(s) {
-  const e = s.slice();
-  for (let t = e.length - 1; t > 0; t--) {
-    const n = Math.floor(Math.random() * (t + 1)),
-      i = e[t];
-    ((e[t] = e[n]), (e[n] = i));
+// Each schedule is a bounded window. Independent streams allow checkpoints to
+// jump to a late wave without replaying every previous fight.
+const windowSize = 1000;
+function shuffledBag(items, seed, number) {
+  function draw(n) {
+    const roll = $r(seed ^ Math.imul(n, 0x9e3779b1));
+    const result = items.slice();
+    for (let i = items.length-1; i>0; --i) {
+      const j = Math.floor(roll()*(i+1));
+      [result[i],result[j]] = [result[j],result[i]];
+    }
+    return result;
   }
-  return e;
+  const next = draw(number);
+  if (number && next[0] === draw(number-1).at(-1))
+    [next[0],next[1]] = [next[1],next[0]];
+  return next;
 }
-function Px(s) {
-  return s[Math.floor(Math.random() * s.length)];
-}
-function Lx(s) {
-  let e = zo(Xc);
-  for (let o = 0; e[0] === s && o < 8; o++) e = zo(Xc);
-  const t = zo([0, 1, 2, 3, 4, 5, 6, 7]),
-    n = [],
-    i = [];
-  let r = "none";
-  for (let o = 0; o < 12; o++) {
-    n.push(Px(Ix));
-    const a = jh(o, r);
-    (i.push(a), (r = a));
-  }
-  return { biomes: e, bosses: t, waves: n, mods: i };
-}
+const bossIds = [0,1,2,3,4,5,6,7];
 const al = [
   { id: "bolt", short: "برق", name: "صاعقة البرق", line: "صواعق سماوية تضرب أقرب الوحوش", color: "#3ad4ff" },
   {
@@ -2328,6 +2324,7 @@ export class Wx {
   drops = [];
   potions = [];
   forceCrit = !1;
+  compositionRoll = Math.random;
   runBiomes = ["gold", "snow", "volcano", "forest", "desert"];
   runBosses = [0, 1, 2, 3, 4, 5, 6, 7];
   runWaves = ["mixed"];
@@ -3675,6 +3672,17 @@ export class Wx {
       }
       this.vfx.popup(vt(e.pos, 2), "صدع البرج");
     }
+    if (e.originRealm==="cosmic" && e.evolved && !e.eclipseFinal && e.hp<=e.maxHp*.24) {
+      e.eclipseFinal=true;
+      e.title="خسوف المدار";
+      this.banner("✦",e.title,"ابتعد عن مدارات النجوم",1.5);
+      const center=this.pickTarget(e).pos;
+      for(let j=0;j<4;j++){
+        const zone=center.clone();
+        if(j){zone.x+=Math.cos(j*2.094)*4;zone.z+=Math.sin(j*2.094)*4;}
+        if(this.layout?.contains(zone,1))this.pushCircle(e,zone,1.35,1.7+j*.23,this.threat(12),2);
+      }
+    }
     if (!e.evolved && e.hp <= e.maxHp * 0.5) {
       e.evolved = true;
       e.title = "الصورة المحرّرة";
@@ -4092,8 +4100,9 @@ export class Wx {
     const r = this.active();
     ((i.yaw = Math.atan2(r.pos.x - i.pos.x, r.pos.z - i.pos.z)), (i.ai = "chase"));
     let o = y_(e);
-    e === "swarmer" && Math.random() < 0.35 && (o = "water");
-    const a = e !== "boss" && Math.random() < 0.14;
+    if(e==="swarmer" && this.compositionRoll()<.35)o="water";
+    if(Object.hasOwn(kingdoms,this.realm))o=kingdoms[this.realm][5];
+    const a = e !== "boss" && this.compositionRoll() < 0.14;
     if (((i.name = `${a ? "نادر " : ""}${S_(e, o)}`), Mx(i, o, a), e !== "boss")) {
       const l = difficulty(this.wave).life * (a ? 1.18 : 1);
       ((i.maxHp = Math.round(i.maxHp * l)),
@@ -4101,6 +4110,7 @@ export class Wx {
         (i.speed *= difficulty(this.wave).speed * (a ? 1.1 : 1)));
     }
     this.party?.scaleEnemy(i);
+    mantle(i,this.realm);
     return (this.scene.add(i.root), this.enemies.push(i), At(i), i);
   }
   lean(e) {
@@ -4309,6 +4319,7 @@ export class Wx {
     const e = this.friendlies().find((unit) => unit.kind === "hero") ?? this.pilot(),
       i = On(this.wave, this.lib, this.bossIndex(this.wave));
     this.party?.scaleEnemy(i);
+    mantle(i,this.realm);
     ((i.team = "foe"),
       i.pos.copy(this.spawnPoint(e, e.yaw, 7.4 * this.arenaMul(), i.radius)),
       this.clampPos(i.pos, i.radius),
@@ -4445,78 +4456,91 @@ export class Wx {
       Ye.ui());
   }
   rollRun() {
-    this.stageSeed = Math.floor(Math.random() * 4294967296);
-    let e = this.lastOpen;
-    try {
-      e = localStorage.getItem("wahaj-open") || e;
-    } catch {}
-    const t = Lx(e);
-    ((this.runBiomes = t.biomes),
-      (this.runBosses = t.bosses),
-      (this.runWaves = t.waves),
-      (this.runMods = t.mods),
-      (this.lastOpen = t.biomes[0]));
-    try {
-      if (!this.training) localStorage.setItem("wahaj-open", t.biomes[0]);
-    } catch {}
+    let previous = this.lastOpen;
+    try { previous = localStorage.getItem("wahaj-open") || previous; } catch {}
+    const specified = this.nextRunSeed;
+    this.nextRunSeed = undefined;
+    this.stageSeed = (specified ?? Math.floor(Math.random()*4294967296)) >>> 0;
+    // Choose a different seed instead of changing a seeded plan after the fact.
+    for (let i=0; i<32; ++i) {
+      this.planBase = -1;
+      this.growRun(1);
+      if (specified !== undefined || this.runBiomes[0] !== previous || i===31) break;
+      this.stageSeed = (this.stageSeed+1) >>> 0;
+    }
+    this.lastOpen = this.runBiomes[0];
+    try { if (!this.training) localStorage.setItem("wahaj-open",this.lastOpen); } catch {}
   }
-  growRun(e) {
-    for (; this.runBiomes.length < e;) {
-      const prev = this.runBiomes[this.runBiomes.length - 1],
-        bag = zo(Xc);
-      if (bag[0] === prev) bag.push(bag.shift());
-      this.runBiomes.push(...bag);
+  planIndex(wave) {
+    return (Math.max(1,wave)-1) % windowSize;
+  }
+  growRun(wave) {
+    const start = wave-1-this.planIndex(wave);
+    if (this.planBase !== start || this.planSeed !== this.stageSeed) {
+      this.planBase = start;
+      this.planSeed = this.stageSeed;
+      this.runBiomes = [];
+      this.runBosses = [];
+      this.runWaves = [];
+      this.runMods = [];
     }
-    for (; this.runBosses.length < e;) {
-      const prev = this.runBosses[this.runBosses.length - 1],
-        bag = zo([0, 1, 2, 3, 4, 5, 6, 7]);
-      if (bag[0] === prev) bag.push(bag.shift());
-      this.runBosses.push(...bag);
-    }
-    for (; this.runWaves.length < e;) {
-      const t = ["skirmish", "mages", "brutes", "mixed"],
-        n = this.runMods[this.runMods.length - 1] ?? "none";
-      (this.runWaves.push(t[Math.floor(Math.random() * t.length)]),
-        this.runMods.push(jh(this.runMods.length, n)));
+    const length = this.planIndex(wave)+1;
+    const fill = (target,items,key) => {
+      while (target.length < length)
+        target.push(...shuffledBag(items,this.stageSeed ^ key,Math.floor((start+target.length)/items.length)));
+    };
+    fill(this.runBiomes,Xc,31);
+    fill(this.runBosses,bossIds,97);
+    fill(this.runWaves,Ix,173);
+    const eclipse = n=>n>=2 && $r(this.stageSeed ^ 501 ^ Math.imul(n,9173))()<.2;
+    while(this.runMods.length < length) {
+      const n=start+this.runMods.length;
+      const roll=$r(this.stageSeed ^ Math.imul(n,937));
+      this.runMods.push(!n ? "none" : eclipse(n) && !eclipse(n-1) ? "eclipse" : Kc[Math.floor(roll()*Kc.length)]);
     }
   }
   applyRound(e, restoring = false) {
     this.growRun(e);
-    const rare = restoring
-      ? ["mirage", "abyss"].includes(this.runBiomes[e - 1])
-        ? this.runBiomes[e - 1]
-        : null
-      : rareRealm(e, this.runBiomes[e - 2]);
-    if (rare) this.runBiomes[e - 1] = rare;
-    this.realm = this.runBiomes[e - 1];
+    const slot = this.planIndex(e);
+    const rareRoll = n=>$r(this.stageSeed ^ Math.imul(n,0x7323))();
+    let rare = restoring
+      ? (["mirage","abyss"].includes(this.runBiomes[slot]) ? this.runBiomes[slot] : null)
+      : rareRealm(e, rareRealm(e-1, null, rareRoll(e-1)), rareRoll(e));
+    this.compositionRoll = $r(this.stageSeed ^ Math.imul(e,0x661f));
+    const late = !this.party && !this.authoritative && !this.training && Math.floor((e-1)/5)%2===1;
+    if (!restoring && late) {
+      rare=null;
+      this.runBiomes[slot] = shuffledBag(lateIds,this.stageSeed ^ 947,Math.floor((e-1)/10))[(e-1)%5];
+    } else if (rare) this.runBiomes[slot] = rare;
+    this.realm = this.runBiomes[slot];
     setStage(this);
-    this.eventT = rare ? 3 : e > 1 && Math.random() < 0.3 ? 5 : 0;
+    this.eventT = rare ? 3 : e > 1 && $r(this.stageSeed ^ Math.imul(e,731))() < 0.3 ? 5 : 0;
     this.event = rare === "mirage" ? "نعمة السراب" : rare === "abyss" ? "مدّ الهاوية" : "زخّة الشهب";
     this.onEclipse(false);
-    const t = this.runBiomes[(Math.max(1, e) - 1) % this.runBiomes.length];
-    ((this.roundWave = this.runWaves[e - 1]),
-      (this.roundMod = e <= 1 ? "none" : this.runMods[e - 1]),
+    const t = this.runBiomes[this.planIndex(e)];
+    ((this.roundWave = this.runWaves[slot]),
+      (this.roundMod = e <= 1 ? "none" : this.runMods[slot]),
       this.onBiome(t),
       (this.eclipseOn = this.roundMod === "eclipse"),
       this.onEclipse(this.eclipseOn));
   }
   biomeLabel(e) {
-    const t = this.runBiomes[(Math.max(1, e) - 1) % this.runBiomes.length];
+    const t = this.runBiomes[this.planIndex(e)];
     return qc[t];
   }
   modLabel(e) {
-    const t = e <= 1 ? "none" : (this.runMods[Math.max(0, e - 1)] ?? "none");
+    const t = e <= 1 ? "none" : (this.runMods[this.planIndex(e)] ?? "none");
     return Yc[t];
   }
   bossIndex(e) {
-    return this.runBosses[(Math.max(1, e) - 1) % this.runBosses.length];
+    return this.runBosses[this.planIndex(e)];
   }
   critChance() {
     const e = Math.min(0.28, 0.18 + Math.max(0, this.combo) * 0.004);
     return this.roundMod !== "crits" ? e : Math.min(0.5, e * 2);
   }
   rollTrash() {
-    const e = Math.random(),
+    const e = this.compositionRoll(),
       t = this.wave < 2;
     if (this.roundWave === "skirmish") return !t && e > 0.82 ? "brute" : "swarmer";
     if (this.roundWave === "mages")
@@ -4600,16 +4624,17 @@ export class Wx {
     const v = this.checkpoint();
     if (!v || this.party) return false;
     this.discipline = v.job;
+    if (Number.isInteger(v.stageSeed)) this.nextRunSeed = v.stageSeed;
     this.startRun();
     this.clearCombat();
     this.assisted = true;
     this.wave = v.wave;
-    if (Number.isInteger(v.stageSeed)) this.stageSeed = v.stageSeed >>> 0;
+
     this.growRun(v.wave);
-    this.runBiomes[v.wave - 1] = v.realm;
-    this.runBosses[v.wave - 1] = v.boss;
-    this.runWaves[v.wave - 1] = v.type;
-    this.runMods[v.wave - 1] = v.mod;
+    this.runBiomes[this.planIndex(v.wave)] = v.realm;
+    this.runBosses[this.planIndex(v.wave)] = v.boss;
+    this.runWaves[this.planIndex(v.wave)] = v.type;
+    this.runMods[this.planIndex(v.wave)] = v.mod;
     this.applyRound(v.wave, true);
     this.defeated = v.defeated;
     this.recruited = v.wave - 1;
@@ -5126,8 +5151,14 @@ export class Wx {
           ? this.party.players.some((p) => p.hero.alive && this.dist(p.hero.pos, i.pos) <= 1.8)
           : t.alive && this.dist(t.pos, i.pos) <= 1.8)
       ) {
-        (this.equipLegend(i.element, i.tier), this.disposeDrop(i.group));
-        for (const player of this.remoteFighters) player.controller.tintHeldWeapon();
+        if (this.authoritative && this.party) {
+          const winner=this.party.players.find(p=>p.hero.alive && this.dist(p.hero.pos,i.pos)<=1.8);
+          winner.controller.equipLegend(i.element,i.tier);
+        } else {
+          this.equipLegend(i.element,i.tier);
+          for (const player of this.remoteFighters) player.controller.tintHeldWeapon();
+        }
+        this.disposeDrop(i.group);
         continue;
       }
       if (i.life <= 0) {
@@ -5151,10 +5182,10 @@ export class Wx {
       ),
       Ye.perfect());
   }
-  tintHeldWeapon() {
-    const n = this.active().rig;
-    if (!n || !this.legend) return;
-    const i = Gt[this.legend.element];
+  tintHeldWeapon(hero=this.active(), legend=this.legend) {
+    const n = hero.rig;
+    if (!n || !legend) return;
+    const i = Gt[legend.element];
     const seen = new Set();
     n.traverse((r) => {
       const o = r;
@@ -6588,7 +6619,7 @@ function characterRenderer(renderer) {
     if (context.getShaderSource(vertex)?.includes("#define USE_SKINNING")) fallback = true;
   };
   function reset() {
-    if (query) gl.deleteQuery(query);
+    if (query && !gl.isContextLost() && gl.isQuery(query)) gl.deleteQuery(query);
     query = target = null;
     misses = 0;
     verified = false;
@@ -6776,6 +6807,7 @@ async function ev(s) {
       M.dataset.touched = "1";
     }),
     ge("#start").addEventListener("click", () => {
+      if (Na.has("debug") && /^\d{1,10}$/.test(Na.get("seed"))) a.nextRunSeed=Number(Na.get("seed"))>>>0;
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(), f());
     }),
     ge("#again").addEventListener("click", () => {
@@ -6999,8 +7031,32 @@ async function ev(s) {
   };
   (window.addEventListener("resize", ae), ae(), Vo());
   let lastUI = -100,nextFrame=0;
-  s.addEventListener("webglcontextrestored",()=>{ae();a.snapCam=true;redrawZoom=true;});
+  let contextLost=false;
+  s.addEventListener("webglcontextlost", event=>{
+    event.preventDefault();
+    contextLost=true;
+    u.releaseAll();
+    // Detach r170 disposal listeners while their original context is lost.
+    // Three recreates GPU buffers from the same CPU arrays when drawing resumes.
+    const resources=new Set();
+    t.traverse(node=>{
+      if(node.geometry) resources.add(node.geometry);
+      if(node.skeleton?.boneTexture)resources.add(node.skeleton.boneTexture);
+      if(node.shadow?.map) {resources.add(node.shadow.map);node.shadow.map=null}
+      if(!node.material)return;
+      for(const material of [node.material].flat()) {
+        resources.add(material);
+        for(const value of Object.values(material))if(value?.isTexture)resources.add(value);
+      }
+    });
+    for(const resource of resources)resource.dispose();
+  });
+  s.addEventListener("webglcontextrestored",()=>{
+    contextLost=false;
+    ae();a.snapCam=true;redrawZoom=true;
+  });
   const de = (Z) => {
+    if(contextLost){H=Z;requestAnimationFrame(de);return}
     const cap = preferences.thermal ? 30 : preferences.cap;
     if(cap && Z<nextFrame-.75){requestAnimationFrame(de);return}
     if(cap)nextFrame=nextFrame && Z-nextFrame<1000/cap ? nextFrame+1000/cap : Z+1000/cap;
@@ -7381,6 +7437,12 @@ function Vo() {
 function ov(s) {
   const e = s.active();
   window.__WAHAJ = {
+    previewStage: wave=>{
+      if(!Na.has("debug") || s.party || s.mode!=="playing" || s.training || !Number.isSafeInteger(wave) || wave<1 || wave>10000)return;
+      s.clearCombat();s.wave=wave;s.phase="hunt";s.offerId=null;s.kills=0;s.killGoal=s.goalFor(wave);
+      s.applyRound(wave);s.fillMobs();s.pilot().iFrame=45;s.bannerT=s.hintT=0;
+    },
+    realm:s.realm,
     previewWorld: id => { if (!s.party && Xc.includes(id)) s.onBiome(id); },
     testArt: (kind) => {
       if (s.party || !Dx.has(kind) || s.mode !== "playing") return;

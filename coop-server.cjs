@@ -3,6 +3,7 @@ const { randomBytes, randomInt } = require("node:crypto");
 const { readFile } = require("node:fs/promises");
 const { join } = require("node:path");
 const { Wx, partyAPI, ox } = require("./assets/game.js");
+const { setStage } = require("./assets/arena.js");
 const { Party, controls } = require("./assets/party.js");
 const { classes } = require("./assets/embers.js");
 const { alias } = require("./assets/season.js");
@@ -66,13 +67,42 @@ function beginStage(room) {
     name, wave: g.wave, seed: (seed + g.wave) >>> 0, split: name !== "shared",
     zones: [], remaining: 0, joined: false,
   };
-  if (!stage.split) return;
+  const roll = Math.imul(seed ^ g.wave, 0x9e3779b1) >>> 0;
+  const variants = {
+    shared: ["together","together","together","survival","shelter"],
+    individual: ["individual","corners","islands","paths"],
+    teams: ["teams"], rescue:["rescue"],
+  };
+  const options = variants[name];
+  stage.variant = g.wave===1 ? "together" : options[roll%options.length];
+  stage.shape = ({corners:"corners",islands:"islands",paths:"cross",teams:"bridge"})[stage.variant] || "circle";
+  setStage(g,{shape:stage.shape,objective:"hunt"});
+  if (!stage.split) {
+    if (stage.variant==="survival") {
+      stage.remaining=20;
+      g.banner("✦","الصمود معًا","اصمدوا ٢٠ ثانية أو اهزموا الموجة",2);
+    } else if (stage.variant==="shelter") {
+      stage.shelter={x:0,z:0,radius:8,warning:6};
+      g.banner("✦","دائرة الأمان","ابقوا في الدائرة الفيروزية قبل النبضة",3);
+    }
+    return;
+  }
   stage.remaining = 28;
   const count = name === "individual" ? active.length : 2;
   for (let j = 0; j < count; j++) {
     const a = Math.PI / 4 + 2 * j * Math.PI / count;
     const zone = { x: 12 * Math.cos(a), z: 12 * Math.sin(a), radius: count > 2 ? 6 : 8,
       slots: [], left: 0, open: false };
+    if (stage.shape==="corners") {
+      const k = count===2 ? j*2 : j;
+      Object.assign(zone,{x:[9,-9,-9,9][k],z:[9,9,-9,-9][k],radius:5.5});
+    }
+    if (stage.shape==="islands" || stage.shape==="cross" || stage.shape==="bridge") {
+      const k = count===2 ? j*2 : j;
+      const reach=stage.shape==="islands"?15.75:12;
+      Object.assign(zone,{x:[reach,0,-reach,0][k],z:[0,reach,0,-reach][k],
+        radius:stage.shape==="islands"?4.6:5});
+    }
     stage.zones.push(zone);
   }
   active.forEach(({ hero, index }, j) => {
@@ -88,7 +118,8 @@ function beginStage(room) {
     foe.hp = foe.maxHp = Math.ceil(foe.hp * (1 + (z.slots.length - 1) * .43) /
       (1 + (active.length - 1) * .43));
   });
-  g.banner("✦ " + count, name === "rescue" ? "إنقاذ" : name === "teams" ? "فريقان" : "تحدّي الدوائر",
+  const label={rescue:"إنقاذ",teams:"فريقان",corners:"الزوايا",islands:"الجزر",paths:"الممرات"};
+  g.banner("✦ " + count, label[stage.variant] || "تحدّي الدوائر",
     "اهزم وحوشك ثم ساعد رفاقك", 2);
 }
 
@@ -104,7 +135,29 @@ function contain(pos, zone) {
 function stepStage(room, dt) {
   const { game: g, stage, members } = room;
   if (stage.wave !== g.wave) return beginStage(room);
-  if (!stage.split || stage.joined || g.phase !== "hunt") return;
+  if (stage.joined || g.phase !== "hunt" || g.mode!=="playing") return;
+  if (!stage.split) {
+    if (stage.variant==="survival") {
+      stage.remaining=Math.max(0,stage.remaining-dt);
+      if (!stage.remaining) g.beginBoss();
+    }
+    const safe=stage.shelter;
+    if (safe) {
+      // The center moves under 1.4 units/s. It always contains the origin.
+      const t=room.tick/30;
+      safe.x=+((Math.cos(t*.23)*5)).toFixed(2);
+      safe.z=+((Math.sin(t*.23)*5)).toFixed(2);
+      safe.warning-=dt;
+      if (safe.warning<=0) {
+        safe.warning=6;
+        for(const {hero} of g.party.players) {
+          if(hero.alive && Math.hypot(hero.pos.x-safe.x,hero.pos.z-safe.z)>safe.radius)
+            g.hurtFriend(hero,g.threat(5),0,hero.pos.clone().set(safe.x,0,safe.z));
+        }
+      }
+    }
+    return;
+  }
   stage.remaining = Math.max(0, stage.remaining - dt);
   const players = g.party.players;
   for (const z of stage.zones) {
@@ -133,6 +186,7 @@ async function start(room) {
   g.arenaSize = "large";
   g.progress.suit = room.members[0].suit;
   g.avatarIndex = room.members[0].girl ? 2 : 0;
+  g.nextRunSeed = room.seed;
   const party = new Party(g, partyAPI(g), room.members.map(m => m.job), 0, false, false, room.members);
   for (const p of party.players) {
     const m = room.members[p.index];
@@ -153,6 +207,7 @@ async function start(room) {
   g.beginBoss = () => {
     if (g.phase !== "hunt") return;
     room.stage.zones = [];
+    delete room.stage.shelter;
     room.stage.joined = true;
     gather(g);
     boss();
@@ -303,5 +358,5 @@ function hub({ weights = defaults, rooms = new Map(), makeSeed = () => randomInt
     }
   };
 }
-module.exports = { hub, start, update, formation };
+module.exports = { hub, start, update, formation, beginStage };
 

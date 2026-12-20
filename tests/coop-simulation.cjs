@@ -103,3 +103,22 @@ test("stale input, disconnected host, inactive team, duplicate sequence and lost
   assert.equal(g.wave,2);
 });
 
+
+test("personal legendary pickup and per-slot snapshot, including a tie", async () => {
+  const room = {seed:114, members:["warrior","mage"].map(job=>({job,nick:job,suit:0,socket:{}}))};
+  await start(room);
+  const g=room.game;
+  const [first,second]=g.party.players;
+  first.hero.pos.set(0,0,0);
+  second.hero.pos.set(6,0,0);
+  g.dropLegend(second.hero.pos);
+  g.updateDrops(1/30);
+  assert.equal(g.drops.length,0);
+  assert.deepEqual(g.party.snapshot().players.map(p=>p.relic),[undefined,"fire"]);
+  second.hero.pos.copy(first.hero.pos);
+  g.dropLegend(first.hero.pos);
+  g.updateDrops(1/30);
+  assert.equal(g.drops.length,0);
+  assert.deepEqual(g.party.snapshot().players.map(p=>[p.relic,p.rank]),[["bolt",1],["fire",1]]);
+});
+
