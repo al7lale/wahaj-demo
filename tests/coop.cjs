@@ -77,6 +77,9 @@ async function test(n, scenario = {}) {
     await all(p => p.waitForFunction(count => window.__WAHAJ.team?.length === count,n));
     console.log("dedicated players",n,"connected");
     await all((p,i)=>p.waitForFunction(mode=>window.__view?.mode===mode,["classic","third","first","classic"][i]));
+    await until(()=>!room.readyBy, "paint barrier");
+    assert(room.members.every(m=>m.drawn),"browser rendering timed out");
+    await all(p=>p.waitForFunction(()=>document.getElementById("coop-hud").dataset.preparing==="false"));
     if (scenario.run) {
       if (scenario.normalCombat) await scenario.run({ pages, all });
       else await scenario.run({ room, g, pages, all, until });

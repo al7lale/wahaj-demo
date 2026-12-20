@@ -167,6 +167,8 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     if (stage.zones.length) rows.unshift(t("التقاء", "Rally") + " · " + Math.ceil(stage.remaining));
     if (stage.shelter) rows.unshift(t("الأمان","Shelter")+" · "+Math.ceil(stage.shelter.warning));
     if (stage.variant==="survival" && !stage.joined) rows.unshift(t("صمود","Survive")+" · "+Math.ceil(stage.remaining));
+    if(frame.preparing)rows.unshift(t("تجهيز الفريق…","Preparing party…"));
+    hud.dataset.preparing=String(!!frame.preparing);
     hud.textContent = rows.join("\n");
     hud.hidden = game.mode !== "playing";
     if (new URLSearchParams(location.search).has("debug")) {
@@ -206,6 +208,12 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     } else if (msg.type === "frame" && s.playing) {
       game.party.receive(msg);
       updateHud(msg);
+      if (msg.preparing && s.ackSocket!==s.socket) {
+        const socket=s.ackSocket=s.socket;
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          if (session===s && s.socket===socket) transmit(s,{type:"drawn"});
+        }));
+      }
     }
   }
   function connect(s) {

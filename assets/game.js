@@ -4427,6 +4427,7 @@ export class Wx {
         v.team.length > 3 ||
         !v.team.every((x) => valid(x.wave, 1, v.wave - 1) && valid(x.id, 0, bn.length - 1)) ||
         (v.legend && (!["fire", "bolt", "ice"].includes(v.legend.element) || !valid(v.legend.tier, 1, 12))) ||
+        (v.recruited !== undefined && !valid(v.recruited, 0, 3*v.wave)) ||
         !valid(v.defeated, 0, 1e9) ||
         !valid(v.drops, 0, 1e7) ||
         (v.offer && !Dx.has(v.offer))
@@ -4454,7 +4455,8 @@ export class Wx {
       legend: this.legend,
       drops: this.legendDrops,
       defeated: this.defeated,
-      team: this.allies.filter((x) => x.alive).map((x) => ({ wave: x.originWave, id: x.originBoss })),
+      recruited: this.recruited,
+      team: this.allies.filter((x) => x.alive).map((x) => ({ wave: x.originWave, id: x.originBoss, realm:x.originRealm })),
     };
     try {
       localStorage.setItem("wahaj-journey-v1", JSON.stringify(save));
@@ -4479,7 +4481,7 @@ export class Wx {
     this.runMods[this.planIndex(v.wave)] = v.mod;
     this.applyRound(v.wave, true);
     this.defeated = v.defeated;
-    this.recruited = v.wave - 1;
+    this.recruited = v.recruited ?? v.wave - 1;
     this.killGoal = this.goalFor(v.wave);
     this.loadout = v.arts;
     this.activeUlt = v.arts[0];
@@ -4489,6 +4491,7 @@ export class Wx {
     if (v.legend) this.equipLegend(v.legend.element, v.legend.tier);
     for (const [i, member] of v.team.entries()) {
       const ally = On(member.wave, this.lib, member.id);
+      if (lateIds.includes(member.realm)) mantle(ally, member.realm);
       ally.team = "ally";
       this.fitAlly(ally);
       ally.pos.set((i - 1) * 2.3, 0, 2.4);

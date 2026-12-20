@@ -27,4 +27,4 @@ Counts below are generated landscape triangles only, excluding the sky, original
 | Underwater City | 4,728 | 7,735 |
 | Crystal Caverns | 4,644 | 7,190 |
 | Celestial Realm | 1,998 | 3,691 |
-The five additional solo realms are described by assets/realms.js. Their enemy ornament meshes and vertex colors are original procedural work created here. Materials are owned per actor and the five geometries are reused. No paid assets were imported.
+The five additional solo and server realms are described by assets/realms.js. Their enemy ornament meshes and vertex colors are original procedural work created here. Materials are owned per actor and the five geometries are reused. No paid assets were imported.

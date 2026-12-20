@@ -115,6 +115,8 @@ for (const [job, info] of Object.entries(classes))
   });
 test("boss forms, recruitment, relics, ally cap, resonance and endless offers", () => {
   const game = run();
+  game.nextRunSeed=2026;
+  game.startRun();
   const seen = new Set();
   for (let wave = 1; wave <= 10; wave++) {
     assert.equal(game.wave, wave);
@@ -133,6 +135,14 @@ test("boss forms, recruitment, relics, ally cap, resonance and endless offers", 
     game.updateDrops(0.01);
     assert.ok(game.legend.tier >= 1);
     game.advanceRound();
+    if(wave===5){
+      assert.equal(game.wave,5);
+      const second=boss(game);
+      assert.notEqual(second.kit,enemy.kit);
+      game.kill(second,game.active());
+      assert(game.allies.includes(second));
+      game.advanceRound();
+    }
     if (game.offerId) game.chooseUlt(1);
     if (wave >= 2) {
       game.fuseAllies(7);
@@ -143,7 +153,7 @@ test("boss forms, recruitment, relics, ally cap, resonance and endless offers", 
   assert.equal(seen.size, 8);
   assert.equal(game.loadout.length, 3);
   assert.ok(game.legend.tier > 1);
-  assert.equal(game.recruited, 10);
+  assert.equal(game.recruited, 11);
   game.growRun(1000);
   for (let n = 1; n < 1000; n++) {
     assert.notEqual(game.runBosses[n], game.runBosses[n - 1]);
@@ -477,6 +487,8 @@ test("weekly calendar, duplicate claim after reload and missed day", () => {
 });
 test("solo victory checkpoints restore squad, world, legendary gear, pending offers and equipped costumes", () => {
   const g = run("ninja");
+  g.nextRunSeed=2026;
+  g.startRun();
   g.progress.unlocked = 0;
   for (let wave = 1; wave <= 6; wave++) {
     const chief = boss(g);
@@ -484,11 +496,18 @@ test("solo victory checkpoints restore squad, world, legendary gear, pending off
     assert.ok(g.allies.includes(chief));
     g.equipLegend("ice", wave);
     g.advanceRound();
+    if(wave===5){
+      assert.equal(g.checkpoint().wave,5);
+      g.kill(boss(g),g.active());
+      g.advanceRound();
+    }
     assert.equal(g.progress.unlocked, Math.floor(wave / 3));
     const h = run("warrior");
     assert.ok(h.resumeRun());
     assert.equal(h.wave, wave + 1);
     assert.equal(h.realm, g.realm);
+    assert.equal(h.recruited,g.recruited);
+    assert.deepEqual(h.allies.map(a=>a.originRealm),g.allies.map(a=>a.originRealm));
     assert.equal(h.roundMod, g.roundMod);
     assert.equal(h.bossIndex(h.wave), g.bossIndex(g.wave));
     assert.equal(h.discipline, "ninja");

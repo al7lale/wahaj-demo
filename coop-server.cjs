@@ -214,11 +214,24 @@ async function start(room) {
   };
   beginStage(room);
   room.tick = 0;
+  // Only socket-backed rooms wait for a browser paint. Direct simulations
+  // never enter the lobby. A missing browser cannot hold up the first wave.
+  if (room.starting) {
+    room.readyBy=Date.now()+12000;
+    room.previewTicks=0;
+  }
   for (const m of room.members) welcome(room, m);
 }
 
 function update(room) {
   const { game: g, members } = room;
+  if (room.readyBy) {
+    if (Date.now()<room.readyBy && members.some(m=>m.socket && !m.drawn)) {
+      if (room.previewTicks++%6===0) broadcast(room);
+      return;
+    }
+    room.readyBy=0;
+  }
   const dt = 1 / 30;
   const host = g.party.players[0];
   host.silence = (host.silence || 0) + dt;
@@ -228,7 +241,13 @@ function update(room) {
   if (!g.hitStop) host.input = controls({ x: host.input.x, y: host.input.y, lightHeld: host.input.lightHeld });
   stepStage(room, dt);
   if (++room.tick % 2) return;
+  broadcast(room);
+}
+
+function broadcast(room) {
+  const {game:g,members}=room;
   const frame = g.party.snapshot();
+  if (room.readyBy) frame.preparing=true;
   frame.tick = room.tick;
   frame.stage = room.stage;
   frame.connected = members.map(m => !!m.socket);
@@ -344,6 +363,10 @@ function hub({ weights = defaults, rooms = new Map(), makeSeed = () => randomInt
       return socket.close();
     }
     if (room.game) {
+      if (room.readyBy) {
+        if (msg.type==="drawn") member.drawn=true;
+        return;
+      }
       if (msg.type !== "input" || !Number.isSafeInteger(msg.seq) || msg.seq <= member.seq ||
           typeof msg.keys !== "object" || !msg.keys) return;
       member.seq = msg.seq;

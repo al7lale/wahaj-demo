@@ -85,6 +85,16 @@ test("stale input, disconnected host, inactive team, duplicate sequence and lost
   assert(room.game);
   const g=room.game;
   const players=g.party.players;
+  const hp=players.map(p=>p.hero.hp);
+  receive(a,{type:"drawn"},16);
+  receive(a,{type:"input",seq:1,keys:{x:1}},70);
+  for(let i=0;i<120;i++)update(room);
+  assert.equal(room.tick,0);
+  assert.deepEqual(players.map(p=>p.hero.hp),hp);
+  assert.equal(players[0].input.x,0);
+  receive(b,{type:"drawn"},16);
+  update(room);
+  assert.equal(room.tick,1);
   receive(a,{type:"input",seq:1,keys:{x:100,damage:99999}},120);
   receive(a,{type:"input",seq:1,keys:{x:-1}},75);
   assert.equal(players[0].input.x,1);
@@ -128,3 +138,25 @@ test("personal legendary pickup and per-slot snapshot, including a tie", async (
   assert.deepEqual(g.party.snapshot().players.map(p=>[p.relic,p.rank]),[["bolt",1],["fire",1]]);
 });
 
+
+test("unresponsive or disconnected browsers cannot hold the initial ready gate",async()=>{
+  const room={starting:true,seed:114,members:["warrior","heavy"].map(job=>({
+    job,nick:job,suit:0,socket:{readyState:1,bufferedAmount:0,send(){}}
+  }))};
+  await start(room);
+  assert(room.readyBy>Date.now());
+  update(room);
+  assert.equal(room.tick,0);
+  room.members[0].drawn=true;
+  room.members[1].socket=null;
+  update(room);
+  assert.equal(room.tick,1);
+  room.members[1].socket=room.members[0].socket;
+  update(room);
+  assert.equal(room.tick,2,"a later reconnect must never refreeze the room");
+  const other={starting:true,seed:114,members:[{job:"heavy",suit:0,socket:{}}]};
+  await start(other);
+  other.readyBy=Date.now()-1;
+  update(other);
+  assert.equal(other.tick,1);
+});
