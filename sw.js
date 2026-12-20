@@ -1,5 +1,5 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "28";
+const CACHE = PREFIX + "30";
 const PRECACHE = [
   "./",
   "./index.html",

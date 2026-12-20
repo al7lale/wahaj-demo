@@ -25,3 +25,5 @@
 - M11–12 TESTED. Added a shared, server-timed rescue seal. Three independent Chrome clients charged the seal and reached the second boss in ordinary combat. Two followed the shelter and reached the next boss. Node test total is now 88/88 plus SQLite. Commands, controls and caveats are in MULTIPLAYER.md.
 
 - M12 TESTED. The interrupted seal restored exactly 12/45 on the replacement connection with 110 ms input delay and 90 ms delivery delay. Three clients saw one gathered boss and the reconnected client could attack and release. See tests/rescue-latency.cjs.
+
+- M11–12 TESTED in part. Server-checked crystal strikes and ordered path rings, visible individual markers and party progress. The two-profile Chrome runs and 90/90 CPU tests passed plus SQLite. See evidence/routes. Ordinary movement and larger browser sessions remain open.

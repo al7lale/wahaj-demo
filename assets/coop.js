@@ -1,7 +1,7 @@
 import { setStage } from "./arena.js";
 import { Party, controls } from "./party.js";
 import { classes } from "./embers.js";
-import { ne as Mesh, De as Basic, _n as Ring } from "./three-runtime.js";
+import { ne as Mesh, De as Basic, _n as Ring, cs as Gem } from "./three-runtime.js";
 
 const byId = id => document.getElementById(id);
 const cacheKey = "wahaj-dedicated";
@@ -67,7 +67,36 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   new ResizeObserver(positionPanel).observe(meta);
   window.addEventListener("resize",positionPanel);
   const rings = [];
-  let warning=false,unsealed=false;
+  let warning=false,unsealed=false,marker;
+  // Show only this client's shortcut. Teammate progress stays on the plate.
+  function routeMarker(goal,tick){
+    if(!goal){
+      if(marker){
+        marker.removeFromParent();
+        marker.traverse(node=>{node.geometry.dispose();node.material.dispose()});
+        marker=null;
+      }
+      return;
+    }
+    const path=goal.kind==="path";
+    if(!marker){
+      marker=new Mesh(new Ring(.92,1,40),new Basic({toneMapped:false}));
+      marker.name="ZoneGoal";
+      marker.rotation.x=-Math.PI/2;
+      const icon=new Mesh(new Gem(1,0),new Basic({toneMapped:false}));
+      marker.add(icon);
+      game.scene.add(marker);
+    }
+    const color=path?"#61ffff":"#ff9de9";
+    marker.material.color.set(color);
+    marker.position.set(goal.x,.1,goal.z);
+    marker.scale.set(goal.radius,goal.radius,1);
+    const icon=marker.children[0];
+    icon.position.z=.88+.12*Math.sin(tick*.15);
+    icon.rotation.z=tick*.06;
+    icon.scale.set(.19,.19,path ? .33 : goal.count ? .35 : .62);
+    icon.material.color.set(goal.count?"#fff5c2":color);
+  }
   let session;
   function actions(show) {
     byId("coop-actions").hidden = !show;
@@ -96,6 +125,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     if (s?.socket?.readyState === 1 && s.socket.bufferedAmount < 8192) s.socket.send(JSON.stringify(data));
   }
   function clearRings() {
+    routeMarker(null);
     for (const ring of rings) {
       ring.removeFromParent();
       ring.geometry.dispose();
@@ -159,13 +189,17 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       const angle=Math.atan2(z-me.p[1],x-me.p[0])+(game.viewYaw ?? Math.PI/4);
       return "→↘↓↙←↖↑↗"[((Math.round(angle*4/Math.PI)%8)+8)%8];
     };
+    const localZone=stage.zones.find(z=>z.slots.includes(game.party.slot));
+    const goal=localZone?.goal;
+    routeMarker(goal,frame.tick);
     const rows = players.map(({ hp, max, p, alive, aid, rescued }, i) => {
       const z = stage.zones.find(zone => zone.slots.includes(i));
       const arrow = i===game.party.slot ? "◆" : direction(p[0],p[1]);
       const health=alive ? Math.ceil(100*hp/max)+"%" : rescued ? "—" :
         "✚ "+Math.min(100,Math.floor(50*aid))+"%";
+      const progress=z?.goal ? (z.goal.kind==="path"?" ◇":" ◆")+z.goal.count+"/2" : "";
       return (connected[i] ? arrow : "×") + " " + (i+1) + "   " + health +
-        (z ? z.open ? " ✓" : " ⚔" + z.left : "");
+        (z ? z.open ? " ✓" : progress || " ⚔" + z.left : "");
     });
     if (innerHeight<=540 && rows.length>1) {
       const pairs=[];
@@ -173,6 +207,13 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       rows.splice(0,rows.length,...pairs);
     }
     if (stage.zones.length) rows.unshift(t("التقاء", "Rally") + " · " + Math.ceil(stage.remaining));
+    if(goal){
+      const inside=Math.hypot(goal.x-me.p[0],goal.z-me.p[1])<=goal.radius;
+      const hint=goal.kind==="path"?t("اعبر الحلقة","Cross ring"):
+        inside?t("هاجم هنا","Attack here"):t("بلورة الجزيرة","Island crystal");
+      rows.unshift((inside?"◆":direction(goal.x,goal.z))+" "+hint+" · "+goal.count+"/2");
+    }
+    if(localZone?.open)rows.unshift(t("الطريق مفتوح · ساعد فريقك","Open · assist allies"));
     if(stage.seal){
       const {x,z,radius,ticks,required}=stage.seal;
       const helping=stage.zones[1].slots.includes(game.party.slot);

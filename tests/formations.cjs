@@ -21,6 +21,16 @@ for (const count of [2,3,4])test(count+" clients, nine layouts and a single shar
    assert.ok(g.party.players.every(p=>g.layout.contains(p.hero.pos)),s.variant);
    for(const zone of s.zones){
      assert.ok(zone.slots.length>0);
+     if(s.variant==="islands"||s.variant==="paths"){
+       const goal=zone.goal;
+       assert(goal && goal.count===0);
+       const pos=g.party.players[zone.slots[0]].hero.pos;
+       if(goal.kind==="path")assert(Math.hypot(pos.x-goal.x,pos.z-goal.z)>goal.radius,"no gate on spawn");
+       require("../coop-objectives.cjs").advance(zone,g.party.players,room.members);
+       assert.equal(zone.goal.count,0,"no automatic progress on spawn");
+       assert(g.layout.contains(goal));
+       assert(Math.hypot(goal.x-zone.x,goal.z-zone.z)+goal.radius<zone.radius);
+     }
      for(let j=0;j<16;j++) assert.ok(g.layout.contains({
        x:zone.x+Math.cos(Math.PI*j/8)*zone.radius,z:zone.z+Math.sin(Math.PI*j/8)*zone.radius
      }),s.variant);
@@ -112,4 +122,38 @@ test("server rescue seal charges once per tick, frees everyone and never gates a
  g.beginBoss();g.beginBoss();
  assert.equal(room.stage.seal,undefined);
  assert.equal(g.enemies.filter(e=>e.alive && e.enemyKind==="boss").length,1);
+});
+
+test("crystal consumes each authoritative strike once, ignoring misses and recovery",()=>{
+ const {assign,advance}=require("../coop-objectives.cjs");
+ const z={x:-15.75,z:0,radius:4.6,slots:[0]};
+ assign(z,"islands",{contains:()=>true});
+ const hero={alive:true,pos:{x:0,z:0}};
+ const step=()=>advance(z,[{hero}],[{socket:{}}]);
+ const swing=()=>({hit:true,t:.12,wind:.1,active:.08});
+ hero.swing=swing();step();
+ hero.pos=z.goal;step();
+ assert.equal(z.goal.count,0);
+ hero.swing={...swing(),t:.3};step();
+ assert.equal(z.goal.count,0);
+ hero.swing=swing();step();step();
+ assert.equal(z.goal.count,1);
+ hero.swing=swing();step();
+ assert(z.open && z.completed==="crystal" && !z.goal);
+});
+test("paths require ordered crossings and invalid target positions retain combat exits",()=>{
+ const {assign,advance}=require("../coop-objectives.cjs");
+ const z={x:0,z:-12,radius:5,slots:[1]};
+ assign(z,"paths",{contains:p=>p.z< -10});
+ assert(!z.goal);
+ assign(z,"paths",{contains:()=>true});
+ const hero={alive:true,pos:{x:0,z:-9.45}};
+ const step=()=>advance(z,[{}, {hero}],[{}, {socket:{}}]);
+ step();
+ assert.equal(z.goal.count,0);
+ hero.pos=z.goal;step();step();
+ assert.equal(z.goal.count,1);
+ assert(!z.open);
+ hero.pos=z.goal;step();
+ assert(z.open && z.completed==="path" && !z.goal);
 });

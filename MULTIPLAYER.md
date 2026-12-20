@@ -113,3 +113,7 @@ The rescue run uses seed 13 with three clients. In the recorded run the support 
 The two-client shelter case used seed 8 with the same normal combat rules. Both followed the moving shelter, observed the countdown and reported a single second boss with the shelter cleared at the 44-second sample. This is local Windows Chrome automation.
 
 Run `node tests/rescue-latency.cjs` after the browser environment setup to exercise partial progress and two-way message delay. A different connected supporter keeps the rescue eligible during interruption. All supporters leaving still frees the isolated hero. See [partial progress](evidence/link/partial.png) and [gathering](evidence/link/reunited.png).
+
+## Individual escape objectives
+
+Island players can land two independent attack strikes while inside their pink crystal ring. Path players can cross cyan rings in order, first outward and then back toward the center. Each player sees their own marker and the party's counts. A completed challenge frees the player to help. Defeating the zone enemies is still valid. Players are never awarded extra kills or coins for shortcuts. The server checks actual simulation positions, live connections, attack timing and swing identity in coop-objectives.cjs. The shared hunt continues with survivors after convergence. The original 28-second deadline and shared boss gate still apply.

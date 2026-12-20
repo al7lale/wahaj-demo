@@ -3,6 +3,7 @@ const { randomBytes, randomInt } = require("node:crypto");
 const { readFile } = require("node:fs/promises");
 const { join } = require("node:path");
 const { Wx, partyAPI, ox } = require("./assets/game.js");
+const routes=require("./coop-objectives.cjs");
 const { setStage } = require("./assets/arena.js");
 const { Party, controls } = require("./assets/party.js");
 const { classes } = require("./assets/embers.js");
@@ -104,11 +105,16 @@ function beginStage(room) {
       Object.assign(zone,{x:[reach,0,-reach,0][k],z:[0,reach,0,-reach][k],
         radius:stage.shape==="islands"?4.6:5});
     }
+    routes.assign(zone,stage.variant,g.layout);
     stage.zones.push(zone);
   }
   active.forEach(({ hero, index }, j) => {
     const z = stage.zones[name === "rescue" ? Number(j !== 0) : j % count];
-    hero.pos.set(z.x - 1.6, 0, z.z + z.slots.length * 1.5 - 0.75);
+    // A fixed world-axis offset spawned the western player on the first gate.
+    if(z.goal){
+      hero.pos.set(z.x,0,z.z);
+      hero.vel.set(0,0,0);
+    }else hero.pos.set(z.x - 1.6, 0, z.z + z.slots.length * 1.5 - 0.75);
     z.slots.push(index);
   });
   g.enemies.filter(e => e.alive).forEach((foe, i) => {
@@ -126,8 +132,9 @@ function beginStage(room) {
     stage.seal={x:support.x+2.35,z:support.z+2.35,radius:2.25,ticks:0,required:45};
   }
   const label={rescue:"إنقاذ",teams:"فريقان",corners:"الزوايا",islands:"الجزر",paths:"الممرات"};
-  g.banner("✦ " + count, label[stage.variant] || "تحدّي الدوائر",
-    "اهزم وحوشك ثم ساعد رفاقك", 2);
+  const hint=stage.variant==="islands" ? "هاجم مرتين داخل الحلقة أو اهزم الوحوش" :
+    stage.variant==="paths" ? "اعبر الحلقتين بالترتيب أو اهزم الوحوش" : "اهزم وحوشك ثم ساعد رفاقك";
+  g.banner("✦ " + count, label[stage.variant] || "تحدّي الدوائر",hint,2);
 }
 
 function contain(pos, zone) {
@@ -170,6 +177,8 @@ function stepStage(room, dt) {
   for (const z of stage.zones) {
     z.left = g.enemies.filter(e => e.alive && e.zone === z).length;
     z.open ||= !z.left || !z.slots.some(i => members[i].socket && players[i].hero.alive);
+    if (!z.open)routes.advance(z,players,members);
+    if(z.open && z.goal)delete z.goal;
     if (!z.open) {
       for (const i of z.slots) contain(players[i].hero.pos, z);
       for (const e of g.enemies) if (e.zone === z && e.alive) contain(e.pos, z);

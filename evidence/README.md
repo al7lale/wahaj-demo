@@ -64,3 +64,5 @@
 [منطقة الأمان المتحركة للاعبين](combat/natural-shelter-objective.png) · [الزعيم بعد انتهاء التحذير](combat/natural-shelter-boss.png)
 
 [استعادة شحن الختم بعد الانقطاع](link/partial.png) · [عودة الفريق إلى الزعيم مع تأخير الرسائل](link/reunited.png)
+
+[بلورة الجزيرة](routes/islands-arrival.png) · [فتح طريق المساعدة](routes/islands-help.png) · [الحلقة الثانية](routes/paths-half.png) · [زعيم المسارات](routes/paths-boss.png). الاختبار من متصفحين مع إطالة المؤقت وضبط مواضع اللاعبين.

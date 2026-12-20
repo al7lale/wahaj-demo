@@ -48,3 +48,9 @@ The updated 88-test Node suite and standalone SQLite rank test passed. In a thre
 ## Interrupted seal with application latency
 
 Three independent Playwright Chrome contexts, seed 13. In tests/rescue-latency.cjs every dedicated client delays sends by 110 ms and delivery by 90 ms. The second socket was terminated after 12 of 45 charge ticks. Its first replacement snapshot retained 12, slot 1, wave 2 and third person. All three clients matched the same remaining objective, gathered and saw one boss with ID u23. No frame tick regressed. The returning client attacked and released successfully. The run delivered 122 sends and 564 frames. This loopback harness controls NPC status, kills and hero positions. It does not simulate a full network or establish physical latency.
+
+## Island and path shortcuts
+
+The latest full suite passed 90/90 plus the standalone SQLite check. A western path spawn initially overlapped its first waypoint. Path and island spawns now center on the zone. Crystals deliberately allow starting inside the attack ring, but idle presence awards nothing. Tests cover all 2–4-player spawn orientations, missed and repeated swings, order, invalid geometry fallback and one shared boss.
+
+Two independent local Chrome clients per formation. The test used controlled positions, a longer separation timeout, held NPCs and accelerated hunt kills, with normal keyboard attack events on both islands. The first player could help as the second continued. Both routes preserved rewards and left all seven island enemies or nine path enemies alive until the shared hunt. One boss appeared in each case. Images show the extended fixture clock. Navigation without assistance remains to be tested. Run node tests/coop-routes.cjs with the same browser environment as tests/coop.cjs.
