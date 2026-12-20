@@ -1,4 +1,5 @@
 import {R as Vec} from "./three-runtime.js";
+import {dangerLevel} from "./danger.js";
 import {createHands} from "./viewmodel.js";
 const modes=["classic","third","first"], start=Math.PI/4;
 const defaults=mode=>({
@@ -158,6 +159,8 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     return command;
   }
   game.onLocalHit=(dx,dz)=>{hitTime=.6;hitAngle=Math.atan2(-dx,-dz)};
+  const cue=get("danger-cue");
+  cue.textContent=document.documentElement.lang==="en"?"Dodge":"تفادَ";
   let metrics={},last=0;
   const blocked=[];
   const sight=new Vec(), offset=new Vec();
@@ -217,6 +220,9 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     game.camDist=p.distance;
     if(cam.fov!==p.fov){cam.fov=p.fov;cam.updateProjectionMatrix()}
     get("reticle").hidden=!first||!p.crosshair;
+    const danger=mode!=="classic" && game.mode==="playing" && !game.paused ? dangerLevel(game,hero):-1;
+    cue.hidden=!(danger>=0);
+    if(!cue.hidden)cue.style.setProperty("--impact",Math.max(.05,danger).toFixed(2));
     const arrow=get("hit-bearing");
     hitTime-=dt;
     const threat=mode!=="classic"&&game.nearestFoe(pos,7);
@@ -240,7 +246,7 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     dirty=false;
     if(debug){
       const {render,memory}=renderer.info;
-      metrics={mode,cut,attacking:input.held.light,distance:p.distance,actual:cam.position.distanceTo(target),fov:p.fov,actualFov:cam.fov,
+      metrics={mode,cut,danger,attacking:input.held.light,distance:p.distance,actual:cam.position.distanceTo(target),fov:p.fov,actualFov:cam.fov,
         locked:p.locked,pointers:pointers.size,yaw:p.yaw,angle:p.angle,target:target.toArray(),viewport:[innerWidth,innerHeight],
         buffer:[canvas.width,canvas.height],dpr:devicePixelRatio,calls:render.calls,triangles:render.triangles,
         particles:(game.vfx.glow.live||0)+(game.vfx.dusts.live||0),textures:memory.textures,geometries:memory.geometries,enemies:game.enemies.length};

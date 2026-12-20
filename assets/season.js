@@ -1,3 +1,4 @@
+import {en,tr} from "./locale.js";
 const get = (id) => document.getElementById(id);
 const month = () => new Date().toISOString().slice(0, 7);
 const day = () => new Date().toISOString().slice(0, 10);
@@ -108,20 +109,21 @@ export function showContinue(g) {
   const d = ledger();
   b.hidden = false;
   b.disabled = !!g.party?.slot || !!g.possessed || (!d.free && !d.gems);
-  b.textContent = g.party?.slot
-    ? "الاستكمال بيد المضيف"
+  b.textContent = en && d.free && !g.party?.slot ? "Continue · "+d.free+" free today" : g.party?.slot
+    ? tr("الاستكمال بيد المضيف")
     : d.free
       ? "استكمال حر · " + d.free + " مجاني اليوم"
       : d.gems
-        ? "استكمال حر · جوهرة واحدة"
-        : "انتهت المحاولات اليوم";
+        ? tr("استكمال حر · جوهرة واحدة")
+        : tr("انتهت المحاولات اليوم");
 }
 export function setupSeason(g) {
   const dialog = get("league"),
     country = get("nation"),
     status = get("rank-status"),
     nick = get("nickname");
-  const regions = new Intl.DisplayNames(["ar"], { type: "region" });
+  const local=!!document.querySelector('meta[name="wahaj-lan"]');
+  const regions = new Intl.DisplayNames([en?"en":"ar"], { type: "region" });
   const codes = "AE SA KW OM BH QA EG JO IQ SY LB PS YE SD LY TN DZ MA MR SO DJ KM".split(" ");
   for (let i = 0; i < 676; i++) {
     const c = String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26));
@@ -147,16 +149,17 @@ export function setupSeason(g) {
     const d = ledger(),
       best = d[mode()] || { wave: 0, kills: 0, saves: 0 };
     get("rank-me").textContent = [
-      tier(best.wave),
-      "دائرة " + best.wave,
-      "قتل " + best.kills,
-      "إنقاذ " + best.saves,
+      tr(tier(best.wave)),
+      (en?"Round ":"دائرة ") + best.wave,
+      (en?"Kills ":"قتل ") + best.kills,
+      (en?"Revives ":"إنقاذ ") + best.saves,
       "◆ " + d.gems,
-      ...d.titles,
+      ...d.titles.map(tr),
     ].join(" · ");
     get("rank-me").dataset.tier = tier(best.wave);
-    get("season-label").textContent = "موسم " + d.month + " · " + d.free + " استكمال مجاني اليوم";
-    get("publish-score").disabled = !best.kills && !best.saves && best.wave < 2;
+    get("season-label").textContent = en ? "Season "+d.month+" · Free continues today "+d.free : "موسم " + d.month + " · " + d.free + " استكمال مجاني اليوم";
+    get("unpublish").disabled=local;
+    get("publish-score").disabled = local || !best.kills && !best.saves && best.wave < 2;
   }
   function save() {
     const d = ledger();
@@ -175,23 +178,27 @@ export function setupSeason(g) {
       scope = get("rank-scope").value;
     const list = get("rank-list");
     list.replaceChildren();
+    if(local){
+      status.textContent=en?"Local game · Your results are saved on this device. Online standings are unavailable.":"لعب محلي · سجلك محفوظ على الجهاز. الترتيب العام غير متاح هنا.";
+      return;
+    }
     const params = new URLSearchParams({ mode: mode(), sort: get("rank-sort").value });
     if (scope === "country") {
       if (country.value === "ZZ") {
-        status.textContent = "اختر علم دولتك أولًا";
+        status.textContent = tr("اختر علم دولتك أولًا");
         return;
       }
       params.set("country", country.value);
     }
     if (scope === "friends") params.set("friends", [pin, ...d.friends].join(","));
-    status.textContent = "جارٍ تحميل الترتيب…";
+    status.textContent = tr("جارٍ تحميل الترتيب…");
     try {
       const r = await fetch("./ranks?" + params, { cache: "no-store" });
       const data = await r.json();
       if (id !== serial) return;
       status.textContent = data.rows.length
-        ? "أفضل نتائج الموسم · دائرة / قتل / إنعاش"
-        : "لا توجد نتائج منشورة هنا بعد";
+        ? tr("أفضل نتائج الموسم · دائرة / قتل / إنعاش")
+        : tr("لا توجد نتائج منشورة هنا بعد");
       data.rows.forEach((row, i) => {
         const item = document.createElement("li");
         item.textContent =
@@ -202,7 +209,7 @@ export function setupSeason(g) {
           " " +
           row.nickname +
           " · " +
-          tier(row.wave) +
+          tr(tier(row.wave)) +
           " · " +
           [row.wave, row.kills, row.saves].join(" / ");
         item.title = row.pin;
@@ -210,7 +217,7 @@ export function setupSeason(g) {
         list.append(item);
       });
     } catch {
-      if (id === serial) status.textContent = "الترتيب غير متاح حاليًا · سجلك على الجهاز";
+      if (id === serial) status.textContent = tr("الترتيب غير متاح حاليًا · سجلك على الجهاز");
     }
   }
   async function publish(method) {
@@ -232,9 +239,9 @@ export function setupSeason(g) {
       });
       if (!r.ok) throw Error();
       await load();
-      status.textContent = method === "DELETE" ? "حُذفت نتائجك العامة" : "نُشرت نتيجتك في الموسم";
+      status.textContent = method === "DELETE" ? tr("حُذفت نتائجك العامة") : tr("نُشرت نتيجتك في الموسم");
     } catch {
-      status.textContent = "تعذّر تحديث الترتيب";
+      status.textContent = tr("تعذّر تحديث الترتيب");
     } finally {
       paint();
     }
@@ -250,13 +257,13 @@ export function setupSeason(g) {
   };
   get("publish-score").onclick = () => publish("POST");
   get("unpublish").onclick = () => {
-    if (confirm("حذف كل نتائج هذا المعرّف من الترتيب العام؟")) publish("DELETE");
+    if (confirm(tr("حذف كل نتائج هذا المعرّف من الترتيب العام؟"))) publish("DELETE");
   };
   get("add-pin").onclick = () => {
     const d = ledger(),
       v = get("friend").value.trim().toUpperCase();
     if (!/^[0-9A-F]{10}$/.test(v) || v === pin) {
-      status.textContent = "تحقق من رمز صديقك";
+      status.textContent = tr("تحقق من رمز صديقك");
       return;
     }
     d.friends = [v, ...d.friends.filter((x) => x !== v)].slice(0, 20);

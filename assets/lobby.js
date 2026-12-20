@@ -46,24 +46,24 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       get("days").append(cell);
     });
     get("claim").disabled = prize.claimed;
-    get("claim").textContent = prize.claimed
+    get("claim").textContent = en ? (prize.claimed?"Claimed today · Balance "+state.points:"Claim "+prize.amount+(prize.amount===1?" ember":" embers")) : prize.claimed
       ? "استلمت هدية اليوم · رصيدك " + state.points
       : "استلم " + prize.amount + " من الجمر";
-    get("next-suit").textContent =
+    get("next-suit").textContent = en ? "Defeat the round "+(state.unlocked*3+3)+" boss to unlock "+tr(costume(state.unlocked+1).name) :
       "اهزم زعيم الدائرة " + (state.unlocked * 3 + 3) + " لفتح " + costume(state.unlocked + 1).name;
     get("suits").replaceChildren();
     for (let i = 0; i <= state.unlocked; i++) {
       const info = costume(i),
         button = document.createElement("button");
       button.type = "button";
-      button.textContent = info.name;
+      button.textContent = tr(info.name);
       button.style.setProperty("--dye", info.color);
       button.setAttribute("aria-pressed", String(i === state.suit));
       button.onclick = () => {
         state.suit = i;
         get("gift-status").textContent = saveProgress(state)
-          ? "تم التجهيز · شاهد الزي في ساحة التجربة"
-          : "تعذّر الحفظ على هذا الجهاز";
+          ? tr("تم التجهيز · شاهد الزي في ساحة التجربة")
+          : tr("تعذّر الحفظ على هذا الجهاز");
         gifts();
         chime();
       };
@@ -76,8 +76,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   get("claim").onclick = () => {
     if (!claim(state)) return;
     get("gift-status").textContent = saveProgress(state)
-      ? "استخدم الجمر في شجرة التطوير"
-      : "تعذّر الحفظ على هذا الجهاز";
+      ? tr("استخدم الجمر في شجرة التطوير")
+      : tr("تعذّر الحفظ على هذا الجهاز");
     redraw();
     chime();
   };
@@ -102,7 +102,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
         if (!buy(state, key)) return;
         chime();
         redraw();
-        if (!saveProgress(state)) get("wallet").textContent += " · تعذّر الحفظ الدائم";
+        if (!saveProgress(state)) get("wallet").textContent += " · "+tr("تعذّر الحفظ الدائم");
       };
       get("branches").append(choice);
     }

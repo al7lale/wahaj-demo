@@ -1,3 +1,4 @@
+import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
 import { en as english, tr, localize } from "./locale.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
@@ -2785,14 +2786,17 @@ export class Wx {
       this.eventT -= e;
       if (this.eventT <= 0) {
         const hero = this.pilot();
-        if (this.event === "نعمة السراب") {
+        const label=landscapeEvent(this);
+        if (label!==null) {
+          if(label)this.vfx.popup(vt(hero.pos,1.8),label);
+        } else if (this.event === "نعمة السراب") {
           this.rageT = 5;
           this.shaveUltimates();
         } else {
           const radius = this.realm === "abyss" ? 3.4 : 2.2;
           this.pushCircle({ uid: "stars" }, hero.pos, radius, 1.35, this.threat(11), 4);
         }
-        this.vfx.popup(vt(hero.pos, 1.8), this.event);
+        if(label===null)this.vfx.popup(vt(hero.pos, 1.8), this.event);
         if (this.realm === "abyss" || this.realm === "mirage") this.eventT = 8;
       }
     }
@@ -3712,7 +3716,7 @@ export class Wx {
       done: !1,
       hit: !1,
       band: 0,
-      visual: this.vfx.circleTelegraph(t, n),
+      visual: this.vfx.circleTelegraph(t, n, e.uid),
     });
   }
   updateTelegraphs(e) {
@@ -4148,6 +4152,7 @@ export class Wx {
   }
   beginBoss() {
     if (this.phase !== "hunt") return;
+    clearLandscapeEvent(this);
     this.phase = "boss";
     this.champion = -1;
     for (const p of this.party?.players || []) p.contribution = 0;
@@ -6254,7 +6259,7 @@ class Qx {
   warn(e) {
     this.spawnText(new R(e.x, e.y + 1.6, e.z), "!", "dmg warn", 0.55);
   }
-  circleTelegraph(e, t) {
+  circleTelegraph(e, t, owner) {
     const n = new De({
         color: "#ff2418",
         transparent: !0,
@@ -6264,7 +6269,7 @@ class Qx {
         toneMapped: !1,
       }),
       i = new De({
-        color: "#ff5a32",
+        color: edgeColor(owner),
         transparent: !0,
         depthWrite: !1,
         opacity: 0.95,
@@ -7305,6 +7310,16 @@ function ov(s) {
     },
     realm:s.realm,
     bossRealm:s.enemies.find(unit=>unit.alive && unit.enemyKind==="boss")?.originRealm,
+    previewHazard: id=>{
+      if(!Na.has("debug") || s.party || s.training || s.mode!=="playing" ||
+        s.phase!=="hunt" || !Xc.includes(id))return;
+      s.clearCombat();
+      s.realm=id;
+      s.onBiome(id);
+      s.pilot().pos.set(0,0,0);
+      s.pilot().iFrame=60;
+      s.eventT=.01;
+    },
     previewWorld: id => { if (!s.party && Xc.includes(id)) s.onBiome(id); },
     testArt: (kind) => {
       if (s.party || !Dx.has(kind) || s.mode !== "playing") return;

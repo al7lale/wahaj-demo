@@ -17,6 +17,8 @@ $env:CHROMIUM_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe"
 node tests/simulation.mjs
 node tests/cache.mjs
 node tests/arena.mjs
+node tests/hazards.mjs
+node tests/hazards.cjs
 node tests/coop-simulation.cjs
 node tests/mobile.cjs
 node tests/language.cjs

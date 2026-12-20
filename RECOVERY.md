@@ -19,7 +19,7 @@ node lan.cjs
 ~~~powershell
 $env:NODE_PATH="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules"
 $env:CHROMIUM_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe"
-node --test --test-concurrency=1 tests/simulation.mjs tests/cache.mjs tests/director.mjs tests/arena.mjs tests/formations.cjs tests/coop-simulation.cjs
+node --test --test-concurrency=1 tests/simulation.mjs tests/cache.mjs tests/director.mjs tests/arena.mjs tests/hazards.mjs tests/formations.cjs tests/coop-simulation.cjs
 node tests/language.cjs
 node tests/camera.cjs
 node tests/coop-combat.cjs

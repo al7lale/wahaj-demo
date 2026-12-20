@@ -75,6 +75,7 @@ function beginStage(room) {
   };
   const options = variants[name];
   stage.variant = g.wave===1 ? "together" : options[roll%options.length];
+  g.allowLandEvent=stage.variant==="together";
   stage.shape = ({corners:"corners",islands:"islands",paths:"cross",teams:"bridge"})[stage.variant] || "circle";
   setStage(g,{shape:stage.shape,objective:"hunt"});
   if (!stage.split) {

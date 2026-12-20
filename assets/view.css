@@ -70,3 +70,14 @@ body.placing #topbar,body.placing #hint,body.placing #banner,body.placing #coop-
 #layout-tools #layout-save{background:#ffc975;color:#241503}
 #layout-note{min-width:80px;padding:0 4px}
 @media(max-width:430px){#layout-tools{width:96vw;justify-content:space-between}#layout-tools button{padding:6px 8px}}
+#danger-cue[hidden]{display:none!important}
+#danger-cue{
+  position:absolute;top:calc(50% + 30px);left:50%;transform:translateX(-50%);
+  z-index:4;pointer-events:none;color:white;font:800 13px/20px system-ui;
+  background:#591414ed;box-shadow:0 1px 4px #0007;border-radius:5px;
+  min-width:54px;text-align:center;padding:1px 7px 3px;overflow:hidden
+}
+#danger-cue::after{
+  content:"";position:absolute;bottom:0;left:0;right:0;height:3px;
+  background:#ffd697;transform:scaleX(var(--impact));transform-origin:center
+}

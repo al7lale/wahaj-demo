@@ -494,6 +494,7 @@ export class Party {
         this.owned.delete(key);
       }
     const marks = new Set();
+    this.incoming=frame.warnings;
     for (const [owner, type, center, dir, radius, length, width, progress] of frame.warnings) {
       const key = JSON.stringify([owner, type, center, dir]);
       marks.add(key);
@@ -505,7 +506,7 @@ export class Party {
             ? g.vfx.lineTelegraph(at, pos(dir), length, width, radius)
             : type === "ring"
               ? g.vfx.ringTelegraph(at, radius)
-              : g.vfx.circleTelegraph(at, radius),
+              : g.vfx.circleTelegraph(at, radius, owner),
         );
       }
       this.marks.get(key).set(progress);
