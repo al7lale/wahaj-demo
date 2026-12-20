@@ -146,6 +146,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     hud.hidden = game.mode !== "playing";
     if (new URLSearchParams(location.search).has("debug")) {
       hud.dataset.stage = JSON.stringify(stage);
+      hud.dataset.allies = frame.units.filter(u=>u.team==="ally" && u.alive).length;
       hud.dataset.tick = frame.tick;
     }
   }
@@ -171,7 +172,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       game.arenaSize = "large";
       game.discipline = msg.roster[msg.slot].job;
       game.avatarIndex = msg.roster[msg.slot].girl ? 2 : 0;
-      const team = new Party(game, api, msg.roster.map(p => p.job), msg.slot, false, true);
+      const team = new Party(game, api, msg.roster.map(p => p.job), msg.slot, false, true, msg.roster);
       for (const p of team.players) p.hero.name = msg.roster[p.index].nick;
       s.playing = true;
       document.body.classList.add("coop", "dedicated");

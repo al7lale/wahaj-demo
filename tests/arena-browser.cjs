@@ -23,10 +23,13 @@ const server = require("../lan.cjs")();
     await page.click("#start");
     await page.waitForFunction(() => window.__WAHAJ.mode==="playing");
     for (const shape of shapes) {
-      await page.evaluate(s => window.__WAHAJ.previewArena(s,"seals"),shape);
+      const dynamic = ["rotating","collapsing","terraces"].includes(shape);
+      if (process.env.DYNAMIC_ONLY && !dynamic) continue;
+      const objective = shape==="collapsing" ? "escape" : "seals";
+      await page.evaluate(([s,o]) => window.__WAHAJ.previewArena(s,o),[shape,objective]);
       await page.waitForFunction(s => window.__WAHAJ.layout===s,shape);
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-      assert.equal(await page.evaluate(()=>window.__WAHAJ.objective),"seals");
+      assert.equal(await page.evaluate(()=>window.__WAHAJ.objective),objective);
       if(process.env.CAPTURES) await page.screenshot({path:process.env.CAPTURES+"/"+shape+".png"});
       console.log("rendered",shape);
     }

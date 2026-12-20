@@ -14,7 +14,9 @@ const { chromium }=require("playwright");
  await new Promise(requestAnimationFrame); let now=performance.now(); f.push(now-t);t=now;
  }
  const gl=document.querySelector("canvas").getContext("webgl2");
- return {renderer:gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL),fps:40000/(t-start),mean:(t-start)/40,worst:Math.max(...f),cam:__WAHAJ.cam,hp:__WAHAJ.hp,load:performance.getEntriesByType("navigation")[0].loadEventEnd};
+ const {calls,triangles,particles,textures,geometries,enemies,buffer}=window.__view||{};
+ const gpu={calls,triangles,particles,textures,geometries,enemies,buffer};
+ return {gpu,heapMB:performance.memory?.usedJSHeapSize/1048576,longFrames:f.filter(x=>x>50).length,renderer:gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL),fps:40000/(t-start),mean:(t-start)/40,worst:Math.max(...f),cam:__WAHAJ.cam,hp:__WAHAJ.hp,load:performance.getEntriesByType("navigation")[0].loadEventEnd};
  }));
  await page.screenshot({path:"evidence/"+process.argv[2]+"/battle.png"});
  await page.setViewportSize({width:390,height:844}); await page.waitForTimeout(1300);

@@ -118,7 +118,7 @@ function applyUnit(unit, view) {
 export class Party {
   survival = 0;
   spent = false;
-  constructor(game, api, roster, slot, bots = false, replica = false) {
+  constructor(game, api, roster, slot, bots = false, replica = false, profiles = []) {
     this.game = game;
     this.api = api;
     this.slot = slot;
@@ -131,7 +131,7 @@ export class Party {
     if (slot || replica) game.clearCombat();
     game.party = this;
     for (const [index, job] of roster.entries()) {
-      const hero = index === slot ? game.active() : api.hero(job);
+      const hero = index === slot ? game.active() : api.hero(job, profiles[index]?.girl);
       hero.pos.set([0, 1.9, -1.9, 0][index], 0, index === 3 ? 2.15 : 0);
       hero.name = (bots && index ? "بوت " : "") + (index + 1) + " · " + classes[job].name;
       hero.teammate = index !== slot;

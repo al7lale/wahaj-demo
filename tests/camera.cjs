@@ -22,6 +22,13 @@ const server=require("../lan.cjs")();
  await page.fill("#view-distance","14.5");await page.fill("#view-fov","47");
  await snap("settings");
  await page.tap("#view-close");
+ await page.locator("#tuning summary").first().tap();
+ await page.selectOption("#quality","ultra");
+ await page.fill("#opt-resolution","75");
+ await page.locator("#opt-resolution").scrollIntoViewIfNeeded();
+ await snap("graphics");
+ await page.selectOption("#quality","auto");
+ await page.fill("#opt-resolution","100");
  await page.tap("#options .accept");
  await page.tap("#start");
  await wait(()=>window.__view?.distance===14.5);
@@ -32,6 +39,9 @@ const server=require("../lan.cjs")();
  const b=await page.locator("#btn-light").boundingBox();
  const pts=[{x:100,y:270,id:1},{x:b.x+b.width/2,y:b.y+b.height/2,id:2},{x:502,y:151,id:3}];
  const original=await view();
+ await page.evaluate(()=>document.addEventListener("pointerdown",e=>{
+   if(e.target.closest("#btn-light"))window.touchAttack=true;
+ },true));
  await touch("touchStart",pts);
  pts[0].x+=65;pts[2].x+=65;
  await touch("touchMove",pts);
@@ -40,6 +50,8 @@ const server=require("../lan.cjs")();
  const moved=await view();
  console.log("multi",moved,await page.evaluate(()=>[__WAHAJ.pos,__WAHAJ.combo]));
  assert.notEqual(original.yaw,moved.yaw);
+ assert.equal(await page.evaluate(()=>window.touchAttack),true);
+ assert.ok(Math.hypot(moved.target[0]-original.target[0],moved.target[2]-original.target[2])>.01);
  assert.equal(moved.distance,14.5);
  await touch("touchCancel");
  await wait(()=>__view.pointers===0);
@@ -89,6 +101,18 @@ const server=require("../lan.cjs")();
  samples.push(original,moved,await view());
  console.log("max errors", Math.max(...samples.map(v=>Math.abs(v.actual-v.distance))),Math.max(...samples.map(v=>Math.abs(v.actualFov-v.fov))));
  for(const v of samples){assert.ok(Math.abs(v.actual-v.distance)<1e-6);assert.equal(v.fov,v.actualFov)}
+ const loss=await page.evaluate(()=>{
+   const gl=document.querySelector("#c").getContext("webgl2"),ext=gl.getExtension("WEBGL_lose_context");
+   if(!ext)return false;
+   gl.canvas.addEventListener("webglcontextrestored",()=>window.restored=true,{once:true});
+   ext.loseContext();setTimeout(()=>ext.restoreContext(),300);
+   return true;
+ });
+ if(loss){
+   await wait(()=>window.restored);await frame();
+   await page.keyboard.press("c");await wait(()=>__view.mode==="third");
+   console.log("WebGL context restored and drawing");
+ }
  assert.deepEqual(errors,[]);
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

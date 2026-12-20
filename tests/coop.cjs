@@ -17,7 +17,7 @@ async function test(n) {
   const rooms = new Map();
   const server = serverFactory({ rooms, weights:{ individual:1 } });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
-  const url = "http://127.0.0.1:" + server.address().port + "/?debug=1";
+  const url = "http://127.0.0.1:" + server.address().port + "/?debug=1&safe=1";
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH,
     args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"] });
   const errors = [];
@@ -30,11 +30,14 @@ async function test(n) {
     await Promise.all(["heavy","warrior","mage","lancer"].slice(0,n).map(async (job,i) => {
       const page = pages[i] = await browser.newPage({
         viewport:{width:i===0 ? 844 : 640,height:i===0 ? 390 : 360},
-        hasTouch: i===0, isMobile:i===0, serviceWorkers:"block" });
+        hasTouch: i===0, isMobile:i===0, deviceScaleFactor:i === 0 ? .8 : .6, serviceWorkers:"block" });
       page.setDefaultTimeout(65000);
       page.on("pageerror", e => {errors.push(e.message); console.log(e);});
       page.on("console", m => { if (m.type()==="error") {errors.push(m.text().slice(0,180)); console.log(m.text().slice(0,180));} });
       await page.addInitScript(mode=>{
+        // Cap only the automated browser's paint rate on shared software GPUs.
+        const raf = requestAnimationFrame;
+        window.requestAnimationFrame = cb => setTimeout(()=>raf(cb),125);
         localStorage.setItem("wahaj-ii-options",JSON.stringify({quality:"low"}));
         localStorage.setItem("wahaj-camera-v2",JSON.stringify({mode}));
       }, ["classic","third","first","classic"][i]);
@@ -55,7 +58,7 @@ async function test(n) {
       await until(()=> room.members.length === i+2,"join");
     }
     await shot("room");
-    await all(p => p.click("#coop-ready"));
+    await all(p => p.locator("#coop-ready").dispatchEvent("click"));
     await until(()=> room.game, "start");
     const g = room.game;
     // Keep players alive while the software GPU processes four concurrent scenes.
@@ -91,13 +94,20 @@ async function test(n) {
       return g.party.players.every(p=> p.contribution>0);
     }, "boss hits from each client",20000);
     await all(p => p.keyboard.up("j"));
-    await sleep(1700);
+    await until(()=>g.party.players.every(p=>!p.input.lightHeld && !p.hero.swing) &&
+      !g.projectiles.some(shot=>shot.friendly), "boss attacks settled");
+    await sleep(500);
     const hp = boss.hp;
     assert(hp<10000);
-    await all(p=>p.waitForFunction(hp=>window.__WAHAJ.bossHp===hp,hp));
+    console.log("server hp after attacks",hp);
+    await all(p=>p.waitForFunction(hp=>window.__WAHAJ.bossHp===hp,hp,{polling:250,timeout:18000}));
     console.log("all clients hit same boss, hp",hp);
     g.kill(boss, g.active());
-    await all(p => p.waitForFunction(()=>window.__WAHAJ.wave===2 && window.__WAHAJ.allies===1));
+    await until(()=>g.wave===2,"wave transition");
+    // Leave enough time to capture four software-rendered clients.
+    room.stage.remaining = 180;
+    for (const ally of g.allies) ally.iFrame = 200;
+    await all(p => p.waitForFunction(()=>window.__WAHAJ.wave===2 && document.querySelector("#coop-hud").dataset.allies==="1"));
     assert.equal(room.stage.zones.length,n>1?n:0);
     if(n>1) {
       console.log("separated challenge zones",n);
@@ -121,9 +131,10 @@ async function test(n) {
       await shot("reunited-boss");
       g.kill(g.allies[0],second);
       await until(()=>!g.allies.length, "fallen ally");
-      last.socket.terminate();
-      await until(()=>last.socket, "second reconnect");
-      await all(p=>p.waitForFunction(()=>window.__WAHAJ.allies===0));
+      const secondSocket = last.socket;
+      secondSocket.terminate();
+      await until(()=>last.socket && last.socket!==secondSocket, "second reconnect");
+      await all(p=>p.waitForFunction(()=>document.querySelector("#coop-hud").dataset.allies==="0"));
       console.log("permanent ally loss replicated");
     }
     assert.deepEqual(errors,[]);

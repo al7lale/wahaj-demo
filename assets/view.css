@@ -38,3 +38,14 @@ body.southpaw #actions{right:auto;left:calc(16px + var(--safe-l) + var(--insetX)
 body.southpaw #stickzone {left:auto;right:0}
 body.southpaw #stick:not(.on){left:auto;right:24px}
 @media(max-height:400px){body.touch #actions{bottom:calc(12px + var(--safe-b) + min(24px,var(--insetY)))}}
+/* A single team status panel on narrow screens. Keep space for combat prompts. */
+@media(max-height:540px),(max-width:640px){
+  body.dedicated #squad{display:none!important}
+  body.dedicated #coop-hud{top:clamp(118px,38vh,158px);font-size:11px;line-height:1.25}
+  body.dedicated.southpaw #coop-hud{left:auto;right:max(5px,env(safe-area-inset-right));top:26%}
+}
+body.training #hero-pin[hidden],#reticle[hidden],#hit-bearing[hidden]{display:none!important}
+@media(max-width:480px){
+  body.touch #actions{scale:min(var(--buttons),.91);right:calc(8px + var(--safe-r) + min(12px,var(--insetX)))}
+  body.touch.southpaw #actions{left:calc(8px + var(--safe-l) + min(12px,var(--insetX)));right:auto}
+}

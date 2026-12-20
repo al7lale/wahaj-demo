@@ -46,13 +46,14 @@ for (const shape of shapes) {
     }
   });
   test(shape+" solo objective shortcuts open a single boss encounter",()=>{
-    for (const objective of objectives) {
+    for (const objective of [...objectives,...(shape==="labyrinth"?["route"]:shape==="collapsing"?["escape"]:[])]) {
       let bosses=0, hazards=0;
-      const hero={pos:new Vec(),alive:true,hp:20};
+      const hero={pos:new Vec(),alive:true,hp:20,radius:.42};
       const game={wave:3,phase:"hunt",mode:"playing",arenaRadius:()=>12.35,pilot:()=>hero,
+        active:()=>hero,allies:[],
         drops:[],potions:[],clampAll(){},vfx:{burst(){},ring(){}},threat:()=>0,pushCircle(){hazards++;},
         enemies:[],spawnEnemy(kind,x,z){
-          const unit={pos:new Vec(x,0,z),alive:true,hp:10,maxHp:10,scale:1};
+          const unit={pos:new Vec(x,0,z),alive:true,hp:10,maxHp:10,scale:1,radius:.42};
           this.enemies.push(unit);
           return unit;
         },
@@ -91,3 +92,145 @@ for (const shape of shapes) {
     }
   });
 }
+
+// Run the real combat loop on each layout with actual GLB rigs. Exercises
+// the path steering hooks as well as journey restore and boss recruitment.
+test("integrated solo journey, original hunt fallback and boss navigation", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { Wx, ox } = await import("../assets/game.js");
+  const { w_: GLTFLoader, M0: Scene, Qe: Group } = await import("../assets/three-runtime.js");
+  const save = new Map();
+  globalThis.localStorage = {getItem:key=>save.get(key), setItem:(key,value)=>save.set(key,value)};
+  globalThis.self = globalThis;
+  globalThis.createImageBitmap = async () => ({width:1,height:1});
+  const models = await ox(async file => {
+    const b = await readFile(new URL("../models/"+file,import.meta.url));
+    return new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),"");
+  });
+  const effect = { dispose(){},update(){},set(){} };
+  const fx = new Proxy({makeOrb:()=>new Group()},{get:(obj,name)=>obj[name]??(()=>effect)});
+  const game = new Wx(new Scene(),fx,models);
+  const tick = () => game.update(1/30,1/30,{x:.1,y:0,ult:-1});
+  game.startRun();
+  game.stageSeed = 72;
+  for (let i=0;i<shapes.length;i++) {
+    if (game.offerId) game.chooseUlt(0);
+    setStage(game,{shape:shapes[i],objective:objectives[i] || "hunt"});
+    game.active().iFrame=100;
+    for (let f=0;f<45;f++) tick();
+    for (let n=0;n<=game.killGoal && game.phase==="hunt";n++) {
+      game.fillMobs();
+      game.debugSlay();
+    }
+    assert.equal(game.phase,"boss");
+    for (let f=0;f<48;f++) tick();
+    assert.equal(game.enemies.filter(e=>e.enemyKind==="boss"&&e.alive).length,1);
+    for (const unit of [...game.friendlies(), ...game.enemies.filter(e=>e.alive)]) {
+      assert(game.layout.contains(unit.pos),shapes[i]+" "+unit.name);
+    }
+    game.debugSlay();
+    assert.equal(game.phase,"celebrate");
+    game.advanceRound();
+  }
+  const seed=game.stageSeed, shape=game.layout.shape;
+  assert(game.resumeRun());
+  assert.equal(game.stageSeed,seed);
+  assert.equal(game.layout.shape,shape);
+});
+
+test("dynamic stages warn, retain clearance, freeze before the boss and agree with rendered transforms", async()=>{
+  const { arenaView }=await import("../assets/arena.js");
+  const { ne:Mesh, M0:Scene }=await import("../assets/three-runtime.js");
+  const scene=new Scene();
+  const meshes=Array.from({length:4},()=>new Mesh());
+  const floor=meshes[0];
+  floor.rotation.x=-Math.PI/2;
+  scene.add(...meshes);
+  const draw=arenaView(...meshes);
+  for (const shape of ["rotating","collapsing"]) for (const hz of [20,60,120]) {
+    const spawn=(x,z)=>({pos:new Vec(x,0,z),radius:.72});
+    const hero=spawn(7,3);
+    const game={mode:"playing",phase:"hunt",wave:3,scene,
+      active:()=>hero,pilot:()=>hero,arenaRadius:()=>12.35,
+      enemies:[spawn(-9,1)],allies:[spawn(1,-9)],potions:[spawn(9,0)],drops:[spawn(0,9)],
+      clampAll(){}};
+    setStage(game,{shape,objective:"hunt"});
+    const {layout}=game;
+    const items=[hero,...game.enemies,...game.allies,...game.potions,...game.drops];
+    for (let f=0;f<20*hz;f++) {
+      tickStage(game,1/hz);
+      draw(game);
+      if (f<2*hz) {
+        assert(layout.motion.warning>0);
+        assert.equal(layout.motion.scale,1);
+        assert.equal(layout.motion.angle,0);
+      }
+      for (const item of items) assert(layout.contains(item.pos,.5));
+    }
+    if (shape==="rotating") assert(Math.abs(layout.motion.angle-Math.PI/6)<1e-6);
+    else assert(Math.abs(layout.motion.scale-.76)<1e-6);
+    floor.updateMatrixWorld(true);
+    const p=floor.geometry.getAttribute("position");
+    for (let i=0;i<p.count;i++) {
+      const world=new Vec().fromBufferAttribute(p,i).applyMatrix4(floor.matrixWorld);
+      assert(layout.contains(world,-1e-4));
+      if (world.length()>1) assert(!layout.contains(world,.01));
+    }
+    game.phase="boss";
+    const before={...layout.motion};
+    tickStage(game,3);
+    assert.deepEqual(layout.motion,before);
+  }
+  for(let wave=1;wave<200;wave++) {
+    assert(!["rotating","collapsing"].includes(stagePlan(wave,421,true).shape));
+    assert.equal(stagePlan(wave,421,true).objective,"hunt");
+  }
+});
+
+test("terraces have walkable ramps and conforming warnings with isolated cleanup", async()=>{
+  const {arenaView,groundWarning,groundHeight}=await import("../assets/arena.js");
+  const {ne:Mesh,M0:Scene,ls:Circle,Dt:Box,_n:Ring}=await import("../assets/three-runtime.js");
+  const scene=new Scene(), meshes=Array.from({length:4},()=>new Mesh());
+  const floor=meshes[0];
+  floor.rotation.x=-Math.PI/2;
+  scene.add(...meshes);
+  const draw=arenaView(...meshes);
+  for (const scale of [1,1.35,1.75]) {
+    const game={mode:"playing",phase:"hunt",wave:5,scene,
+      arenaRadius:()=>12.35*scale,enemies:[],allies:[],potions:[],drops:[],clampAll(){}};
+    setStage(game,{shape:"terraces",objective:"hunt"});
+    assert.equal(groundHeight(scene,0),0);
+    assert.equal(groundHeight(scene,-7*scale),.7);
+    assert.equal(groundHeight(scene,7*scale),1.1);
+    for(let x=-9*scale;x<=9*scale;x+=.01)
+      assert(Math.abs(groundHeight(scene,x)-groundHeight(scene,x+.01))<.0034);
+    draw(game);
+    const p=floor.geometry.getAttribute("position");
+    for(let i=0;i<p.count;i++) assert(Math.abs(p.getZ(i)-groundHeight(scene,p.getX(i)*scale))<1e-5);
+    for(const geo of [new Circle(1,40),new Ring(.86,1,40),new Box(1,.05,9).translate(0,0,4.5)]) {
+      const mesh=new Mesh(geo);
+      scene.add(mesh);
+      if (geo.parameters.depth) mesh.rotation.y=1.1;
+      else { mesh.rotation.x=-Math.PI/2;mesh.scale.setScalar(4); }
+      mesh.position.set(3.4,.08,0);
+      groundWarning(scene,mesh);
+      let disposed=false;
+      mesh.geometry.addEventListener("dispose",()=>disposed=true);
+      draw(game);
+      mesh.updateMatrixWorld(true);
+      assert.notEqual(mesh.geometry,geo);
+      const vertices=mesh.geometry.getAttribute("position");
+      for (let i=0;i<vertices.count;i++) {
+        const pos=new Vec().fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld);
+        const clearance=pos.y-groundHeight(scene,pos.x);
+        assert(clearance>.05 && clearance<.11);
+      }
+      scene.remove(mesh);
+      assert(disposed);
+      assert.equal(mesh.geometry,geo);
+    }
+    setStage(game,{shape:"circle",objective:"hunt"});
+    assert.equal(groundHeight(scene,9),0);
+    draw(game);
+  }
+});

@@ -1,9 +1,10 @@
-import { Et as Geometry, yt as Attribute, ne as Mesh, _n as Ring, cs as Gem, De as Basic, R as Vec, ie as Color } from "./three-runtime.js";
+import { Et as Geometry, yt as Attribute, ne as Mesh, _n as Ring, Dt as Box, cs as Gem, De as Basic, R as Vec, ie as Color } from "./three-runtime.js";
 
 // Local XZ cells overlap by at least a boss diameter at every connection.
 // The floor, collision and route graph are derived from these same cells.
 const cells = {
   square: [[-8.7,-8.7,8.7,8.7]],
+  terraces: [[-9.5,-7.65,9.5,7.65]],
   rectangle: [[-10.5,-6.4,10.5,6.4]],
   cross: [[-11.5,-4.4,11.5,4.4],[-4.4,-11.5,4.4,11.5]],
   bridge: [[-10,-7,-3,7],[3,-7,10,7],[-7,-2.5,7,2.5]],
@@ -12,8 +13,9 @@ const cells = {
   corners: [[-8.7,-8.7,-1.8,-1.8],[1.8,-8.7,8.7,-1.8],[-8.7,1.8,-1.8,8.7],[1.8,1.8,8.7,8.7],[-5.5,-5.5,5.5,5.5]],
   labyrinth: [[-8.7,-8.7,8.7,-4.9],[-8.7,-8.7,-4,2],[-8.7,-2,8.7,2],[4,-2,8.7,8.7],[-8.7,4.9,8.7,8.7]],
 };
-const sides = { hexagon:6, octagon:8, natural:11 };
-export const shapes = [...Object.keys(cells), ...Object.keys(sides), "circle"];
+const sides = { hexagon:6, octagon:8, natural:11, rotating:6, collapsing:8 };
+const staticShapes = [...Object.keys(cells).filter(k=>k!=="terraces"), "hexagon", "octagon", "natural", "circle"];
+export const shapes = [...staticShapes, "rotating", "collapsing", "terraces"];
 export const objectives = [
   "seals","survive","hold","storm","capture","treasure","elites",
   "purity","portals","artifacts","escort","crystal","hunt"
@@ -28,8 +30,12 @@ function hash(n) {
 export function stagePlan(wave, seed, party = false) {
   if (wave < 2) return {shape:"circle", objective:"hunt"};
   const n = wave - 2;
-  const step = [1,5,7,11][hash(seed) % 4];
-  const shape = shapes[(hash(seed + 37) % 11 + step * n) % shapes.length];
+  const steps = party ? [1,5,7,11] : [1,2,4,7,8,11,13,14];
+  const step = steps[hash(seed) % steps.length];
+  const bag = party ? staticShapes : shapes;
+  const shape = bag[(hash(seed + 37) % 11 + step * n) % bag.length];
+  if (!party && shape==="collapsing") return {shape,objective:"escape"};
+  if (!party && shape==="labyrinth") return {shape,objective:"route"};
   // Prime-sized objective bag, all nonzero strides are coprime.
   const period=objectives.length;
   const offset=hash(seed + 71) % (period-1);
@@ -38,6 +44,58 @@ export function stagePlan(wave, seed, party = false) {
 }
 
 const limit = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+// Elevation is continuous across both ramps. Combat distances continue to use
+// the original XZ ground plane, so changing altitude cannot shorten a swing.
+const terraceRise = x => limit((Math.abs(x)-3)/3.3,0,1) * (x<0 ? .7 : 1.1);
+const terrain = new WeakMap();
+export function groundHeight(scene,x) {
+  return terrain.get(scene)?.heightAt(x) || 0;
+}
+
+// Warnings have shared, very low resolution source meshes. Subdivide only
+// on the terraced floor. Each warning owns and releases its deformed copy.
+export function groundWarning(scene,mesh) {
+  const level=terrain.get(scene);
+  if (!mesh || !level || level.alerts.has(mesh)) return;
+  const original=mesh.geometry;
+  const params=original.parameters;
+  const vertical=params.depth!==undefined;
+  let surface;
+  if (vertical) {
+    const {width,height,depth}=params;
+    surface=new Box(width,height,depth,Math.ceil(width*2),1,Math.ceil(depth*2));
+    original.computeBoundingBox();
+    const centre=original.boundingBox.getCenter(new Vec());
+    surface.translate(centre.x,centre.y,centre.z);
+  } else {
+    surface=params.radius!==undefined ? new Ring(0,params.radius,40,18) : original.clone();
+  }
+  const vertex=surface.attributes.position;
+  const base=vertex.array.slice(), cull=mesh.frustumCulled;
+  mesh.geometry=surface;
+  mesh.frustumCulled=false;
+  function conform() {
+    mesh.updateMatrix();
+    const m=mesh.matrix.elements;
+    const axis=vertical?1:2;
+    const yScale=m[axis*4+1];
+    if (Math.abs(yScale)<1e-6) return;
+    for (let i=0;i<base.length;i+=3) {
+      const x=base[i]*m[0]+base[i+1]*m[4]+base[i+2]*m[8]+m[12];
+      vertex.array[i+axis]=base[i+axis]+level.heightAt(x)/yScale;
+    }
+    vertex.needsUpdate=true;
+  }
+  function release() {
+    level.alerts.delete(mesh);
+    mesh.removeEventListener("removed",release);
+    mesh.geometry=original;
+    mesh.frustumCulled=cull;
+    surface.dispose();
+  }
+  level.alerts.set(mesh,{conform,release});
+  mesh.addEventListener("removed",release);
+}
 const inside = ([l,b,r,t], x,z,h) => x>=l+h && x<=r-h && z>=b+h && z<=t-h;
 function paths(boxes) {
   const map = boxes.map(() => []);
@@ -123,7 +181,63 @@ export function buildArena(shape, radius=12.35) {
     }
     return via;
   }
-  return {shape, points, boxes, contains, clamp, waypoint};
+  const motion = shape==="rotating" || shape==="collapsing" ? {
+    time:0, angle:0, scale:1, warning:0, nextScale:1
+  } : null;
+  // Only the half planes move. The render mesh stays in local coordinates.
+  const rest = motion && planes.map(q=>({...q}));
+  function transform(angle,factor) {
+    const c=Math.cos(angle), s=Math.sin(angle);
+    for (let i=0;i<planes.length;i++) {
+      const base=rest[i], plane=planes[i];
+      plane.u=c*base.u-s*base.v;
+      plane.v=s*base.u+c*base.v;
+      plane.d=base.d*factor;
+    }
+    motion.angle=angle;
+    motion.scale=factor;
+  }
+  const heightAt=shape==="terraces" ? x=>terraceRise(x/scale) : ()=>0;
+  return {shape, points, boxes, contains, clamp, waypoint, motion, transform, heightAt};
+}
+
+function advanceFloor(g,dt) {
+  const layout=g.layout, m=layout?.motion;
+  if (!m || g.party || g.phase!=="hunt" || g.mode!=="playing") return;
+  m.time+=dt;
+  const rotating=layout.shape==="rotating";
+  // Three seconds of warning followed by two seconds of movement.
+  // Each contraction removes 8% of the original radius, at most three times.
+  const period=7, cycle=Math.floor(m.time/period), t=m.time%period;
+  m.warning=0;
+  if (!rotating && cycle>=3 && m.scale<=.760001) return;
+  if (t<3 && (rotating || cycle<3)) {
+    m.warning=3-t;
+    m.nextScale=rotating ? 1 : 1-.08*(cycle+1);
+  }
+  const u=limit((t-3)/2,0,1), step=cycle+u*u*(3-2*u);
+  const angle=rotating ? (Math.PI/18*step)%(2*Math.PI) : 0;
+  const factor=rotating ? 1 : 1-.08*Math.min(3,step);
+  if (angle===m.angle && factor===m.scale) return;
+  const delta=angle-m.angle, c=Math.cos(delta), s=Math.sin(delta);
+  layout.transform(angle,factor);
+  function carry(p,radius) {
+    if (rotating) {
+      const x=p.x;
+      p.x=c*x-s*p.z;
+      p.z=s*x+c*p.z;
+    }
+    layout.clamp(p,radius);
+  }
+  // Move positions but never rotate facing, input axes, camera or attack warnings.
+  const hero=g.active();
+  carry(hero.pos,hero.radius);
+  for (const unit of g.allies) carry(unit.pos,unit.radius);
+  for (const unit of g.enemies) carry(unit.pos,unit.radius);
+  for (const item of g.drops) carry(item.pos,.5);
+  for (const item of g.potions) carry(item.pos,.5);
+  if (g.challenge) for (const target of g.challenge.targets)
+    if (!target.unit) carry(target.pos,1.4);
 }
 
 export function steer(game, actor, target, dt) {
@@ -147,17 +261,24 @@ const labels = {
   elites:["اهزم النخبة","Hunt elites"], purity:["اصمد بلا شفاء","Avoid healing"],
   portals:["أغلق البوابات","Seal portals"], artifacts:["اضرب الآثار","Strike relics"],
   escort:["رافق الحارس","Guide wisp"], crystal:["احمِ البلورة","Guard crystal"],
+  route:["اعبر الممرات","Cross halls"], escape:["الحق بالبوابة","Reach gate"],
 };
 export function setStage(g, preview) {
   const plan = preview ?? stagePlan(g.authoritative || g.training ? 1 : g.wave, g.party ? 421 : g.stageSeed, !!g.party);
   g.layout=buildArena(plan.shape,g.arenaRadius());
+  if (g.scene) {
+    const previous=terrain.get(g.scene);
+    if (previous) for (const alert of previous.alerts.values()) alert.release();
+    terrain.delete(g.scene);
+    if (g.layout.shape==="terraces") terrain.set(g.scene,{heightAt:g.layout.heightAt,alerts:new Map()});
+  }
   g.layoutWave=g.wave;
   g.clampAll();
   for (const item of [...g.drops,...g.potions]) g.layout.clamp(item.pos,0.5);
   const kind=plan.objective;
   g.challenge=null;
   if (!Object.hasOwn(labels,kind)) return;
-  const count=({seals:4,capture:3,treasure:6,hold:1,crystal:1,portals:2,artifacts:3,escort:2})[kind] || 0;
+  const count=({seals:4,capture:3,treasure:6,hold:1,crystal:1,portals:2,artifacts:3,escort:2,route:2,escape:1})[kind] || 0;
   const targets=[];
   // If projecting a point onto a narrow bridge would overlap a previous
   // marker, retry on an inner ring, then fall back to the normal hunt.
@@ -165,6 +286,7 @@ export function setStage(g, preview) {
     const theta=2*Math.PI*i/count + Math.floor(i/count)*.71;
     const r=kind==="hold" || kind==="crystal" ? 0 : g.arenaRadius()*.61;
     const pos=new Vec(r*Math.sin(theta),0,r*Math.cos(theta)).multiplyScalar(i<count ? 1 : .54);
+    if (kind==="route") pos.set(i===0?6:-6,0,i===0?-6.7:6.7).multiplyScalar(g.arenaRadius()/12.35);
     g.layout.clamp(pos,1.5);
     if (!g.layout.contains(pos,1.4) || targets.some(p=>p.pos.distanceTo(pos)<3)) continue;
     targets.push({pos,progress:0});
@@ -182,6 +304,13 @@ export function setStage(g, preview) {
 
 export function challengeLabel(g) {
   const c=g.challenge;
+  const m=g.layout?.motion;
+  if (m?.warning && g.phase==="hunt") {
+    const rotation=g.layout.shape==="rotating";
+    const action=document.documentElement.lang==="en" ?
+      (rotation?"Rotation in ":"Collapse in ") : (rotation?"دوران خلال ":"انهيار خلال ");
+    return action+Math.ceil(m.warning);
+  }
   if (!c || g.phase!=="hunt") return "";
   const title=labels[c.kind][document.documentElement.lang==="en" ? 1 : 0];
   if (c.kind==="elites") return title+" "+c.targets.filter(t=>!t.unit.alive).length+"/2";
@@ -192,6 +321,7 @@ export function challengeLabel(g) {
   return title+" "+c.targets.filter(t=>t.progress>=1).length+"/"+c.goal;
 }
 function resolveObjective(g,c,hero,dt) {
+  if (c.kind==="escape" && g.layout.motion?.time<3) return false;
   if (c.kind==="purity") {
     // A heal ends the shortcut. It never disables a potion or ally's heal.
     if (hero.hp>c.lastHp) g.challenge=null;
@@ -254,6 +384,7 @@ function resolveObjective(g,c,hero,dt) {
 }
 
 export function tickStage(g,dt) {
+  advanceFloor(g,dt);
   const c=g.challenge;
   if (!c || g.phase!=="hunt" || g.mode!=="playing" || !g.pilot().alive) return;
   c.elapsed+=dt;
@@ -272,13 +403,17 @@ export function tickStage(g,dt) {
 // Split at cell edges, emit the union once, and only trim exterior edges.
 function surface(layout) {
   const floor=[], trim=[], curb=[];
-  const point=(p,y=0)=>[p[0],-p[1],y];
+  const point=(p,y=0)=>[p[0],-p[1],y+layout.heightAt(p[0])];
   function edge(a,b) {
     const dx=b[0]-a[0],dz=b[1]-a[1], d=Math.hypot(dx,dz);
     const inset=(p,h)=>[p[0]-dz*h/d,p[1]+dx*h/d];
     function band(out,w0,y0,w1,y1) {
       const A=point(inset(a,w0),y0),B=point(inset(b,w0),y0),C=point(inset(b,w1),y1),D=point(inset(a,w1),y1);
       out.push(...A,...D,...C,...A,...C,...B);
+    }
+    if (layout.shape==="terraces") {
+      const A=point(a,-layout.heightAt(a[0])-.04), B=point(b,-layout.heightAt(b[0])-.04);
+      curb.push(...A,...point(a,.14),...point(b,.14),...A,...point(b,.14),...B);
     }
     band(curb,-.14,-.04,-.11,.15);
     band(curb,-.11,.15,.07,.15);
@@ -295,6 +430,7 @@ function surface(layout) {
   } else {
     const cuts=i=>Array.from(new Set(layout.boxes.flatMap(b=>[b[i],b[i+2]]))).sort((a,b)=>a-b);
     const xs=cuts(0),zs=cuts(1);
+    if (layout.shape==="terraces") xs.splice(1,0,-6.3,-3,3,6.3);
     const filled=(i,j)=>layout.contains({x:(xs[i]+xs[i+1])*.5,z:(zs[j]+zs[j+1])*.5});
     for (let i=0;i<xs.length-1;i++) for (let j=0;j<zs.length-1;j++) {
       if (!filled(i,j)) continue;
@@ -304,6 +440,11 @@ function surface(layout) {
       if (!filled(i+1,j)) edge(b,c);
       if (!filled(i,j+1)) edge(c,d);
       if (!filled(i-1,j)) edge(d,a);
+      if (layout.shape==="terraces" && i>0) {
+        const e=[a[0]+.08,a[1]],f=[d[0]+.08,d[1]];
+        trim.push(...point(a,.025),...point(f,.025),...point(e,.025),
+          ...point(a,.025),...point(d,.025),...point(f,.025));
+      }
     }
   }
   function geo(data) {
@@ -323,6 +464,11 @@ export function arenaView(floor,ring,wall,seal) {
   const meshes=[floor,ring,wall];
   const gem=new Gem(.47,0), hoop=new Ring(.91,1,32);
   const glow=new Basic({color:"#51ffea",toneMapped:false}), gold=new Basic({color:"#ffe272",toneMapped:false});
+  const outline=new Mesh(ring.geometry,new Basic({color:"#ff883c",toneMapped:false}));
+  outline.rotation.x=-Math.PI/2;
+  outline.position.y=.055;
+  outline.visible=false;
+  floor.parent.add(outline);
   const markers=[];
   return (game)=>{
     if (game.party && game.wave!==game.layoutWave) setStage(game);
@@ -336,8 +482,31 @@ export function arenaView(floor,ring,wall,seal) {
       wall.rotation.x=-Math.PI/2;
       wall.position.y=next==="circle" ? .12 : 0;
       ring.position.y=next==="circle" ? .06 : 0;
-      seal.scale.setScalar(next==="circle" ? 1 : next==="labyrinth" ? .18 : .42);
+      outline.geometry=ring.geometry;
+      for (const {halo} of markers) {
+        if (next==="terraces") groundWarning(game.scene,halo);
+      }
+      for (const mesh of meshes) {
+        mesh.scale.set(1,1,1);
+        mesh.rotation.z=0;
+      }
+      seal.rotation.z=0;
+      seal.scale.setScalar(next==="circle" ? 1 : next==="labyrinth" ? .18 : next==="terraces" ? .25 : .42);
       shape=next;
+    }
+    const m=next!=="circle" && game.layout.motion;
+    outline.visible=!!m?.warning && game.phase==="hunt";
+    if (m) {
+      for (const mesh of meshes) {
+        mesh.rotation.z=-m.angle;
+        mesh.scale.set(m.scale,m.scale,1);
+      }
+      seal.rotation.z=-m.angle;
+      if (outline.visible) {
+        outline.material.color.set(Math.sin(10*m.time)>0?"#ff7733":"#ffdc67");
+        outline.scale.set(m.nextScale,m.nextScale,1);
+        outline.rotation.z=-m.angle-(next==="rotating"?Math.PI/18:0);
+      }
     }
     const c=game.mode==="playing" && game.phase==="hunt" && game.challenge;
     const count=c ? c.targets.length : 0;
@@ -345,6 +514,7 @@ export function arenaView(floor,ring,wall,seal) {
       const stone=new Mesh(gem,gold), halo=new Mesh(hoop,glow);
       halo.rotation.x=-Math.PI/2;
       game.scene.add(stone,halo);
+      groundWarning(game.scene,halo);
       markers.push({stone,halo});
     }
     for (let i=0;i<markers.length;i++) {
@@ -355,9 +525,11 @@ export function arenaView(floor,ring,wall,seal) {
       const range={hold:2.75,crystal:2.4,elites:.94,escort:i===0?3.2:.6};
       halo.scale.setScalar(range[c.kind]||1.55);
       stone.position.copy(t.pos);
-      stone.position.y=(t.unit?2.85:1)+.11*Math.sin(game.simClock*2+i);
+      stone.position.y=game.layout.heightAt(t.pos.x)+(t.unit?2.85:1)+.11*Math.sin(game.simClock*2+i);
       stone.rotation.y=game.simClock*1.8;
       stone.scale.y=1.55*(1-t.progress);
     }
+    const level=terrain.get(game.scene);
+    if (level) for (const [mesh,alert] of level.alerts) if (mesh.visible) alert.conform();
   };
 }

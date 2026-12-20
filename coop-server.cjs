@@ -133,7 +133,7 @@ async function start(room) {
   g.arenaSize = "large";
   g.progress.suit = room.members[0].suit;
   g.avatarIndex = room.members[0].girl ? 2 : 0;
-  const party = new Party(g, partyAPI(g), room.members.map(m => m.job), 0);
+  const party = new Party(g, partyAPI(g), room.members.map(m => m.job), 0, false, false, room.members);
   for (const p of party.players) {
     const m = room.members[p.index];
     p.hero.name = m.nick;

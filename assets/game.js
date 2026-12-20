@@ -1,5 +1,7 @@
+import { groundHeight, groundWarning } from "./arena.js";
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { tuningDefaults, setupTuning } from "./tuning.js";
+import { equipInsignia, trimWeapon } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { setupCoop } from "./coop.js";
@@ -1234,7 +1236,7 @@ function ko(s, e, t) {
   }
   const i = new Qe();
   i.name = "chosen-weapon";
-  i.add(signatureWeapon(s, e));
+  i.add(trimWeapon(signatureWeapon(s, e), e));
   n.add(i);
   if (e === "star") s.rig.getObjectByName("handslotl")?.add(i.clone(true));
 }
@@ -1274,6 +1276,7 @@ function outfit(hero, job, lib, levels) {
   cape.position.y = hero.heroId === "noura" ? 0.78 : 0.99;
   cape.scale.y = hero.heroId === "noura" ? 0.78 : 1;
   hero.cape = cape;
+  equipInsignia(hero, job);
   hero.rig.traverse((mesh) => {
     if (!mesh.isMesh || !hero.mats.includes(mesh.material)) return;
     const mat = mesh.material;
@@ -1743,7 +1746,7 @@ function Ax(s) {
 }
 function At(s) {
   const e = s.hop + s.hover;
-  s.root.position.set(s.pos.x, e, s.pos.z);
+  s.root.position.set(s.pos.x, e + groundHeight(s.root.parent, s.pos.x), s.pos.z);
   const t = s.anim === "dodge" ? Math.sin(Math.min(1, s.animT / 0.34) * Math.PI) * 0.42 : 0;
   (s.root.rotation.set(t, s.yaw, 0), s.root.scale.setScalar(s.scale));
   if (!s.alive && s.kind === "enemy" && s.dying > 0) {
@@ -1947,6 +1950,7 @@ function Rx(s, e, t) {
     i = Ls(e.trim, t),
     r = Ls(e.glow, t);
   Sx(s, n, i, r);
+  equipInsignia(s, "boss");
   const o = new Qe();
   o.name = "boss-kit";
   const a = new Qe();
@@ -2400,7 +2404,7 @@ export class Wx {
     this.earned = 0;
     this.buffT = 0;
     this.heroWeapon = classes[this.discipline].weapon;
-    this.heroPick = this.discipline === "heavy" ? 1 : this.discipline === "mage" ? 2 : this.avatarIndex;
+    this.heroPick = this.avatarIndex === 2 ? 2 : this.discipline === "heavy" ? 1 : this.discipline === "mage" ? 2 : this.avatarIndex;
     for (const n of this.heroes) (this.resetHero(n, !1), (n.alive = !1), (n.root.visible = !1));
     this.activeIndex = this.heroPick >= 0 && this.heroPick < this.heroes.length ? this.heroPick : 0;
     const e = this.heroes[this.activeIndex];
@@ -3960,6 +3964,7 @@ export class Wx {
         i.pos.addScaledVector(i.vel, earliest);
         i.life -= dt;
         i.mesh.position.copy(i.pos);
+        i.mesh.position.y += groundHeight(this.scene, i.pos.x);
         i.mesh.rotation.y += e * (i.kind === "star" ? 25 : 8);
         i.mesh.rotation.x = i.kind === "star" ? 0.35 : e * 6;
         this.vfx.spark(i.pos, i.accent);
@@ -3975,7 +3980,7 @@ export class Wx {
       }
       ((i.life -= e),
         i.pos.addScaledVector(i.vel, e),
-        i.mesh.position.set(i.pos.x, 0.95, i.pos.z),
+        i.mesh.position.set(i.pos.x, 0.95 + groundHeight(this.scene, i.pos.x), i.pos.z),
         Math.random() < 0.7 && this.vfx.spark(i.mesh.position, n));
       const r = i.friendly;
       let o = !1;
@@ -4875,7 +4880,7 @@ export class Wx {
     for (const i of this.potions) {
       i.life -= e;
       const r = 0.08 + Math.sin(this.simClock * 3.2 + i.pos.x) * 0.1;
-      (i.group.position.set(i.pos.x, r, i.pos.z), (i.group.rotation.y += e * 1.4));
+      (i.group.position.set(i.pos.x, r + groundHeight(this.scene, i.pos.x), i.pos.z), (i.group.rotation.y += e * 1.4));
       const o = i.life > 3 || Math.sin(i.life * 22) > 0;
       const collector = this.party?.players.find(
         (p) => p.hero.alive && this.dist(p.hero.pos, i.pos) <= 1.8,
@@ -5115,7 +5120,7 @@ export class Wx {
       i.life -= e;
       const r = 0.15 + Math.sin(this.simClock * 3 + i.pos.x) * 0.12;
       if (
-        (i.group.position.set(i.pos.x, r, i.pos.z),
+        (i.group.position.set(i.pos.x, r + groundHeight(this.scene, i.pos.x), i.pos.z),
         (i.group.rotation.y += e * 1.6),
         this.party
           ? this.party.players.some((p) => p.hero.alive && this.dist(p.hero.pos, i.pos) <= 1.8)
@@ -6139,7 +6144,7 @@ class Qx {
       const l = this.nums[a];
       l.t += e;
       const c = l.t / l.dur;
-      (i.copy(l.pos), (i.y += c * 1.15), i.project(this.camera));
+      (i.copy(l.pos), (i.y += c * 1.15 + groundHeight(this.scene, i.x)), i.project(this.camera));
       const h = (i.x * 0.5 + 0.5) * r + l.dx * c,
         u = (-i.y * 0.5 + 0.5) * o,
         d = c < 0.12 ? 0.6 + (c / 0.12) * 0.6 : 1.15 - Math.min(0.25, c - 0.12);
@@ -6180,11 +6185,11 @@ class Qx {
       c.opacity = 0.9 * (1 - p);
       if (thrust) {
         const reach = length * (0.28 + 0.54 * u);
-        h.position.set(x + Math.sin(t) * reach, 1.04, z + Math.cos(t) * reach);
+        h.position.set(x + Math.sin(t) * reach, 1.04 + groundHeight(this.scene, x), z + Math.cos(t) * reach);
         h.rotation.y = t;
         h.scale.set(2, 3, length * (1 - 0.67 * u));
       } else {
-        h.position.set(x, 0.92 + 0.18 * Math.sin(p * Math.PI), z);
+        h.position.set(x, 0.92 + groundHeight(this.scene, x) + 0.18 * Math.sin(p * Math.PI), z);
         h.rotation.set(
           -Math.PI / 2 + (spin ? 0.04 : sign * 0.17),
           t - Math.PI / 2 + sign * (u - 0.5) * (spin ? 5 : 1.6),
@@ -6392,6 +6397,8 @@ class Qx {
       o = new ne(this.ringGeo, i);
     for (const a of [r, o])
       ((a.rotation.x = -Math.PI / 2), a.position.set(e.x, 0.07, e.z), this.scene.add(a));
+    groundWarning(this.scene, r);
+    groundWarning(this.scene, o);
     return (
       o.scale.setScalar(t),
       {
@@ -6455,6 +6462,7 @@ class Qx {
       for (const y of [p, g]) ((y.rotation.x = -Math.PI / 2), y.position.set(f, 0.08, M), this.scene.add(y));
       p.scale.setScalar(r);
     }
+    for (const mesh of [c,d,p,g]) groundWarning(this.scene, mesh);
     return {
       set: (f) => {
         const M = Math.max(0, Math.min(1, f));
@@ -6496,6 +6504,7 @@ class Qx {
       (i.rotation.x = -Math.PI / 2),
       i.position.set(e.x, 0.1, e.z),
       this.scene.add(i),
+      groundWarning(this.scene, i),
       {
         set: (r) => {
           const o = Math.max(0.35, r * t);
@@ -6783,9 +6792,8 @@ async function ev(s) {
       preferences.quality==="auto" ? autoLevel : ultra ? "high" : preferences.quality;
     const cap = level === "high" ? (ultra?2:1.75) : level === "medium" ? 1.18 : 0.84;
     const budget = level === "high" ? (ultra?4600000:3100000) : level === "medium" ? 1700000 : 950000;
-    e.setPixelRatio(
-      Math.min((window.devicePixelRatio || 1)*preferences.resolution/100, cap, Math.sqrt(budget / (innerWidth * innerHeight))),
-    );
+    const ratio = Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(budget / Math.max(1,innerWidth * innerHeight)));
+    e.setPixelRatio(Math.min(cap,ratio*preferences.resolution/100,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight))));
     e.shadowMap.enabled = level !== "low" && preferences.shadows;
     i.setQuality(level);
     o.limit = level === "low" || !preferences.effects ? 9 : ultra ? 20 : 16;
@@ -6995,7 +7003,7 @@ async function ev(s) {
   const de = (Z) => {
     const cap = preferences.thermal ? 30 : preferences.cap;
     if(cap && Z<nextFrame-.75){requestAnimationFrame(de);return}
-    if(cap)nextFrame=Math.max(nextFrame,Z-1000/cap)+1000/cap;
+    if(cap)nextFrame=nextFrame && Z-nextFrame<1000/cap ? nextFrame+1000/cap : Z+1000/cap;
     const Re = Math.min(0.1, (Z - H) / 1e3);
     if (((H = Z), !document.hidden)) {
       if (a.mode === "title") {
@@ -7305,7 +7313,7 @@ function iv(s, e, t, n, i) {
   aidMarkers(s, e, i);
   const hero = s.pilot(),
     pin = ge("#hero-pin");
-  pin.hidden = s.inspecting || !hero.alive || s.mode !== "playing";
+  pin.hidden = s.viewFirst || s.inspecting || !hero.alive || s.mode !== "playing";
   if (!pin.hidden) {
     i.copy(hero.root.position);
     i.y += hero.scale * 2.18;
@@ -7326,7 +7334,7 @@ function iv(s, e, t, n, i) {
       continue;
     }
     if (
-      (i.set(l.x, l.y, l.z).project(e), i.z > 1 || i.z < -1 || Math.abs(i.x) > 1.1 || Math.abs(i.y) > 1.1)
+      (i.set(l.x, l.y + groundHeight(s.scene,l.x), l.z).project(e), i.z > 1 || i.z < -1 || Math.abs(i.x) > 1.1 || Math.abs(i.y) > 1.1)
     ) {
       a.style.display = "none";
       continue;

@@ -167,7 +167,8 @@ export function cameraRig(game,cam,renderer,input,debug) {
       const diff=yaw-p.yaw;
       p.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-6*dt));
     }
-    aim.set(pos.x,first?1.57*hero.scale:mode==="third"?1.22:1.1,pos.z);
+    aim.set(pos.x,first?(hero.heroId==="noura"?1.39:1.57)*hero.scale:mode==="third"?1.22:1.1,pos.z);
+    aim.y += game.layout?.heightAt?.(pos.x) || 0;
     if(mode==="third"){
       aim.x+=p.shoulder*Math.cos(p.yaw);aim.z-=p.shoulder*Math.sin(p.yaw);
     }
@@ -175,6 +176,7 @@ export function cameraRig(game,cam,renderer,input,debug) {
     target.lerp(aim,snap?1:1-Math.exp(-15*dt));
     game.snapCam=false;
     game.viewYaw=p.yaw;
+    game.viewFirst=first;
     const pitch=p.angle*Math.PI/180, radial=p.distance*Math.cos(pitch);
     cam.position.set(target.x+radial*Math.sin(p.yaw),target.y+p.distance*Math.sin(pitch),target.z+radial*Math.cos(p.yaw));
     const shake=p.shake*Math.min(.05,(game.shake+game.poke)*.06);
