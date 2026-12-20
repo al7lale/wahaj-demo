@@ -62,3 +62,5 @@
 [ختم الإنقاذ مع ثلاثة لاعبين](combat/natural-rescue-objective.png) · [المواجهة المشتركة بعد فك العزل](combat/natural-rescue-boss.png)
 
 [منطقة الأمان المتحركة للاعبين](combat/natural-shelter-objective.png) · [الزعيم بعد انتهاء التحذير](combat/natural-shelter-boss.png)
+
+[استعادة شحن الختم بعد الانقطاع](link/partial.png) · [عودة الفريق إلى الزعيم مع تأخير الرسائل](link/reunited.png)

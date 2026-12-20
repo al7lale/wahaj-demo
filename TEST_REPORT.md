@@ -44,3 +44,7 @@ The extended 4-context normal combat test went through the first four-way split 
 ## Rescue and shelter release checks
 
 The updated 88-test Node suite and standalone SQLite rank test passed. In a three-profile Chrome run with seed 13, the isolated hero fought while two teammates approached the violet seal. Every client confirmed early release via the seal flag and reported the shared second boss by 42 s. A two-profile run with seed 8 tracked the moving safe area, saw the warning timer and reached the shared boss at 44 s. Both used normal controls without HP overrides. A server-side test checks a missed shelter pulse separately. This verifies one seed per case. See [objective evidence](evidence/README.md).
+
+## Interrupted seal with application latency
+
+Three independent Playwright Chrome contexts, seed 13. In tests/rescue-latency.cjs every dedicated client delays sends by 110 ms and delivery by 90 ms. The second socket was terminated after 12 of 45 charge ticks. Its first replacement snapshot retained 12, slot 1, wave 2 and third person. All three clients matched the same remaining objective, gathered and saw one boss with ID u23. No frame tick regressed. The returning client attacked and released successfully. The run delivered 122 sends and 564 frames. This loopback harness controls NPC status, kills and hero positions. It does not simulate a full network or establish physical latency.

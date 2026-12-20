@@ -111,3 +111,5 @@ Remove-Item Env:COOP_OBJECTIVE
 The rescue run uses seed 13 with three clients. In the recorded run the support team charged the seal, and all three observed the server's unsealed flag and shared second boss at 42 seconds. The automation reads replicated state and sends normal key events. The independent CPU test verifies partial charge retention, the 45-tick threshold with multiple heroes, no kill credit from the rally, a missing support team, a timer release and one boss even when the gate is called twice.
 
 The two-client shelter case used seed 8 with the same normal combat rules. Both followed the moving shelter, observed the countdown and reported a single second boss with the shelter cleared at the 44-second sample. This is local Windows Chrome automation.
+
+Run `node tests/rescue-latency.cjs` after the browser environment setup to exercise partial progress and two-way message delay. A different connected supporter keeps the rescue eligible during interruption. All supporters leaving still frees the isolated hero. See [partial progress](evidence/link/partial.png) and [gathering](evidence/link/reunited.png).

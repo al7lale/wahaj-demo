@@ -23,3 +23,5 @@
 - M03–06 and M19 TESTED on emulators. Chrome three-pointer input, context recovery and both orientations passed again. Windows Playwright WebKit initially lost 3D output on buffer resizing. Verified a Windows-only workaround with real screenshot checks on rotation both ways. Adjusted portrait weapon poses and cleared the reticle from training inspection. Physical Safari testing still open.
 
 - M11–12 TESTED. Added a shared, server-timed rescue seal. Three independent Chrome clients charged the seal and reached the second boss in ordinary combat. Two followed the shelter and reached the next boss. Node test total is now 88/88 plus SQLite. Commands, controls and caveats are in MULTIPLAYER.md.
+
+- M12 TESTED. The interrupted seal restored exactly 12/45 on the replacement connection with 110 ms input delay and 90 ms delivery delay. Three clients saw one gathered boss and the reconnected client could attack and release. See tests/rescue-latency.cjs.
