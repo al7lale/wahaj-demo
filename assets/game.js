@@ -2186,6 +2186,7 @@ export function partyAPI(a) {
         unit = xx(["swarmer", "brute", "caster"].includes(view.kind) ? view.kind : "swarmer", a.lib);
         Mx(unit, Object.hasOwn(M_, view.element) ? view.element : "leaf", !!view.shiny);
       }
+      if (a.authoritative && lateIds.includes(view.origin)) mantle(unit, view.origin);
       a.scene.add(unit.root);
       return unit;
     },
@@ -4509,7 +4510,7 @@ export class Wx {
       ? (["mirage","abyss"].includes(this.runBiomes[slot]) ? this.runBiomes[slot] : null)
       : rareRealm(e, rareRealm(e-1, null, rareRoll(e-1)), rareRoll(e));
     this.compositionRoll = $r(this.stageSeed ^ Math.imul(e,0x661f));
-    const late = !this.party && !this.authoritative && !this.training && Math.floor((e-1)/5)%2===1;
+    const late = (!this.party || this.authoritative) && !this.training && Math.floor((e-1)/5)%2===1;
     if (!restoring && late) {
       rare=null;
       this.runBiomes[slot] = shuffledBag(lateIds,this.stageSeed ^ 947,Math.floor((e-1)/10))[(e-1)%5];
@@ -7447,6 +7448,7 @@ function ov(s) {
       s.applyRound(wave);s.fillMobs();s.pilot().iFrame=45;s.bannerT=s.hintT=0;
     },
     realm:s.realm,
+    bossRealm:s.enemies.find(unit=>unit.alive && unit.enemyKind==="boss")?.originRealm,
     previewWorld: id => { if (!s.party && Xc.includes(id)) s.onBiome(id); },
     testArt: (kind) => {
       if (s.party || !Dx.has(kind) || s.mode !== "playing") return;

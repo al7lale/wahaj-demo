@@ -9,3 +9,4 @@
 - M17–19 TESTED in part. Mobile sizes, GPU loss restoration, first 30-minute rendered stress pass and CPU fallback checked. Final hardware QA and production budgets outstanding.
 - M20 Local development build available. This is an intermediate checkpoint. See TEST_REPORT.md and KNOWN_ISSUES.md before claiming completion.
 - M16 TESTED. Localized core navigation, touch control editor, handedness/orientation slots, stick overlap rejection, persistence and English/Arabic switching passed in Chrome. Camera and mobile suites passed again.
+- M12–13 TESTED. Server and clients agree on all five late worlds, including original boss realm on the replica. A 12-boss, two-browser test with delayed duplicate inputs reached round 13. Four-client run verified 9,552 shared HP, reconnection and permanent loss. Compact HUD checked against player and objective plates.

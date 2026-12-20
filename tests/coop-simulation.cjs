@@ -23,7 +23,7 @@ for(const count of [1,2,3,4]) test(count+" player accelerated convergence",async
     socket:{readyState:1,bufferedAmount:0,send:raw=>{ bytes+=Buffer.byteLength(raw); }}})) };
   await start(room);
   const g=room.game;
-  const seen=new Set();
+  const seen=new Set(),late=new Set();
   for(let wave=1;wave<=10;wave++) {
     assert.equal(g.wave,wave);
     seen.add(room.stage.name);
@@ -49,11 +49,17 @@ for(const count of [1,2,3,4]) test(count+" player accelerated convergence",async
     assert(g.party.players.every(p=>p.hero.pos.length()<3));
     const bosses=g.enemies.filter(e=>e.enemyKind==="boss" && e.alive);
     assert.equal(bosses.length,1);
+    if (wave>=6) {
+      late.add(g.realm);
+      assert.equal(bosses[0].originRealm,g.realm);
+      assert.equal(g.challenge,null);
+    }
     for(let i=0;i<15;i++) update(room);
     g.kill(bosses[0],g.active());
     for(let i=0;i<70 && g.phase==="celebrate";i++) update(room);
     assert.equal(g.allies.length,1);
   }
+  assert.deepEqual([...late].sort(),["castle","cavern","cosmic","ocean","sky"]);
   console.log(count,"players", [...seen], room.tick,"ticks",Math.round(bytes*30/count/room.tick),"JSON bytes/s per client");
   if(count>1) assert(seen.size>1);
 });

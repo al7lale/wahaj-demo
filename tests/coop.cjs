@@ -24,6 +24,16 @@ async function test(n, scenario = {}) {
   const pages = [];
   const all = fn => Promise.all(pages.map(fn));
   async function shot(name, i = 0) {
+    if (name!=="room") {
+      const overlap=await pages[i].evaluate(()=>{
+        const rect=id=>document.getElementById(id).getBoundingClientRect();
+        return ["heroName","quota","legend","wave"].filter(id=>{
+          const a=rect(id), b=rect("coop-hud");
+          return a.width && b.width && a.left<b.right && a.right>b.left && a.bottom>b.top && a.top<b.bottom;
+        });
+      });
+      assert.deepEqual(overlap,[],name+" HUD overlaps "+overlap.join(","));
+    }
     if (process.env.CAPTURES) await pages[i].screenshot({ path:resolve(process.env.CAPTURES, name + ".png"), timeout:45000 });
   }
   try {

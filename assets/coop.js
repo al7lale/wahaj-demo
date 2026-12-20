@@ -57,6 +57,15 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   if (!document.querySelector('meta[name="wahaj-lan"]')) return legacy;
   const { open, panel, hud } = setupPanel();
   const status = byId("coop-status"), code = byId("coop-code"), ready = byId("coop-ready");
+  // The hero plate can wrap after a relic pickup, language change or a boss
+  // transition. Follow the measured row instead of guessing a viewport fraction.
+  const meta = byId("leftmeta");
+  function positionPanel(){
+    const bottom=meta.getBoundingClientRect().bottom;
+    if (bottom>0) hud.style.setProperty("--team-top",Math.ceil(bottom+5)+"px");
+  }
+  new ResizeObserver(positionPanel).observe(meta);
+  window.addEventListener("resize",positionPanel);
   const rings = [];
   let warning=false;
   let session;
@@ -150,6 +159,11 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       return (connected[i] ? arrow : "×") + " " + (i+1) + "   " + Math.ceil(100*hp/max) + "%" +
         (z ? z.open ? " ✓" : " ⚔" + z.left : "");
     });
+    if (innerHeight<=540 && rows.length>1) {
+      const pairs=[];
+      for(let i=0;i<rows.length;i+=2)pairs.push(rows.slice(i,i+2).join("    "));
+      rows.splice(0,rows.length,...pairs);
+    }
     if (stage.zones.length) rows.unshift(t("التقاء", "Rally") + " · " + Math.ceil(stage.remaining));
     if (stage.shelter) rows.unshift(t("الأمان","Shelter")+" · "+Math.ceil(stage.shelter.warning));
     if (stage.variant==="survival" && !stage.joined) rows.unshift(t("صمود","Survive")+" · "+Math.ceil(stage.remaining));

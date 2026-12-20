@@ -56,11 +56,12 @@ async function run({room,g,pages,all,until}) {
     await until(()=>room.stage.wave===wave && g.phase===phase,"server phase "+wave+" "+phase);
     const {seed,variant} = room.stage;
     await all(page=>page.waitForFunction(
-      ({wave,phase,seed,variant})=>{
+      ({wave,phase,seed,variant,realm,origin})=>{
         const last = window.networkQA.last;
         return last?.wave === wave && last.phase === phase && last.seed === seed &&
+          window.__WAHAJ.realm===realm && window.__WAHAJ.bossRealm===origin &&
           last.variant === variant && window.__WAHAJ.wave === wave && window.__WAHAJ.phase === phase;
-      },{wave,phase,seed,variant},{polling:150}));
+      },{wave,phase,seed,variant,realm:g.realm,origin:g.enemies.find(e=>e.alive && e.enemyKind==="boss")?.originRealm},{polling:150}));
   }
   for (let wave=1;wave<=12;wave++) {
     await until(()=>g.wave===wave && room.stage.wave===wave,"wave "+wave);
@@ -91,6 +92,10 @@ async function run({room,g,pages,all,until}) {
     boss.pos.set(0,0,0);
     boss.hp=boss.maxHp=10000;
     await sync(wave,"boss");
+    if (wave>=6 && wave<=10 && process.env.CAPTURES) {
+      const path = require("node:path").resolve(process.env.CAPTURES,"coop-"+g.realm+".png");
+      await guest.screenshot({path});
+    }
     if (wave===1) {
       // Interrupt during real browser attacks and let the second session recover
       // the original boss rather than join a fresh room.

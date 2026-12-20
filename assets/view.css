@@ -42,8 +42,9 @@ body.southpaw #stick:not(.on){left:auto;right:24px}
 /* A single team status panel on narrow screens. Keep space for combat prompts. */
 @media(max-height:540px),(max-width:640px){
   body.dedicated #squad{display:none!important}
-  body.dedicated #coop-hud{top:clamp(118px,38vh,158px);font-size:11px;line-height:1.25}
-  body.dedicated.southpaw #coop-hud{left:auto;right:max(5px,env(safe-area-inset-right));top:26%}
+  body.dedicated #coop-hud{top:var(--team-top,148px);font-size:11px;line-height:1.25}
+  body.dedicated #topbar:has(#boss.on) #quota{display:none}
+  body.dedicated.southpaw #coop-hud{left:auto;right:max(5px,env(safe-area-inset-right));top:var(--team-top,148px)}
 }
 body.training #hero-pin[hidden],#reticle[hidden],#hit-bearing[hidden]{display:none!important}
 @media(max-width:480px){

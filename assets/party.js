@@ -1,3 +1,4 @@
+import { lateIds } from "./realms.js";
 import { record } from "./season.js";
 import { classes } from "./embers.js";
 import { R as Vec, ie as Color } from "./three-runtime.js";
@@ -76,6 +77,7 @@ function unitView(unit) {
   return {
     id: unit.uid,
     kind: unit.enemyKind,
+    origin: unit.originRealm,
     kit: unit.kit,
     element: unit.element,
     shiny: unit.shiny,
@@ -387,7 +389,8 @@ export class Party {
       !Number.isSafeInteger(frame.wave) ||
       frame.wave < 1 ||
       (!g.authoritative && frame.wave > g.wave + 1) ||
-      !["mirage", "abyss", "forest", "gold", "snow", "volcano", "desert"].includes(frame.realm)
+      (!["mirage", "abyss", "forest", "gold", "snow", "volcano", "desert"].includes(frame.realm) &&
+        !(g.authoritative && lateIds.includes(frame.realm)))
     )
       throw Error("Invalid realm");
     for (const view of frame.units.concat(frame.players)) {
