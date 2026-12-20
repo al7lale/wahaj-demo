@@ -4067,6 +4067,7 @@ export class Wx {
     ((this.enemies = e(this.enemies)), (this.allies = e(this.allies)));
   }
   clearCombat() {
+    this.gauntlet = null;
     for (const e of this.allies) (e.aim?.dispose(), wr(e));
     this.allies = [];
     for (const e of this.enemies) (e.aim?.dispose(), wr(e));
@@ -4263,6 +4264,7 @@ export class Wx {
       return;
     }
     if (this.mode !== "playing" || this.shotHold) return;
+    if (this.phase === "hunt" && this.gauntlet?.kind==="rush") return this.beginBoss();
     if (this.phase === "boss") {
       if (this.wave < 2) return;
       const a = this.enemies.filter((h) => h.alive && h.enemyKind !== "boss").length,
@@ -4320,7 +4322,7 @@ export class Wx {
     this.champion = -1;
     for (const p of this.party?.players || []) p.contribution = 0;
     const e = this.friendlies().find((unit) => unit.kind === "hero") ?? this.pilot(),
-      i = On(this.wave, this.lib, this.bossIndex(this.wave));
+      i = On(this.wave, this.lib, (this.bossIndex(this.wave) ?? this.wave - 1) + (this.gauntlet?.index ?? 0));
     this.party?.scaleEnemy(i);
     mantle(i,this.realm);
     ((i.team = "foe"),
@@ -4403,6 +4405,13 @@ export class Wx {
   }
   advanceRound() {
     if (this.mode !== "playing") return;
+    // Recruit and resolve each victory normally. Only the final victory
+    // advances the run, refreshes health, saves or offers a new ultimate.
+    if (this.phase==="celebrate" && this.gauntlet && this.gauntlet.index+1<this.gauntlet.total) {
+      this.gauntlet.index++;
+      this.phase="hunt";
+      return this.beginBoss();
+    }
     this.party?.revive();
     const e = this.releaseSoul(),
       t = this.wave;
@@ -7237,7 +7246,7 @@ function nv(s, e) {
     rv(s),
     (ge("#heroHp").style.transform = `scaleX(${Math.max(0, t.heroHp / Math.max(1, t.heroMax))})`),
     (ge("#quota").textContent = t.boss
-      ? tr("الزعيم في الحلبة")
+      ? challengeLabel(s) || tr("الزعيم في الحلبة")
       : challengeLabel(s) || `${english?"Enemies":"الوحوش"}: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
     ge("#boss").classList.toggle("on", !!t.boss && t.mode === "playing"),
     t.boss &&
@@ -7500,7 +7509,8 @@ function ov(s) {
     rings: s.ringColors(),
     layout: s.layout?.shape,
     stageSeed: s.stageSeed,
-    objective: s.challenge?.kind || "hunt",
+    objective: s.gauntlet?.kind || s.challenge?.kind || "hunt",
+    bossNumber: s.gauntlet ? s.gauntlet.index+1 : 1,
     previewArena: (shape, objective = "hunt") => {
       if (!s.party && s.mode === "playing") {
         setStage(s,{shape, objective});

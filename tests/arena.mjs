@@ -136,6 +136,59 @@ test("integrated solo journey, original hunt fallback and boss navigation", asyn
   assert(game.resumeRun());
   assert.equal(game.stageSeed,seed);
   assert.equal(game.layout.shape,shape);
+
+  for(const [shape,objective,total] of [["bridge","rooms",1],["islands","rescue",1],["square","duel",2],["octagon","rush",3]]) {
+    if (game.offerId) game.chooseUlt(0);
+    game.clearCombat();
+    const wave=game.wave;
+    const hero=game.active();
+    hero.iFrame=100;
+    setStage(game,{shape,objective});
+    if (game.challenge) {
+      const targets=game.challenge.targets;
+      hero.hp=1;
+      for (const t of targets) {
+        assert(game.layout.contains(t.pos,1.4));
+        hero.pos.copy(t.pos);
+        if (objective==="rooms") {
+          tickStage(game,1/30);
+          assert.equal(t.guards.length,2);
+          for(const u of t.guards) {
+            assert(game.layout.contains(u.pos,u.radius));
+            game.kill(u,hero);
+          }
+        } else {
+          hero.swing={hit:true};
+          tickStage(game,1/30);
+          tickStage(game,1/30);
+          assert.equal(t.progress,.5,"one strike should count only once");
+          hero.swing={hit:true};
+        }
+        tickStage(game,1/30);
+        hero.swing=null;
+      }
+      if (objective==="rescue") assert(hero.hp>1);
+    } else {
+      assert(game.gauntlet);
+      if (objective==="rush") game.fillMobs();
+      else game.beginBoss();
+    }
+    const kits=new Set();
+    for(let i=0;i<total;i++) {
+      assert.equal(game.wave,wave);
+      assert.equal(game.phase,"boss");
+      const live=game.enemies.filter(u=>u.alive&&u.enemyKind==="boss");
+      assert.equal(live.length,1);
+      kits.add(live[0].kit);
+      if(total>1) assert(challengeLabel(game).endsWith((i+1)+"/"+total));
+      game.kill(live[0],hero);
+      assert.equal(game.phase,"celebrate");
+      assert(game.allies.includes(live[0]));
+      game.advanceRound();
+    }
+    assert.equal(kits.size,total);
+    assert.equal(game.wave,wave+1);
+  }
 });
 
 test("dynamic stages warn, retain clearance, freeze before the boss and agree with rendered transforms", async()=>{

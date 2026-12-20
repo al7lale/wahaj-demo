@@ -36,6 +36,12 @@ export function stagePlan(wave, seed, party = false) {
   const shape = bag[(hash(seed + 37) % 11 + step * n) % bag.length];
   if (!party && shape==="collapsing") return {shape,objective:"escape"};
   if (!party && shape==="labyrinth") return {shape,objective:"route"};
+  // Reserve consecutive boss fights for wide, static floors. Assign each
+  // location-specific task to just one shape to preserve the no-repeat rule.
+  if (!party && wave>=3 && shape==="islands") return {shape,objective:"rescue"};
+  if (!party && wave>=3 && shape==="bridge") return {shape,objective:"rooms"};
+  if (!party && wave>=4 && shape==="square") return {shape,objective:"duel"};
+  if (!party && wave>=11 && shape==="octagon") return {shape,objective:"rush"};
   // Prime-sized objective bag, all nonzero strides are coprime.
   const period=objectives.length;
   const offset=hash(seed + 71) % (period-1);
@@ -261,6 +267,8 @@ const labels = {
   elites:["اهزم النخبة","Hunt elites"], purity:["اصمد بلا شفاء","Avoid healing"],
   portals:["أغلق البوابات","Seal portals"], artifacts:["اضرب الآثار","Strike relics"],
   escort:["رافق الحارس","Guide wisp"], crystal:["احمِ البلورة","Guard crystal"],
+  rescue:["اضرب قيد الحارسين","Break chains"], rooms:["طهّر القاعتين","Clear halls"],
+  duel:["زعيمان","Two bosses"], rush:["سلسلة الزعماء","Boss rush"],
   route:["اعبر الممرات","Cross halls"], escape:["الحق بالبوابة","Reach gate"],
   wind:["اشحن المنارات","Charge beacons"], souls:["حرّر الأرواح","Free spirits"],
   current:["اتبع الفقاعة","Follow bubble"], resonance:["حطّم البلورات","Break crystals"],
@@ -382,8 +390,15 @@ export function setStage(g, preview) {
     Object.hasOwn(trials,g.realm) ? trials[g.realm] : null;
   const kind=trial?.kind ?? plan.objective;
   g.challenge=null;
+  g.gauntlet=null;
+  if (!g.party && !g.authoritative && !g.training &&
+      ((kind==="duel" && plan.shape==="square") || (kind==="rush" && plan.shape==="octagon"))) {
+    g.gauntlet={kind,total:kind==="duel"?2:3,index:0};
+    return;
+  }
+  if (kind==="duel" || kind==="rush") return;
   if (!Object.hasOwn(labels,kind)) return;
-  const count=trial?.count || ({seals:4,capture:3,treasure:6,hold:1,crystal:1,portals:2,artifacts:3,escort:2,route:2,escape:1})[kind] || 0;
+  const count=trial?.count || ({rooms:2,rescue:2,seals:4,capture:3,treasure:6,hold:1,crystal:1,portals:2,artifacts:3,escort:2,route:2,escape:1})[kind] || 0;
   const targets=[];
   // If projecting a point onto a narrow bridge would overlap a previous
   // marker, retry on an inner ring, then fall back to the normal hunt.
@@ -391,6 +406,10 @@ export function setStage(g, preview) {
     const theta=2*Math.PI*i/count + Math.floor(i/count)*.71;
     const r=kind==="hold" || kind==="crystal" ? 0 : g.arenaRadius()*.61;
     const pos=new Vec(r*Math.sin(theta),0,r*Math.cos(theta)).multiplyScalar(i<count ? 1 : .54);
+    if (kind==="rooms" || kind==="rescue") {
+      const x=kind==="rooms"?6.6:8.9;
+      pos.set(i%2===0 ? -x : x,0,0).multiplyScalar(g.arenaRadius()/12.35);
+    }
     if (kind==="route") pos.set(i===0?6:-6,0,i===0?-6.7:6.7).multiplyScalar(g.arenaRadius()/12.35);
     if (kind==="eclipse" || (kind==="souls" && i===2)) pos.set(0,0,0);
     g.layout.clamp(pos,1.5);
@@ -405,6 +424,7 @@ export function setStage(g, preview) {
     if (kind==="current") targets[0].pos.set(0,0,0);
     return;
   }
+  if (kind==="rooms") g.challenge.index=0;
   if (kind==="elites") g.challenge.goal=2;
   if (kind==="escort") {
     // Guide the wisp along the same path graph used by the enemies.
@@ -425,8 +445,13 @@ export function challengeLabel(g) {
       (rotation?"Rotation in ":"Collapse in ") : (rotation?"دوران خلال ":"انهيار خلال ");
     return action+Math.ceil(m.warning);
   }
+  if (g.gauntlet && (g.phase==="hunt" || g.phase==="boss")) {
+    const {kind,index,total}=g.gauntlet;
+    return labels[kind][english?1:0]+" "+(index+1)+"/"+total;
+  }
   if (!c || g.phase!=="hunt") return "";
   const title=labels[c.kind][english ? 1 : 0];
+  if (c.kind==="rooms" && c.targets[c.index]?.guards) return (english?"Defeat guards ":"اهزم الحرّاس ")+c.targets[c.index].guards.filter(u=>u.alive).length;
   if (c.kind==="souls") return c.index===2 ? (english?"Return to centre":"عُد إلى المركز") : title+" "+c.index+"/2";
   if (c.kind==="eclipse") return title+" "+c.escapes+"/3";
   if (c.kind==="current") return title+" "+Math.floor(c.targets[0].progress*100)+"%";
@@ -440,6 +465,23 @@ export function challengeLabel(g) {
 function resolveObjective(g,c,hero,dt) {
   if (c.trial) return tickTrial(g,c,hero,dt);
   if (c.kind==="escape" && g.layout.motion?.time<3) return false;
+  if (c.kind==="rooms") {
+    const room=c.targets[c.index];
+    if (!room.guards) {
+      if (hero.pos.distanceTo(room.pos)>2.3) return false;
+      room.guards=[-1,1].map(side=>{
+        const foe=g.spawnEnemy(side<0?"brute":"caster",room.pos.x,room.pos.z+side*2.6);
+        g.layout.clamp(foe.pos,foe.radius);
+        foe.stagger=1.1;
+        return foe;
+      });
+      g.vfx.ring(room.pos,new Color("#ffbc57"),.1,2.3,.48);
+    }
+    if (room.guards.some(u=>u.alive && g.enemies.includes(u))) return false;
+    room.progress=1;
+    c.index++;
+    return c.index===c.targets.length;
+  }
   if (c.kind==="purity") {
     // A heal ends the shortcut. It never disables a potion or ally's heal.
     if (hero.hp>c.lastHp) g.challenge=null;
@@ -487,13 +529,14 @@ function resolveObjective(g,c,hero,dt) {
   }
   for (const target of c.targets) {
     if (target.progress>=1 || target.pos.distanceTo(hero.pos)>(c.kind==="hold"?2.75:1.55)) continue;
-    if (c.kind==="artifacts") {
+    if (c.kind==="artifacts" || c.kind==="rescue") {
       if (!hero.swing?.hit || target.hit===hero.swing) continue;
       target.hit=hero.swing;
       target.progress+=.5;
       g.vfx.burst(target.pos,new Color("#ff8877"),8,3);
     } else target.progress+=dt/({hold:7,capture:1.35,portals:2}[c.kind] || .01);
     if (target.progress>=1) {
+      if (c.kind==="rescue") g.collectPotion(target.pos,"heal");
       g.vfx.ring(target.pos,new Color("#65ffdd"),.3,2.4,.48);
       g.vfx.burst(target.pos,new Color("#ffce6e"),12,4);
     }
@@ -639,30 +682,36 @@ export function arenaView(floor,ring,wall,seal) {
     if (c?.trial) trialMaterial.color.copy(c.color);
     while (markers.length<count) {
       const stone=new Mesh(gem,gold), halo=new Mesh(hoop,glow);
+      const captive=new Mesh(sphere,glow);
+      captive.scale.set(.43,.55,.43);
+      stone.add(captive);
       halo.rotation.x=-Math.PI/2;
       game.scene.add(stone,halo);
       groundWarning(game.scene,halo);
-      markers.push({stone,halo});
+      markers.push({stone,captive,halo});
     }
     for (let i=0;i<markers.length;i++) {
-      const {stone,halo}=markers[i], t=i<count && c.targets[i];
+      const {stone,captive,halo}=markers[i], t=i<count && c.targets[i];
       const active=!!t && t.progress<1 &&
+        (c.kind!=="rooms" || i===c.index) &&
         (c.kind!=="wind" || i===c.index) &&
         (c.kind!=="current" || i===0) &&
         (c.kind!=="souls" || i!==2 || c.index===2);
       stone.visible=halo.visible=active;
       if (!stone.visible) continue;
+      captive.visible=c.kind==="rescue";
       stone.material=c.trial?trialMaterial:gold;
-      stone.geometry=c.kind==="eclipse" || c.kind==="wind" ? orbit :
+      stone.geometry=c.kind==="rescue" || c.kind==="eclipse" || c.kind==="wind" ? orbit :
         c.kind==="souls" || c.kind==="current" ? sphere : gem;
       stone.rotation.z=0;
       halo.position.copy(t.pos); halo.position.y=.09;
-      const range={hold:2.75,crystal:2.4,elites:.94,escort:i===0?3.2:.6};
+      const range={rooms:2.3,hold:2.75,crystal:2.4,elites:.94,escort:i===0?3.2:.6};
       halo.scale.setScalar(trialRadius[c.kind]||range[c.kind]||1.55);
       stone.position.copy(t.pos);
       stone.position.y=game.layout.heightAt(t.pos.x)+(t.unit?2.85:1)+.11*Math.sin(game.simClock*2+i);
       stone.rotation.y=game.simClock*1.8;
       stone.scale.y=1.55*(1-t.progress);
+      if (c.kind==="rescue") stone.scale.y=1.32-.3*t.progress;
       if (c.kind==="current") stone.scale.y=1+.1*Math.sin(game.simClock*4);
       if (c.kind==="eclipse") {
         halo.visible=!c.detonateAt;
