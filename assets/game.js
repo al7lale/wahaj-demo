@@ -6673,6 +6673,11 @@ async function ev(s) {
     frames = 0,
     slow = 0,
     fast = 0;
+  // Windows WebKit can detach a presented WebGL surface on buffer resize.
+  // Use one equal-area backing square across rotations on this port only.
+  // CSS fits the surface to the window. Projection still uses the live aspect.
+  const fixedSurface = /^Win/.test(navigator.platform) && navigator.vendor==="Apple Computer, Inc.";
+  let fixedSide=0;
   function applyQuality() {
     const ultra=preferences.quality==="ultra";
     const level = Na.get("safe")==="1" || preferences.thermal ? "low" :
@@ -6682,7 +6687,14 @@ async function ev(s) {
       adaptive ? Math.min(.84, Math.max(.84*lowScale, 224/Math.min(innerWidth,innerHeight))) : .84;
     const budget = level === "high" ? (ultra?4600000:3100000) : level === "medium" ? 1700000 : 950000;
     const ratio = Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(budget / Math.max(1,innerWidth * innerHeight)));
-    e.setPixelRatio(Math.min(cap,ratio*preferences.resolution/100,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight))));
+    const dpr=Math.min(cap,ratio*preferences.resolution/100,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)));
+    if(fixedSurface) {
+      if(!fixedSide) {
+        fixedSide=Math.max(1,Math.round(Math.sqrt(innerWidth*innerHeight)*dpr));
+        e.setPixelRatio(1);
+        e.setSize(fixedSide,fixedSide,false);
+      }
+    } else if(e.getPixelRatio()!==dpr)e.setPixelRatio(dpr);
     e.shadowMap.enabled = level !== "low" && preferences.shadows;
     i.setQuality(level);
     o.limit = level === "low" || !preferences.effects ? 9 : ultra ? 20 : 16;
@@ -6885,17 +6897,25 @@ async function ev(s) {
   const K = [],
     Q = new R();
   let H = performance.now();
+  // Resizing a WebGL buffer clears it. Coalesce viewport events and resize at
+  // the beginning of a rendered frame, including the paused camera preview.
+  let viewportDirty=false, cssWidth=0, cssHeight=0;
   const ae = () => {
+    viewportDirty=false;
     if (a.paused) redrawZoom = true;
     const Z = window.innerWidth,
       Re = Math.max(1, window.innerHeight);
     ((n.aspect = Z / Re),
       n.updateProjectionMatrix(),
       applyQuality(),
-      e.setSize(Z, Re, !1),
       document.body.classList.toggle("portrait", Re > Z));
+    if(!fixedSurface && (Z!==cssWidth || Re!==cssHeight)){
+      e.setSize(Z,Re,false);
+      cssWidth=Z;cssHeight=Re;
+    }
   };
-  (window.addEventListener("resize", ae), ae(), Vo());
+  window.addEventListener("resize",()=>{viewportDirty=true});
+  ae();Vo();
   let lastUI = -100,nextFrame=0;
   let contextLost=false;
   s.addEventListener("webglcontextlost", event=>{
@@ -6919,7 +6939,7 @@ async function ev(s) {
   });
   s.addEventListener("webglcontextrestored",()=>{
     contextLost=false;
-    ae();a.snapCam=true;redrawZoom=true;
+    cssWidth=cssHeight=0;viewportDirty=true;a.snapCam=true;redrawZoom=true;
   });
   const de = (Z) => {
     if(contextLost){H=Z;requestAnimationFrame(de);return}
@@ -6928,6 +6948,7 @@ async function ev(s) {
     if(cap)nextFrame=nextFrame && Z-nextFrame<1000/cap ? nextFrame+1000/cap : Z+1000/cap;
     const Re = Math.min(0.1, (Z - H) / 1e3);
     if (((H = Z), !document.hidden)) {
+      if(viewportDirty)ae();
       if (a.mode === "title") {
         sampleStart = frames = 0;
         if (!a.booted) {
@@ -6983,6 +7004,11 @@ async function ev(s) {
   }
 }
 function inspectHero(game,camera,renderer,studio) {
+  // Practice can return to the model preview while the last view was first person.
+  for(const id of ["reticle","hit-bearing","danger-cue"]){
+    const element=ge("#"+id);
+    if(!element.hidden)element.hidden=true;
+  }
   const heavy = game.discipline === "heavy";
   const distance = Math.max(heavy ? 5.65 : 4.95, 2.35 / camera.aspect);
   camera.fov = sl;
@@ -7335,6 +7361,7 @@ function ov(s) {
       s.castWave();
       return s.vfx.arts.map((a) => a.root.name);
     },
+    inspecting: !!s.inspecting,
     training: s.training,
     practiceDamage: s.practiceDamage,
     ready: s.ready,

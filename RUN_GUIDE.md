@@ -39,3 +39,20 @@ The benchmark expects the local server on 3141. Other browser suites start ephem
 With npm available, npm test runs the CPU suites sequentially. Browser scripts use Playwright supplied separately. The equivalent standalone commands include node tests/director.mjs, node tests/formations.cjs, node tests/realms.cjs and node tests/coop-latency.cjs. For repeatable stage selection, open /?debug=1&seed=2026 and start a solo run. In the developer console, __WAHAJ.previewStage(6) selects the first late realm in this fixture. Use a separate browser profile because debug gameplay can change local records.
 ## تشغيل الاختبارات الإضافية
 غيّر مفاتيح الهجوم والمهارة والتفادي والقاضية الأولى والمنظور من الإعدادات ضمن «التحكم». يظل Space للهجوم وShift للتفادي. لتجربة الجولة الأولى بمدخلات لوحة المفاتيح الآلية من أربعة متصفحات مستقلة استخدم node tests/coop-combat.cjs . اختبارات المتصفحات تستخدم خوادم مؤقتة محلية باستثناء قياس الأداء.
+
+## اختبارات الشاشة والتحمّل
+
+في PowerShell بعد تحديد NODE_PATH وCHROMIUM_PATH حسب المثال السابق، شغّل الاختبارات الرسومية واحدًا تلو الآخر. اختبار WebKit يستخدم نسخة ويندوز الموجودة في مسار المستخدم. غيّر مجلد اللقطات بين التجارب للاحتفاظ بالمقارنة.
+
+~~~powershell
+$env:PLAYWRIGHT_BROWSERS_PATH="$env:LOCALAPPDATA/wahaj-playwright"
+$env:CAPTURES="evidence/webkit-repeat"
+node tests/webkit.cjs
+$env:CAPTURES="evidence/journey-repeat"
+node tests/journey.cjs
+$env:CAPTURES="evidence/hazards-repeat"
+node tests/hazards.cjs
+node tests/report-soak.mjs evidence/soak-current.jsonl 1800
+~~~
+
+الاختبار الأخير يحلّل سجلًا موجودًا. لتسجيل جلسة جديدة استخدم node tests/endurance.cjs 1800 مع توجيه المخرجات إلى ملف جديد بترميز UTF-8.

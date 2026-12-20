@@ -1,6 +1,6 @@
 # صور من اللعبة
 
-جميع اللقطات من Chrome وWebGL. استخدمت بعض الاختبارات أدوات المطور داخل اللعبة لتحديد العالم وتسريع المعارك. لا تحتوي المقارنات على رسوم مفاهيمية.
+اللقطات من اللعبة على Chrome وWebGL، وقسم WebKit يوضّح نتائج متصفح ويندوز. استخدمت بعض الاختبارات أدوات المطور داخل اللعبة لتحديد العالم وتسريع المعارك. لا تحتوي المقارنات على رسوم مفاهيمية.
 
 ## مقارنة ساحة التدريب لنفس الفئة
 
@@ -37,3 +37,24 @@
 
 [قياس قبل التحسين الأخير](profile/profile.json) · [بعده](adaptive/profile.json) · [عينات التحمل الأولى](soak-initial.jsonl)
 [الزعيم بمدخلات لوحة المفاتيح فقط](combat/natural-boss.png) · [الجولة التالية بعد التجنيد](combat/natural-next.png)
+## فحوص إضافية
+
+[إنعاش اللاعب بعد فقدان الحليف](coop/revival.png) · [سقوط الأعمدة](hazards/gold-cue.png) · [تصدّع الجليد](hazards/snow-cue.png) · [الأشواك](hazards/forest-cue.png) · [فوران الحمم](hazards/volcano-cue.png) · [موجة الرمال](hazards/desert-cue.png)
+
+[سجل اختبار التحمل الثاني](soak-current.jsonl) · [ملخص الأداء](../PERFORMANCE_REPORT.md)
+
+[هدايا](journey/gifts.png) · [الزي](journey/wardrobe.png) · [مواجهة](journey/boss.png) · [استئناف الرحلة](journey/resume.png)
+
+## محاكاة WebKit على ويندوز
+
+| خلل التدوير قبل المعالجة | بعد المعالجة |
+| --- | --- |
+| ![شاشة فارغة](webkit/before-portrait-issue.png) | ![شاشة طولية](webkit/portrait.png) |
+
+[العرض](webkit/landscape.png) · [الشخص الثالث](webkit/third.png) · [الشخص الأول](webkit/first.png) · [العودة إلى العرض](webkit/rotated-back.png)
+
+## فحوص الشاشة الطولية واللعب التعاوني
+
+[السيف](after/portrait-warrior.png) · [الرمح](after/portrait-lancer.png) · [الفأس](after/portrait-heavy.png) · [بعد الضربة](after/portrait-axe-rest.png)
+
+[انقسام الفريق بأوامر لعب عادية](combat/natural-split.png) · [الزعيم الثاني بعد الالتقاء](combat/natural-rally.png) · [الجولة الثالثة](combat/natural-third.png)

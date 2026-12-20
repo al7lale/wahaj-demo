@@ -92,6 +92,24 @@ const server=require("../lan.cjs")();
    await page.tap("#btn-light");await frame();await snap(job);
    samples.push(await view());
  }
+ await page.setViewportSize({width:390,height:844});
+ await wait(()=>__view.viewport[0]===390);
+ for(const job of ["warrior","lancer","heavy"]){
+   await page.selectOption("#practice-class",job);
+   await wait(()=>__WAHAJ.inspecting && document.getElementById("reticle").hidden);
+   await page.tap("#btn-light");
+   await wait(()=>!__WAHAJ.inspecting && !document.getElementById("reticle").hidden);
+   await frame();
+   await snap("portrait-"+job);
+   if(job==="heavy"){
+     await page.waitForTimeout(900);
+     await snap("portrait-axe-rest");
+   }
+   const v=await view();
+   assert.equal(v.mode,"first");
+   samples.push(v);
+ }
+ await page.setViewportSize({width:844,height:390});
  await page.reload();
  await wait(()=>window.__WAHAJ?.ready);
  await page.tap("#start");await wait(()=>window.__view?.mode==="first");

@@ -44,8 +44,13 @@ export function createHands() {
     const strength=attack||["attack","skill","finisher"].includes(hero.anim)
       ? Math.sin(Math.PI*.5*Math.min(1,t/peak)) * Math.max(0,1-Math.max(0,t-peak)/Math.max(.05,end-peak)) : 0;
     const width=Math.min(1.24,aspect);
-    arm.position.set(width*(.26-strength*(spear?.09:.17)),-.246+.05*strength,-.62-(spear?.42:.09)*strength);
-    arm.rotation.set(spear?-.98-.30*strength:-.36-strength*(axe?.61:.48),.12,.24+strength*(spear?.19:.72),"ZXY");
+    // Reserve the center line on narrow displays. Only the overlay rig scales.
+    const portrait=Math.max(0,Math.min(1,(1-aspect)/.55));
+    const headClearance=axe ? portrait : 0;
+    arm.scale.setScalar(1-.44*portrait-.065*headClearance);
+    arm.position.set(width*(.26-.025*portrait-strength*(spear?.09:.17)),
+      -.246+.031*portrait-.039*headClearance+.05*strength,-.62-(spear?.42:.09)*strength);
+    arm.rotation.set(spear?-.98-.30*strength:-.36-strength*(axe?.61:.48),.12,.24-.11*portrait-.23*headClearance+strength*(spear?.19:.72),"ZXY");
     const clear=renderer.autoClear;
     renderer.autoClear=false;
     renderer.clearDepth();
