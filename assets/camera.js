@@ -198,7 +198,7 @@ export function cameraRig(game,cam,renderer,input,debug) {
       metrics={mode,distance:p.distance,actual:cam.position.distanceTo(target),fov:p.fov,actualFov:cam.fov,
         locked:p.locked,pointers:pointers.size,yaw:p.yaw,angle:p.angle,target:target.toArray(),viewport:[innerWidth,innerHeight],
         buffer:[canvas.width,canvas.height],dpr:devicePixelRatio,calls:render.calls,triangles:render.triangles,
-        textures:memory.textures,geometries:memory.geometries,enemies:game.enemies.length};
+        particles:(game.vfx.glow.live||0)+(game.vfx.dusts.live||0),textures:memory.textures,geometries:memory.geometries,enemies:game.enemies.length};
       window.__view=metrics;
       if(!diagnostics.hidden&&performance.now()-last>150){
         last=performance.now();

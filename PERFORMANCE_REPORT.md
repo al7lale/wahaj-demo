@@ -1,0 +1,3 @@
+# Initial baseline
+Chrome headless SwiftShader WebGL2, touch emulation 844×390, DPR 1. The initial forty requestAnimationFrame intervals in live play at b4d1059 averaged 196.415 ms (5.09 FPS), longest 972.9 ms, navigation load event at 956.4 ms. This is a short startup workload on a CPU renderer. It cannot validate physical-device targets.
+Target budgets are 16.7 ms at 60 FPS and 33.3 ms at 30 FPS. The existing auto-quality ladder now accepts a pixel cap and user scale independently of the camera. Low limits active particles to 45% of the 460 pooled entries. Hardware results, GPU memory, heat and 1% lows require longer device profiling.

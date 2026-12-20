@@ -1,0 +1,23 @@
+# Asset provenance
+
+## New art for the upgrade
+
+* `models/guardian.glb` is an original solar gate sentry designed for Wahaj in this workspace and built with Blender via Blender Game MCP. The source consists of 21 geometric parts with solid colors. No downloaded model, texture, motion, character reference or third-party art was used. The static export has 1,036 triangles, 21 source materials, no armature and no clips. The scene loader converts two instances into one vertex-colored batch with 2,072 triangles. The base sits at ground level. One local unit corresponds to one metre before arena scaling.
+* `assets/horizon.js` builds original deterministic terrain, towers, vegetation, gates, environmental animation and skies with the existing Three.js runtime. No new external library or remote art dependency was added. The sky uses a reusable 1024 × 512 canvas. The undercroft repaints the original local canvas.
+* The new work is provided as part of this project. No separate third-party attribution applies to these additions. No project-wide redistribution licence is asserted here.
+
+## Inherited material
+
+The baseline retains existing characters, weapons, animation clips, fonts, library code, images and textures. `tools/regalia.py` is the local Blender source for the inherited headgear. The bundled PeerJS licence is in [assets/peerjs-LICENSE.txt](assets/peerjs-LICENSE.txt). Retain these notices. Verify the original grants and required notices for artwork, GLBs, fonts and bundled code before external distribution. This upgrade did not establish new rights to those inherited files.
+
+## Geometry checks
+
+Counts below are generated landscape triangles only, excluding the sky, original arena, character models, VFX, portal and sentries. Low reduces distant structure and vegetation density. A separate one-shot boss arrival appears only at the first reported boss position.
+
+| Landscape | Low | Standard |
+| --- | ---: | ---: |
+| Golden Kingdom | 6,424 | 8,552 |
+| Frozen Kingdom and rare abyss | 4,950 | 7,846 |
+| Volcanic Abyss | 4,017 | 6,780 |
+| Enchanted Forest | 13,080 | 25,556 |
+| Desert and rare mirage | 3,784 | 4,456 |

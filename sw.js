@@ -22,6 +22,7 @@ const PRECACHE = [
   "./assets/camera.js",
   "./assets/viewmodel.js",
   "./assets/view.css",
+  "./assets/tuning.js",
   "./assets/horizon.js",
   "./assets/coop.js",
   "./assets/arena.js", "./assets/game.js",

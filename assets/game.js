@@ -1,4 +1,5 @@
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
+import { tuningDefaults, setupTuning } from "./tuning.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { setupCoop } from "./coop.js";
@@ -8,6 +9,7 @@ import { setupRooms } from "./rooms.js";
 import { signatureWeapon, missile, elementalFX } from "./arts.js";
 import { setupLobby } from "./lobby.js";
 const preferences = {
+  ...tuningDefaults,
   quality: "auto",
   music: true,
   voices: true,
@@ -89,7 +91,7 @@ function a_() {
   try {
     ((nn = new s()),
       (Xn = nn.createGain()),
-      (Xn.gain.value = Ti ? 0 : 0.5),
+      (Xn.gain.value = Ti ? 0 : preferences.master / 200),
       Xn.connect(nn.destination),
       (musicTime = nn.currentTime));
   } catch {
@@ -105,7 +107,7 @@ function Lc() {
   return Ti;
 }
 function il(s) {
-  ((Ti = s), Xn && (Xn.gain.value = Ti ? 0 : 0.5));
+  ((Ti = s), Xn && (Xn.gain.value = Ti ? 0 : preferences.master / 200));
   try {
     localStorage.setItem("wahaj-mute", Ti ? "1" : "0");
   } catch {}
@@ -118,7 +120,8 @@ function l_() {
     localStorage.getItem("wahaj-mute") === "1" && il(!0);
   } catch {}
 }
-function en(s, e, t, n, i, r = "bandpass", o = 0) {
+function en(s, e, t, n, i, r = "bandpass", o = 0, level=preferences.effectsLevel) {
+  i *= level/100;
   const a = nn,
     l = Xn;
   if (!a || !l) return;
@@ -144,7 +147,8 @@ function en(s, e, t, n, i, r = "bandpass", o = 0) {
     c.start(d, Math.random() * 0.4),
     c.stop(d + s + 0.05));
 }
-function xt(s, e, t, n, i, r = 0) {
+function xt(s, e, t, n, i, r = 0, level=preferences.effectsLevel) {
+  i *= level/100;
   const o = nn,
     a = Xn;
   if (!o || !a) return;
@@ -209,6 +213,14 @@ function bossVoice(defeated, wave) {
   }
 }
 // Short adaptive Hijaz phrases. Schedule against the audio clock to avoid frame jitter.
+let airTime=0;
+function ambience(game) {
+  if(!nn || Ti || game.paused || game.mode!=="playing" || nn.currentTime<airTime || !preferences.ambience)return;
+  const [a,b,interval]=({gold:[450,250,2.7],snow:[1100,380,2.3],volcano:[120,56,1.35],forest:[760,1540,2.1],desert:[300,860,3.2]})[game.realm]||[170,280,3];
+  en(interval,a,b,1.6,.075,"bandpass",0,preferences.ambience);
+  if(game.realm==="forest")xt(.24,1350,1840,"sine",.026,.5,preferences.ambience);
+  airTime=nn.currentTime+interval;
+}
 let musicTime = 0,
   beat = 0;
 const melody = [0, 7, 12, 13, 16, 13, 12, 7, 8, 7, 5, 4, 1, 4, 1, 0];
@@ -222,11 +234,11 @@ function score(game) {
     const delay = musicTime - nn.currentTime;
     const root = game.eclipseOn ? 98 : game.realm === "snow" ? 130.81 : 110;
     const pitch = root * 2 ** (melody[beat % 16] / 12);
-    if (beat % 2 === 0 || intense) xt(0.54, pitch * 2, pitch * 1.995, "triangle", 0.064, delay);
+    if (beat % 2 === 0 || intense) xt(0.54, pitch * 2, pitch * 1.995, "triangle", 0.064, delay, preferences.musicLevel);
     if (beat % 4 === 0) {
-      xt(1.38, root / 2, root / 2, "sine", 0.12, delay);
-      xt(0.19, 132, 44, "sine", 0.19, delay);
-    } else if (intense && beat % 2 === 1) en(0.075, 850, 260, 0.8, 0.064, "bandpass", delay);
+      xt(1.38, root / 2, root / 2, "sine", 0.12, delay, preferences.musicLevel);
+      xt(0.19, 132, 44, "sine", 0.19, delay, preferences.musicLevel);
+    } else if (intense && beat % 2 === 1) en(0.075, 850, 260, 0.8, 0.064, "bandpass", delay, preferences.musicLevel);
     beat++;
     musicTime += period;
   }
@@ -861,15 +873,15 @@ function v_(s, stone) {
     m.add(Ge),
     {
       setQuality(level) {
-        horizon.quality(level);
-        const pixels = level === "high" ? 1536 : 768;
+        horizon.quality(preferences.environment ? level : "low");
+        const pixels = level === "high" ? (preferences.quality==="ultra"?2048:1536) : 768;
         if (a.shadow.mapSize.x !== pixels) {
           a.shadow.map?.dispose();
           a.shadow.map = null;
           a.shadow.mapSize.set(pixels, pixels);
         }
         Ge.visible = level !== "low";
-        const bump = level === "low" ? null : reliefMap;
+        const bump = level === "low" || !preferences.detail ? null : reliefMap;
         if (M.material.bumpMap !== bump) {
           M.material.bumpMap = bump;
           M.material.needsUpdate = true;
@@ -2156,8 +2168,8 @@ const Gt = { fire: "#ff6a1a", bolt: "#3ad4ff", ice: "#bff6ff" },
   Gx = new R();
 export function partyAPI(a) {
   return {
-    hero(job) {
-      const unit = gx(job === "heavy" ? "tariq" : job === "mage" ? "noura" : "rashid", a.lib);
+    hero(job, girl = false) {
+      const unit = gx(girl ? "noura" : job === "heavy" ? "tariq" : job === "mage" ? "noura" : "rashid", a.lib);
       outfit(unit, job, a.lib, a.progress.levels);
       a.resetHero(unit, true);
       a.scene.add(unit.root);
@@ -5772,7 +5784,14 @@ function si(s, e, t) {
   };
 }
 async function qx(s, e) {
-  const t = await ox();
+  const loader=new w_();
+  const bar=document.getElementById("model-progress");
+  const t = await ox(async file=>{
+    const result=await loader.loadAsync("./models/"+file);
+    if(bar)bar.value++;
+    return result;
+  });
+  if(bar)bar.hidden=true;
   return new Wx(s, e, t);
 }
 function Yi(s, e, t, n) {
@@ -5879,7 +5898,7 @@ class Yx {
   moveStick(e, t, n) {
     const i = e - this.originX,
       r = t - this.originY,
-      o = 70,
+      o = 70 * preferences.joystick / 100,
       a = Math.hypot(i, r),
       l = Math.min(a, o),
       c = a > 0.001 ? i / a : 0,
@@ -5911,14 +5930,14 @@ class Yx {
 }
 function jx(s) {
   switch (s) {
-    case "KeyJ":
+    case preferences.attackKey:
     case "Space":
       return "light";
-    case "KeyK":
+    case preferences.dodgeKey:
     case "ShiftLeft":
     case "ShiftRight":
       return "dodge";
-    case "KeyE":
+    case preferences.skillKey:
     case "KeyL":
       return "skill";
     default:
@@ -6007,7 +6026,7 @@ class eh {
   }
   emit(e) {
     const t = this.parts[this.i];
-    ((this.i = (this.i + 1) % this.parts.length),
+    ((this.i = (this.i + 1) % (this.capacity??this.parts.length)),
       (t.life = e.life),
       (t.max = e.life),
       (t.x = e.x),
@@ -6026,12 +6045,14 @@ class eh {
       (t.b = e.color.b));
   }
   update(e) {
-    for (let n = 0; n < this.parts.length; n++) {
+    this.live=0;
+    for (let n = 0; n < (this.capacity??this.parts.length); n++) {
       const i = this.parts[n];
       if (i.life <= 0) {
         ((this.alpha[n] = 0), (this.size[n] = 0));
         continue;
       }
+      this.live++;
       i.life -= e;
       const r = 1 - Math.max(0, i.life) / i.max,
         o = Math.exp(-i.drag * e);
@@ -6638,7 +6659,7 @@ async function ev(s) {
   try {
     e = new v0({
       canvas: s,
-      antialias: preferences.quality === "high" && Na.get("safe") !== "1",
+      antialias: ["high","ultra"].includes(preferences.quality) && Na.get("safe") !== "1",
       alpha: !1,
       powerPreference: "high-performance",
       failIfMajorPerformanceCaveat: !1,
@@ -6757,16 +6778,24 @@ async function ev(s) {
     slow = 0,
     fast = 0;
   function applyQuality() {
-    const level =
-      Na.get("safe") === "1" ? "low" : preferences.quality === "auto" ? autoLevel : preferences.quality;
-    const cap = level === "high" ? 1.75 : level === "medium" ? 1.18 : 0.84;
-    const budget = level === "high" ? 3100000 : level === "medium" ? 1700000 : 950000;
+    const ultra=preferences.quality==="ultra";
+    const level = Na.get("safe")==="1" || preferences.thermal ? "low" :
+      preferences.quality==="auto" ? autoLevel : ultra ? "high" : preferences.quality;
+    const cap = level === "high" ? (ultra?2:1.75) : level === "medium" ? 1.18 : 0.84;
+    const budget = level === "high" ? (ultra?4600000:3100000) : level === "medium" ? 1700000 : 950000;
     e.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(budget / (innerWidth * innerHeight))),
+      Math.min((window.devicePixelRatio || 1)*preferences.resolution/100, cap, Math.sqrt(budget / (innerWidth * innerHeight))),
     );
-    e.shadowMap.enabled = level !== "low";
+    e.shadowMap.enabled = level !== "low" && preferences.shadows;
     i.setQuality(level);
-    o.limit = level === "low" ? 9 : 16;
+    o.limit = level === "low" || !preferences.effects ? 9 : ultra ? 20 : 16;
+    const scale = Math.min(preferences.particles/100,level==="low"?.45:1);
+    for(const pool of [o.glow,o.dusts]) {
+      pool.capacity=Math.max(1,Math.floor(pool.parts.length*scale));
+      pool.i%=pool.capacity;
+      pool.geo.setDrawRange(0,pool.capacity);
+      for(let j=pool.capacity;j<pool.parts.length;j++) pool.parts[j].life=0;
+    }
     sampleStart = frames = slow = fast = 0;
   }
   function monitor(now) {
@@ -6782,9 +6811,9 @@ async function ev(s) {
       ge("#fps").textContent = fps + " FPS · " + (elapsed / frames).toFixed(1) + " ms";
     sampleStart = now;
     frames = 0;
-    if (preferences.quality !== "auto" || Na.get("safe") === "1") return;
-    slow = fps < 44 ? slow + 1 : 0;
-    fast = fps >= 58 ? fast + 1 : 0;
+    if (preferences.thermal || preferences.quality !== "auto" || Na.get("safe") === "1") return;
+    slow = fps < Math.min(44,(preferences.cap||60)*.86) ? slow + 1 : 0;
+    fast = fps >= Math.min(58,(preferences.cap||60)*.965) ? fast + 1 : 0;
     if (slow >= 2 && autoLevel !== "low") {
       autoLevel = autoLevel === "high" ? "medium" : "low";
       applyQuality();
@@ -6793,6 +6822,7 @@ async function ev(s) {
       applyQuality();
     }
   }
+  setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
   const redraw = setupLobby(a, Bn, preferences, applyQuality, () => {
     Mr();
     Ye.ui();
@@ -6960,8 +6990,12 @@ async function ev(s) {
       document.body.classList.toggle("portrait", Re > Z));
   };
   (window.addEventListener("resize", ae), ae(), Vo());
-  let lastUI = -100;
+  let lastUI = -100,nextFrame=0;
+  s.addEventListener("webglcontextrestored",()=>{ae();a.snapCam=true;redrawZoom=true;});
   const de = (Z) => {
+    const cap = preferences.thermal ? 30 : preferences.cap;
+    if(cap && Z<nextFrame-.75){requestAnimationFrame(de);return}
+    if(cap)nextFrame=Math.max(nextFrame,Z-1000/cap)+1000/cap;
     const Re = Math.min(0.1, (Z - H) / 1e3);
     if (((H = Z), !document.hidden)) {
       if (a.mode === "title") {
@@ -6987,6 +7021,7 @@ async function ev(s) {
       }
       if (!a.paused && !a.inspecting) monitor(Z);
       else sampleStart = frames = 0;
+      ambience(a);
       score(a);
       const Be = view.relative(u.snapshot());
       Be.mute && (Mr(), Dc(), Vo());

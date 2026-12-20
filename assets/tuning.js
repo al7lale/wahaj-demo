@@ -1,0 +1,82 @@
+// Local display, audio and input options. Never included in Party frames.
+export const tuningDefaults={
+  resolution:100, shadows:true, environment:true, detail:true, effects:true, particles:100,
+  cap:0, thermal:false, master:100, musicLevel:100, effectsLevel:100, ambience:30,
+  joystick:100, buttons:100, opacity:100, leftHand:false, insetX:0, insetY:0, zone:50,
+  attackKey:"KeyJ", dodgeKey:"KeyK", skillKey:"KeyE",
+};
+const controls=[
+  ["resolution","دقة العرض","Render scale",50,120],
+  ["shadows","الظلال","Shadows"],
+  ["environment","تفاصيل البيئة","Landscape"],
+  ["detail","نقوش الأرضية","Floor relief"],
+  ["effects","مؤثرات كاملة","Full effects"],
+  ["particles","الجسيمات","Particles",20,100],
+  ["cap","حد الإطارات","FPS cap",[0,30,45,60,90,120]],
+  ["thermal","توفير الطاقة","Power saver"],
+  ["master","الصوت العام","Master",0,100],
+  ["musicLevel","الموسيقى","Music",0,100],
+  ["effectsLevel","المؤثرات","Effects",0,100],
+  ["ambience","أجواء العالم","Ambience",0,100],
+  ["joystick","حجم العصا","Stick size",70,120],
+  ["buttons","حجم الأزرار","Buttons",75,110],
+  ["opacity","وضوح الأزرار","Opacity",35,100],
+  ["leftHand","اليد اليسرى","Left hand"],
+  ["insetX","إزاحة أفقية","Inset X",0,55],
+  ["insetY","إزاحة عمودية","Inset Y",0,65],
+  ["zone","نطاق الحركة","Stick area",30,60],
+  ["attackKey","هجوم","Attack",["KeyJ","KeyF","KeyX","KeyZ"]],
+  ["skillKey","مهارة","Skill",["KeyE","KeyR","KeyV","KeyT"]],
+  ["dodgeKey","تفادي","Dodge",["KeyK","KeyG","KeyB","KeyN"]]
+];
+export function setupTuning(p,applyQuality,volume){
+  const node=document.getElementById("tuning");
+  function layout(){
+    document.body.classList.toggle("southpaw",p.leftHand);
+    const style=document.body.style;
+    for(const k of ["joystick","buttons","opacity"])style.setProperty("--"+k,p[k]/100);
+    for(const k of ["insetX","insetY"])style.setProperty("--"+k,p[k]+"px");
+    style.setProperty("--zone",p.zone+"vw");
+  }
+  function commit(i){
+    if(i<8)applyQuality();
+    if(i===8)volume();
+    layout();
+    try{localStorage.setItem("wahaj-ii-options",JSON.stringify(p))}catch{}
+  }
+  const refresh=[];
+  controls.forEach(([k,ar,en,min,max],i)=>{
+    if([0,8,12].includes(i)){
+      const section=document.createElement("summary"),folder=document.createElement("details");
+      section.textContent=({0:"الرسوم · Graphics",8:"الصوت · Audio",12:"التحكم · Controls"})[i];
+      folder.append(section);node.append(folder);
+    }
+    const label=document.createElement("label"),out=document.createElement("output");
+    const choice=Array.isArray(min), flag=min===undefined;
+    const field=document.createElement(choice?"select":"input");
+    if(choice)for(const value of min)field.add(new Option(String(value||"∞").replace("Key",""),value));
+    else if(flag)field.type="checkbox";
+    else Object.assign(field,{type:"range",min,max,step:5});
+    field.id="opt-"+k;
+    label.textContent=ar+" · "+en;
+    label.append(field,out);node.lastElementChild.append(label);
+    const sync=()=>{
+      if(flag)field.checked=p[k];
+      else field.value=p[k];
+      if(!choice&&!flag)out.value=p[k];
+    };
+    field.oninput=()=>{
+      p[k]=flag?field.checked:typeof tuningDefaults[k]==="number"?+field.value:field.value;
+      sync();commit(i);
+    };
+    sync();refresh.push(sync);
+  });
+  const reset=document.createElement("button");
+  reset.type="button";reset.textContent="إعادة ضبط التحكم · Reset controls";
+  reset.onclick=()=>{
+    for(const [k] of controls.slice(12))p[k]=tuningDefaults[k];
+    refresh.forEach(fn=>fn());commit(12);
+  };
+  node.lastElementChild.append(reset);
+  layout();
+}

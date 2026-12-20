@@ -147,6 +147,7 @@
       <div class="sub" id="bnS"></div>
     </div>
 
+    <progress id="model-progress" aria-label="تحميل المجسمات" value="0" max="10"></progress>
     <main id="title" class="on">
       <div class="extras">
         <button id="train" type="button">✦ ساحة التجربة</button>
@@ -319,8 +320,10 @@
             <option value="low">اقتصادية</option>
             <option value="medium">متوسطة</option>
             <option value="high">عالية</option>
+            <option value="ultra">فائقة · Ultra</option>
           </select></label
         >
+        <div id="tuning"></div>
         <label class="setting">صوت الزعيم<input type="checkbox" id="voices" checked /></label>
         <label class="setting">رذاذ دم كرتوني<input type="checkbox" id="splatter" /></label>
         <label class="setting">الموسيقى<input type="checkbox" id="music" checked /></label>

@@ -21,3 +21,20 @@ input[type=text],input:not([type]),select {font-size:16px!important}
 #hit-bearing:before{content:"";display:block;background:#ff573a;clip-path:polygon(0 100%,50% 0,100% 100%,50% 62%);height:14px}
 @media(max-width:540px){#viewbar{flex-wrap:wrap;max-width:142px} #viewbar button{min-width:39px}}
 
+#model-progress {position:fixed;bottom:env(safe-area-inset-bottom,0px);width:100%;height:6px;z-index:99;accent-color:#f9bf58;pointer-events:none}
+#tuning details {border-top:1px solid #ffdf962a;padding-block:6px}
+#tuning summary {cursor:pointer;color:#ffd592;min-height:40px;line-height:40px}
+#tuning label {display:grid;align-items:center;grid-template-columns:1fr 32% 33px;gap:6px;font-size:13px;min-height:44px}
+#tuning input,#tuning select {width:100%;min-width:0;accent-color:#ffbf57;direction:ltr}
+#tuning input[type=checkbox]{width:22px;height:22px}
+#tuning select {background:#142338;color:white;border-radius:6px;padding:4px}
+#tuning output {color:#ffe4b7}
+#title *,dialog *,#pause .card * {touch-action:pan-y pinch-zoom}
+dialog input[type=range],#pause .card input[type=range] {touch-action:none}
+body.touch #actions {scale:var(--buttons);opacity:var(--opacity);bottom:calc(18px + var(--safe-b) + var(--insetY));right:calc(16px + var(--safe-r) + var(--insetX))}
+body.touch #stickzone {width:var(--zone)}
+body.touch #stick {scale:var(--joystick)}
+body.southpaw #actions{right:auto;left:calc(16px + var(--safe-l) + var(--insetX));transform-origin:bottom left}
+body.southpaw #stickzone {left:auto;right:0}
+body.southpaw #stick:not(.on){left:auto;right:24px}
+@media(max-height:400px){body.touch #actions{bottom:calc(12px + var(--safe-b) + min(24px,var(--insetY)))}}
