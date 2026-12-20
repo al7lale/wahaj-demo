@@ -79,3 +79,16 @@ The fixture fixed the seed to 114, applied 120 ms of client-send delay and resen
 In tests/coop-combat.cjs, four isolated Chrome profiles join with seed 114. A browser-side script reads replica diagnostics, sends keyboard events and releases movement keys near enemies. There are no server bots, forced kills, altered HP, invincibility overrides or injected rewards. The harness keeps the earlier software-rendering frame limit. This validates the opening shared combat path. It is automated on one PC and is not a human WAN playthrough.
 
 One early run showed health loss while the test waited for all first frames. The server now sends previews while waiting for each connected browser to acknowledge drawing the initial scene. It waits at most 12 seconds once at startup. A later disconnect or reconnect cannot restart the clock. The repeat started at 168 / 132 / 90 / 118 HP. One teammate fell, the remaining players cleared the boss, and all four received round two and the recruitment by the 30-second sample. See [combat](evidence/combat/natural-boss.png) and [next wave](evidence/combat/natural-next.png).
+
+## Extended normal combat
+
+On the later four-profile run with seed 114, the first boss fell by 26 seconds. By 29 seconds, four distinct challenges appeared on the client HUD, each player over six world units from the others. All clients reported the next shared boss by 33 seconds and the third wave at the 47-second sample. This fixture used normal health and keyboard combat, the low automated rendering rate, local connections, and no forced kills or server shortcuts. Its different CPU and combat timing may affect survival. The test checks separation and progression. Precise shared damage accounting and a cooperative rescue are tested separately in tests/coop.cjs with controlled positions.
+
+Run in PowerShell after setting the browser paths in RUN_GUIDE.md.
+
+~~~powershell
+$env:EXTENDED_COMBAT='1'
+$env:CAPTURES='evidence/combat-repeat'
+node tests/coop-combat.cjs
+Remove-Item Env:EXTENDED_COMBAT
+~~~

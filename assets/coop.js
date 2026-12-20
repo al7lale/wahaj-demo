@@ -152,11 +152,13 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       rings[i].material.color.set(stage.shelter ? (pulse?"#ff734a":"#2bffe1") : z.open ? "#5cffe0" : "#ffb858");
     }
     const me = players[game.party.slot];
-    const rows = players.map(({ hp, max, p }, i) => {
+    const rows = players.map(({ hp, max, p, alive, aid, rescued }, i) => {
       const z = stage.zones.find(zone => zone.slots.includes(i));
       const angle = Math.atan2(p[1] - me.p[1], p[0] - me.p[0]) + (game.viewYaw ?? Math.PI / 4);
       const arrow = i === game.party.slot ? "◆" : "→↘↓↙←↖↑↗"[((Math.round(angle * 4 / Math.PI)%8)+8)%8];
-      return (connected[i] ? arrow : "×") + " " + (i+1) + "   " + Math.ceil(100*hp/max) + "%" +
+      const health=alive ? Math.ceil(100*hp/max)+"%" : rescued ? "—" :
+        "✚ "+Math.min(100,Math.floor(50*aid))+"%";
+      return (connected[i] ? arrow : "×") + " " + (i+1) + "   " + health +
         (z ? z.open ? " ✓" : " ⚔" + z.left : "");
     });
     if (innerHeight<=540 && rows.length>1) {
@@ -167,6 +169,9 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     if (stage.zones.length) rows.unshift(t("التقاء", "Rally") + " · " + Math.ceil(stage.remaining));
     if (stage.shelter) rows.unshift(t("الأمان","Shelter")+" · "+Math.ceil(stage.shelter.warning));
     if (stage.variant==="survival" && !stage.joined) rows.unshift(t("صمود","Survive")+" · "+Math.ceil(stage.remaining));
+    if(frame.survival>0)rows.unshift(t("اصمد","Survive")+" · "+Math.ceil(6-frame.survival));
+    else if(players.some(p=>!p.alive&&!p.rescued))
+      rows.unshift(t("✚ اقترب لثانيتين","✚ Stay close 2s"));
     if(frame.preparing)rows.unshift(t("تجهيز الفريق…","Preparing party…"));
     hud.dataset.preparing=String(!!frame.preparing);
     hud.textContent = rows.join("\n");

@@ -5,7 +5,8 @@ const play=require("./coop.cjs");
 const {resolve}=require("node:path");
 const {setTimeout:sleep}=require("node:timers/promises");
 
-function playKeys(){
+const extended=process.env.EXTENDED_COMBAT==='1';
+function playKeys(lastWave){
   const held=new Set();
   function set(code,down){
     if(held.has(code)===down)return;
@@ -15,7 +16,7 @@ function playKeys(){
   let last=0;
   setInterval(()=>{
     const {foes,pos,hp,phase,wave,mode}=window.__WAHAJ;
-    if(mode!=="playing"||!hp||wave>1||phase==="celebrate"){
+    if(mode!=="playing"||!hp||wave>lastWave||phase==="celebrate"){
       for(const k of held)set(k,false);
       return;
     }
@@ -39,21 +40,40 @@ function playKeys(){
 }
 async function run({all,pages}){
   const start=Date.now();
-  await all(p=>p.evaluate(playKeys));
-  let seen=false;
+  await all(p=>p.evaluate(playKeys,extended?2:1));
+  let seen=false,split=false,reunited=false;
   while(Date.now()-start<160000){
     const states=await all(p=>p.evaluate(()=>{
       const {phase,wave,kills,hp,mode,bossHp,recruited}=window.__WAHAJ;
-      return {phase,wave,kills,hp,mode,bossHp,recruited};
+      const hud=document.getElementById("coop-hud").textContent;
+      const {pos}=window.__WAHAJ;
+      return {phase,wave,kills,hp,mode,bossHp,recruited,pos,split:(hud.match(/[⚔✓]/g)||[]).length===4};
     }));
     const s=states[0];
     console.log(Math.round((Date.now()-start)/1000),s.phase,s.wave,"kills",s.kills,"hp",states.map(v=>v.hp),"boss",s.bossHp);
     assert(!states.some(v=>v.mode==="defeat"),"party defeated");
-    if(!seen && states.every(v=>v.bossHp>0)){
+    if(!seen && states.every(v=>v.wave===1 && v.bossHp>0)){
       seen=true;
       if(process.env.CAPTURES)await pages[0].screenshot({path:resolve(process.env.CAPTURES,"natural-boss.png")});
     }
-    if(states.every(v=>v.wave===2)){
+    if(extended && !split && states.every(v=>v.wave===2 && v.split)){
+      const distance=(a,b)=>Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z);
+      assert(states.every((a,i)=>states.every((b,j)=>i===j||distance(a,b)>6)));
+      split=true;
+      if(process.env.CAPTURES)await pages[0].screenshot({path:resolve(process.env.CAPTURES,"natural-split.png")});
+    }
+    if(extended && !reunited && states.every(v=>v.wave===2 && v.bossHp>0)){
+      assert(split,"no split observed before the second boss");
+      reunited=true;
+      if(process.env.CAPTURES)await pages[0].screenshot({path:resolve(process.env.CAPTURES,"natural-rally.png")});
+    }
+    if(extended && states.every(v=>v.wave===3)){
+      assert(seen && split && reunited);
+      if(process.env.CAPTURES)await pages[0].screenshot({path:resolve(process.env.CAPTURES,"natural-third.png")});
+      console.log("Key events cleared the split and the second boss. All clients entered wave three.");
+      return;
+    }
+    if(!extended && states.every(v=>v.wave===2)){
       assert(seen);
       assert(states.every(v=>v.recruited===1));
       if(process.env.CAPTURES)await pages[0].screenshot({path:resolve(process.env.CAPTURES,"natural-next.png")});

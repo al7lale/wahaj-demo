@@ -156,6 +156,26 @@ async function test(n, scenario = {}) {
       await until(()=>last.socket && last.socket!==secondSocket, "second reconnect");
       await all(p=>p.waitForFunction(()=>document.querySelector("#coop-hud").dataset.allies==="0"));
       console.log("permanent ally loss replicated");
+      if(n>2) {
+        // Keep attack pressure out of this isolated rescue test. The actual
+        // party timers, two-second threshold and network frames are unmodified.
+        const [medic,fallen]=g.party.players;
+        for(const e of g.enemies)if(e.alive)e.stagger=60;
+        assert(!fallen.hero.alive);
+        await all(p=>p.waitForFunction(()=>__WAHAJ.team[1].hp===0 &&
+          document.getElementById("coop-hud").textContent.includes("✚")));
+        const before=medic.revives;
+        medic.hero.pos.copy(fallen.hero.pos);
+        medic.hero.vel.set(0,0,0);
+        await until(()=>fallen.aid>.15,"revival underway");
+        await until(()=>fallen.hero.alive,"two-second revival");
+        assert.equal(medic.revives,before+1);
+        await all(p=>p.waitForFunction(()=>__WAHAJ.team[1].hp>0 &&
+          !document.getElementById("coop-hud").textContent.includes("✚")));
+        assert.equal(g.allies.length,0);
+        await shot("revival");
+        console.log("cooperative revival replicated without resurrecting the fallen boss ally");
+      }
     }
     assert.deepEqual(errors,[]);
   } finally {
