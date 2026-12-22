@@ -85,6 +85,27 @@ function forge(){
   return {triangle,quad,lathe,jewel,sun,finish};
 }
 
+// Tapered locks sit below the circlet. Keep the face and the weapon side clear.
+function locks(job,long){
+  const {lathe,jewel,finish}=forge();
+  const dark=long?0x351929:0x20172a,glint=long?0x9c4e3d:0x604056;
+  for(let i=-5;i<=5;i++){
+    const a=i*.33,x=.54*Math.sin(a),z=-.54*Math.cos(a);
+    const tip=(long?.49:.17)*Math.cos(a)+.05*(i%2);
+    lathe(x,0,z,1.25,[
+      [-tip,0,dark,x*.22],[.16,.115,dark,x*.1],[.48,.146,i%2?dark:glint],[.68,.094,dark]
+    ],5);
+  }
+  for(const sign of [-1,1]){
+    jewel(sign*.57,.27,.13,.045,.14,.055,gold);
+    jewel(sign*.57,.13,.14,.05,.077,.05,guilds[job][1]);
+  }
+  if(long||job==="samurai"||job==="ninja"){
+    lathe(0,0,-.71,1.25,[[-.64,0,dark,.18],[-.15,.135,dark,.08],[.18,.18,glint],[.32,.14,dark],[.4,.15,gold],[.5,0,dark]],7);
+  }
+  return finish();
+}
+
 function armor(job){
   const {lathe,jewel,sun,quad,finish}=forge();
   const [enamel,stone,points]=guilds[job];
@@ -94,6 +115,9 @@ function armor(job){
   // Both sides use the same chest anchor. No extra joints or animation tracks.
   for(const sign of [-1,1]){
     const x=sign*(heavy? .343:.314);
+    for(const face of [-1,1]){
+      for(let j=0;j<3;j++)jewel(x+sign*(j-1)*.063,.076,face*(heavy?.245:silk?.14:.192),.022,.038,.016,j===1?stone:gold);
+    }
     if(job==="samurai"){
       // Three laced scales with overhanging edges.
       for(let i=0;i<3;i++){
@@ -256,6 +280,10 @@ function mount(parent,name,key,build,accent,forged=false){
 export function equipInsignia(unit,job){
   if(!Object.hasOwn(guilds,job))return;
   mount(unit.rig.getObjectByName("chest"),"guild-collar","collar-"+job,()=>armor(job),unit.accent);
+  if(job!=="boss"){
+    const long=unit.heroId==="noura";
+    mount(unit.rig.getObjectByName("head"),"guild-locks","locks-"+job+long,()=>locks(job,long),unit.accent);
+  }
   if(unit.cape)mount(unit.cape,"guild-thread","thread-"+job,()=>embroidery(job),unit.accent);
 }
 
