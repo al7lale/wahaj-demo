@@ -287,6 +287,36 @@ export function equipInsignia(unit,job){
   if(unit.cape)mount(unit.cape,"guild-thread","thread-"+job,()=>embroidery(job),unit.accent);
 }
 
+// Silhouettes in head socket coordinates, shared across spawns of the same kind.
+export function enemyMark(unit,kind){
+  const head=unit.rig.getObjectByName("head");
+  if(!head)return;
+  const crowns=["pauldrons","runes","wind","halo","ice","crescent","sun","wings"];
+  const id=crowns.indexOf(kind);
+  mount(head,"war-mask","mark-"+kind,()=>{
+    const {lathe,jewel,sun,finish}=forge();
+    if(id<0){
+      if(kind==="caster"){
+        lathe(0,0,0,1,[[.67,.71,steel],[.75,.7,gold],[1.05,.39,deep],[1.5,0,steel,.22]]);
+        jewel(0,.85,.7,.1,.18,.08,0x85ffef);
+      }else if(kind==="brute"){
+        lathe(0,0,0,1,[[.59,.73,steel],[.7,.72,gold],[1.05,.45,steel],[1.18,0,deep]]);
+        for(const d of [-1,1])jewel(d*.61,.49,.31,.16,.38,.25,steel);
+      }else{
+        lathe(0,0,0,1,[[.57,.68,deep],[.69,.69,0xa43033],[.74,.66,gold]]);
+      }
+    }else{
+      const tint=[0xff7643,0xae8bff,0x45ffcd,0xffe293,0x77eaff,0xb4aaff,0xffab35,0xff4c89][id];
+      for(const d of [-1,1]){
+        const span=[.64,.38,.91,.44,.34,.57,.72,1][id];
+        lathe(.55*d,0,0,1,[[.51,.21,steel],[.8,.24,gold,d*.19],
+          [1.08,.15,tint,d*span],[1.23+.16*(id%4),0,light,d*(id%2?span*.46:span*1.28)]],6);
+      }
+      sun(0,.85,.78,.32,4+id,tint);
+    }
+    return finish();
+  },unit.accent);
+}
 export function trimWeapon(shape,style){
   if(Object.hasOwn(weapons,style)){
     mount(shape,"guild-inlay","hilt-"+style,()=>fittings(style),guilds[weapons[style]][1],true);

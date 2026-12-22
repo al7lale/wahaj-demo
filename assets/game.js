@@ -6,7 +6,7 @@ import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { tuningDefaults, setupTuning } from "./tuning.js";
-import { equipInsignia, trimWeapon } from "./insignia.js";
+import { enemyMark, equipInsignia, trimWeapon } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { setupCoop } from "./coop.js";
@@ -1238,7 +1238,7 @@ function xx(s, e) {
       poise: t.poise,
       accent: t.accent,
     });
-  return (rl(n.rig, e.weapons[t.weapon]), s === "boss" && vx(n), _s(n), n);
+  return (enemyMark(n,s),rl(n.rig, e.weapons[t.weapon]), s === "boss" && vx(n), _s(n), n);
 }
 const unitGeo = {
   blob: new ls(0.55, 20),
@@ -1585,6 +1585,28 @@ function accentPose(s){
     group.position.z=-.085*shock;
     return;
   }
+  if(s.enemyKind==="boss" && preferences.motion){
+    if(s.ai==="intro"){
+      const p=Math.min(1,Math.max(0,s.aiT/1.2));
+      const beat=Math.sin(Math.PI*p);
+      switch(s.kit){
+        case "wind": group.rotation.y=2*Math.PI*p;break;
+        case "wings": group.position.y=.92*beat;group.rotation.z=.28*beat;break;
+        case "ice": group.rotation.x=-.31*Math.sin(2*Math.PI*p);break;
+        case "halo": group.position.y=.55*beat;group.rotation.x=-.28*beat;break;
+        case "runes": group.rotation.y=.8*Math.sin(2*Math.PI*p);break;
+        case "crescent": group.rotation.z=.33*Math.sin(2*Math.PI*p);break;
+        case "sun": group.position.y=.34*Math.abs(Math.sin(2*Math.PI*p));break;
+        default: group.rotation.x=.31*beat;group.position.y=-.12*beat;
+      }
+    }else if(s.ai==="windup"){
+      const charge=Math.sin(Math.PI*(s.drawCharge||0));
+      if(s.attack==="cleave")group.rotation.y=-.67*charge;
+      else if(s.attack==="leap")group.rotation.x=.44*charge;
+      else group.rotation.x=-.33*charge;
+    }
+    return;
+  }
   const swing=s.swing;
   if(!swing || s.kind!=="hero")return;
   const p=Math.min(1,swing.t/Math.max(.01,swing.end));
@@ -1849,6 +1871,7 @@ function Rx(s, e, t) {
     r = Ls(e.glow, t);
   Sx(s, n, i, r);
   equipInsignia(s, "boss");
+  enemyMark(s,e.kit);
   const o = new Qe();
   o.name = "boss-kit";
   const a = new Qe();
@@ -1880,8 +1903,8 @@ function Rx(s, e, t) {
     (e.kit === "wings" || t >= 1) &&
       (Yt(o, new ne(Kt.wing, Bo(i, r)), -0.48, 1.2, -0.2, [0, 0.4, 0.55]),
       Yt(o, new ne(Kt.wing, Bo(i, r)), 0.48, 1.2, -0.2, [0, -0.4, -0.55])),
-    s.root.add(o),
-    a.children.length && s.root.add(a));
+    s.pose.add(o),
+    a.children.length && s.pose.add(a));
 }
 function Cx(s) {
   return bn[((s % bn.length) + bn.length) % bn.length].name;
@@ -3730,6 +3753,7 @@ export class Wx {
   tickBossWindup(e, t) {
     const i = this.telegraphs.find((o) => o.owner === e.uid && !o.done)?.dur ?? 0.85,
       r = Math.min(1, e.aiT / i);
+    e.drawCharge=r;
     if (e.attack === "leap") {
       const o = Nx(r);
       ((e.pos.x = e.from.x + (e.to.x - e.from.x) * o),
@@ -4229,6 +4253,8 @@ export class Wx {
       this.enemies.push(i),
       At(i),
       (this.flash = 0.7));
+    this.vfx.ring(i.pos,i.accent,.32,2.75,.65);
+    this.vfx.burst(i.pos,i.accent,14,4);
     const r = this.biomeLabel(this.wave);
     (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), bossVoice(false, this.wave));
   }
