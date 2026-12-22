@@ -56,7 +56,9 @@ async function mobile(browser, width, height) {
           new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))),
       );
       if (process.env.CAPTURES) await page.screenshot({ path: resolve(process.env.CAPTURES, job + ".png") });
-      console.log(job);
+      await page.tap("#btn-light");
+      await page.waitForFunction(()=>window.__WAHAJ.practiceDamage>0,null,{timeout:8000});
+      console.log(job,"landed a hit");
     }
     await page.tap("#btn-light");
     await page.waitForFunction(() => window.__WAHAJ.practiceDamage > 0);
@@ -74,7 +76,7 @@ async function mobile(browser, width, height) {
 (async () => {
   const b = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
-    args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+    args: ["--enable-unsafe-swiftshader", "--use-angle="+(process.env.TEST_ANGLE || "swiftshader")],
   });
   try {
     await mobile(b, 690, 390);

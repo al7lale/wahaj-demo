@@ -128,7 +128,7 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
   document.addEventListener("visibilitychange",reset);
   window.addEventListener("pagehide",reset);
   window.addEventListener("keydown",e=>{
-    if(!e.repeat&&active()&&!e.target.matches("input,select,textarea")&&e.code===preferences.cameraKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey)cycle();
+    if(!e.repeat&&active()&&!e.target?.matches?.("input,select,textarea")&&e.code===preferences.cameraKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey)cycle();
   });
   canvas.addEventListener("pointerdown",e=>{
     if(!active()||drag||e.button!==0)return;

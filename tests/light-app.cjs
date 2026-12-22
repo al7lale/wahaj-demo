@@ -1,7 +1,7 @@
 // Simulate the local WebView asset route in a touch browser. Does not test Android OS.
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),path=require("node:path");
 (async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--enable-unsafe-swiftshader","--use-angle="+(process.env.TEST_ANGLE||"swiftshader")]});
  try{
  const p=await b.newPage({viewport:{width:844,height:390},deviceScaleFactor:1,hasTouch:true,isMobile:true,serviceWorkers:"block"});
  const errors=[];

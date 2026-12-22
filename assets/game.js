@@ -748,19 +748,19 @@ function v_(s, stone) {
       },
       setEclipse(G) {
         ((p = G),
-          (r.intensity = G ? d.hemi * 0.16 : d.hemi),
+          (r.intensity = G ? d.hemi * 0.32 : d.hemi),
           (o.intensity = G ? 0.035 : d.amb),
           (a.intensity = G ? d.sun * 0.29 : d.sun),
-          (c.intensity = G ? d.rim * 0.32 : d.rim),
+          (c.intensity = G ? d.rim * 0.55 : d.rim),
           (h.intensity = G ? 0.06 : d.warm));
         const se = i.material,
           Y = s.fog,
           T = s.background;
         G
           ? (g || (g = { sky: se.color.clone(), bg: T.clone(), fog: Y.color.clone() }),
-            se.color.set("#241c16"),
+            se.color.set("#635683"),
             T.set("#120e0c"),
-            Y.color.set("#1a1410"))
+            Y.color.set("#262042"))
           : g && (se.color.copy(g.sky), T.copy(g.bg), Y.color.copy(g.fog), (g = null), (u.intensity = 0));
       },
       illuminate(arts, quality) {
@@ -917,15 +917,21 @@ function qi(s, e, t) {
   const o = new xn().setFromObject(s);
   s.position.y -= o.min.y;
 }
+// Retarget once per GLB template. Mixers and their action bindings remain per unit.
+const retargeted=new WeakMap();
 function ax(s, e) {
   const t = rx(s),
     n = new o_(t),
     i = new Map();
-  for (const o of e) {
-    const a = lx(o, t);
+  let set=retargeted.get(s);
+  if(set?.clips!==e){
+    set={clips:e,tracks:e.map(clip=>lx(clip,t))};
+    retargeted.set(s,set);
+  }
+  for (const a of set.tracks) {
     if (a.tracks.length === 0) continue;
     const l = n.clipAction(a);
-    ((l.enabled = !0), i.set(o.name, l));
+    ((l.enabled = !0), i.set(a.name, l));
   }
   const r = [];
   return (
@@ -3984,6 +3990,7 @@ export class Wx {
     ((this.enemies = e(this.enemies)), (this.allies = e(this.allies)));
   }
   clearCombat() {
+    if(this.prepared){wr(this.prepared);this.prepared=null;}
     this.gauntlet = null;
     for (const e of this.allies) (e.aim?.dispose(), wr(e));
     this.allies = [];
@@ -4233,6 +4240,21 @@ export class Wx {
     const foe = this.spawnEnemy(this.rollTrash(), pos.x, pos.z);
     foe.aiT = -0.25 - Math.random() * 0.3;
   }
+  prepareBoss(renderer,camera){
+    if(this.training||this.party||this.prepared||this.phase!=="hunt"||!this.lib||this.mode!=="playing")return;
+    const index=this.bossIndex(this.wave)??this.wave-1;
+    const unit=On(this.wave,this.lib,index);
+    this.prepared=unit;
+    renderer.compile(unit.root,camera,this.scene);
+  }
+  takeBoss(){
+    const idx=(this.bossIndex(this.wave)??this.wave-1)+(this.gauntlet?.index??0);
+    const unit=this.prepared;
+    this.prepared=null;
+    if(unit && unit.originWave===this.wave && unit.originBoss===idx%bn.length)return unit;
+    if(unit)wr(unit);
+    return On(this.wave,this.lib,idx);
+  }
   beginBoss() {
     if (this.phase !== "hunt") return;
     clearLandscapeEvent(this);
@@ -4240,7 +4262,7 @@ export class Wx {
     this.champion = -1;
     for (const p of this.party?.players || []) p.contribution = 0;
     const e = this.friendlies().find((unit) => unit.kind === "hero") ?? this.pilot(),
-      i = On(this.wave, this.lib, (this.bossIndex(this.wave) ?? this.wave - 1) + (this.gauntlet?.index ?? 0));
+      i = this.takeBoss();
     this.party?.scaleEnemy(i);
     mantle(i,this.realm);
     ((i.team = "foe"),
@@ -7097,6 +7119,7 @@ async function ev(s) {
         o.update(te ? 0 : X),
         i.illuminate(o.arts, o.limit),
         contact(a),
+        a.prepareBoss(e,n),
         drawCharacters(t, a.active()),
         a.inspecting ? inspectHero(a,n,e,studio ??= portraitStudio()) : view.render(X, t),
         iv(a, n, r, K, Q));
