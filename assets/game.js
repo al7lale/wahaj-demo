@@ -1250,7 +1250,9 @@ const unitGeo = {
 function ol(s, e, t) {
   const { rig: n, mixer: i, actions: r, mats: o } = ax(s, e.clips),
     a = new Qe();
-  a.add(n);
+  const pose = new Qe();
+  pose.add(n);
+  a.add(pose);
   const l = new ie(t.accent),
     c = new ne(unitGeo.blob, new De({ color: "#000000", transparent: !0, opacity: 0.32, depthWrite: !1 }));
   ((c.rotation.x = -Math.PI / 2), (c.position.y = 0.03), a.add(c));
@@ -1295,7 +1297,7 @@ function ol(s, e, t) {
     style: t.style,
     name: t.name,
     root: a,
-    rig: n,
+    rig: n, pose,
     parts: bx(),
     blob: c,
     marker: h,
@@ -1489,6 +1491,8 @@ function br(s, e) {
   (s.mixer.update(Math.max(0, e)), Ax(s));
 }
 function wx(s) {
+  if(s.anim==="attack" && s.job==="samurai")
+    return s.atkStep===2?"2H_Melee_Attack_Spin":s.atkStep===1?"1H_Melee_Attack_Slice_Horizontal":"1H_Melee_Attack_Slice_Diagonal";
   if (s.anim === "run" && s.kind === "hero" && s.vel.length() < (s.clipName === "Walking_A" ? 4 : 3.2))
     return "Walking_A";
   if ((s.style === "staff" || s.style === "star") && s.anim === "attack") return "Spellcast_Shoot";
@@ -1568,7 +1572,56 @@ function Ex(s) {
     t
   );
 }
+// Relative to the animation rig only. Never change the collision body or camera.
+function accentPose(s){
+  const group=s.pose;
+  if(!group)return;
+  group.position.set(0,0,0);
+  group.rotation.set(0,0,0);
+  if(!s.alive)return;
+  if(s.anim==="hit"){
+    const shock=Math.min(1,s.flash||0);
+    group.rotation.x=-.16*shock;
+    group.position.z=-.085*shock;
+    return;
+  }
+  const swing=s.swing;
+  if(!swing || s.kind!=="hero")return;
+  const p=Math.min(1,swing.t/Math.max(.01,swing.end));
+  const contact=Math.min(.85,swing.wind/Math.max(.01,swing.end));
+  const prep=Math.sin(Math.PI*Math.min(1,p/Math.max(.01,contact)));
+  const cut=Math.sin(Math.PI*Math.max(0,(p-contact)/(1-contact)));
+  const sign=swing.step===1?-1:1;
+  const draw=cut-.68*prep;
+  switch(s.job){
+    case "samurai":
+      group.rotation.y=.62*sign*draw;
+      group.position.set(sign*.1*cut,-.09*prep,.27*cut);
+      break;
+    case "lancer":
+      group.position.z=.31*draw;
+      group.rotation.x=.13*draw;
+      break;
+    case "heavy":
+      group.rotation.x=.26*draw;
+      group.position.y=-.11*cut;
+      break;
+    case "mage":
+      group.position.y=.073*Math.sin(Math.PI*p);
+      group.rotation.y=-.15*sign*draw;
+      break;
+    case "ninja":
+      group.rotation.y=.5*sign*draw;
+      group.position.x=.14*sign*cut;
+      group.position.y=-.08*prep;
+      break;
+    default:
+      group.rotation.y=.32*sign*draw;
+      group.position.z=.15*draw;
+  }
+}
 function Ax(s) {
+  accentPose(s);
   const e = Ex(s),
     t = s.vel.lengthSq() > 0.35,
     n = s.anim === "attack" || s.anim === "skill" || s.anim === "heavy";
@@ -1586,7 +1639,7 @@ function Ax(s) {
   if (i) {
     const r = Math.min(0.92, Math.hypot(s.vel.x, s.vel.z) * 0.11);
     ((i.rotation.x = 0.06 + Math.sin(s.walk * 0.92) * 0.085 + r),
-      (i.rotation.z = Math.sin(s.walk * 4.2) * 0.08));
+      (i.rotation.z = Math.sin(s.walk * 4.2) * 0.08 + (s.pose?.rotation.y || 0)*.32));
   }
 }
 function At(s) {
