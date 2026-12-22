@@ -3029,6 +3029,8 @@ export class Wx {
       const tint = new ie(Bn(this.activeUlt).color);
       (this.vfx.ring(e.pos, tint, 0.2, 4.8, 0.4),
         this.vfx.burst(e.pos, tint, 14, 5),
+        xt(.21,175,59,"sine",.085),
+        this.vfx.ring(e.pos,Ar,.15,2.1,.2),
         (this.hitStop = Math.max(this.hitStop, 0.04)),
         (this.shake = Math.min(0.7, this.shake + 0.26)),
         (this.flash = 1));
@@ -3239,6 +3241,7 @@ export class Wx {
         (e.hop = 0),
         this.cancelThreats(e.uid),
         this.vfx.burst(e.pos, e.accent, 14, 6),
+        e.kind==="enemy" && this.combo>=3 && this.vfx.ring(e.pos,e.accent,.12,1.33,.24),
         this.vfx.spark(vt(e.pos, 1.15), new ie("#fff6d0")),
         this.vfx.burst(e.pos, new ie("#ffe7a8"), 8, 3.5),
         e.kind === "hero")
@@ -6028,7 +6031,24 @@ const Jx = new R(0, 1, 0),
   th = new R(),
   Ho = new R(),
   Ar = new ie("#fff6e4");
+// One tapered ribbon with a fine hot edge and a separate inner streak.
+function saberRibbon(angle,segments){
+  const ring=new _n(.78,1,segments,4,-angle/2,angle);
+  const pos=ring.attributes.position,colors=new Float32Array(pos.count*3);
+  for(let j=0;j<pos.count;j++){
+    const row=Math.floor(j/(segments+1)),f=(j%(segments+1))/segments;
+    const width=Math.pow(Math.sin(Math.PI*f),.62);
+    const radius=1-width*[.25,.225,.19,.035,0][row];
+    const a=angle*(f-.5);
+    pos.setXYZ(j,Math.cos(a)*radius,Math.sin(a)*radius,.085*Math.sin(2*a)*width);
+    const v=[1.6,.18,.34,1.35,4][row]*(.38+.62*width);
+    colors.set([v,v,v],j*3);
+  }
+  ring.setAttribute("color",new yt(colors,3));
+  return ring;
+}
 class Qx {
+  blades=[];
   constructor(e, t, n) {
     ((this.scene = e),
       (this.camera = t),
@@ -6052,8 +6072,8 @@ class Qx {
   ringGeo = new _n(0.86, 1, 48);
   orbGeo = new Tn(0.22, 12, 10);
   bladeGeo = new Dt(0.055, 0.016, 1);
-  sweepGeo = new _n(0.86, 1, 32, 1, -0.9, 1.8);
-  spinGeo = new _n(0.91, 1, 48, 1, -2.6, 5.2);
+  sweepGeo = saberRibbon(1.8,28);
+  spinGeo = saberRibbon(5.2,44);
   time = 0;
   update(e) {
     this.time += e;
@@ -6106,15 +6126,20 @@ class Qx {
     const thrust = i < 1.1,
       spin = i > 4,
       sign = o === 1 ? -1 : 1;
-    const c = new De({
-      color: n,
+    const reuse = thrust ? null : this.blades.pop();
+    const c = reuse?.material ?? new De({
+      vertexColors: !thrust,
       transparent: true,
       opacity: 0.9,
       depthWrite: false,
       toneMapped: false,
       side: at,
     });
-    const h = new ne(thrust ? this.bladeGeo : spin ? this.spinGeo : this.sweepGeo, c);
+    c.color.copy(n);
+    if(!thrust)c.color.lerp(Ar,.16);
+    const shape=thrust ? this.bladeGeo : spin ? this.spinGeo : this.sweepGeo;
+    const h = reuse ?? new ne(shape,c);
+    h.geometry=shape;
     const length = Math.min(4, r);
     const x = e.x,
       z = e.z,
@@ -6147,7 +6172,8 @@ class Qx {
       tick,
       dispose: () => {
         this.scene.remove(h);
-        c.dispose();
+        if(!thrust && this.blades.length<6)this.blades.push(h);
+        else c.dispose();
       },
     });
     const d = n;
