@@ -91,6 +91,71 @@ export function arcade(batch,id,low){
     const t=(i+.5)*2*Math.PI/count;
     const at=(u,y,r=13.85)=>[r*Math.sin(t)+u*Math.cos(t),y,r*Math.cos(t)-u*Math.sin(t)];
     const [x,,z]=at(0,0);
+    // A different skyline at the playable rim. All pieces share one vertex buffer.
+    const span=low?3:5;
+    const high=3.9+1.2*Math.sin(i*4.17);
+    if(id==="snow"||id==="cavern"){
+      const ice=id==="snow";
+      loft(x,-1,z,1.25,1.5,.89,ice?0xb6dff7:0x49326a,7);
+      for(let j=0;j<span;j++){
+        const u=j-(span-1)/2;
+        const [a,,b]=at(u*.54,0,14.4);
+        const h=high/(1+Math.abs(u)*.48);
+        const tint=ice?(j%2?0x4680cb:0x6dc5ec):(j%2?0xd778ff:0x673bd2);
+        loft(a,-.5,b,.41,h,.27,tint,5,u*.36,4);
+        loft(a+u*.36,h-.5,b,.27,.94,0,ice?0xd6ffff:0xffbeff,5,u*.12,2);
+      }
+      continue;
+    }
+    if(id==="forest"||id==="ocean"){
+      const reef=id==="ocean";
+      loft(x,-1,z,1.52,1.44,1.1,reef?0x23497e:0x143731);
+      for(let j=0;j<span;j++){
+        const [a,,b]=at(Math.sin(j*4)*1.23,0,14.7+Math.cos(j*4));
+        const h=high*(.33+.51*(j%3)/2);
+        loft(a,0,b,.36,h,.16,reef?0xff776b:0xb3c897,6);
+        if(reef){
+          for(let s of [-1,1])loft(a,h-.61,b,.19,1,.055,0xff9b68,5,s*.59,1);
+        }else{
+          loft(a,h-.13,b,.91,.15,.83,0x80ffbe,8,0,2);
+          loft(a,h,b,.91,.62,.17,j%2?0x129983:0x7253ac,8);
+        }
+      }
+      continue;
+    }
+    if(id==="volcano"||id==="castle"){
+      const fire=id==="volcano";
+      for(let j=0;j<span;j++){
+        const [a,,b]=at((j-span/2)*.78,0,14.6);
+        const h=fire?high*(.52+.35*Math.cos(j*4)):high+Math.abs(j-span/2);
+        loft(a,-1,b,.65,h+1,.43,fire?0x352436:0x372950,5);
+        loft(a,h,b,.47,.16,.48,fire?0xff6111:0xefbc83,5,0,2);
+        loft(a,h+.16,b,.45,fire?.53:1.7,0,fire?0x451d25:0x8a2355,5);
+        if(fire)loft(a,h+.8,b,.11,.4,0,0xff9f34,4,0,7);
+      }
+      continue;
+    }
+    if(id==="desert"){
+      loft(x,-1,z,.68,high,.33,0xd5804a,4);
+      loft(x,high-1,z,.39,.91,0,brass,4);
+      for(let k=0;k<9;k++){
+        const a=k*2.4,d=1.82;
+        const leaf=(r,y,w)=>[x+r*Math.cos(a)-w*Math.sin(a),high-1.4+y,z+r*Math.sin(a)+w*Math.cos(a)];
+        for(const s of [-1,1])quad(leaf(0,0,0),leaf(1,.69,s*.41),leaf(d,-.4,0),leaf(1,.7,0),s===1?0x296759:0x56a568,1,1);
+      }
+      continue;
+    }
+    if(id==="sky"||id==="cosmic"){
+      const tint=id==="sky"?0xffdc86:0xe38cff;
+      const pt=(a,r)=>at(r*Math.sin(a),high+r*Math.cos(a),14.5);
+      for(let j=0;j<18;j++){
+        const a=j*Math.PI/9;
+        quad(pt(a,1.6),pt(a,1.42),pt(a+.34,1.42),pt(a+.34,1.6),tint,1,3);
+      }
+      loft(x,high-.96,z,.02,1,.54,dark,5,0,3);
+      loft(x,high+.04,z,.54,.88,0,tint,5,0,3);
+      continue;
+    }
     const tier=(y,r,h,top,color,wind=0)=>loft(x,y,z,r,h,top,color,8,0,wind);
     tier(-.75,.68,1,.54,dark);tier(.25,.56,.12,.5,brass);
     tier(.37,.42,.84,.29,dark);tier(1.21,.3,.18,.56,brass);
