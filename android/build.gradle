@@ -1,0 +1,30 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.13.0' }
+}
+apply plugin: 'com.android.application'
+android {
+    namespace 'com.wahaj.light'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'com.wahaj.light'
+        minSdk 28
+        targetSdk 36
+        versionCode 1
+        versionName '1.0-light'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir 'build/game'
+}
+tasks.register('copyGame',Sync){
+    from('..'){
+        include 'assets/*','models/*','icons/*','index.html','manifest.webmanifest'
+    }
+    into 'build/game'
+}
+preBuild.dependsOn copyGame
+repositories { google(); mavenCentral() }

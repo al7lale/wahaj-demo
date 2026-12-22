@@ -1,3 +1,4 @@
+import {arcade} from "./radiance.js";
 // Geometry beyond the combat rim. One opaque batch per landscape, one for the guardian pair.
 // Positions are arena-local, so changing arena size never rebuilds geometry.
 import {
@@ -615,6 +616,7 @@ export function createHorizon(scene,sky,ground,arena){
   const flash=new Material({vertexColors:true,transparent:true,depthWrite:false,side:DoubleSide,toneMapped:false});
   let portal, since=0, bossSeen=false;
   let current="", low=false, vista, pair;
+  let detail,enhanced=true;
   const refresh=()=>{
     const id=current||"gold";
     if(vista){
@@ -624,6 +626,10 @@ export function createHorizon(scene,sky,ground,arena){
     vista=new Mesh(landscape(id,low),material);
     vista.name="Horizon "+id;
     arena.add(vista);
+    if(detail){arena.remove(detail);detail.geometry.dispose()}
+    detail=new Mesh(arcade(batch,id,low),material);
+    detail.visible=enhanced;
+    arena.add(detail);
     if(pair)pair.visible=id==="gold";
   };
   // The undercroft is also visible between bridges and around narrow arenas.
@@ -687,6 +693,7 @@ export function createHorizon(scene,sky,ground,arena){
       scene.fog.near=15*arena.scale.x;
       scene.fog.far=72*arena.scale.x;
     },
+    enhance(value){enhanced=value;detail.visible=value},
     quality(level){
       const next=level==="low";
       if(low!==next){low=next;refresh()}

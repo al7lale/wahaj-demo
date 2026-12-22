@@ -1,3 +1,4 @@
+import {radiance,edgeLight,shadowPool} from "./radiance.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
 import { en as english, tr, localize } from "./locale.js";
@@ -719,6 +720,7 @@ function v_(s, stone) {
       new Ja({ color: "#fff6c2", size: 0.07, transparent: !0, opacity: 0.9, depthWrite: !1, toneMapped: !1 }),
     );
   const horizon = createHorizon(s, i, _, m);
+  radiance(M,stone,horizon,a,c,h,english);
   return (
     m.add(Ge),
     {
@@ -933,6 +935,7 @@ function ax(s, e) {
       ((a.castShadow = !0), (a.receiveShadow = !0), (a.frustumCulled = !1));
       const c = (Array.isArray(a.material) ? a.material : [a.material]).map((h) => {
         const u = h.clone();
+        edgeLight(u);
         return (
           (u.userData.owned = !0),
           (u.userData.face = /Head|Skull|Jaw|Face/i.test(a.name)),
@@ -6585,6 +6588,7 @@ async function ev(s) {
   if (!r) return;
   const o = new Qx(t, n, r),
     a = await qx(t, o);
+  const contact=shadowPool(t,groundHeight);
   ((a.onBiome = (Z) => i.setBiome(Z)),
     (a.onSize = (Z) => i.setScale(Z)),
     (a.onEclipse = (Z) => i.setEclipse(Z)),
@@ -6987,6 +6991,7 @@ async function ev(s) {
         i.update(Z / 1e3, a.phase, a.phase==='boss' ? a.enemies.find(v=>v.alive && v.enemyKind==='boss')?.pos : null),
         o.update(te ? 0 : X),
         i.illuminate(o.arts, o.limit),
+        contact(a),
         drawCharacters(t, a.active()),
         a.inspecting ? inspectHero(a,n,e,studio ??= portraitStudio()) : view.render(X, t),
         iv(a, n, r, K, Q));
@@ -6999,7 +7004,7 @@ async function ev(s) {
     requestAnimationFrame(de);
   };
   requestAnimationFrame(de);
-  if ("serviceWorker" in navigator && !Na.has("debug")) {
+  if (!Na.has("lightapp") && "serviceWorker" in navigator && !Na.has("debug")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 }

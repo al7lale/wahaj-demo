@@ -1,0 +1,185 @@
+import {hi as Texture,gt as SRGB,ne as Mesh,Et as Geometry,yt as Attr,De as Basic} from "./three-runtime.js";
+
+// One shared switch. Materials created on later waves pick up the current value.
+const strength={value:1};
+export function edgeLight(material){
+  if(!material.isMeshStandardMaterial)return;
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.wahajEdge=strength;
+    shader.fragmentShader="uniform float wahajEdge;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
+      float edge = 1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
+      vec3 rim = mix(vec3(.05,.43,.63),vec3(1.,.61,.21),smoothstep(-.55,.4,normal.x+normal.y*.55));
+      outgoingLight += wahajEdge * edge*edge*edge * (.09 + .95*rim);
+      #include <opaque_fragment>`);
+  };
+}
+
+// Compile all of the tile work into a single sRGB diffuse map once, off the frame loop.
+function mosaic(stone){
+  const c=document.createElement("canvas");
+  c.width=c.height=1536;
+  const ctx=c.getContext("2d");
+  ctx.scale(1.5,1.5);
+  ctx.drawImage(stone,0,0,1024,1024);
+  ctx.translate(512,512);
+  const gold="#ffd17c",ink="#10263a",blue="#187282",sun="#fff2a3";
+  const ring=(r,w,color)=>{
+    ctx.beginPath();ctx.arc(0,0,r,0,2*Math.PI);ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke();
+  };
+  function gem(x,w,h,col){
+    ctx.beginPath();ctx.moveTo(x-w,0);ctx.lineTo(x,-h);ctx.lineTo(x+w,0);ctx.lineTo(x,h);
+    ctx.closePath();ctx.fillStyle=col;ctx.fill();
+  }
+  function repeat(n,fn){
+    ctx.save();
+    for(let i=0;i<n;i++){fn(i);ctx.rotate(2*Math.PI/n)}
+    ctx.restore();
+  }
+  const shade=ctx.createRadialGradient(-74,-68,20,0,0,510);
+  shade.addColorStop(0,"#f9c76955");shade.addColorStop(.57,"#5d839828");shade.addColorStop(1,"#091831bd");
+  ctx.fillStyle=shade;ctx.fillRect(-512,-512,1024,1024);
+  // Mortar, a bevel on the sunward edge and small brass pins.
+  for(let i=0;i<6;i++){
+    const r=114+62*i;
+    ring(r,3,"#1a1626a0");ring(r+2,1,"#ffebc487");
+    repeat(16+8*i,()=>{
+      ctx.fillStyle="#17162b90";ctx.fillRect(r,0,62,2);
+      ctx.fillStyle="#ffe6b096";ctx.fillRect(r,2,62,1);
+      gem(r+8,2,2,gold);
+    });
+    ctx.rotate(.093);
+  }
+  ctx.rotate(-.558);
+  for(const [r,width,n] of [[97,18,32],[259,28,64],[479,47,80]]){
+    ring(r,width+6,ink);ring(r,width+1,gold);ring(r,width-3,ink);
+    repeat(n,i=>{
+      gem(r,width*.45,width*.55,i%2?gold:blue);
+      gem(r,width*.34,width*.4,ink);
+      gem(r,width*.16,width*.21,i%2?sun:"#78fff2");
+    });
+  }
+  ring(43,86,ink);ring(73,2,blue);ring(68,1,gold);
+  repeat(16,i=>{
+    const d=i%2?1:.72;
+    ctx.save();ctx.scale(d,d);
+    gem(50,39,14,gold);gem(50,33,11,blue);gem(49,25,5,"#86f7e5");
+    ctx.restore();
+    if(i%2){
+      gem(151,43,13,ink);gem(151,39,10,gold);gem(151,30,7,blue);
+      gem(151,20,3,sun);gem(212,8,4,gold);
+    }
+  });
+  repeat(24,()=>{
+    gem(427,28,14,ink);gem(427,24,11,gold);gem(427,17,8,blue);
+    gem(386,9,3,gold);gem(365,4,2,gold);
+  });
+  ring(18,6,gold);ring(9,18,"#80ffeb");
+  ctx.globalCompositeOperation="soft-light";ctx.globalAlpha=.6;
+  ctx.drawImage(stone,-512,-512,1024,1024);
+  const map=new Texture(c);
+  map.colorSpace=SRGB;map.anisotropy=4;
+  return map;
+}
+
+// Extra scenery shares the horizon shader, including its camera cutaway.
+export function arcade(batch,id,low){
+  const {loft,quad,tri,build}=batch();
+  const glow=({snow:0xb9faff,forest:0x5bffbb,volcano:0xff7432,desert:0xffad5f,cosmic:0xd685ff})[id]??0x64ffef;
+  const dark=0x20203d, brass=0xf3b95e,cloth=id==="snow"?0x265a9f:0x86264c;
+  const count=low?12:16;
+  for(let i=0;i<count;i++){
+    const t=(i+.5)*2*Math.PI/count;
+    const at=(u,y,r=13.85)=>[r*Math.sin(t)+u*Math.cos(t),y,r*Math.cos(t)-u*Math.sin(t)];
+    const [x,,z]=at(0,0);
+    const tier=(y,r,h,top,color,wind=0)=>loft(x,y,z,r,h,top,color,8,0,wind);
+    tier(-.75,.68,1,.54,dark);tier(.25,.56,.12,.5,brass);
+    tier(.37,.42,.84,.29,dark);tier(1.21,.3,.18,.56,brass);
+    tier(1.39,.56,.12,.49,dark);
+    tier(1.51,.05,.36,.27,glow,2);tier(1.87,.27,.62,0,glow,2);
+    if(i%2)continue;
+    const r=16.3;
+    for(const side of [-1,1]){
+      const [px,,pz]=at(side*.94,0,r);
+      loft(px,-1,pz,.2,6.8,.1,brass,6);
+      loft(px,5.8,pz,.24,.62,0,glow,5,0,2);
+    }
+    const p=(u,y)=>at(u,y,r);
+    quad(p(-1,5.7),p(1,5.7),p(1,5.55),p(-1,5.55),brass);
+    quad(p(-.77,5.55),p(.77,5.55),p(.77,2.5),p(-.77,2.5),cloth,1,1);
+    tri(p(-.77,2.5),p(.77,2.5),p(0,1.58),cloth,1,1);
+    const star=(a,d)=>at(Math.sin(a)*d,3.85+Math.cos(a)*d,16.25);
+    for(let k=0;k<16;k++)tri(star(k*Math.PI/8,k%2?.27:.65),star((k+1)*Math.PI/8,k%2?.65:.27),star(0,0),brass,1.22,1);
+  }
+  return build();
+}
+
+export function radiance(floor,stone,world,sun,rim,warm,english){
+  const old=floor.material.map;
+  const enhanced=mosaic(stone);
+  const base=[sun,rim,warm].map(l=>l.position.clone());
+  let enabled=true;
+  try{enabled=localStorage.getItem("wahaj-light")!=="off"}catch{}
+  const button=document.createElement("button");
+  button.id="compare-light";button.type="button";
+  Object.assign(button.style,{color:"#ffdc89",border:"1px solid #d2a657",fontWeight:900,fontSize:"17px",touchAction:"manipulation",minWidth:"38px",height:"38px",background:"#172235db",borderRadius:"8px"});
+  document.getElementById("helpmini").after(button);
+  const update=()=>{
+    floor.material.map=enabled?enhanced:old;
+    strength.value=enabled?1:0;
+    world.enhance(enabled);
+    if(enabled){
+      sun.position.set(-9,12,15);rim.position.set(11,4,-12);warm.position.set(-7,4,-13);
+    }else [sun,rim,warm].forEach((l,i)=>l.position.copy(base[i]));
+    button.textContent=enabled?"✦":"◇";
+    button.title=english?(enabled?"Show original":"Show enhanced"):(enabled?"عرض الأصل":"عرض التحسينات");
+    button.setAttribute("aria-label",button.title);
+    button.setAttribute("aria-pressed",String(enabled));
+  };
+  button.addEventListener("click",()=>{
+    enabled=!enabled;update();
+    try{localStorage.setItem("wahaj-light",enabled?"on":"off")}catch{}
+  });
+  update();
+}
+
+// All contact shadows use one texture, one dynamic mesh and a bounded vertex buffer.
+export function shadowPool(scene,height){
+  const stamp=document.createElement("canvas");
+  stamp.width=stamp.height=64;
+  const ctx=stamp.getContext("2d"),r=ctx.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,"#160d26c8");r.addColorStop(.5,"#190e2c72");r.addColorStop(1,"#1c132800");
+  ctx.fillStyle=r;ctx.fillRect(0,0,64,64);
+  const limit=64,xyz=new Float32Array(limit*12),uv=[],idx=[];
+  for(let j=0;j<limit;j++){
+    const i=4*j;
+    uv.push(0,0,1,0,1,1,0,1);
+    idx.push(i,i+2,i+1,i+2,i,i+3);
+  }
+  const geo=new Geometry(),pos=new Attr(xyz,3);
+  geo.setAttribute("position",pos);geo.setAttribute("uv",new Attr(new Float32Array(uv),2));
+  geo.setIndex(idx);
+  const map=new Texture(stamp);map.colorSpace=SRGB;
+  const pool=new Mesh(geo,new Basic({map,transparent:true,depthWrite:false,toneMapped:false}));
+  pool.frustumCulled=false;pool.renderOrder=-5;pool.visible=false;
+  scene.add(pool);
+  let count=0;
+  function shadow(actor){
+    if(!actor?.alive || !actor.root.visible || count>=limit)return;
+    const {x,z}=actor.pos, y=height(scene,x)+.026;
+    const w=(actor.radius||.46)*1.6, d=w*.82, i=count++*4;
+    pos.setXYZ(i,x-w,y,z-d);pos.setXYZ(i+1,x+w,y,z-d);
+    pos.setXYZ(i+2,x+w,y,z+d);pos.setXYZ(i+3,x-w,y,z+d);
+  }
+  return game=>{
+    count=0;
+    if(strength.value && !game.inspecting){
+      shadow(game.active());
+      for(const enemy of game.enemies)shadow(enemy);
+      for(const ally of game.allies)shadow(ally);
+      for(const remote of game.remoteFighters)shadow(remote.hero);
+    }
+    pool.visible=count>0;
+    geo.setDrawRange(0,count*6);
+    pos.needsUpdate=true;
+  };
+}
