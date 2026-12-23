@@ -42,13 +42,22 @@ const server=http.createServer((req,res)=>{
     await btn.evaluate(el=>el.scrollIntoView({inline:"center",block:"nearest"}));
     await btn.tap();
     await p.waitForFunction(j=>document.querySelector('#btn-skill').dataset.job===j,job);
-    const [skill,seal,title]=await p.evaluate(()=>[document.querySelector("#btn-skill path")?.getAttribute("d"),document.querySelector(".ult-btn path")?.getAttribute("d"), document.querySelector("#practice-art").selectedOptions[0]?.textContent]);
+    const [skill,seal,title]=await p.evaluate(()=>[document.querySelector("#btn-skill path")?.getAttribute("d"),document.querySelector(".ult-btn path")?.getAttribute("d")||getComputedStyle(document.querySelector(".ult-btn .element-icon")).backgroundImage, document.querySelector("#practice-art").selectedOptions[0]?.textContent]);
     assert.ok(skill&&seal&&title,job);
+    if(job==="ninja"){
+      assert.match(seal,/elements\.webp|data:image\/webp/);
+      assert.match(await p.locator(".ult-btn .element-icon").first().evaluate(x=>x.style.backgroundPosition),/^33\.33.*% 100%$/);
+    }
+    if(job==="shadow")assert.match(seal,/^M3 22L15/);
     skills.add(skill);finishers.add(seal);titles.add(title);
   }
   assert.equal(skills.size,17);assert.equal(finishers.size,17);assert.equal(titles.size,17);
   await p.tap("#leave-practice");await p.tap("#start");
   await p.waitForSelector("#btn-skill",{state:"visible"});
+  for(const mode of ["third","first","classic"]){
+    await p.tap("#switch-camera");
+    await p.waitForSelector('#switch-camera[data-mode="'+mode+'"] svg');
+  }
   await p.tap("#btn-light");await p.tap("#btn-skill");await p.tap("#btn-dodge");
   await p.waitForTimeout(1000);
   assert.deepEqual(errors,[]);

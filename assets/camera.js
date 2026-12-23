@@ -55,8 +55,11 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     const first=mode==="first";
     for(const panel of document.querySelectorAll(".zoom-panel input")){panel.min=mode==="classic"?50:23;panel.max=mode==="classic"?433:200;}
     get("view-mode").value=mode;
-    get("switch-camera").title=labels[mode][lang]+" (C)";
-    get("switch-camera").lastElementChild.textContent=["ISO","TPS","FPS"][modes.indexOf(mode)];
+    const button=get("switch-camera"), next=modes[(modes.indexOf(mode)+1)%modes.length];
+    const action=(lang?"Switch camera to ":"تبديل الكاميرا إلى ")+labels[next][lang];
+    button.title=action+" (C)";
+    button.setAttribute("aria-label",action);
+    button.dataset.mode=mode;
     for(const k of ["zoom-in","zoom-out"])get(k).hidden=p.locked||first;
     for(const node of document.querySelectorAll(".zoom-panel"))node.hidden=first;
     for(const [k] of fields){

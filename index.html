@@ -56,7 +56,14 @@
         <div id="leftmeta">
           <div id="viewbar">
             <button id="voice" hidden aria-label="محادثة صوتية">🎙</button>
-            <button id="switch-camera" aria-label="تبديل الكاميرا"><b>◉</b><small>ISO</small></button>
+            <button id="switch-camera" type="button" aria-label="تبديل زاوية الكاميرا">
+              <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none">
+                <path d="M5 9A13 13 0 0 1 26 7l-1-4m1 4-5 .5M27 23A13 13 0 0 1 6 25l1 4m-1-4 5-.5" stroke="#ffd467" stroke-width="2.2"/>
+                <rect x="5" y="10" width="15" height="12" rx="3" fill="#fff5d7"/>
+                <path fill="#fff5d7" d="M22 13.4 28 10v12l-6-3.4Z"/>
+                <circle cx="9.5" cy="14" r="1.6" fill="#236585"/>
+              </svg>
+            </button>
             <button id="zoom-in" type="button" aria-label="تقريب"><b>+</b><small>تقريب</small></button>
             <button id="zoom-out" type="button" aria-label="تبعيد"><b>−</b><small>تبعيد</small></button>
             <button id="btn-pause" type="button" aria-label="إيقاف">⏸</button>

@@ -1,3 +1,4 @@
+import {icon} from "./journey.js";
 // The class seal belongs to the hero. Optional elemental pickups retain their own glyph.
 export const seals={
  warrior:["تاج الرعد","Thunder crown","M2 6L8 11L12 3L16 11L22 6L19 18H5ZM7 21H17M13 11L10 14H14L11 18"],
@@ -19,6 +20,12 @@ export const seals={
  falcon:["مخالب الكسوف","Eclipse talons","M1 4L12 10L23 4L19 12L14 14L12 21L10 14L5 12ZM9 9L12 4L15 9"]
 };
 export function seal(el,key,c){
+ if(key==="ninja"){
+  el.replaceChildren();
+  el.style.removeProperty("background");
+  icon(el,"dark");
+  return;
+ }
  const path=seals[key][2];
  el.classList.add("element-icon");el.style.background="radial-gradient(circle,#272039,#090f20)";
  el.innerHTML='<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="'+path+'" stroke="'+c+'" stroke-width="1.85" stroke-linejoin="round" fill="none" stroke-linecap="round"/></svg>';
