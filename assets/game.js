@@ -6532,7 +6532,7 @@ class Qx {
     this.arts.push({root,life,max:life,tick(t){animate(t);mat.opacity*=Math.min(1,(1-t)*5)},
       dispose(){
         root.removeFromParent();
-        root.traverse(n=>{if(n.isSkinnedMesh)n.skeleton.dispose();n.cpuSkin?.geometry.dispose()});
+        root.traverse(n=>{if(n.isSkinnedMesh)n.skeleton.dispose();if(n.cpuSkin){n.cpuSkin.geometry.dispose();if(n.cpuSkin.material!==mat)n.cpuSkin.material.dispose()}});
         mat.dispose();
       }});
     if(this.arts.length>(this.limit===9?9:17))this.arts.shift().dispose();
@@ -6540,7 +6540,14 @@ class Qx {
   reflection(hero,pos,life){
     const mat=new De({color:hero.accent,opacity:.54,transparent:true,depthWrite:false});
     const root=new Qe(),rig=rx(hero.rig);
-    rig.traverse(n=>{if(n.isMesh){n.material=mat;n.castShadow=false}});
+    // A cloned CPU skin would still share the source hero's mutable vertices.
+    // Rebuild it from the reflection's own pose on the next fallback render.
+    const stale=[];
+    rig.traverse(n=>{
+      if(n.userData.cpuDisplay)stale.push(n);
+      if(n.isMesh){n.material=mat;n.castShadow=false}
+    });
+    for(const node of stale)node.removeFromParent();
     root.add(rig);root.rotation.y=hero.yaw;root.scale.setScalar(hero.scale);
     this.shimmer(root,mat,pos,life,t=>{mat.opacity=.48+.16*Math.sin(t*20)});
   }
@@ -7164,13 +7171,17 @@ function characterRenderer(renderer) {
       const mat = new De({ map: mesh.material.map, side: at, toneMapped: false });
       mat.userData.owned = true;
       copy = mesh.cpuSkin = new ne(geometry, mat);
+      copy.userData.cpuDisplay=true;
+      mat.transparent=mesh.material.transparent;
+      mat.depthWrite=mesh.material.depthWrite;
       copy.frustumCulled = false;
       mesh.layers.disableAll();
       mesh.add(copy);
     }
-    copy.material.color
-      .copy(mesh.material.color)
-      .lerp(mesh.material.emissive, Math.min(0.45, mesh.material.emissiveIntensity * 0.3));
+    const source=mesh.material;
+    copy.material.opacity=source.opacity;
+    copy.material.color.copy(source.color);
+    if(source.emissive)copy.material.color.lerp(source.emissive, Math.min(.45,source.emissiveIntensity*.3));
     const positions = copy.geometry.attributes.position;
     for (let i = 0; i < positions.count; i++) {
       mesh.getVertexPosition(i, point);

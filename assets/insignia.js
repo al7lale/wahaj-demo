@@ -12,8 +12,8 @@ const guilds={
   tayf:[0x22163f,0xcd90ff,5],
   wameed:[0x183456,0x80afff,3],madar:[0x742b50,0xff8daa,9],
   archer:[0x176046,0x87ffcb,3],dragon:[0x932215,0xffc551,6],shadow:[0x291645,0xc088ff,5],
-  gunner:[0x195457,0xff9841,6],
-  warrior: [0xb93127,0xffe66b,8],
+  gunner:[0x9b4718,0xff9841,6],
+  warrior: [0xc85214,0xffe66b,8],
   lancer: [0x14695e,0x63ffcb,3],
   samurai: [0x891226,0xff5231,6],
   ninja: [0x281e42,0xc696ff,4],
@@ -153,7 +153,42 @@ function locks(job,long){
   const parts=forge();
   const {lathe,jewel,finish}=parts;
   if(customHat.has(job))headdress(job,parts);
-  const dark=long?0x351929:0x20172a,glint=long?0x9c4e3d:0x604056;
+  // Head-socket details join the existing hair mesh, even on low quality.
+  const [cloth,gem]=guilds[job], {sun,quad}=parts;
+  if(job==="mage"){
+    lathe(0,0,0,1,[[.52,.74,cloth],[.56,1.29,gold],[.61,1.31,0x2555b6],[.7,.77,cloth],[.78,.71,0x4a92fe],[.83,.69,light],[1.2,.46,0x224ca3,-.11],[1.49,.26,cloth,-.36],[1.55,0,0x478aff,-.88]],14);
+    sun(0,.81,.78,.295,4,gem);
+    for(const d of [-1,1])jewel(.68*d,.02,.27,.076,.18,.078,gem);
+  }
+  if(job==="samurai"){
+    sun(0,.87,.76,.236,8,gold);
+    lathe(0,0,0,1.15,[[-.13,.39,deep],[.035,.67,cloth],[.207,.69,0xb7211d],[.247,.69,deep]],10);
+    for(const d of [-1,1]){
+      lathe(d*.31,.083,.686,.85,[[-.12,.04,gold],[.035,.085,light],[.22,0,gold,d*.08]],6);
+      for(let j=0;j<3;j++)jewel(d*.67,.21-j*.14,.45,.087,.071,.065,gold);
+    }
+  }
+  if(job==="tayf"||job==="shadow"){
+    lathe(0,0,0,1.14,[[-.15,.41,deep],[-.01,.65,cloth],[.208,.68,deep],[.24,.676,cloth]]);
+    if(job==="tayf")sun(0,.707,.831,.172,4,gem);
+  }
+  if(job==="roots"||job==="tide"){
+    for(const d of [-1,1]){
+      const branch=job==="roots"?0x995329:0x2288eb;
+      lathe(.51*d,.66,0,1,[[0,.14,gold],[.21,.13,branch,.21*d],[.34,.108,branch,.39*d],[.61,0,job==="roots"?gold:light,.49*d]],6);
+      jewel(.89*d,1.1,.04,.078,.156,.09,gem);
+    }
+    sun(0,.78,.815,.237,4,gem);
+  }
+  if(job==="wameed"){
+    quad([-.51,.252,.76],[-.04,.266,.841],[-.04,.57,.844],[-.51,.628,.76],0x26dbff);
+    sun(0,.763,.751,.209,4,gem);
+  }
+  if(job==="archer"||job==="madar")sun(0,.627,job==="archer"?.78:1.025,.205,4,gem);
+  if(job==="gunner"||job==="heavy"){
+    for(let i=-2;i<=2;i++)jewel(i*.179,-.087,.619-.05*Math.abs(i),.16,.31-.067*Math.abs(i),.127,i%2?0xa44312:0xdc6422);
+  }
+  const [dark,glint]=({mage:[0xabb8f7,0xfffaff],mirror:[0xc5a2ff,light],wameed:[0xa1c0ee,light],dragon:[0xa62014,0xff6841],tide:[0x195dc7,0x48dfff],madar:[0x5e1030,0xa72d56]})[job]??(long?[0x351929,0x9c4e3d]:[0x20172a,0x604056]);
   for(let i=-5;i<=5;i++){
     const a=i*.33,x=.54*Math.sin(a),z=-.54*Math.cos(a);
     const tip=(long?.49:.17)*Math.cos(a)+.05*(i%2);
@@ -223,6 +258,14 @@ function armor(job){
       quad([sign*.09,.17,-.13],[sign*.21,.16,-.17],[end,-.44,-.45],[end-sign*.1,-.42,-.46],enamel);
       quad([end,-.44,-.45],[end-sign*.1,-.42,-.46],[end-sign*.12,-.454,-.46],[end,-.48,-.45],gold);
       jewel(end-sign*.05,-.535,-.453,.033,.086,.023,stone);
+    }
+    if(job==="samurai"||job==="mage"){
+      for(let i=0;i<3;i++){
+        const y=.02-i*.114;
+        const tint=job==="mage"?0x2850ae:i%2?0x781321:0xb42321;
+        quad([0,y,.316],[sign*.307,y+.06,.211],[sign*.28,y-.035,.212],[0,y-.098,.312],tint);
+        quad([0,y-.098,.312],[sign*.28,y-.035,.212],[sign*.28,y-.05,.212],[0,y-.114,.317],gold);
+      }
     }
     // Enamel collar folded toward the brooch.
     quad([0,-.135,.262],[sign*.301,.079,.127],[sign*.246,.164,.109],[0,.003,.252],enamel);
@@ -348,7 +391,7 @@ export function equipInsignia(unit,job){
   if(job!=="boss"){
     const long=unit.heroId==="noura";
     const crest=unit.rig.getObjectByName("crest");
-    if(crest)crest.visible=!customHat.has(job);
+    if(crest)crest.visible=job!=="mage"&&!customHat.has(job);
     mount(unit.rig.getObjectByName("head"),"guild-locks","locks-"+job+long,()=>locks(job,long),unit.accent);
   }
   if(unit.cape)mount(unit.cape,"guild-thread","thread-"+job,()=>embroidery(job),unit.accent);

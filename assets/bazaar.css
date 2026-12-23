@@ -2,8 +2,7 @@
 #title #open-gifts.unclaimed{background:linear-gradient(130deg,#8b501b,#65252a);color:#fff2bb;border:1px solid #ffd47d}
 #title #classes button.locked{position:relative;color:#e2d6bd;background:#161d30;border-color:#5a5361}
 #title #classes .locked::after{content:"🔒";font-size:11px;position:absolute;top:1px;left:2px}
-#title #classes .earned-class .portrait,#practice-picks button{background-image:url(./heroes.svg);background-size:500% 200%;aspect-ratio:1}
-#title #classes .earned-class .portrait{width:42px;height:42px}
+#title #classes .earned-class .portrait,#practice-picks button{background-image:url(./guild-small.webp);background-image:image-set(url(./guild-small.webp) 1x,url(./guild-portraits.webp) 2x);background-size:500% 200%;background-repeat:no-repeat;aspect-ratio:1}
 #title #classes{grid-auto-rows:max-content;touch-action:pan-y;overscroll-behavior:contain}
 #title #classes .earned-class{font-size:clamp(12px,1.45vw,15px);padding:4px}
 @media(min-height:611px),(orientation:portrait){#title #classes .earned-class{min-height:78px} #title #classes button:not(.earned-class){min-height:clamp(84px,12.5vh,119px)}}
@@ -25,10 +24,8 @@
 #practice #drill{font:inherit;font-size:14px;border:1px solid #dfa155;border-radius:10px;background:#673829;color:white;min-height:44px;padding:2px 9px;cursor:pointer}
 #practice #drill[aria-pressed=true]{background:#174a5a}
 #practice #practice-picks .starter{background-image:url(./champions.webp);background-size:300% 200%}
-#title #classes .earned-class .portrait{border-radius:9px;box-shadow:0 1px 6px #0009}
-@media(min-height:480px){#title #classes .earned-class .portrait{width:clamp(45px,7.7vh,70px);height:clamp(45px,7.7vh,70px)}}
+#title #classes .earned-class .portrait{height:auto;border-radius:9px;box-shadow:0 1px 6px #0009}
 @media(min-height:611px),(orientation:portrait){#title #classes button.earned-class{min-height:clamp(84px,12.5vh,119px)}}
-@media(max-height:480px){#title #classes button.earned-class .portrait{width:39px;height:39px}}
 
 #market[open]{width:min(840px,96vw);height:min(640px,94dvh);max-height:94dvh;padding:10px;box-sizing:border-box}
 #bazaar{display:flex;min-height:0;flex:1;gap:10px}
@@ -54,7 +51,6 @@
 }
 @media(max-height:480px){
  #practice-picks button{width:43px;height:43px}
- #title #classes .earned-class .portrait{width:32px;height:32px}
  #title #classes .earned-class{font-size:12px}
  #title .extras{gap:4px}
  #title #open-gifts{font-size:12px}

@@ -1,7 +1,7 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "43";
+const CACHE = PREFIX + "44";
 const PRECACHE = [
-  "./assets/bazaar.css","./assets/dawn-scenes.css","./assets/dawn-scenes.js","./assets/heroes.svg","./assets/trail.js","./assets/echo.js","./assets/dawn.js","./assets/dawn-heroes.js","./assets/spire.js","./assets/market.js","./assets/progression.js",
+  "./assets/bazaar.css","./assets/dawn-scenes.css","./assets/dawn-scenes.js","./assets/guild-small.webp","./assets/guild-portraits.webp","./assets/trail.js","./assets/echo.js","./assets/dawn.js","./assets/dawn-heroes.js","./assets/spire.js","./assets/market.js","./assets/progression.js",
   "./assets/radiance.js",
   "./",
   "./index.html",
