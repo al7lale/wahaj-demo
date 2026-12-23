@@ -55,6 +55,30 @@ export function profile(storage,clock=dayNumber){
   refresh();
   return {
     refresh,get state(){return data},get blocked(){return blocked},
+    bounty(key){
+      const goal=({dodge:5,break:3,rank:1})[key];if(!goal)return false;
+      return commit(s=>{
+        const n=integer(s.daily[key]);if(n>=goal)return false;
+        s.daily[key]=n+1;
+        if(n+1===goal){s.gems+=10;s.tints??={};s.tints[key]=true}
+        return true;
+      });
+    },
+    tint(key){return commit(s=>{if(key&&!s.tints?.[key])return false;s.tint=key;return true})},
+    survived(wave){return commit(s=>{
+      const old=integer(s.survival);if(wave>old){
+        s.survival=wave;
+        s.gems+=5*(Math.floor(wave/3)-Math.floor(old/3));
+      }
+      return true;
+    })},
+    rushWin(rank){return commit(s=>{
+      const order=["S","A","B","C"];
+      if(!order.includes(rank))return false;
+      if(!s.bestRank||order.indexOf(rank)<order.indexOf(s.bestRank))s.bestRank=rank;
+      if(rank==="S"&&!s.badge){s.badge=true;s.tints??={};s.tints.champion=true;s.gems+=40}
+      return true;
+    })},
     towerWin(floor){
       return commit(s=>{
         if(!Number.isInteger(floor)||floor<1||floor>30||floor>s.floor)return false;

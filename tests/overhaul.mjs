@@ -58,3 +58,36 @@ test("perfect dodge grants only one counter and dash strike changes reach",()=>{
  g.startLight();assert.ok(h.swing.dash);assert.ok(h.swing.range>3);
  g.startLight();assert.ok(!h.swing.dash);
 });
+import {grade,claim} from "../assets/trials.js";
+test("survival reaches four distinct masters, one blessing per wave, best rewards once",()=>{
+ saved.clear();const g=run();g.startRun(false,false,false,0,null,"survival");
+ for(let wave=1;wave<=12;wave++){
+  assert.equal(g.wave,wave);
+  if(wave%3===0)assert.equal(g.enemies[0].master,wave/3-1);
+  for(let i=0;i<24&&g.phase!=="celebrate";i++){g.fillMobs();g.debugSlay()}
+  assert.equal(g.phase,"celebrate");
+  g.advanceRound();assert.equal(new Set(g.trial.choices).size,3);
+  const key=g.trial.choices[0];assert.ok(claim(g,key));assert.ok(!claim(g,key));
+ }
+ assert.equal(g.account.refresh().survival,12);
+ const gems=g.account.state.gems;g.account.survived(9);assert.equal(g.account.state.gems,gems);
+});
+test("four timed encounters, rank tiers and duplicate rewards",()=>{
+ saved.clear();const g=run();g.startRun(false,false,false,0,null,"rush");
+ for(let i=0;i<4;i++){
+  assert.equal(g.enemies[0].master,i);g.debugSlay();if(i!==3)g.advanceRound();
+ }
+ assert.equal(g.mode,"victory");assert.equal(g.trial.grade,"S");
+ assert.equal(g.account.refresh().badge,true);
+ const gems=g.account.state.gems;g.account.rushWin("S");assert.equal(g.account.state.gems,gems);
+ assert.deepEqual([90,130,210,310].map(t=>grade(t,0)),["S","A","B","C"]);
+});
+test("falcon unlock, distinct targets, gems and dye once",()=>{
+ saved.clear();const g=run("falcon");for(let i=1;i<=10;i++)assert.ok(g.account.towerWin(i));assert.ok(g.account.refresh().unlocks.falcon);
+ g.clearCombat();const h=g.active();h.pos.set(0,0,0);
+ for(let i=1;i<=4;i++)g.spawnEnemy("brute",i*1.4,1);
+ g.startSkill();for(let i=0;i<28;i++)g.updateSkill(h,1/60);
+ assert.equal(g.enemies.filter(f=>f.weakUntil>0).length,3);
+ const gems=g.account.state.gems;for(let i=0;i<7;i++)g.bounty("dodge");
+ assert.equal(g.account.state.gems,gems+10);assert.equal(g.account.tint("dodge"),true);
+});

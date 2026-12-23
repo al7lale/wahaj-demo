@@ -76,7 +76,7 @@ export function continueGame(g) {
 }
 export function record(g, winner = false) {
   if (
-    g.training ||
+    g.trial || g.training ||
     g.assisted ||
     g.party?.players.some((p) => p.bot) ||
     g.season !== month() ||

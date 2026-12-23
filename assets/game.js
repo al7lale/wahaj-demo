@@ -1,3 +1,4 @@
+import {startTrial,finishWave,choose,bindTrials,colors,grade} from "./trials.js";
 import {seal,seals as marks,strike} from "./marks.js";
 import {arm,cover,strain,bossDamage,metamorph,script,conduct,masters} from "./duels.js";
 import {enlist,tactics,charge,defend} from "./squad.js";
@@ -2400,7 +2401,8 @@ export class Wx {
     const c=this.chapter();
     if(c)this.banner((english?"Chapter ":"الفصل ")+this.wave+"/3",c[english?6:4],c[english?7:5],3);
   }
-  startRun(training = false, story=false,tower=false,dawn=0,echo=null) {
+  startRun(training = false, story=false,tower=false,dawn=0,echo=null,trial=null) {
+    this.trial=!this.party&&!training&&!story&&!tower&&!echo&&["rush","survival"].includes(trial)?startTrial(trial):null;
     this.account.refresh();
     this.tower=!!tower&&!story&&!training&&!this.party;
     if(this.tower)this.nextRunSeed=347;
@@ -2498,8 +2500,8 @@ export class Wx {
       (this.tower && (this.wave=this.freshTower?1:this.account.state.floor)),
       (this.freshTower=false),
       this.applyRound(this.wave),
-      (this.tower||this.echo)?this.beginBoss():!this.dawn&&this.fillMobs(),
-      this.tower||this.echo||this.banner("الدائرة 1", this.biomeLabel(1), `${e.name} · ${Tr[this.roundWave]}`, 2),
+      (this.tower||this.echo||this.trial?.id==="rush")?this.beginBoss():!this.dawn&&this.fillMobs(),
+      this.trial||this.tower||this.echo||this.banner("الدائرة 1", this.biomeLabel(1), `${e.name} · ${Tr[this.roundWave]}`, 2),
       (this.booted = !0));
     this.announceChapter();
   }
@@ -2597,6 +2599,13 @@ export class Wx {
       const r = 6 + Math.min(20, this.combo) * 0.5;
       this.glow = yn(this.glow, r, t, 2.2);
     } else this.glow = 0;
+    if(this.trial&&this.mode==="playing"&&this.phase!=="celebrate"){
+      const j=this.trial;j.time+=t;
+      while(j.mines.length&&j.mines[0].time<=this.simClock){
+        const {p}=j.mines.shift();this.vfx.shockwave(p,Ar,2.3);
+        for(const x of this.enemies)if(x.alive&&this.dist(p,x.pos)<2.3)this.damage(x,21,p,1,.15,1,0,Ar,null,false);
+      }
+    }
     if (
       (this.poseRage(t),
       (this.mode === "playing" || this.mode === "wavebreak") && (this.fightTime += t),
@@ -2775,6 +2784,7 @@ export class Wx {
     swing.wind = Math.max(swing.wind, swing.end * 0.28);
     if(t===1)swing.arc=Math.min(Math.PI*2,swing.arc*1.13);
     if(t===2){swing.knock+=1.1;swing.power=Math.max(2,swing.power)}
+    if(this.trial?.perks.tempo){swing.wind*=.8;swing.end*=.8;swing.active*=.8}
     if(this.dashWindow>0){
       this.dashWindow=0;swing.wind=.044;swing.dash=true;swing.range+=1.12;
       this.vfx.slash(e.pos,e.yaw,new ie("#ffe184"),2.45,Math.min(4,swing.range),1);
@@ -2791,6 +2801,10 @@ export class Wx {
       e.hitSet.clear());
   }
   startDodge() {
+    if(this.trial?.perks.mine&&!(this.trial.nextMine>this.simClock)){
+      const p=this.active().pos.clone();this.trial.mines.push({p,time:this.simClock+.52});this.trial.nextMine=this.simClock+1.4;
+      this.vfx.ring(p,Ar,.15,2.3,.52);
+    }
     this.dashWindow=.68;
     const e = this.pilot(),
       t = jt.length();
@@ -3451,6 +3465,17 @@ export class Wx {
         }
       }
     if (d && this.training) this.practiceDamage += Math.min(e.hp, t);
+    if(this.trial&&e===this.active()){
+      if(this.trial.perks.ward)t=Math.max(1,Math.round(t*.85));
+      this.trial.damage+=Math.min(e.hp,t);
+    }
+    if(u&&d&&this.trial?.perks.chain&&this.trial.chainAt<=this.simClock){
+      const near=this.enemies.find(x=>x!==e&&x.alive&&this.dist(x.pos,e.pos)<3.55);
+      if(near){
+        this.trial.chainAt=this.simClock+.6;this.vfx.element("bolt",near.pos,e.pos);
+        this.damage(near,13,e.pos,0,.05,1,0,Ar,null,false);
+      }
+    }
     if (e === this.pilot()) this.onLocalHit?.(n.x-e.pos.x,n.z-e.pos.z);
     ((e.hp -= t), (e.flash = 1));
     if(this.training && this.livePractice && e===this.active() && e.hp<=0){
@@ -3579,6 +3604,7 @@ export class Wx {
         return;
       }
       if (e.shiny || this.defeated % 12 === 11) this.award(1);
+      if(this.trial?.perks.heal){const h=this.active();h.hp=Math.min(h.maxHp,h.hp+h.maxHp*.08)}
       award(this,"kill");
       ((this.defeated += 1),
         (this.kills += 1),
@@ -3705,6 +3731,12 @@ export class Wx {
     this.progress.points += count;
     this.earned += count;
     saveProgress(this.progress);
+  }
+  bounty(id){
+    if(!this.training&&!this.party&&!this.authoritative&&!this.echo){
+      const before=this.account.state.gems;
+      if(this.account.bounty(id)&&this.account.state.gems>before)this.feedback(this.active(),"+10 ◆",1130);
+    }
   }
   pressure(n){strain(this,this.enemies.find(x=>x.alive&&x.master!=null),n)}
   onPerfect(e) {
@@ -3930,6 +3962,7 @@ export class Wx {
   forgeGlow(h){
     const {peak,cleared}=this.account.state;
     const level=h.forgeLevel=cleared>=4||peak>=15?3:cleared>=2||peak>=5?2:1;
+    if(colors[this.account.state.tint])h.trail=new ie(colors[this.account.state.tint]);
     const glow=h.trail??h.accent;
     for(const hand of ["handslotr","handslotl"]){
       const grip=h.rig.getObjectByName(hand)?.getObjectByName("chosen-weapon");
@@ -4569,7 +4602,7 @@ export class Wx {
     const n = this.enemies.find((i) => i.alive && i.enemyKind === "boss" && i.team === "foe");
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Dawn ":"الفجر ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+Math.floor(this.trial.time)+"s":(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Dawn ":"الفجر ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
       (this.hud.heroName = e.name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -4616,8 +4649,8 @@ export class Wx {
       (this.hud.showEnd = (this.mode === "defeat"||this.mode==="victory") && this.endDelay <= 0),
       (this.hud.win = this.mode==="victory"),
       (this.hud.time = this.fightTime),
-      (this.hud.endTitle = this.hud.win&&this.echo?(english?"Echo broken":"تجاوزت صداك"):this.hud.win&&this.dawn?(english?"Balance restored":"عاد التوازن"):this.hud.win&&this.tower?(english?"Tower conquered":"بطل البرج"):this.hud.win?(english?"The forge is free":"تحرّر المسبك"):"هزيمة"),
-      (this.hud.endSub = this.hud.win&&this.echo?(this.echoSaved?(english?"Mirror Weaver unlocked":"انفتح ناسج المرايا"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win&&this.dawn?(!this.storySaved?(english?"Save failed":"تعذّر الحفظ"):this.ending==="share"?(english?"Every home carries a spark.":"في كل بيت شعلة، وفي ظلها ذكرى."):(english?"Two wardens watch over the night.":"صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?(english?"30 / 30 · Madar unlocked":"٣٠ / ٣٠ · انفتح مدار"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
+      (this.hud.endTitle = this.trial&&this.hud.win?"✦ "+this.trial.grade:this.hud.win&&this.echo?(english?"Echo broken":"تجاوزت صداك"):this.hud.win&&this.dawn?(english?"Balance restored":"عاد التوازن"):this.hud.win&&this.tower?(english?"Tower conquered":"بطل البرج"):this.hud.win?(english?"The forge is free":"تحرّر المسبك"):"هزيمة"),
+      (this.hud.endSub = this.trial?this.wave+" · "+Math.floor(this.trial.time)+"s · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.echo?(this.echoSaved?(english?"Mirror Weaver unlocked":"انفتح ناسج المرايا"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win&&this.dawn?(!this.storySaved?(english?"Save failed":"تعذّر الحفظ"):this.ending==="share"?(english?"Every home carries a spark.":"في كل بيت شعلة، وفي ظلها ذكرى."):(english?"Two wardens watch over the night.":"صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?(english?"30 / 30 · Madar unlocked":"٣٠ / ٣٠ · انفتح مدار"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
   }
   nearestFoe(e, t) {
     let n = null,
@@ -4692,7 +4725,7 @@ export class Wx {
     if (this.tower || this.mode !== "playing" || this.shotHold) return;
     if (this.phase === "hunt" && this.gauntlet?.kind==="rush") return this.beginBoss();
     if (this.phase === "boss") {
-      if (this.wave < 2 || this.dawn) return;
+      if (this.wave < 2 || this.dawn||this.trial) return;
       const a = this.enemies.filter((h) => h.alive && h.enemyKind !== "boss").length,
         l = Math.min(
           this.roundMod === "assault" ? 4 : 3,
@@ -4763,6 +4796,7 @@ export class Wx {
   }
   beginBoss() {
     if (this.phase !== "hunt") return;
+    if(this.trial?.id==="survival"&&this.wave%3)return finishWave(this);
     clearLandscapeEvent(this);
     if(this.dawn&&(this.wave===1||this.wave===3)&&!this.shard?.duel){
       if(this.narrate&&this.shard&&!this.shard.asked){
@@ -4818,7 +4852,11 @@ export class Wx {
       for(const mat of i.mats)mat.color.multiplyScalar(.42);
     }
     if(!this.echo&&!this.party){
-      const id=this.tower&&this.wave===30?3:(this.wave-1)%4;
+      const id=this.trial?.id==="survival"?(this.wave/3-1)%4:this.tower&&this.wave===30?3:(this.wave-1)%4;
+      if(this.trial){
+        i.hp=i.maxHp=this.trial.id==="rush"?600+this.wave*80:470+Math.min(1600,this.wave*29);
+        i.elite=0;i.poise=4;this.trial.bossAt=this.trial.time;this.trial.harmAt=this.trial.damage;
+      }
       arm(this,i,id);
     }
     if(this.dawn)mirror(this,i);
@@ -4833,6 +4871,12 @@ export class Wx {
     if(this.echo){
       this.cancelThreats(e.uid);e.alive=false;e.anim="dead";e.dying=0;
       this.echoSaved=this.account.echoWin();this.vfx.finisher(e.pos,e.accent);this.mode="victory";this.endDelay=.6;Ye.win();return;
+    }
+    if(this.trial){
+      const j=this.trial;
+      const rank=grade((j.time-j.bossAt)*4,(j.damage-j.harmAt)*4);
+      if(["A","S"].includes(rank))this.bounty("rank");
+      this.vfx.finisher(e.pos,e.accent);bossVoice(true,this.wave);finishWave(this);return;
     }
     if(!this.tower&&!this.shard?.peace)award(this,"boss");
     if(this.tower){
@@ -4924,6 +4968,7 @@ export class Wx {
     }
   }
   advanceRound() {
+    if(this.trial&&this.phase==="celebrate"&&this.mode==="playing")return choose(this);
     if (this.mode !== "playing") return;
     // Recruit and resolve each victory normally. Only the final victory
     // advances the run, refreshes health, saves or offers a new ultimate.
@@ -5072,8 +5117,8 @@ export class Wx {
       rare=null;
     }
     this.realm = this.runBiomes[slot];
-    setStage(this,this.tower?{shape:"octagon",objective:"hunt"}:chapter?{shape:chapter[2],objective:chapter[3]}:undefined);
-    this.eventT = this.tower ? 0 : rare ? 3 : e > 1 && $r(this.stageSeed ^ Math.imul(e,731))() < 0.3 ? 5 : 0;
+    setStage(this,this.tower||this.trial?{shape:"octagon",objective:"hunt"}:chapter?{shape:chapter[2],objective:chapter[3]}:undefined);
+    this.eventT = this.tower||this.trial ? 0 : rare ? 3 : e > 1 && $r(this.stageSeed ^ Math.imul(e,731))() < 0.3 ? 5 : 0;
     this.event = rare === "mirage" ? "نعمة السراب" : rare === "abyss" ? "مدّ الهاوية" : "زخّة الشهب";
     this.onEclipse(false);
     const t = this.runBiomes[this.planIndex(e)];
@@ -5158,7 +5203,7 @@ export class Wx {
     }
   }
   saveCheckpoint() {
-    if(this.story||this.tower)return;
+    if(this.story||this.tower||this.trial)return;
     if (this.party || this.training || this.wave < 2 || this.mode !== "playing") return;
     this.saveRecord();
     const save = {
@@ -5276,6 +5321,7 @@ export class Wx {
     } catch {}
   }
   goalFor(e) {
+    if(this.trial)return Math.min(20,4+Math.floor(e*.7));
     return e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3);
   }
   threat(e) {
@@ -5867,6 +5913,7 @@ export class Wx {
     return t;
   }
   backToTitle() {
+    this.trial=null;
     rememberTrace(this);this.recording=null;this.echo=null;endTrail(this);this.dawn=false;this.shard=null;this.reading=false;this.story=false;this.tower=false;
     this.training = this.inspecting = false;
     ((this.paused = !1),
@@ -7537,7 +7584,7 @@ async function ev(s) {
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(), f());
     }),
     ge("#again").addEventListener("click", () => {
-      (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,a.story,a.tower,a.dawn?a.wave:0,a.echo?.frames), f(), _.classList.remove("on"));
+      (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,a.story,a.tower,a.dawn?a.wave:0,a.echo?.frames,a.trial?.id), f(), _.classList.remove("on"));
     }));
   let autoLevel = window.devicePixelRatio > 2 ? "medium" : "high";
   let lowScale = 1;
@@ -7612,6 +7659,7 @@ async function ev(s) {
     }
   }
   setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
+  bindTrials(a,id=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,null,id);f()});
   bindDawn(a,chapter=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()});
   ge("#trace").textContent=english?"↻ Mirror duel":"↻ تحدّي المرآة";
   ge("#trace").onclick=()=>{
@@ -7766,7 +7814,7 @@ async function ev(s) {
       a.paused = !1;
     }),
     ge("#restart").addEventListener("click", () => {
-      ((a.paused = !1), a.startRun(false,a.story,a.tower,a.dawn?a.wave:0,a.echo?.frames), f());
+      ((a.paused = !1), a.startRun(false,a.story,a.tower,a.dawn?a.wave:0,a.echo?.frames,a.trial?.id), f());
     }),
     ge("#retitle").addEventListener("click", () => {
       if(a.training&&returnClass)a.discipline=returnClass;
