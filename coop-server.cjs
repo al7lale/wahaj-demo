@@ -3,6 +3,8 @@ const { randomBytes, randomInt } = require("node:crypto");
 const { readFile } = require("node:fs/promises");
 const { join } = require("node:path");
 const { Wx, partyAPI, ox } = require("./assets/game.js");
+const power=require("./power-room.cjs");
+const {readKit,checkpoint}=require("./assets/raid.js");
 const routes=require("./coop-objectives.cjs");
 const { setStage } = require("./assets/arena.js");
 const { Party, controls } = require("./assets/party.js");
@@ -28,6 +30,7 @@ function effects() {
     slash(p, yaw, color, arc, range, step) { this.relay?.("slash", point(p), color.getHex(), yaw, step, arc, range); },
     element(kind, p, src) { this.relay?.(kind, point(p), point(src)); },
     shockwave(p, c, radius) { this.relay?.("wave", point(p), c.getHex(), radius); },
+    impact(p,a,heavy){this.relay?.('impact',point(p),a,heavy)},
     burst(p, c) { this.relay?.("burst", point(p), c.getHex()); },
     relay: null,
   }, { get: (obj, name) => name in obj ? obj[name] : () => visual });
@@ -62,6 +65,12 @@ function gather(game) {
 
 function beginStage(room) {
   const { game: g, members, seed } = room;
+  if(room.power){
+    g.allowLandEvent=false;
+    room.stage={wave:g.wave,name:"shared",variant:"together",shape:g.layout.shape,
+      zones:[],remaining:0,joined:true,split:false};
+    return;
+  }
   const active = g.party.players.filter(p => members[p.index].socket);
   const name = formation(seed, g.wave, active.length, room.stage, room.weights);
   const stage = room.stage = {
@@ -217,7 +226,9 @@ async function start(room) {
   g.progress.suit = room.members[0].suit;
   g.avatarIndex = room.members[0].girl ? 2 : 0;
   g.nextRunSeed = room.seed;
-  const party = new Party(g, partyAPI(g), room.members.map(m => m.job), 0, false, false, room.members);
+  const route=room.power?power.prepare(room,g):null;
+  const party = new Party(g, partyAPI(g), room.members.map(m => m.job), 0, false, false, room.members,route);
+  if(room.power)power.equip(room);
   for (const p of party.players) {
     const m = room.members[p.index];
     p.hero.name = m.nick;
@@ -234,7 +245,7 @@ async function start(room) {
     if (room.stage?.wave === g.wave && room.stage.split && !room.stage.joined) return;
     fill();
   };
-  g.beginBoss = () => {
+  if(!room.power)g.beginBoss = () => {
     if (g.phase !== "hunt") return;
     room.stage.zones = [];
     delete room.stage.shelter;
@@ -263,6 +274,7 @@ function update(room) {
     }
     room.readyBy=0;
   }
+  if(room.power)power.step(room);
   const dt = 1 / 30;
   const host = g.party.players[0];
   host.silence = (host.silence || 0) + dt;
@@ -283,9 +295,11 @@ function broadcast(room) {
   frame.stage = room.stage;
   frame.connected = members.map(m => !!m.socket);
   frame.loot = frame.loot.slice(0, 5);
-  const raw = JSON.stringify(frame);
-  for (const { socket } of members) {
-    if (socket?.readyState === 1 && socket.bufferedAmount < 65536) socket.send(raw);
+  if(room.power)power.enrich(room,frame);
+  const raw = room.power?null:JSON.stringify(frame);
+  for (const { socket,due } of members) {
+    if (socket?.readyState === 1 && socket.bufferedAmount < 65536)
+      socket.send(raw??JSON.stringify({...frame,deliveries:due.slice(0,12)}));
   }
 }
 
@@ -296,6 +310,7 @@ function welcome(room, member) {
   send(member.socket, {
     type: room.game ? "play" : "lobby", code: room.code, token: member.token,
     slot: room.members.indexOf(member),
+    ...(room.power?{power:true,start:Math.min(...room.members.map(m=>m.start)),run:member.run}:{}),
     roster: room.members.map(({ job, nick, ready, girl }) => ({ job, nick, ready, girl })),
   });
 }
@@ -313,12 +328,12 @@ function hub({ minPlayers = 1, weights = defaults, rooms = new Map(), makeSeed =
       m.socket?.close();
     }
   }
-  function create() {
+  function create(powerMode) {
     let code;
     do {
       code = Array.from(randomBytes(8), n => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
     } while (rooms.has(code));
-    const room = { code, members: [], weights, seed: makeSeed(), last: Date.now(), heartbeat: 0 };
+    const room = { code, power:powerMode, members: [], weights, seed: makeSeed(), last: Date.now(), heartbeat: 0 };
     rooms.set(code, room);
     room.timer = setInterval(() => {
       const now = Date.now();
@@ -356,7 +371,7 @@ function hub({ minPlayers = 1, weights = defaults, rooms = new Map(), makeSeed =
     if (!socket.room) {
       if (msg.coop !== 1 || typeof msg.job !== "string" || !Object.hasOwn(classes, msg.job)) return reject();
       if (msg.create && (rooms.size >= 32 || msg.token)) return reject();
-      const room = msg.create ? create() : rooms.get(msg.code);
+      const room = msg.create ? create(msg.power===true) : rooms.get(msg.code);
       if (!room) return reject();
       let m;
       if (msg.token) {
@@ -365,7 +380,8 @@ function hub({ minPlayers = 1, weights = defaults, rooms = new Map(), makeSeed =
         m.socket?.terminate();
       } else {
         if (room.game || room.starting || room.members.length >= 4) return reject();
-        m = { job: msg.job, nick: alias(msg.nick) || classes[msg.job].name, girl: !!msg.girl,
+        if(room.power&&!readKit(msg.kit))return reject();
+        m = { ...(room.power?{kit:msg.kit,start:checkpoint(msg.start)}:{}),job: msg.job, nick: alias(msg.nick) || classes[msg.job].name, girl: !!msg.girl,
           token: randomBytes(24).toString("hex"), ready: false, seq: -1,
           suit: Number.isSafeInteger(msg.suit) && msg.suit >= -6 && msg.suit <= 1000000 ? msg.suit : 0 };
         room.members.push(m);
@@ -398,6 +414,7 @@ function hub({ minPlayers = 1, weights = defaults, rooms = new Map(), makeSeed =
         if (msg.type==="drawn") member.drawn=true;
         return;
       }
+      if(room.power&&msg.type!=="input")return power.command(room,member,msg);
       if (msg.type !== "input" || !Number.isSafeInteger(msg.seq) || msg.seq <= member.seq ||
           typeof msg.keys !== "object" || !msg.keys) return;
       member.seq = msg.seq;

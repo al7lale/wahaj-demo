@@ -77,7 +77,11 @@ function unitView(unit) {
   return {
     id: unit.uid,
     kind: unit.enemyKind,
-    role: unit.role,
+    ...(unit.prize?{prize:true}:{}),
+    ...(unit.node?{node:unit.anchor?2:1}:{}),
+    ...(unit.master!=null?{master:unit.master,body:unit.originBoss,gauge:unit.gauge,broken:unit.broken,shields:unit.shields,
+      title:unit.title,name:unit.name,buried:unit.buried,hover:unit.hover}:{}),
+    role: unit.role,hunter:unit.hunter,veteran:unit.veteran,
     shieldOpen: unit.role==="vanguard"?!unit.badge?.visible:undefined,
     origin: unit.originRealm,
     kit: unit.kit,
@@ -106,6 +110,11 @@ function applyUnit(unit, view) {
   unit.vel.subVectors(to, unit.pos).multiplyScalar(16);
   unit.yaw = view.y;
   unit.hop = view.h;
+  if(view.master!=null){
+    unit.rig.visible=!view.buried;
+    unit.shields=view.shields;unit.gauge=view.gauge;unit.broken=view.broken;unit.title=view.title;
+    unit.name=view.name;unit.hover=view.hover||0;
+  }
   unit.hp = view.hp;
   unit.maxHp = view.max;
   unit.scale = view.scale;
@@ -132,7 +141,7 @@ export class Party {
     this.events = [];
     this.roster = roster;
     this.players = [];
-    game.startRun(false,false,false,0,null,bots?route:null);
+    game.startRun(false,false,false,0,null,bots||game.authoritative&&!replica?route:null);
     if (slot || replica) game.clearCombat();
     game.party = this;
     for (const [index, job] of roster.entries()) {
@@ -425,9 +434,9 @@ export class Party {
     g.assisted = !!frame.assisted;
     g.champion = frame.champion;
     g.mode = frame.mode === "defeat" ? "defeat" : "playing";
-    if (g.phase !== frame.phase && ["boss", "celebrate"].includes(frame.phase))
+    if (g.phase !== frame.phase && (frame.phase==="boss"||frame.phase==="celebrate"&&(!frame.power||g.phase==="boss")))
       this.api.bossVoice?.(frame.phase === "celebrate", frame.wave);
-    if (g.phase !== frame.phase && frame.phase === "celebrate") g.unlockSuit(frame.wave);
+    if (!frame.power && g.phase !== frame.phase && frame.phase === "celebrate") g.unlockSuit(frame.wave);
     g.phase = frame.phase;
     g.wave = frame.wave;
     g.runBiomes[g.planIndex(g.wave)] = g.realm;
@@ -462,7 +471,7 @@ export class Party {
       }
       applyUnit(hero, view);
     }
-    if (save) record(g, victory);
+    if (save&&!frame.power) record(g, victory);
     g.active().cd = me.cd;
     g.active().cdMax = me.cdMax;
     g.rageT = me.rage;
@@ -545,8 +554,11 @@ export class Party {
     }
     for (const [type, origin, detail, yaw, step, arc, range] of frame.events) {
       const at = pos(origin);
-      if (Object.hasOwn(palette, type)) g.vfx.element(type, at, pos(detail));
+      if(type==="laugh"||type==="cry")this.api.bossVoice?.(type==="cry",frame.wave);
+      else if (Object.hasOwn(palette, type)) g.vfx.element(type, at, pos(detail));
       else if (type === "slash") g.vfx.slash(at, yaw, new Color(detail), arc, range, step);
+      else if(type==="beam")g.beam(at,pos(detail));
+      else if(type==="impact")g.vfx.impact(at,detail,yaw);
       else if (type === "burst") g.vfx.burst(at, new Color(detail), 7, 4);
       else if (type === "wave") g.vfx.shockwave(at, new Color(detail), yaw);
     }
@@ -559,6 +571,7 @@ export class Party {
     g.poseRage(dt);
     g.paintEyes();
     for (const unit of [...this.owned.values(), ...this.players.map((p) => p.hero)]) {
+      if(unit.corona)unit.corona.rotation.z+=dt*1.8;
       if (unit.goal) unit.pos.lerp(unit.goal, 1 - Math.exp(-24 * dt));
       if (!unit.alive && unit.kind === "enemy") unit.dying += dt;
       unit.walk += dt * Math.min(9, unit.vel.length());

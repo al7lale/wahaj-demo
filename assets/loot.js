@@ -11,6 +11,7 @@ export function clearLoot(g){
 export function drop(g,enemy,boss,sound,random=Math.random){
  const t=g.trial;
  if(t?.tier==null||g.phase==="celebrate")return;
+ if(g.personalDrop)return g.personalDrop(enemy,boss?"boss":enemy.hunter?"hunter":"drop");
  const last=t.power&&g.kills+1>=g.killGoal&&!t.found.length&&!t.loot.length;
  if(!enemy.hunter&&!boss&&!last&&random()>.26)return;
  const count=t.mod==="double"?2:1;

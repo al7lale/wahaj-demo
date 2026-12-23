@@ -27,7 +27,7 @@ export function combatSpec(n,r){
 }
 export function entry(g){
  const b=bag(g.account.state,g.discipline),n=Number(g.trial.id.slice(5));
- return n<=(b.checkpoint||1)?n:1;
+ return g.authoritative||n<=(b.checkpoint||1)?n:1;
 }
 export function spec(n,r){
  const tier=tierOf(n),extra=Math.min(2,Math.max(0,n-40)*.028);

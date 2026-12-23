@@ -19,7 +19,7 @@ export function prepare(g){
  t.encounter={start:t.time,harm:t.damage,goal:g.killGoal,chance,
    pending:(g.bonusRandom||Math.random)()<chance};
 }
-function crown(b){
+export function crown(b){
  for(const m of b.mats){
    if(m.userData.face)continue;
    m.color?.multiplyScalar(.72);
@@ -34,12 +34,13 @@ function crown(b){
  }
  b.root.add(ring);b.corona=ring;
 }
-export function summon(g,make,sound){
+export function summon(g,make,sound,voice){
+ voice?.(false,g.wave);g.vfx.relay?.("laugh",[0,0]);
  const t=g.trial,q=t.encounter,h=g.active();
  q.pending=false;
  const b=q.foe=make(1,g.lib,6);
  b.prize=true;b.team="foe";b.ai="intro";b.aiT=0;b.scale*=1.25;
- b.hp=b.maxHp=Math.round(t.bossLife*.44);
+ b.hp=b.maxHp=Math.round(t.bossLife*.44*(1+.10*g.remoteFighters.length));
  g.party?.scaleEnemy(b);
  b.pos.copy(g.spawnPoint(h,h.yaw+1.2,5.4,b.radius));g.clampPos(b.pos,b.radius);
  b.yaw=Math.atan2(h.pos.x-b.pos.x,h.pos.z-b.pos.z);
@@ -51,7 +52,7 @@ export function summon(g,make,sound){
  for(const [i,hz] of [220,330,554,880].entries())sound(.46,hz*.7,hz,"triangle",.16,.11*i);
  g.banner("✦",en?"Bonus boss appeared!":"ظهر البوس البونص!",en?"28s · Earn a +3 skip card":"٢٨ ثانية · اربح بطاقة تخطي ٣ راوندات",1.85);
 }
-export function resolve(g,b,sound){
+export function resolve(g,b,sound,voice){
  const t=g.trial,q=t.encounter;
  if(!b.alive||q.foe!==b)return;
  g.cancelThreats(b.uid);b.alive=false;b.anim="dead";b.dying=0;b.sequence=null;
@@ -59,15 +60,21 @@ export function resolve(g,b,sound){
  g.vfx.burst(b.pos,gold,18,4);g.vfx.ring(b.pos,gold,.22,3,.54);
  q.foe=null;
  if(t.time<q.end){
-   const roll=Math.random(),rank=roll<.22?3:roll<.76?2:1;
-   const item=generate(rank);
-   const ok=g.account.gear(g.discipline,{type:"eclipseWin",item,tier:t.tier,expected:g.account.state.gear?.hunts||0});
-   if(ok){
-     q.won=true;t.found.push(item);t.count++;chime(3,sound);
-     g.vfx.popup(b.pos.clone().setY(2.3),"✦ +3  ·  ♦ +"+(8+t.tier*4));
-     g.banner("✦",en?"Skip card +3":"ربحت بطاقة تخطي +٣",(en?["","Rare","Epic","Unique"][rank]:quality[rank])+" · +"+(8+t.tier*4)+" ♦",2);
+   voice?.(true,g.wave);g.vfx.relay?.("cry",[0,0]);
+   if(g.personalDrop){
+     g.personalDrop(b,"bonus");q.won=true;
+     g.banner("✦","ربحتم بطاقة تخطي +٣","لكل بطل عتاده وجواهره",2);
    }else{
-     t.saved=false;g.banner("!",en?"Could not save":"تعذّر حفظ المكافأة","",2);
+     const roll=Math.random(),rank=roll<.22?3:roll<.76?2:1;
+     const item=generate(rank);
+     const ok=g.account.gear(g.discipline,{type:"eclipseWin",item,tier:t.tier,expected:g.account.state.gear?.hunts||0});
+     if(ok){
+       q.won=true;t.found.push(item);t.count++;chime(3,sound);
+       g.vfx.popup(b.pos.clone().setY(2.3),"✦ +3  ·  ♦ +"+(8+t.tier*4));
+       g.banner("✦",en?"Skip card +3":"ربحت بطاقة تخطي +٣",(en?["","Rare","Epic","Unique"][rank]:quality[rank])+" · +"+(8+t.tier*4)+" ♦",2);
+     }else{
+       t.saved=false;g.banner("!",en?"Could not save":"تعذّر حفظ المكافأة","",2);
+     }
    }
  }else{
    b.remove=true;
@@ -75,9 +82,9 @@ export function resolve(g,b,sound){
  }
  if(g.kills>=g.killGoal)g.beginBoss();
 }
-export function tickPrize(g,make,sound){
+export function tickPrize(g,make,sound,voice){
  const t=g.trial,q=t.encounter;
- if(q.pending&&t.time-q.start>=2.5)summon(g,make,sound);
+ if(q.pending&&t.time-q.start>=2.5)summon(g,make,sound,voice);
  if(q.foe){
    q.foe.corona.rotation.z=t.time*1.8;
    if(t.time>=q.end)resolve(g,q.foe,sound);

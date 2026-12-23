@@ -199,18 +199,19 @@ function bossVoice(defeated, wave) {
   if (!nn || !Xn || Ti || !preferences.voices) return;
   const pitch = [0.89, 1.12, 0.98, 1.24][wave % 4];
   const syllables = defeated
-    ? [[0, 1.02, 178, 321, 48]]
+    ? [[0, .95, 185, 408, 49],[.19,.92,158,244,42]]
     : [
-        [0, 0.24, 89, 151, 85],
-        [0.24, 0.235, 92, 164, 81],
-        [0.49, 0.43, 95, 139, 52],
+        [0, .19, 107, 197, 89],
+        [.235, .2, 114, 217, 96],
+        [.475, .21, 94, 183, 87],
+        [.735, .40, 91, 153, 52],
       ];
   for (const [delay, duration, lo, peak, end] of syllables) {
     const at = nn.currentTime + delay;
     const mouth = nn.createGain();
     mouth.gain.setValueAtTime(0, at);
-    mouth.gain.linearRampToValueAtTime(0.34, at + 0.035);
-    mouth.gain.linearRampToValueAtTime(0.24, at + duration * 0.52);
+    mouth.gain.linearRampToValueAtTime((defeated?.24:.41)*preferences.effectsLevel/100, at + 0.035);
+    mouth.gain.linearRampToValueAtTime((defeated?.17:.27)*preferences.effectsLevel/100, at + duration * 0.52);
     mouth.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     mouth.connect(Xn);
     for (const [freq, width, level] of [
@@ -1043,6 +1044,7 @@ const Ua = [
   ],
   hx = new on(0.62, 0.05, 6, 16),
   ux = new ie("#ffffff"),
+  impactAmber=new ie("#ff6b1c"),impactChip=new ie("#ffbe55"),impactRed=new ie("#e04427"),
   Hc = new ie();
 let dx = 1;
 const fx = {
@@ -1504,11 +1506,12 @@ function bx() {
 }
 function Sr(s, e) {
   if(s.mantle) drift(s,e);
-  const t = s.flash;
+  const foe=s.kind==="enemy"&&s.team!=="ally";
+  const t = foe ? s.flash*.28 : s.flash;
   for (const n of s.mats) {
     const i = n.userData.baseEm,
       r = n.userData.baseEmI ?? 0;
-    i && (Hc.copy(i).lerp(ux, t), n.emissive.copy(Hc), (n.emissiveIntensity = r + t * (n.userData.face ? 0.14 : 0.5)));
+    i && (Hc.copy(i).lerp(foe?impactAmber:ux, t), n.emissive.copy(Hc), (n.emissiveIntensity = r + t * (n.userData.face ? 0.14 : 0.5)));
   }
 }
 function br(s, e) {
@@ -2195,7 +2198,12 @@ export function partyAPI(a) {
       let unit;
       if (view.kind === "boss") {
         const index = bn.findIndex((b) => b.kit === view.kit);
-        unit = On(a.wave, a.lib, Math.max(0, index));
+        unit = On(view.prize?1:a.wave, a.lib, Number.isInteger(view.body)?view.body:Math.max(0,index));
+        if(view.prize){unit.prize=true;unit.accent.setHex(0xffbf37);prize.crown(unit)}
+        if(view.master!=null){
+          unit.hue=new ie(["#ffbd54","#c786ff","#56f5ff","#ff5030"][view.master]);
+          a.emblem(unit,view.master);
+        }
       } else {
         unit = xx(["swarmer", "brute", "caster"].includes(view.kind) ? view.kind : "swarmer", a.lib);
         Mx(unit, Object.hasOwn(M_, view.element) ? view.element : "leaf", !!view.shiny);
@@ -2203,11 +2211,17 @@ export function partyAPI(a) {
       if(["charger","flanker","caller","caster","vanguard"].includes(view.role)){
         unit.role=view.role;unit.badge=a.roleBadge(unit);
       }
-      if (a.authoritative && lateIds.includes(view.origin)) mantle(unit, view.origin);
+      if(view.node){
+        unit.node=true;unit.rig.visible=false;
+        const m=new ne(Kt.gem,Bo(view.node===2?0x42faff:0xffbb31,view.node===2?0x10cfff:0xff6d11));
+        m.scale.set(4,7,4);Yt(unit.root,m,0,1,0);
+      }else if (!view.prize&&a.authoritative&&lateIds.includes(view.origin)) mantle(unit, view.origin);
+      if(view.hunter||view.veteran)rounds.mark(unit,!!view.hunter);
       a.scene.add(unit.root);
       return unit;
     },
     sound: artSound,
+    lootSound:xt,
     bossVoice,
     dress,
     dispose: wr,
@@ -2617,7 +2631,7 @@ export class Wx {
     if(this.trial?.loot&&this.mode==="playing")collect(this,t);
     if(this.trial&&this.mode==="playing"&&this.phase!=="celebrate"){
       const j=this.trial;j.time+=t;
-      if(j.power)prize.tickPrize(this,On,xt);
+      if(j.power)prize.tickPrize(this,On,xt,bossVoice);
       while(j.mines.length&&j.mines[0].time<=this.simClock){
         const {p}=j.mines.shift();this.vfx.shockwave(p,Ar,2.3);
         for(const x of this.enemies)if(x.alive&&this.dist(p,x.pos)<2.3)this.damage(x,21,p,1,.15,1,0,Ar,null,false);
@@ -3522,10 +3536,11 @@ export class Wx {
     const _ = e.pos.x - n.x,
       m = e.pos.z - n.z,
       f = Math.hypot(_, m) || 1,
-      M = e.enemyKind === "boss" ? i * 0.35 : i;
+      M = e.enemyKind === "boss" ? (e.sequence||e.ai==="windup"?0:Math.min(.65,i*.12)) : i;
     if (((e.vel.x += (_ / f) * M), (e.vel.z += (m / f) * M), d)) {
-      (o >= e.poise &&
-        ((e.stagger = Math.max(e.stagger, r)),
+      (e.enemyKind!=="boss" && !e.node && o >= e.poise && !(e.flinchUntil>this.simClock) &&
+        ((e.flinchUntil=this.simClock+Math.max(.92,r+.62)),
+        (e.stagger = Math.max(e.stagger, r)),
         (e.anim = "hit"),
         (e.animT = 0),
         (e.hop = Math.min(0.34, e.hop + 0.18)),
@@ -3546,7 +3561,7 @@ export class Wx {
         p > 1
           ? this.vfx.popup(vt(e.pos, 1.8 * e.scale), "فعّال!")
           : p < 1 && this.vfx.popup(vt(e.pos, 1.8 * e.scale), "ضعيف"),
-        this.vfx.burst(e.pos, l, y ? 12 : 7, y ? 6 : 4));
+        this.vfx.impact?this.vfx.impact(e.pos,Math.atan2(_,m),!!(y||g)):this.vfx.burst(e.pos,impactAmber,5,4));
       if(u&&source?.forgeLevel>=2&&preferences.motion&&(g||y)){
         this.vfx.ring(e.pos,this.bladeTint(source),.13,.52*source.forgeLevel,.18);
       }
@@ -3581,7 +3596,7 @@ export class Wx {
   }
   kill(e, source) {
     if (!e.alive) return;
-    if(e.prize)return prize.resolve(this,e,xt);
+    if(e.prize)return prize.resolve(this,e,xt,bossVoice);
     if(e.node){
       e.alive=false;e.dying=1.06;e.remove=true;this.vfx.burst(e.pos,e.accent,13,4);
       if(e.anchor&&--e.anchor.shields===0)strain(this,e.anchor,100);
@@ -3805,7 +3820,7 @@ export class Wx {
   }
   pace(e) {
     const t = this.frost.get(e.uid);
-    if (t && t.freeze > 0) return e.speed * 0;
+    if (t && t.freeze > 0) return 0;
     let n = (this.chill.get(e.uid) ?? 0) > 0 ? 0.32 : 1;
     return (
       t && t.t > 0 && (n *= 0.65),
@@ -4067,6 +4082,7 @@ export class Wx {
     this.stones=[];
   }
   beam(p,q){
+    this.vfx.relay?.("beam",[p.x,p.z],[q.x,q.z]);
     const ray=this.vfx.aimBeam("#57faff");ray.update(vt(p,.7),vt(q,.7));this.vfx.tether(ray,p,.1);
   }
   crystal(pos,owner){
@@ -4077,6 +4093,14 @@ export class Wx {
     c.name=owner?"بلورة الدرع":"بلورة طاقة";return c;
   }
   updateBoss(e, t) {
+    if(e.boundUntil>this.simClock||this.frost.get(e.uid)?.freeze>0){
+      // An intentional freeze interrupts the whole pattern, never just its visible tell.
+      if(e.sequence||e.ai==="windup"){
+        e.sequence=null;e.buried=false;e.rig.visible=true;
+        this.cancelThreats(e.uid);e.recoverFor=.25;
+      }
+      e.vel.set(0,0,0);e.anim="hit";return;
+    }
     if(e.master!=null&&conduct(this,e,t))return;
     if(this.echo)return replay(this,e,t);
     if (e.elite && e.ai !== "intro" && (e.pulse -= t) <= 0) {
@@ -4151,7 +4175,8 @@ export class Wx {
       return;
     }
     if (e.ai === "recover") {
-      ((e.anim = "idle"), (e.vel.x *= Math.exp(-6 * t)), (e.vel.z *= Math.exp(-6 * t)));
+      if(e.master!=null&&e.aiT>.18&&this.dist(e.pos,n.pos)<5)this.circleTarget(e,this.pace(e)*.7,t);
+      else ((e.anim = "idle"), (e.vel.x *= Math.exp(-6 * t)), (e.vel.z *= Math.exp(-6 * t)));
       e.aiT > (e.recoverFor ?? .65) && ((e.ai = "chase"), (e.aiT = 0));
       return;
     }
@@ -4164,12 +4189,17 @@ export class Wx {
         (e.vel.z = Ee.z * r),
         (e.anim = "run"),
         (e.walk += t * r * 1.8))
-      : ((e.vel.x *= Math.exp(-8 * t)), (e.vel.z *= Math.exp(-8 * t)), (e.anim = "idle"));
+      : this.circleTarget(e,r,t);
     const o = Math.max(0.52, 1 - (this.wave - 1) * 0.08);
     if(e.aiT>.38*o&&i<10){
       if(e.master!=null&&(!e.spire||!e.moves||e.moves%3!==0))script(this,e,n);
       else this.startBossAttack(e,n);
     }
+  }
+  circleTarget(b,speed,dt){
+    const sign=(b.moves||0)%2?1:-1;
+    b.vel.set(Math.cos(b.yaw),0,-Math.sin(b.yaw)).multiplyScalar(speed*.61*sign);
+    b.anim="run";b.walk+=dt*speed*1.24;
   }
   startBossAttack(e, t) {
     const serial=(e.moves||0)+1;
@@ -4645,7 +4675,7 @@ export class Wx {
     if(this.trial?.power&&(squad||role==="squad")){
       const t=this.trial,idx=t.spawned++;
       if(!squad)role=["flanker","charger","caster"][idx%3];
-      if(t.tier>=2&&idx%3===0){rounds.mark(i,false);i.hp=i.maxHp=Math.round(i.hp*1.34);i.speed*=1.06}
+      if(t.tier>=2&&idx%3===0){i.veteran=true;rounds.mark(i,false);i.hp=i.maxHp=Math.round(i.hp*1.34);i.speed*=1.06}
     }
     if(e!=="boss"&&role&&(!this.party||this.trial?.power||squad))enlist(this,i,role==="squad"?null:role);
     return (this.scene.add(i.root), this.enemies.push(i), At(i), i);
@@ -4724,7 +4754,7 @@ export class Wx {
       (this.hud.skillCd = e.cd),
       (this.hud.skillCdMax = e.cdMax),
       (this.hud.boss = n
-        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name:n.prize?"⏱ "+Math.max(0,Math.ceil(this.trial.encounter.end-this.trial.time))+" · "+n.name:n.name, prize:n.prize, title:n.prize?(english?"Skip +3":"تخطي +٣"):n.title || "زعيم الدائرة", hp: Math.max(0, n.hp), max: n.maxHp }
+        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name:n.prize?"⏱ "+Math.max(0,Math.ceil(this.trial.encounter.end-this.trial.time))+" · "+n.name:n.name, prize:n.prize, title:n.broken>0?(english?"Guard broken":"كسر التوازن"):n.shields>0?(english?"Crystals ":"بلورات ")+n.shields:n.prize?(english?"Skip +3":"تخطي +٣"):n.title || "زعيم الدائرة", hp: Math.max(0, n.hp), max: n.maxHp }
         : null),
       (this.hud.banner =
         this.bannerT > 0 ? { kicker: this.bannerK, big: this.bannerB, sub: this.bannerS } : null),
@@ -4896,7 +4926,7 @@ export class Wx {
     if (this.phase !== "hunt") return;
     const q=this.trial?.encounter;
     if(q?.foe)return;
-    if(q?.pending&&this.trial.time>q.start)return prize.summon(this,On,xt);
+    if(q?.pending&&this.trial.time>q.start)return prize.summon(this,On,xt,bossVoice);
     if(this.trial?.power?!this.trial.main&&!this.trial.mini:(this.trial?.id==="survival"||this.trial?.loot)&&this.wave%3)return finishWave(this);
     clearLandscapeEvent(this);
     if(this.dawn&&(this.wave===1||this.wave===3)&&!this.shard?.duel){
@@ -5759,8 +5789,9 @@ export class Wx {
     const r = this.frost.get(e.uid) ?? { t: 0, stacks: 0, freeze: 0 };
     ((r.t = 3 * n * i),
       (r.stacks += 1),
-      r.stacks >= 3 &&
-        ((r.freeze = Math.max(r.freeze, n > 0.7 ? 1 : 0.55)),
+      r.stacks >= 3 && !(e.thawUntil>this.simClock) &&
+        ((e.thawUntil=this.simClock+(n>0.7?1.6:3.1)),
+        (r.freeze = Math.max(r.freeze, n > 0.7 ? 1 : 0.55)),
         (r.stacks = 0),
         this.vfx.ring(e.pos, new ie(Gt.ice), 0.15, 1.1, 0.35)),
       this.frost.set(e.uid, r),
@@ -7207,6 +7238,18 @@ class Qx {
       });
     }
   }
+  impact(p,angle,heavy){
+    this.relay?.("impact",[p.x,p.z],angle,heavy);
+    const count=preferences.motion?(heavy?9:5):3;
+    for(let j=0;j<count;j++){
+      const a=angle+(Math.random()-.5)*2.65,r=(heavy?6:4)*(.5+Math.random()*.6);
+      this.dusts.emit({x:p.x,y:.78+Math.random()*.45,z:p.z,
+        vx:Math.sin(a)*r,vz:Math.cos(a)*r,vy:1+Math.random()*2.7,
+        life:.18+Math.random()*.21,size:.115+Math.random()*.115,
+        color:j%3?impactChip:impactRed,g:15});
+    }
+    if(preferences.splatter&&heavy)this.droplets(p);
+  }
   droplets(pos) {
     const tint = new ie("#d63552");
     for (let j = 0; j < 7; j++) {
@@ -8224,7 +8267,7 @@ function nv(s, e) {
     ge("#practice-art").disabled = s.stormT > 0;
     hudText(ge("#practice-score"),s.inspecting ? (english?"Move or attack to begin":"تحرّك أو هاجم للتجربة") : (english?"Damage · ":"الضرر · ") + s.practiceDamage+(s.livePractice?" · ♥ "+Math.ceil(s.active().hp)+"/"+s.active().maxHp:""));
   }
-  if (s.paused)ge("#route-pause").hidden=!s.trial?.power;
+  if (s.paused)ge("#route-pause").hidden=!s.trial?.power||!!s.authoritative;
   if (s.paused)
     ge("#run-info").textContent = [
       classes[s.discipline].name,

@@ -1,3 +1,6 @@
+import {packKit} from "./raid.js";
+import {bag} from "./gear.js";
+import {raidView} from "./raid-play.js";
 import { setStage } from "./arena.js";
 import { Party, controls } from "./party.js";
 import { classes } from "./embers.js";
@@ -117,9 +120,12 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   byId("open-room").addEventListener("click", () => {
     open.textContent = friends?t("أونلاين · غرفة برمز (٢–٤)","Online · private room (2–4)"):t("مغامرة الخادم · ١–٤", "Server adventure · 1–4");
   });
-  open.onclick = () => {
+  let raidStart=0;
+  game.openRaid=n=>{raidStart=n;showRoom()};
+  open.onclick = () => {raidStart=0;showRoom()};
+  function showRoom(){
     byId("room").close();
-    byId("coop-title").textContent = open.textContent;
+    byId("coop-title").textContent = raidStart?t("⚔ القوة والتحدي · أونلاين","⚔ Power challenge · Online"):open.textContent;
     byId("coop-key").placeholder = t("رمز الغرفة", "Invite code");
     byId("coop-key").setAttribute("aria-label", byId("coop-key").placeholder);
     byId("coop-create").textContent = t("إنشاء غرفة خاصة", "Create private room");
@@ -128,8 +134,13 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     byId("coop-resume").textContent = t("استعادة الاتصال", "Reconnect");
     status.textContent = t("التقدّم مشترك في هذه الجلسة · لا يتوقف القتال عند الإيقاف المؤقت",
       "Shared session progress · Combat continues while paused");
+    if(raidStart)status.textContent=t("أنشئ غرفة وشارك الرمز. نبدأ من نقطة حفظ مشتركة ولكل لاعب عتاده وغنائمه.","Share the code. Start at a common checkpoint with individual gear and drops.");
     actions(true);
-    if(validInvite.test(byId("coop-key").value))status.textContent=t("وصلتك دعوة · اضغط انضمام","Invitation ready · tap Join");
+    if(validInvite.test(byId("coop-key").value)){
+      status.textContent=t("وصلتك دعوة · اضغط انضمام","Invitation ready · tap Join");
+      if(new URLSearchParams(location.search).get("power")==="1")
+        status.textContent=t("دعوة للقوة والتحدي · اضغط انضمام","Power Challenge invite · tap Join");
+    }
     panel.showModal();
   };
   function transmit(s, data) {
@@ -153,6 +164,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     old.socket?.close();
     if (old.playing) {
       remember(null);
+      old.raid?.close();
       game.party?.close();
       game.authoritative = false;
       game.arenaSize = old.size;
@@ -254,10 +266,15 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       code.hidden = ready.hidden = invite.hidden = false;
       code.textContent = msg.code;
       const me = msg.roster[msg.slot];
+      s.raidLobby=!!msg.power;
       status.textContent = t("شارك الرمز قبل الجاهزية · تبدأ الجولة عند جاهزية الجميع",
         "Share the code first. Starts when everyone is ready.");
       const alone=friends&&msg.roster.length<2;
       if(alone)status.textContent=t("بانتظار صديق · اضغط الرمز لنسخه أو شارك الدعوة","Waiting for a friend · tap code to copy or share invite");
+      if(msg.power){
+        byId("coop-title").textContent=t("⚔ القوة والتحدي · راوند ","⚔ Power challenge · Round ")+msg.start;
+        if(!alone)status.textContent=t("كل لاعب يحصل على غنائمه · الجاهزية تبدأ القتال","Personal loot · ready up to start");
+      }
       ready.disabled = me.ready||alone;
       ready.textContent = me.ready ? t("بانتظار الفريق", "Waiting") : t("جاهز", "Ready");
       byId("coop-list").replaceChildren(...msg.roster.map(p=>{
@@ -278,12 +295,14 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       game.avatarIndex = msg.roster[msg.slot].girl ? 2 : 0;
       const team = new Party(game, api, msg.roster.map(p => p.job), msg.slot, false, true, msg.roster);
       for (const p of team.players) p.hero.name = msg.roster[p.index].nick;
+      if(msg.power)s.raid=raidView(game,api,msg,packet=>transmit(s,packet));
       s.playing = true;
       document.body.classList.add("coop", "dedicated");
       panel.close();
       startUi();
     } else if (msg.type === "frame" && s.playing) {
       game.party.receive(msg);
+      if(s.raid)s.raid.receive(msg);
       updateHud(msg);
       if (msg.preparing && s.ackSocket!==s.socket) {
         const socket=s.ackSocket=s.socket;
@@ -301,7 +320,8 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     ws.addEventListener("open",()=>clearTimeout(timeout));
     ws.addEventListener("close",()=>clearTimeout(timeout));
     ws.onopen = () => transmit(s, { coop: 1, create: !s.code, code: s.code, token: s.token,
-      job: game.discipline, nick: byId("hero-name").value, girl: game.avatarIndex === 2, suit: game.account.equipped(game.discipline,game.progress) });
+      power:!!s.power,start:s.power||bag(game.account.state,game.discipline).checkpoint||1,
+      kit:packKit(game),job: game.discipline, nick: byId("hero-name").value, girl: game.avatarIndex === 2, suit: game.account.equipped(game.discipline,game.progress) });
     ws.onmessage = evt => {
       if (session !== s || ws !== s.socket) return;
       try { receive(s, JSON.parse(evt.data)); }
@@ -324,7 +344,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   }
   byId("coop-close").onclick = () => session ? close() : panel.close();
   panel.oncancel = () => { if (session) close(); };
-  byId("coop-create").onclick = () => join({});
+  byId("coop-create").onclick = () => join({power:raidStart});
   byId("coop-resume").onclick = () => join(restore());
   byId("coop-key").onpaste=e=>{
     const raw=e.clipboardData?.getData("text")||"";
@@ -352,6 +372,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     url.search="";
     url.hash="";
     url.searchParams.set("room",code.textContent);
+    if(session?.raidLobby)url.searchParams.set("power","1");
     const text=t("وهج ٢ · رمز الغرفة ","WAHAJ II · Room ")+code.textContent;
     if(navigator.share){
       try{await navigator.share({title:"WAHAJ II",text,url:url.href});return}
@@ -369,12 +390,13 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     frame(dt, real, keys, now) {
       const s = session;
       if (!s?.playing) return legacy.frame(dt, real, keys, now);
-      const k = controls(game.paused ? {} : keys);
+      const k = controls(game.paused||s.raid?.waiting ? {} : keys);
       if (now - s.sent >= 40 || k.light || k.skill || k.dodge || k.ult === 0 || game.paused) {
         input(s, k);
         s.sent = now;
       }
       game.party.render(real);
+      s.raid?.render(real);
     },
   };
 }

@@ -26,16 +26,18 @@ export function cover(g,p,to){
 }
 export function strain(g,b,n){
  if(!b?.alive||b.master==null||b.broken>0||b.shields>0)return;
+ // A complete shield puzzle always breaks guard. Chained hits must allow a counter.
+ if(n<100&&b.steadyUntil>g.simClock)return;
  b.gauge=Math.min(100,b.gauge+n);
  if(b.gauge>=100){
-  b.broken=3;b.stagger=3;b.gauge=0;b.sequence=null;b.buried=false;b.rig.visible=true;
+  b.recoverFor=.24;b.steadyUntil=g.simClock+6.5;b.broken=3;b.stagger=3;b.gauge=0;b.sequence=null;b.buried=false;b.rig.visible=true;
   g.cancelThreats(b.uid);b.vel.set(0,0,0);g.feedback(b,"انهيار +50%",150);
  }
 }
 export function bossDamage(g,b,h,dmg,strong){
  if(b.shields>0||b.buried)return 0;
  if(b.broken>0)return Math.round(dmg*1.5);
- if(strong&&!(b.pressureUntil>g.simClock)){strain(g,b,18);b.pressureUntil=g.simClock+.28}
+ if(strong&&!(b.pressureUntil>g.simClock)){strain(g,b,18);b.pressureUntil=g.simClock+.28+.065*(g.remoteFighters?.length||0)}
  if(b.master===1&&!strong&&!b.broken){
   b.history=b.history.filter(t=>g.simClock-t<1.25);b.history.push(g.simClock);
   if(b.history.length>=4){b.history=[];g.feedback(b,"صدّ الصدى",530);return 0}

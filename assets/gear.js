@@ -34,6 +34,33 @@ export function deposit(s,job,item){
 export const skipCount=v=>Math.max(0,(v?.hunts||0)-(v?.spent||0));
 export function operate(s,job,a){
  const b=bag(s,job),v=vault(s);
+ if(a.type==="delivery"){
+   // Idempotent per member, even if the socket drops after a save but before ACK.
+   const {run,seq,wave,tier,item,kind}=a;
+   if(!/^[0-9a-f]{24}$/.test(run)||!Number.isSafeInteger(seq)||seq<1||
+      !Number.isSafeInteger(wave)||wave<1||!tiers[tier])return false;
+   const book=v.deliveries??={};
+   if(seq<=(book[run]||0))return true;
+   if(seq!==(book[run]||0)+1)return false;
+   if(kind==="clear"){
+     b.highest=Math.max(b.highest||1,wave);
+     if(wave%10===0)b.checkpoint=Math.max(b.checkpoint||1,Math.min(31,wave+1));
+     v.onlineBest=Math.max(v.onlineBest||0,wave);
+   }else{
+     if(!["bonus","hunter","boss","drop"].includes(kind)||!item||item.level!==0||
+        !slots[item.slot]||!quality[item.rank]||!sets[item.set]||!Array.isArray(item.subs))return false;
+     // Keep personal gear in a reserve if another tab filled the bag mid-round.
+     if(b.items.length>=120){
+       (b.reserve??=[]).push({...item});
+       if(kind==="boss")bossReward(s,b,v,tier);
+       if(kind==="hunter")v.keys[tier===3?2:1]++;
+     }else if(!operate(s,job,{type:"pickup",item,tier,boss:kind==="boss",treasure:kind==="hunter"}))return false;
+     if(kind==="bonus"){v.hunts=(v.hunts||0)+1;s.gems+=8+4*tier}
+   }
+   book[run]=seq;
+   if(Object.keys(book).length>48)delete book[Object.keys(book)[0]];
+   return true;
+ }
  if(a.type==="round"){
    if(!Number.isSafeInteger(a.wave)||a.wave<1)return false;
    b.highest=Math.max(b.highest||1,a.wave);
@@ -71,17 +98,17 @@ export function operate(s,job,a){
       !Array.isArray(a.item.subs)||a.item.level!==0||(a.boss&&!tiers[a.tier]))return false;
    if(!deposit(s,job,{...a.item}))return false;
    if(a.treasure)v.keys[a.tier===3?2:1]++;
-   if(a.boss){
-     b.tier=Math.max(b.tier,Math.min(3,a.tier+1));
-     v.keys[[0,0,1,2][a.tier]]++;
-     v.dust+=[2,4,8,14][a.tier];
-     s.coins+=20*(1+a.tier);
-   }
+   if(a.boss)bossReward(s,b,v,a.tier);
    return true;
  }
  return change(s,b,v,a);
 }
 
+function bossReward(s,b,v,tier){
+ b.tier=Math.max(b.tier,Math.min(3,tier+1));
+ v.keys[[0,0,1,2][tier]]++;
+ v.dust+=[2,4,8,14][tier];s.coins+=20*(1+tier);
+}
 export const attributes=["الصحة","الدفاع","الهجوم","السرعة","تسريع المهارة","خفض الضرر","الحرج","تجدد المراوغة"];
 export const bonuses=["هجوم +4% / حرج +5%","دفاع +4% / صحة +10%","سرعة +4% / مراوغة +10%"];
 const weights=[1,.72,1,.6,.78,.55,.56,1];
@@ -139,7 +166,9 @@ function change(s,b,v,a){
    for(const p of scrap){
      const gain=salvage(p);v.dust+=gain.dust;s.coins+=gain.coins;
    }
-   b.items=b.items.filter(p=>!scrap.includes(p));return true;
+   b.items=b.items.filter(p=>!scrap.includes(p));
+   while(b.reserve?.length&&b.items.length<120)b.items.push({...b.reserve.shift(),id:++v.serial});
+   return true;
  }
  if(!item)return false;
  switch(a.type){

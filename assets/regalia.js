@@ -63,8 +63,7 @@ export function attach(unit,parts){
    place(ring,unit.root,"aura");
  }
 }
-export function applyGear(g,h){
- const kit=loadout(bag(g.account.state,h.job));
+export function applyGear(g,h,kit=loadout(bag(g.account.state,h.job))){
  attach(h,kit.parts);
  if(!g.training&&!g.tower&&!g.trial?.loot)return;
  h.bare??={maxHp:h.maxHp,speed:h.speed,cdMax:h.cdMax};

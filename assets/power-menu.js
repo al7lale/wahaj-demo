@@ -40,6 +40,8 @@ export function bindPower(g,launch){
    button(head,"×",()=>hub.close());
    node(hub,"div",say("من الراوند ٦ تشتد المواجهة وتتغيّر خطط الوحوش كل ٥ راوندات. نقطة حفظ كل ١٠ حتى ٣١.","Enemies change tactics every 5 rounds from round 6. Checkpoints every 10 through 31."));
    node(hub,"small",say("قد يظهر البوس البونص في أي راوند. السرعة وقلة الإصابات ترفعان فرصتك. اهزمه في ٢٨ ثانية واربح بطاقة تخطي +٣.","Quick, clean clears raise the chance of a bonus boss. Beat it in 28s for a +3 skip card."));
+   if(g.account.state.gear?.onlineBest)
+     node(hub,"small",say("أعلى راوند أنهيته أونلاين ","Best online clear ")+g.account.state.gear.onlineBest,"gain");
    badge(hub);
    const points=node(hub,"div","","points");
    for(const n of [1,11,21,31]){
@@ -50,12 +52,18 @@ export function bindPower(g,launch){
    const play=node(hub,"div","","play-route");
    button(play,say("فردي","Solo")+" · "+start,()=>{hub.close();launch("power"+start)},!ok,"primary").id="route-solo";
    button(play,say("جماعي · اختر ١–٣ بوتات","Squad · 1–3 bots"),()=>{hub.close();g.pickBots("power"+start)},!ok).id="route-team";
+   if(g.openRaid){
+     button(hub,say("⚔ أونلاين · غرفة برمز (٢–٤)","⚔ Online · room code (2–4)"),()=>{
+       hub.close();g.openRaid(start);
+     },!ok,"primary").id="route-online";
+   }
    const foot=node(hub,"footer");
    button(foot,say("✦ تجهيز العتاد","✦ Equipment"),gear);
    button(foot,say("التحدي القصير","Quick hunt"),()=>{hub.close();quick()}).id="route-quick";
  }
  route.onclick=()=>{start=load().checkpoint||1;select();hub.showModal()};
  function refit(){
+   if(g.authoritative)return;
    for(const h of [g.active(),...g.remoteFighters.map(p=>p.hero)]){
      const ratio=h.hp/h.maxHp;
      applyGear(g,h);
@@ -99,7 +107,7 @@ export function bindPower(g,launch){
    button(row,say("العتاد","Equipment"),gear);
    if(message)node(brief,"small",message);
    const v=g.account.state.gear;
-   if(go&&skipCount(v)){
+   if(go&&!g.authoritative&&skipCount(v)){
      const need=3+slotsNeeded(n+3);
      const use=button(brief,say("تخطي ٣ راوندات · إلى ","Skip 3 rounds · to ")+(n+3),()=>{
        const receipt=v.spent||0;
@@ -113,9 +121,14 @@ export function bindPower(g,launch){
      use.id="route-skip";
      if(use.disabled)node(brief,"small",say("الخانات المطلوبة للتخطي والجولة التالية ","Free slots needed for skip and next round ")+need);
    }
+   if(g.authoritative){
+     node(brief,"small",say("غنائمك خاصة بك · جهّز عتادك قبل الجاهزية. بطاقات التخطي محفوظة للفردي والبوتات.","Personal loot · equip before ready. Skip cards saved for solo or bots."));
+     node(brief,"b","","gain").id="raid-team";
+   }
    const foot=node(brief,"footer");
    button(foot,say("القائمة الرئيسية","Home"),()=>{brief.close();by("retitle").click()});
-   button(foot,go?say("الراوند التالي ","Next round ")+n:say("رجوع","Back"),()=>{
+   button(foot,g.authoritative?say("جاهز للراوند ","Ready for round ")+n:go?say("الراوند التالي ","Next round ")+n:say("رجوع","Back"),()=>{
+     if(g.authoritative){go?.();return}
      brief.close();if(go){const advance=go;go=null;advance()}
    },!!go&&(!ok||t.loot.length>0),"primary").id="route-next";
  }
@@ -123,6 +136,16 @@ export function bindPower(g,launch){
    if(hub.open)select();
    if(brief.open){refit();collect(g,0,true);recap()}
  });
+ g.raidSummary=(submit,status,ready)=>{
+   if(!submit){go=null;brief.close();return}
+   if(!brief.open)g.roundSummary(submit);
+   by("raid-team").textContent=status;
+   if(ready){
+     by("route-next").disabled=true;
+     by("route-next").textContent=say("بانتظار الفريق","Waiting for team");
+     for(const b of brief.querySelectorAll(".play-route button"))b.disabled=true;
+   }
+ };
  brief.oncancel=e=>{if(go)e.preventDefault()};
  g.roundSummary=fn=>{
    if(brief.open)return;

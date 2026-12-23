@@ -51,7 +51,7 @@ export function bindArmory(g){
    if(current)wear[current.slot]=selected;
    const view=loadout(b,wear);
    stop();model=g.gearStudio(canvas,view.parts,job);frame=requestAnimationFrame(animate);
-   by("kit-wallet").textContent=classes[job].name+" · "+say("القوة ","Power ")+kit.power+"  |  ◈ "+s.coins+"  ·  ✧ "+v.dust+say(" شظايا"," shards");
+   by("kit-wallet").textContent=classes[job].name+" · "+say("القوة ","Power ")+kit.power+"  |  ◈ "+s.coins+"  ·  ✧ "+v.dust+say(" شظايا"," shards")+(b.reserve?.length?say(" · بانتظار تفريغ الحقيبة "," · Waiting for space ")+b.reserve.length:"");
    const left=by("kit-slots"),right=by("kit-items"),detail=by("kit-info"),actions=by("kit-actions");
    for(const el of [left,right,detail,actions])el.replaceChildren();
    const itemBtn=(parent,p,txt,fn)=>{
