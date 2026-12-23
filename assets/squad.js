@@ -40,7 +40,8 @@ export function reserve(g,u){
  const now=g.simClock;
  if(g.nextStrike>now||g.enemies.filter(x=>x.alive&&x.token>now).length>=2)return false;
  const level=Math.min(5,g.squadPlan?.step||0);
- g.nextStrike=now+.34-.018*level;u.token=now+1.05-.034*level;
+ const pressure=(g.trial?.power||level>0) ? .025 : 0;
+ g.nextStrike=now+.34-.018*level-pressure;u.token=now+1.05-.034*level-pressure;
  return true;
 }
 export function front(u,from){

@@ -155,6 +155,7 @@ export function setupSeason(g) {
       (en?"Revives ":"إنقاذ ") + best.saves,
       "◆ " + d.gems,
       ...d.titles.map(tr),
+      ...(g.account?.state.gear?.hunts?[(en?"✦ Eclipse hunter":"✦ صيّاد الكسوف")+" ×"+g.account.state.gear.hunts]:[]),
     ].join(" · ");
     get("rank-me").dataset.tier = tier(best.wave);
     get("season-label").textContent = en ? "Season "+d.month+" · Free continues today "+d.free : "موسم " + d.month + " · " + d.free + " استكمال مجاني اليوم";

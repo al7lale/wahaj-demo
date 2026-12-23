@@ -31,12 +31,39 @@ export function deposit(s,job,item){
  b.items.push(item);
  return true;
 }
+export const skipCount=v=>Math.max(0,(v?.hunts||0)-(v?.spent||0));
 export function operate(s,job,a){
  const b=bag(s,job),v=vault(s);
  if(a.type==="round"){
    if(!Number.isSafeInteger(a.wave)||a.wave<1)return false;
    b.highest=Math.max(b.highest||1,a.wave);
+   if(a.cleared){
+     const key=a.squad?"teamBest":"soloBest";
+     v[key]=Math.max(v[key]||0,a.wave);
+   }
    if(a.cleared&&a.wave%10===0)b.checkpoint=Math.max(b.checkpoint||1,Math.min(31,a.wave+1));
+   return true;
+ }
+ // All card, currency, checkpoint and item changes share one profile commit.
+ if(a.type==="eclipseWin"){
+   if((v.hunts||0)!==a.expected||![1,2,3].includes(a.item?.rank)||!tiers[a.tier])return false;
+   if(!operate(s,job,{type:"pickup",item:a.item}))return false;
+   v.hunts=a.expected+1;
+   s.gems+=8+4*a.tier;
+   return true;
+ }
+ if(a.type==="skip"){
+   if(!Number.isSafeInteger(a.wave)||a.wave<1||a.wave>b.highest||
+     !skipCount(v)||a.receipt!==(v.spent||0)||b.items.length>117)return false;
+   for(let n=a.wave+1;n<=a.wave+3;n++){
+     const tier=Math.min(3,Math.floor((n-1)/10));
+     const boss=n%10===0||n>=25&&n%10===5;
+     if(!operate(s,job,{type:"pickup",item:generate(roll(drops[tier])),boss,tier}))return false;
+     if(!boss)s.coins+=5*(tier+1);
+     if(n%10===0)b.checkpoint=Math.max(b.checkpoint||1,Math.min(31,n+1));
+   }
+   v.spent=a.receipt+1;
+   b.highest=Math.max(b.highest,a.wave+4);
    return true;
  }
  if(a.type==="pickup"){

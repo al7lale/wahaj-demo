@@ -160,3 +160,15 @@ body.playing #banner.round-title.on{top:max(56px,14%)!important;left:50%;transfo
 @media(max-height:470px){#kit-model #kit-view{max-width:calc(92dvh - 194px);min-width:102px}#armory #kit-slots button{font-size:12px}}
 #kit-info strong{display:block}
 #armory #kit-hero{color-scheme:dark}
+#boss.prize .nm,#boss.prize #bossTitle,#boss.prize #bossName{color:#ffe791;text-shadow:0 1px 3px #12050c}
+#boss.prize #bossHp{background:linear-gradient(90deg,#f05821,#ffd255,#fff4c1)}
+#boss.prize{filter:drop-shadow(0 0 5px #ff862d88)}
+#title .extras #highscores,.forge-panel button.skip-card{background:linear-gradient(125deg,#3a2832,#212039);border:1px solid #f2bd66;color:#ffe19b}
+#highscores small{display:block;max-width:100%;font-size:12px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:#ffefcc}
+#podium[open]{width:min(430px,94vw);text-align:start}
+#podium form{display:flex;gap:6px}
+#podium input{min-width:0;flex:1;background:#0b1729;border:1px solid #647aa1;padding:5px 10px;border-radius:8px;color:white;font:inherit;font-size:16px;user-select:text}
+#podium .podium-list>div{display:grid;grid-template-columns:48px 1fr auto;border-bottom:1px solid #ffffff20;padding:8px 10px;color:#c2d7ff}
+#podium .podium-list>div:first-child{background:#d8932429;color:#ffe093;border-radius:9px}
+.hunter-badge{color:#ffcf60;font-weight:700}
+#round-loot button.skip-card{flex-shrink:0}

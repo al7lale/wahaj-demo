@@ -4,6 +4,8 @@ import {strip,applyGear,attach} from "./regalia.js";
 import * as rounds from "./rounds.js";
 import {watch} from "./pursuit.js";
 import {decorate,venues} from "./sanctums.js";
+import {bindPodium} from "./podium.js";
+import * as prize from "./bonus.js";
 import {bindPower} from "./power-menu.js";
 import {bindFarm,drop,collect,clearLoot} from "./loot.js";
 import {startTrial,finishWave,choose,bindTrials,colors,grade} from "./trials.js";
@@ -1756,10 +1758,9 @@ function Ax(s) {
       e.l.quaternion.multiply(Ki),
       Ki.setFromAxisAngle(Oo, -r),
       e.r.quaternion.multiply(Ki));
-  } else
-    s.kind !== "hero" && s.enemyKind !== "boss" && s.anim === "idle" &&
-      e.spine &&
-      (Ki.setFromAxisAngle(Oo, Math.sin(s.walk * 1.7) * 0.045), e.spine.quaternion.multiply(Ki));
+  }
+  // Enemy torso rotation belongs to the mixer. Constant tracks need not be
+  // rewritten every frame, so multiplying a procedural offset here accumulates.
   const i = s.cape;
   if (i) {
     const r = Math.min(0.92, Math.hypot(s.vel.x, s.vel.z) * 0.11);
@@ -2616,6 +2617,7 @@ export class Wx {
     if(this.trial?.loot&&this.mode==="playing")collect(this,t);
     if(this.trial&&this.mode==="playing"&&this.phase!=="celebrate"){
       const j=this.trial;j.time+=t;
+      if(j.power)prize.tickPrize(this,On,xt);
       while(j.mines.length&&j.mines[0].time<=this.simClock){
         const {p}=j.mines.shift();this.vfx.shockwave(p,Ar,2.3);
         for(const x of this.enemies)if(x.alive&&this.dist(p,x.pos)<2.3)this.damage(x,21,p,1,.15,1,0,Ar,null,false);
@@ -3579,6 +3581,7 @@ export class Wx {
   }
   kill(e, source) {
     if (!e.alive) return;
+    if(e.prize)return prize.resolve(this,e,xt);
     if(e.node){
       e.alive=false;e.dying=1.06;e.remove=true;this.vfx.burst(e.pos,e.accent,13,4);
       if(e.anchor&&--e.anchor.shields===0)strain(this,e.anchor,100);
@@ -4721,7 +4724,7 @@ export class Wx {
       (this.hud.skillCd = e.cd),
       (this.hud.skillCdMax = e.cdMax),
       (this.hud.boss = n
-        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name: n.name, title: n.title || "زعيم الدائرة", hp: Math.max(0, n.hp), max: n.maxHp }
+        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name:n.prize?"⏱ "+Math.max(0,Math.ceil(this.trial.encounter.end-this.trial.time))+" · "+n.name:n.name, prize:n.prize, title:n.prize?(english?"Skip +3":"تخطي +٣"):n.title || "زعيم الدائرة", hp: Math.max(0, n.hp), max: n.maxHp }
         : null),
       (this.hud.banner =
         this.bannerT > 0 ? { kicker: this.bannerK, big: this.bannerB, sub: this.bannerS } : null),
@@ -4829,7 +4832,7 @@ export class Wx {
     }
     if (this.phase !== "hunt") return;
     rounds.fillHunter(this);
-    const e = this.enemies.filter((a) => a.alive&&!a.node&&!a.hunter).length,
+    const e = this.enemies.filter((a) => a.alive&&!a.node&&!a.hunter&&!a.prize).length,
       t = this.dawn&&this.wave===1?3-this.kills:this.dawn&&this.wave===3?Math.min(6,2+Math.floor((this.challenge?.elapsed||0)/4)):this.killGoal - this.kills,
       n = this.roundMod === "assault" ? 2 : 0,
       i = this.arenaSize === "large" ? 2 : this.arenaSize === "mid" ? 1 : 0,
@@ -4891,6 +4894,9 @@ export class Wx {
   }
   beginBoss() {
     if (this.phase !== "hunt") return;
+    const q=this.trial?.encounter;
+    if(q?.foe)return;
+    if(q?.pending&&this.trial.time>q.start)return prize.summon(this,On,xt);
     if(this.trial?.power?!this.trial.main&&!this.trial.mini:(this.trial?.id==="survival"||this.trial?.loot)&&this.wave%3)return finishWave(this);
     clearLandscapeEvent(this);
     if(this.dawn&&(this.wave===1||this.wave===3)&&!this.shard?.duel){
@@ -5215,7 +5221,7 @@ export class Wx {
     }
     const venue=this.tower||this.trial?.power?venues[(e-1)%4]:null;
     if(venue)this.runBiomes[slot]=venue.realm;
-    if(this.trial?.power)rounds.configure(this,e,slot);
+    if(this.trial?.power){rounds.configure(this,e,slot);prize.prepare(this)}
     this.realm = this.runBiomes[slot];
     setStage(this,this.tower||this.trial?{shape:venue?.shape||"octagon",objective:"hunt"}:chapter?{shape:chapter[2],objective:chapter[3]}:undefined);
     this.eventT = this.tower||this.trial ? 0 : rare ? 3 : e > 1 && $r(this.stageSeed ^ Math.imul(e,731))() < 0.3 ? 5 : 0;
@@ -7769,7 +7775,7 @@ async function ev(s) {
   }
   setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
   const launchTrial=id=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,null,id);f()});
-  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a);bindPower(a,launchTrial);bindChests(a,xt,Mr);
+  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a);bindPower(a,launchTrial);bindPodium(a);bindChests(a,xt,Mr);
   bindDawn(a,chapter=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
   ge("#trace").textContent=english?"↻ Mirror duel":"↻ تحدّي المرآة";
   ge("#trace").onclick=()=>{
@@ -8246,6 +8252,7 @@ function nv(s, e) {
     hudText(ge("#quota"),t.boss
       ? challengeLabel(s) || tr("الزعيم في الحلبة")
       : s.shard?.road?s.shard.label:challengeLabel(s) || `${english?"Enemies":"الوحوش"}: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
+    ge("#boss").classList.toggle("prize",!!t.boss?.prize),
     ge("#boss").classList.toggle("on", !!t.boss && t.mode === "playing"),
     t.boss &&
       (hudText(ge("#bossName"),t.boss.name),

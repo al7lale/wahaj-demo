@@ -7,6 +7,39 @@ const {randomBytes}=require("node:crypto");
 const {WebSocketServer}=require("ws");
 const {hub}=require("../coop-server.cjs");
 
+// Friendly scores for this private test link only. A player can update their
+// own nickname and bests. Never return browser identifiers in the standings.
+function standings(){
+ const board=new Map();
+ return function scores(req,res,origin){
+   const end=(status,payload={})=>{
+     res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"});
+     res.end(JSON.stringify(payload));
+   };
+   const list=()=>end(200,Object.fromEntries(["solo","team"].map(mode=>[mode,
+     [...board.values()].filter(p=>p[mode]>0).sort((a,b)=>b[mode]-a[mode]).slice(0,20)
+       .map(p=>({name:p.name,wave:p[mode]}))])));
+   if(req.method==="GET")return list();
+   if(req.method!=="POST"||!origin||req.headers.origin!==origin||
+      req.headers["content-type"]!=="application/json")return end(403);
+   let body="";
+   req.setEncoding("utf8");
+   req.on("data",chunk=>{if(body.length<=512)body+=chunk});
+   req.on("end",()=>{
+     if(body.length>512)return end(413);
+     let data;
+     try{data=JSON.parse(body)}catch{return end(400)}
+     const {id,name,solo,team}=data||{};
+     if(typeof id!=="string"||!/^[0-9a-f]{32}$/.test(id)||typeof name!=="string"||
+        !name.trim()||!/^[\p{L}\p{M}\p{N}_ -]{1,16}$/u.test(name)||
+        ![solo,team].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=99999))return end(400);
+     const old=board.get(id);
+     if(!old&&board.size>=512)return end(429);
+     board.set(id,{name:name.trim(),solo:Math.max(solo,old?.solo||0),team:Math.max(team,old?.team||0)});
+     list();
+   });
+ };
+}
 function createPartyTest(file){
  const html=readFileSync(file,"utf8");
  if(!html.includes("wahaj/coop.js")||!html.includes("<head>"))throw Error("Build portable client first");
@@ -14,8 +47,10 @@ function createPartyTest(file){
  const zipped=gzipSync(data);
  const key="/"+randomBytes(16).toString("hex")+"/";
  const rooms=new Map(),dispatch=hub({rooms,minPlayers:2});
+ const scores=standings();
  let origin;
  const server=createServer((req,res)=>{
+   if(req.url===key+"scores")return scores(req,res,origin);
    if(req.url.split("?")[0]!==key||!["HEAD","GET"].includes(req.method)){
      res.writeHead(404);res.end();return;
    }

@@ -10,7 +10,7 @@ export const goal=n=>4+2*tierOf(n)+Math.floor(((n-1)%10)/3)+(n>5?1:0);
 export function combatSpec(n,r){
  const p=spec(n,r);
  if(n>=6&&n<=30&&(n-1)%10>=5){
-   p.life*=[1.26,1.21,1.19][p.tier];
+   p.life*=[1.30,1.21,1.19][p.tier];
    p.hit*=[1.20,1.16,1.14][p.tier];
    p.speed*=[1.07,1.045,1.045][p.tier];
  }
@@ -18,6 +18,11 @@ export function combatSpec(n,r){
    const steps=Math.min(6,Math.floor((n-31)/5));
    p.life+=steps*.22;p.hit+=steps*.11;p.speed+=steps*.018;
  }
+ // Small steps inside each bracket. Keep the checkpoint stat baselines.
+ const climb=n>65?1:((n-1)%5)/4;
+ p.life+=.045*climb;
+ p.hit+=.04*climb;
+ p.speed=p.speed*1.025+.01*climb;
  return p;
 }
 export function entry(g){

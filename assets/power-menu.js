@@ -1,4 +1,4 @@
-import {bag,loadout,quality,colors,slots,tierLabel} from "./gear.js";
+import {skipCount,bag,loadout,quality,colors,slots,tierLabel} from "./gear.js";
 import {button,node} from "./armory.js";
 import {planFor} from "./squad.js";
 import {goal,tierOf,target} from "./rounds.js";
@@ -14,6 +14,11 @@ export function bindPower(g,launch){
  let start=1,go=null;
  const gear=()=>by("open-gear").click();
  function load(){return bag(g.account.refresh(),g.discipline)}
+ const slotsNeeded=n=>(goal(n)+2)*(n>10?2:1)+1;
+ function badge(panel){
+   const v=g.account.state.gear;
+   if(v?.hunts)node(panel,"div","✦ "+say("صيّاد الكسوف","Eclipse hunter")+" ×"+v.hunts+"  ·  "+say("بطاقات تخطي +٣","Skip cards +3")+" ×"+skipCount(v),"hunter-badge");
+ }
  function info(panel,b,n){
    const power=loadout(b).power;
    const row=node(panel,"div","","round-info");
@@ -22,7 +27,7 @@ export function bindPower(g,launch){
    node(row,"span",say("أعلى راوند ","Best round ")+(b.highest||1));
    node(row,"span",say("الحقيبة ","Bag ")+b.items.length+"/120");
    if(n>=31)node(panel,"small",say("مقاومة الكسوف · طوّر قطعًا فريدة أو أسطورية إلى +5 وفعّل طقمًا.","Eclipse resistance · equip Unique or Legendary +5 and activate a set."));
-   const required=(goal(n)+2)*(n>10?2:1);
+   const required=slotsNeeded(n);
    if(b.items.length+required<=120)return true;
    node(panel,"div",say("وفّر خانات فارغة قبل القتال لتفادي فقد الغنائم · المطلوب ","Free slots needed before battle · ")+required,"loss");
    return false;
@@ -34,6 +39,8 @@ export function bindPower(g,launch){
    node(head,"strong",route.textContent);
    button(head,"×",()=>hub.close());
    node(hub,"div",say("من الراوند ٦ تشتد المواجهة وتتغيّر خطط الوحوش كل ٥ راوندات. نقطة حفظ كل ١٠ حتى ٣١.","Enemies change tactics every 5 rounds from round 6. Checkpoints every 10 through 31."));
+   node(hub,"small",say("قد يظهر البوس البونص في أي راوند. السرعة وقلة الإصابات ترفعان فرصتك. اهزمه في ٢٨ ثانية واربح بطاقة تخطي +٣.","Quick, clean clears raise the chance of a bonus boss. Beat it in 28s for a +3 skip card."));
+   badge(hub);
    const points=node(hub,"div","","points");
    for(const n of [1,11,21,31]){
      const locked=n>(b.checkpoint||1);
@@ -73,6 +80,8 @@ export function bindPower(g,launch){
      chip.style.color=colors[p.rank];
    }
    if(!t.found.length)node(list,"span",say("لم تسقط قطعة بعد","No drops yet"));
+   if(t.encounter?.won)node(brief,"strong",say("بطاقة تخطي +٣ جديدة","New skip card +3")+" · +"+(8+t.tier*4)+" ♦","gain");
+   badge(brief);
    const ok=info(brief,b,n);
    if(t.saved===false)node(brief,"div",say("تعذّر حفظ بعض التقدّم","Save error"),"loss");
    const row=node(brief,"div","","play-route");
@@ -89,6 +98,21 @@ export function bindPower(g,launch){
    },!scrap.length);
    button(row,say("العتاد","Equipment"),gear);
    if(message)node(brief,"small",message);
+   const v=g.account.state.gear;
+   if(go&&skipCount(v)){
+     const need=3+slotsNeeded(n+3);
+     const use=button(brief,say("تخطي ٣ راوندات · إلى ","Skip 3 rounds · to ")+(n+3),()=>{
+       const receipt=v.spent||0;
+       use.textContent=say("تأكيد صرف بطاقة · تخطي ","Confirm one card · skip ")+[n,n+1,n+2].join(" / ");
+       node(brief,"small",say("٣ قطع وذهب ومكافآت الزعماء. تُسجّل في الصدارة الجولات التي تقاتل فيها فقط.","3 items, gold and boss rewards. Only fought rounds count on the board."));
+       use.onclick=()=>{
+         if(!go||!go(receipt))return recap(say("تعذّر استخدام البطاقة","Card unavailable"));
+         go=null;brief.close();
+       };
+     },b.items.length+need>120||!!t.loot.length,"skip-card");
+     use.id="route-skip";
+     if(use.disabled)node(brief,"small",say("الخانات المطلوبة للتخطي والجولة التالية ","Free slots needed for skip and next round ")+need);
+   }
    const foot=node(brief,"footer");
    button(foot,say("القائمة الرئيسية","Home"),()=>{brief.close();by("retitle").click()});
    button(foot,go?say("الراوند التالي ","Next round ")+n:say("رجوع","Back"),()=>{

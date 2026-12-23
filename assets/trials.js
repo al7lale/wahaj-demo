@@ -37,9 +37,9 @@ export function claim(g,key){
  else t.perks[key]=true;
  next(g);return true;
 }
-export function next(g){
+export function next(g,skip=0){
  const t=g.trial,h=g.active();
- g.clearCombat();t.mines=[];g.wave++;g.phase="hunt";g.kills=0;g.killGoal=g.goalFor(g.wave);
+ g.clearCombat();t.mines=[];g.wave+=1+skip;g.phase="hunt";g.kills=0;g.killGoal=g.goalFor(g.wave);
  g.burn.clear();g.chill.clear();g.frost.clear();g.shock.clear();
  h.vel.set(0,0,0);h.pos.set(0,0,0);h.reflection=null;h.yaw=-3*Math.PI/4;
  h.iFrame=.8;
@@ -74,9 +74,16 @@ export function choose(g){
  if(t.tier!=null){
    collect(g,0,true);
    if(t.power){
-     if(!g.account.gear(g.discipline,{type:"round",wave:g.wave,cleared:true}))t.saved=false;
+     if(!g.account.gear(g.discipline,{type:"round",wave:g.wave,cleared:true,squad:!!g.party}))t.saved=false;
+     else g.notifyScore?.();
      g.reading=true;
-     g.roundSummary?.(()=>{if(g.trial===t&&g.reading)next(g)});
+     const cleared=g.wave;
+     g.roundSummary?.(receipt=>{
+       if(g.trial!==t||!g.reading||g.wave!==cleared)return false;
+       if(receipt!=null&&!g.account.gear(g.discipline,{type:"skip",wave:cleared,receipt}))return false;
+       next(g,receipt==null?0:3);
+       return true;
+     });
      return;
    }
    if(g.wave<3)return next(g);
