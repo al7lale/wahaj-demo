@@ -11,8 +11,8 @@ android {
         applicationId 'com.wahaj.light'
         minSdk 28
         targetSdk 36
-        versionCode 5
-        versionName '1.4-light'
+        versionCode 6
+        versionName '1.4.1-light'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -23,7 +23,15 @@ android {
 tasks.register('copyGame',Sync){
     from('..'){
         exclude 'assets/index-CUwd7Cxh.js'
-        include 'assets/*','models/*','icons/*','index.html','manifest.webmanifest'
+        include 'assets/*','models/*','icons/icon-192.png','index.html'
+    }
+    from('..') { include 'manifest.webmanifest' }
+    doLast {
+        // Keep the offline WebView manifest aligned with the one packaged icon.
+        def manifestFile = new File(destinationDir, 'manifest.webmanifest')
+        def web = new groovy.json.JsonSlurper().parse(manifestFile,'UTF-8')
+        web.icons = web.icons.findAll { it.sizes == '192x192' }
+        manifestFile.setText(groovy.json.JsonOutput.toJson(web),'UTF-8')
     }
     into 'build/game'
 }

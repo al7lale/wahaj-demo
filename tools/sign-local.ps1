@@ -7,7 +7,7 @@ $file=Join-Path $dir 'upload.p12'
 $vault=Join-Path $dir 'upload.dpapi'
 $root=Split-Path $PSScriptRoot -Parent
 $bundle=Join-Path $root 'android/build/outputs/bundle/release/WahajLight-release.aab'
-$signed=Join-Path $root 'android/build/Wahaj-II-Light-1.4-release.aab'
+$signed=Join-Path $root 'android/build/Wahaj-II-Light-1.4.1-release.aab'
 try {
   if($Initialize){
     if(Test-Path -LiteralPath $dir){throw 'Existing signing directory. Do not replace it.'}
