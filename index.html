@@ -28,7 +28,7 @@
   <body>
     <canvas id="c"></canvas>
     <dialog id="bot-picker" aria-labelledby="pick-title">
-      <header><strong id="pick-title">اختر رفاقك</strong><span id="pick-count"></span></header>
+      <header><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span></header>
       <div id="pick-slots"></div>
       <div id="pick-grid"></div>
       <footer><button id="pick-back">رجوع</button><button id="pick-random">اختيار عشوائي</button><button id="pick-go" disabled>ابدأ المغامرة</button></footer>
@@ -314,7 +314,7 @@
         <strong id="room-role"></strong>
         <p id="room-status" role="status"></p>
         <div id="room-actions">
-          <button id="bots" type="button">تشكيلة فورية · أنت و٣ بوتات</button>
+          <button id="bots" type="button">اختر البوتات (١–٣)</button>
           <button type="button" id="create-room" class="accept">إنشاء غرفة</button>
           <form id="join-form">
             <input
