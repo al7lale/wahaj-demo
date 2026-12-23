@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  });
  await p.goto('http://127.0.0.1:'+server.address().port+'/?debug=1&seed=2026');
  const ready=()=>p.waitForFunction(()=>window.__WAHAJ?.ready);
- const snap=id=>p.screenshot({path:'evidence/trail/'+id+'.png'});
+ const snap=id=>p.screenshot({path:(process.env.DAWN_DIR||'evidence/trail')+'/'+id+'.png'});
  const choose=i=>p.locator('#chron-actions button').nth(i).tap();
  await ready();await p.tap('#dawn');await choose(0);
  for(let w=1;w<=4;w++){
@@ -31,8 +31,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
      }
      if(!s.found)throw Error("missed memory");
      if(g.wave===3){g.challenge.elapsed=13.999;await new Promise(requestAnimationFrame)}
-     if(g.phase!==([1,3].includes(g.wave)?"celebrate":"boss"))throw Error(g.phase);
+     if(g.wave%2===0 && g.phase!=="boss")throw Error(g.phase);
    });
+   if(w%2){
+     await p.waitForSelector('#chronicle[open]');
+     await snap('guardian'+w);await choose(1);
+     await p.waitForFunction(()=>inspectRun().phase==='celebrate');
+   }
    if(w===2){await snap('peace');await choose(0)}
    else if(w===4)await p.evaluate(async()=>{
     const g=inspectRun();

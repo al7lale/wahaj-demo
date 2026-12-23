@@ -28,3 +28,7 @@ Counts below are generated landscape triangles only, excluding the sky, original
 | Crystal Caverns | 4,644 | 7,190 |
 | Celestial Realm | 1,998 | 3,691 |
 The five additional solo and server realms are described by assets/realms.js. Their enemy ornament meshes and vertex colors are original procedural work created here. Materials are owned per actor and the five geometries are reused. No paid assets were imported.
+
+## Eclipse Falcon and combat pass
+
+The original Falcon portrait in assets/falcon.webp was generated using ImageGen for this project's roster. In-game clothing, weapons, boss ornaments, effects, seals and skill glyphs are implemented with local code and the existing character rigs. This pass introduced no downloaded model pack, new audio pack or paid game asset. The portable playtest embeds the offline bundle, including the inherited libraries. Keep their notices with the distribution.

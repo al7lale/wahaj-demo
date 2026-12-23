@@ -5,7 +5,7 @@ const titles=["Dune Sultan","Echo Lord","Shard Warden","Eclipse King"];
 const hues=["#ffbd54","#c786ff","#56f5ff","#ff5030"];
 const point=(p,a,r)=>new V(p.x+Math.sin(a)*r,0,p.z+Math.cos(a)*r);
 export function arm(g,b,id){
- b.master=id;b.gauge=0;b.scoreHits=0;b.history=[];b.hue=new Color(hues[id]);
+ b.master=id;b.gauge=0;b.history=[];b.hue=new Color(hues[id]);
  const name=(en?titles:masters)[id];b.title=name;
  if(!g.tower)b.name=name;
  g.emblem(b,id);
@@ -40,6 +40,8 @@ export function bossDamage(g,b,h,dmg,strong){
 }
 export function metamorph(g,b){
  b.sequence=null;b.rig.visible=true;b.buried=false;
+ b.variant=null;b.repeat=false;
+ g.flash=.58;g.vfx.spark(b.pos.clone().setY(2.1),b.hue);
  g.vfx.ring(b.pos,b.hue,.3,5,.74);g.vfx.burst(b.pos,b.hue,22,5);
  b.ai="recover";b.aiT=0;b.vel.set(0,0,0);
  if(b.master===0)for(const sign of [1,-1]){
@@ -73,7 +75,11 @@ export function script(g,b,h){
   });
  };
  b.moves=(b.moves||0)+1;b.yaw=a;b.ai="pattern";b.aiT=0;b.vel.set(0,0,0);
- const alternate=b.variant==null?dist>5:!b.variant;b.variant=alternate;
+ // Adapt the opener to spacing. Never repeat the same pattern more than twice.
+ const preference=(plus&&(id===0||id===3))||id===2||dist>5;
+ const mix=Math.sin((g.stageSeed%104729||0)+b.moves*9.073+id*23.3);
+ const alternate=b.variant==null ? preference : (b.repeat||mix<.35) ? !b.variant : preference;
+ b.repeat=alternate===b.variant;b.variant=alternate;
  if(id===0){
   if(!alternate){
    b.buried=true;b.rig.visible=false;disk(0,dest,2.2,17,plus?.54:.76);
@@ -137,17 +143,24 @@ export function conduct(g,b,dt){
  }
  if(s.laser&&s.elapsed>.76){
   const {angle,p}=s.laser,dir=angle+(s.elapsed-.76)*1.09;
-  const end=point(p,dir,11);b.yaw=dir;
+  let reach=11;
+  for(const pillar of g.stones||[]){
+   const dx=pillar.x-p.x,dz=pillar.z-p.z;
+   const r=dx*Math.sin(dir)+dz*Math.cos(dir);
+   const cross=dx*Math.cos(dir)-dz*Math.sin(dir);
+   if(r>0&&Math.abs(cross)<.78)reach=Math.min(reach,Math.max(.02,r-Math.sqrt(.78*.78-cross*cross)));
+  }
+  const end=point(p,dir,reach);b.yaw=dir;
   if(!(s.next>s.elapsed)){g.beam(p,end);s.next=s.elapsed+.077}
   for(const h of g.friendlies()){
    const x=h.pos.x-p.x,z=h.pos.z-p.z,r=x*Math.sin(dir)+z*Math.cos(dir);
-   if(r>0&&r<11&&Math.abs(x*Math.cos(dir)-z*Math.sin(dir))<.51&&!cover(g,p,h.pos)&&!(s.hit>s.elapsed)){
+   if(r>0&&r<reach&&Math.abs(x*Math.cos(dir)-z*Math.sin(dir))<.51&&!cover(g,p,h.pos)&&!(s.hit>s.elapsed)){
     g.hurtFriend(h,g.threat(15),2,p);s.hit=s.elapsed+.62;
    }
   }
  }
  if(s.elapsed>=s.end){
-  b.sequence=null;b.ai="recover";b.aiT=0;b.recoverFor=b.evolved?.48:.76;
+  b.sequence=null;b.ai="recover";b.aiT=0;b.recoverFor=(b.evolved?.45:.65)+.09*Math.cos((b.moves||1)*4.2);
  }
  return true;
 }

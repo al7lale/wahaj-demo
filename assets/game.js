@@ -2679,6 +2679,7 @@ export class Wx {
       (e.hop = 0),
       (e.flash = 0),
       (e.stagger = 0),
+      (e.evadeReady = 0),
       (e.iFrame = 0),
       (e.swing = null),
       (e.cd = 0),
@@ -2713,7 +2714,7 @@ export class Wx {
         : e === "dodge"
           ? t.anim === "skill" ||
             (t.swing?.kind === "heavy" && t.swing.t < t.swing.wind * 0.8) ||
-            (t.anim === "dodge" && t.animT < 0.2)
+            (t.anim === "dodge" && t.animT < 0.2) || (this.trial&&this.simClock<t.evadeReady)
             ? !1
             : (this.startDodge(), !0)
           : t.anim === "dodge" ||
@@ -2805,6 +2806,7 @@ export class Wx {
       const p=this.active().pos.clone();this.trial.mines.push({p,time:this.simClock+.52});this.trial.nextMine=this.simClock+1.4;
       this.vfx.ring(p,Ar,.15,2.3,.52);
     }
+    if(this.trial)this.pilot().evadeReady=this.simClock+.56;
     this.dashWindow=.68;
     const e = this.pilot(),
       t = jt.length();
@@ -2825,6 +2827,15 @@ export class Wx {
       Ye.dodge(),
       this.vfx.dust(e.pos, 7, 1),
       this.vfx.ring(e.pos, new ie("#d7f6ff"), 0.12, 1.7, 0.26));
+    // Also reward a dodge that actually clears the telegraphed area.
+    for(const z of this.telegraphs){
+      const left=z.dur-z.t;
+      if(z.done||z.hit||z.evaded||z.delay>0||!(z.dmg>0)||left<=0||left>.25)continue;
+      if(z.kind==="circle"?this.dist(e.pos,z.pos)<=z.radius+e.radius*.42:z.kind==="line"&&this.playerInLine(z,e)){
+        z.evaded=e.perfectUsed=true;
+        this.onPerfect(e.pos);break;
+      }
+    }
   }
   startSkill() {
     award(this,"skill");
@@ -2860,7 +2871,7 @@ export class Wx {
     }
     const pilot = this.pilot();
     if (!pilot.alive) return;
-    if(e===0 && (pilot.job==="dragon"||pilot.job==="shadow")){
+    if(e===0 && this.loadout[e]===classes[pilot.job]?.ult && (pilot.job==="dragon"||pilot.job==="shadow")){
       this.aimAssist(pilot,.1,false);
       pilot.hitSet.clear();
       const dragon=pilot.job==="dragon";
@@ -2932,6 +2943,10 @@ export class Wx {
     }
     if (e === "gravity") {
       if(native&&hero.job==="heavy")this.vfx.element("quake",this.vortexPos,hero.pos);
+      if(native&&hero.job==="madar"){
+        this.vfx.ring(this.vortexPos,hero.accent,3.65,.15,.36);
+        this.vfx.slash(this.vortexPos,this.stormT*4,hero.accent,3,3.5,2);
+      }
       this.crushTick();
       return;
     }
@@ -2943,7 +2958,8 @@ export class Wx {
         .slice(0, 4);
     if (i.length === 0) return;
     if (e === "dark") {
-      const o = Math.max(1, Math.round(t.maxHp * 0.02));
+      const harvest=native&&hero.job==="shadow";
+      const o = Math.max(1, Math.round(t.maxHp * (harvest&&i.some(u=>this.dist(u.pos,t.pos)<5.35) ? .028 : .02)));
       ((t.hp = Math.min(t.maxHp, t.hp + o)), this.vfx.number(vt(t.pos, 1.8), `+${o}`, "heal"));
     }
     const r = 1 + Math.sqrt(Math.max(0, this.wave - 1)) * 0.09;
@@ -3342,7 +3358,7 @@ export class Wx {
       dmg: swing.dmg,
       knock: swing.knock,
       power: swing.power,
-      accent: hero.accent,
+      accent: this.bladeTint(hero),
     });
   }
   arcHit(e, t) {
@@ -3855,7 +3871,7 @@ export class Wx {
         const r = t.enemyKind === "brute" ? 1.05 : t.enemyKind === "caster" ? 0.85 : 0.5;
         t.aiT > r && ((t.ai = "chase"), (t.aiT = 0));
       } else this.tickChase(t, e, n, i);
-      t.ai === "windup" && t.enemyKind === "swarmer" && t.aiT > 0.28
+      t.ai === "windup" && t.attack!=="cast" && t.enemyKind === "swarmer" && t.aiT > 0.28
         ? ((t.pos.x = yn(t.pos.x, t.to.x, e, 14)), (t.pos.z = yn(t.pos.z, t.to.z, e, 14)))
         : ((t.pos.x += t.vel.x * e), (t.pos.z += t.vel.z * e));
     }
@@ -3948,10 +3964,27 @@ export class Wx {
     }
   }
   emblem(b,id){
-    for(const k of [-1,1]){
-      const part=new ne([Kt.ring,Kt.wing,Kt.gem,Kt.spike][id],Bo(b.hue,b.hue));
-      part.scale.set(...[[.53,.53,.53],[.66,2,1],[1.8,4,1.8],[4,5,4]][id]);
-      Yt(b.root,part,.53*k,1.65,-.23,[0,0,-k*.49]);
+    const jewel=(shape,x,y,z,w,h,angle=0,color=b.hue)=>{
+      const part=new ne(Kt[shape],Bo(color,color));
+      part.scale.set(w,h,1.15);
+      Yt(b.root,part,x,y,z,[0,0,angle]);
+    };
+    if(id===0){
+      jewel("ring",0,1.55,-.42,.84,.84);
+      for(let i=-2;i<=2;i++)jewel("crown",i*.16,2.04-Math.abs(i)*.044,0,1.05,1.6-.3*Math.abs(i),-i*.31);
+    }else if(id===1){
+      for(const side of [-1,1]){
+        jewel("wing",side*.43,1.24,-.28,.62,1.2,-side*.47,"#57209b");
+        jewel("spike",side*.56,1.39,-.3,.8,4.6,-side*.63);
+      }
+    }else if(id===2){
+      for(let i=-2;i<=2;i++)jewel("gem",i*.38,1.97-Math.abs(i)*.28,-.45,1.12,3.4,-i*.43);
+    }else{
+      jewel("ring",0,1.39,-.48,1,1);
+      for(let i=-3;i<=3;i++){
+        const a=i*.58;
+        jewel("spike",.84*Math.sin(a),1.39+.84*Math.cos(a),-.48,1.48,i%2?1.35:2.2,-a,i%2?b.hue:"#ffb133");
+      }
     }
   }
   placeStone(pos){
@@ -4044,7 +4077,7 @@ export class Wx {
     if (!e.evolved && e.hp <= e.maxHp * 0.5 &&
         (!e.spire || (e.moves && e.ai!=="windup" && !this.telegraphs.some(zone=>zone.owner===e.uid&&!zone.done)))) {
       e.evolved = true;
-      e.title = "الصورة المحرّرة";
+      e.title = e.master==null?"الصورة المحرّرة":(english?"Phase II · ":"التحوّل · ")+e.title;
       e.scale *= 1.12;
       e.poise = 4;
       this.cancelThreats(e.uid);
@@ -4082,7 +4115,7 @@ export class Wx {
         (e.vel.z = Ee.z * this.pace(e) * 0.85),
         (e.anim = "run"),
         (e.walk += t * 5),
-        e.aiT > (e.spire?.intro??1.2) && (e.spire?this.startBossAttack(e,n):((e.ai = "recover"), (e.aiT = 0), (e.attack = ""))));
+        e.aiT > (e.spire?.intro??(this.trial ? .88 : 1.2)) && (e.spire?this.startBossAttack(e,n):this.trial?script(this,e,n):((e.ai = "recover"), (e.aiT = 0), (e.attack = ""))));
       return;
     }
     if (e.ai === "windup") {
@@ -4432,7 +4465,7 @@ export class Wx {
         else t.push(i);
         continue;
       }
-      if(this.stones?.some(p=>this.dist(i.pos,p)<.82)){this.dropOrb(i);continue}
+      if(this.stones?.length && (this.stones.some(p=>this.dist(i.pos,p)<.82)||cover(this,i.pos,i.pos.clone().addScaledVector(i.vel,e)))){this.dropOrb(i);continue}
       ((i.life -= e),
         i.pos.addScaledVector(i.vel, e),
         i.mesh.position.set(i.pos.x, 0.95 + groundHeight(this.scene, i.pos.x), i.pos.z),
@@ -4474,8 +4507,9 @@ export class Wx {
           const angle = (i * 13 + j) * 2.4;
           const x = d > 1e-6 ? dx / d : Math.cos(angle),
             z = d > 1e-6 ? dz / d : Math.sin(angle);
-          const wa = heroA ? (heroB ? 1 : 0) : a.enemyKind === "boss" ? 0.62 : 1;
-          const wb = heroB ? (heroA ? 1 : 0) : b.enemyKind === "boss" ? 0.62 : 1;
+          if(a.node && b.node)continue;
+          const wa = a.node ? 0 : b.node ? 1 : heroA ? (heroB ? 1 : 0) : a.enemyKind === "boss" ? 0.62 : 1;
+          const wb = b.node ? 0 : a.node ? 1 : heroB ? (heroA ? 1 : 0) : b.enemyKind === "boss" ? 0.62 : 1;
           const correction = ((gap - d) * 0.81) / (wa + wb);
           a.pos.x -= x * correction * wa;
           a.pos.z -= z * correction * wa;
@@ -4836,7 +4870,7 @@ export class Wx {
       }
     }
     ((i.team = "foe"),
-      i.pos.copy(this.spawnPoint(e, e.yaw, 7.4 * this.arenaMul(), i.radius)),
+      i.pos.copy(this.spawnPoint(e, this.trial?sn:e.yaw, (this.trial?5.85:7.4) * this.arenaMul(), i.radius)),
       this.clampPos(i.pos, i.radius),
       (i.yaw = Math.atan2(e.pos.x - i.pos.x, e.pos.z - i.pos.z)),
       (i.ai = "intro"),
@@ -4854,7 +4888,7 @@ export class Wx {
     if(!this.echo&&!this.party){
       const id=this.trial?.id==="survival"?(this.wave/3-1)%4:this.tower&&this.wave===30?3:(this.wave-1)%4;
       if(this.trial){
-        i.hp=i.maxHp=this.trial.id==="rush"?600+this.wave*80:470+Math.min(1600,this.wave*29);
+        i.hp=i.maxHp=this.trial.id==="rush"?1480+this.wave*210:825+Math.min(2400,this.wave*41);
         i.elite=0;i.poise=4;this.trial.bossAt=this.trial.time;this.trial.harmAt=this.trial.damage;
       }
       arm(this,i,id);
@@ -5137,6 +5171,11 @@ export class Wx {
     return tr(Yc[t]);
   }
   bossIndex(e) {
+    // A stable silhouette in the campaign and the timed circuit, even on a new seed.
+    if(this.dawn || this.trial){
+      const index=this.trial?.id==="survival" ? Math.floor((e-1)/3) : e-1;
+      return [6,5,1,3][index%4];
+    }
     return this.runBosses[this.planIndex(e)];
   }
   critChance() {
@@ -7703,6 +7742,9 @@ async function ev(s) {
       button.setAttribute("aria-pressed",String(active));
       if(active)ge("#practice-picks").scrollLeft=button.offsetLeft-(ge("#practice-picks").clientWidth-button.offsetWidth)/2;
     }
+    for(const option of practiceArt.options){
+      option.textContent=option.value===classes[job].ult ? marks[job][english?1:0] : Bn(option.value).name;
+    }
     practiceArt.value = a.activeUlt;
   }
   ge("#train").onclick = () => train(a.discipline,false);
@@ -8117,7 +8159,7 @@ function nv(s, e) {
           E = y.querySelector("b"),
           A = y.querySelector("em");
         (I && (M===0&&f.id===classes[s.discipline]?.ult?seal(I,s.discipline,classes[s.discipline].color):icon(I,f.id)),
-          y.setAttribute("aria-label", f.name),
+          y.setAttribute("aria-label", M===0&&f.id===classes[s.discipline]?.ult ? marks[s.discipline][english?1:0] : f.name),
           E && (E.textContent = f.storm || f.charge < 100 ? `${x}ث` : ""),
           A && (A.style.transform = `scaleX(${Math.max(0, Math.min(1, f.charge / 100))})`),
           y.classList.toggle("ready", f.charge >= 100 || f.storm),
@@ -8160,6 +8202,13 @@ function nv(s, e) {
           E.addEventListener("click", () => s.chooseUlt(I)),
           M.appendChild(E));
       }));
+  }
+  const skill=ge("#btn-skill");
+  if(skill.dataset.job!==s.discipline && classes[s.discipline]){
+    const {icon,color,skill:title}=classes[s.discipline];
+    skill.dataset.job=s.discipline;
+    skill.setAttribute("aria-label",title);skill.title=title;
+    skill.querySelector("span").innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" style="display:block;margin:auto;pointer-events:none"><path fill="none" stroke="'+color+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="'+icon+'"/></svg>'+(english?"Skill":"مهارة");
   }
   const h = ge("#skillCd"),
     u = t.skillCdMax > 0 ? t.skillCd / t.skillCdMax : 0;

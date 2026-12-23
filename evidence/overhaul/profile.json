@@ -1,0 +1,47 @@
+{
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 970M (0x000013D8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "load": 1546.199999988079,
+  "realm": "snow",
+  "startup": {
+    "count": 40,
+    "drift": 1.7763568394002505e-15,
+    "ms": 16.092500000447036,
+    "fps": 62.140748794296776,
+    "low1": null,
+    "worst": 19.400000005960464,
+    "over50": 0,
+    "heapMiB": 28.21681785583496,
+    "calls": 152,
+    "triangles": 71365,
+    "particles": 0,
+    "textures": 52,
+    "geometries": 47,
+    "enemies": 4,
+    "buffer": [
+      844,
+      390
+    ],
+    "game": "playing"
+  },
+  "steady": {
+    "count": 3600,
+    "drift": 1.7763568394002505e-15,
+    "ms": 16.66486111111111,
+    "fps": 60.00650070424296,
+    "low1": 49.32858318072401,
+    "worst": 47,
+    "over50": 0,
+    "heapMiB": 33.08854389190674,
+    "calls": 160,
+    "triangles": 72073,
+    "particles": 32,
+    "textures": 52,
+    "geometries": 50,
+    "enemies": 4,
+    "buffer": [
+      844,
+      390
+    ],
+    "game": "playing"
+  }
+}

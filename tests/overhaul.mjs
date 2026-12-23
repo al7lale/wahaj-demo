@@ -75,7 +75,7 @@ test("survival reaches four distinct masters, one blessing per wave, best reward
 test("four timed encounters, rank tiers and duplicate rewards",()=>{
  saved.clear();const g=run();g.startRun(false,false,false,0,null,"rush");
  for(let i=0;i<4;i++){
-  assert.equal(g.enemies[0].master,i);g.debugSlay();if(i!==3)g.advanceRound();
+  assert.equal(g.enemies[0].master,i);assert.equal(g.enemies[0].originBoss,[6,5,1,3][i]);g.debugSlay();if(i!==3)g.advanceRound();
  }
  assert.equal(g.mode,"victory");assert.equal(g.trial.grade,"S");
  assert.equal(g.account.refresh().badge,true);
@@ -90,4 +90,45 @@ test("falcon unlock, distinct targets, gems and dye once",()=>{
  assert.equal(g.enemies.filter(f=>f.weakUntil>0).length,3);
  const gems=g.account.state.gems;for(let i=0;i<7;i++)g.bounty("dodge");
  assert.equal(g.account.state.gems,gems+10);assert.equal(g.account.tint("dodge"),true);
+});
+
+test("escaping the last quarter-second earns one perfect evasion even outside impact",()=>{
+ const g=run(),h=g.active(),enemy=g.enemies[0],start=g.perfects;
+ g.warnArea(enemy,h.pos.clone(),1.2,.6,10);g.updateTelegraphs(.39);
+ g.startDodge();h.pos.x+=4;g.updateTelegraphs(.24);
+ assert.equal(g.perfects,start+1);
+ g.warnArea(enemy,h.pos.clone(),1.2,.6,10);g.startDodge();
+ assert.equal(g.perfects,start+1);
+});
+test("crystals cannot drift and a caster does not lunge after marking",()=>{
+ const g=run(),h=g.active();g.clearCombat();h.pos.set(0,0,0);
+ const c=g.crystal(h.pos.clone(),null);g.separate();assert.equal(c.pos.length(),0);
+ const m=g.spawnEnemy("swarmer",0,6,"caster");m.ai="chase";m.aiT=2;
+ for(let i=0;i<38;i++){g.simClock+=1/60;g.updateEnemies(1/60)}
+ assert.equal(m.attack,"cast");assert.ok(m.pos.z>4);
+});
+
+test("three forge ranks and four legendary outfits persist independently",()=>{
+ saved.clear();const g=run();assert.equal(g.active().forgeLevel,1);
+ const key="wahaj-expedition-v1";
+ saved.set(key,JSON.stringify({...g.account.refresh(),coins:1900,peak:5}));
+ const colors=new Set();
+ for(const [id,price] of [[-7,380],[-8,400],[-9,440],[-10,480]]){
+   assert.ok(g.account.wear("warrior",id,0,price,"coins"));
+   g.startRun();
+   assert.equal(g.active().forgeLevel,2);assert.equal(g.active().suit,id);
+   colors.add(g.bladeTint(g.active()).getHexString());
+ }
+ assert.equal(colors.size,4);assert.equal(g.account.refresh().coins,200);
+ saved.set(key,JSON.stringify({...g.account.refresh(),peak:15}));
+ g.startRun();assert.equal(g.active().forgeLevel,3);
+ assert.equal(g.active().suit,-10);assert.equal(g.account.refresh().unlocks.falcon,true);
+});
+test("Spark waits 15s, prioritizes one bolt, then marks a boss",()=>{
+ saved.clear();const g=run();g.clearCombat();g.beginBoss();
+ const h=g.active(),b=g.enemies[0];const p={life:1,pos:h.pos.clone()};g.projectiles=[p];
+ g.companion(h);assert.equal(p.life,1);
+ g.simClock+=15.1;g.companion(h);assert.equal(p.life,0);
+ g.companion(h);assert.ok(!b.weakUntil);
+ g.simClock+=15.1;g.companion(h);assert.ok(b.weakUntil>g.simClock);
 });

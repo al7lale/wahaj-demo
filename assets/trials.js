@@ -39,7 +39,7 @@ export function next(g){
  const t=g.trial,h=g.active();
  g.clearCombat();t.mines=[];g.wave++;g.phase="hunt";g.kills=0;g.killGoal=g.goalFor(g.wave);
  g.burn.clear();g.chill.clear();g.frost.clear();g.shock.clear();
- h.vel.set(0,0,0);h.pos.set(0,0,0);h.reflection=null;
+ h.vel.set(0,0,0);h.pos.set(0,0,0);h.reflection=null;h.yaw=-3*Math.PI/4;
  h.iFrame=.8;
  if(t.id==="rush")h.hp=Math.min(h.maxHp,h.hp+.18*h.maxHp);
  if(t.perks.crest)g.ultCharge[0]=Math.min(100,g.ultCharge[0]+20);
