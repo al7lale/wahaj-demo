@@ -138,3 +138,25 @@
  .friends #coop #coop-ready,.friends #coop #coop-close{width:48%}
  .friends #coop button{margin:2px}
 }
+.forge-panel.route-panel[open]{display:flex;min-height:0;max-height:94dvh!important;height:fit-content!important;flex-direction:column;width:min(620px,95vw);height:auto;max-height:94dvh;overflow:auto;gap:14px;padding:clamp(12px,3vw,24px);line-height:1.55;background:radial-gradient(ellipse at top,#223963,#101934 58%,#090f21);border:1px solid #cca95e;border-radius:20px;color:#ffeac0}
+.route-panel>*{flex-shrink:0}
+.route-panel strong{font-size:1.18em;color:#ffdf92}
+.route-panel .points,.route-panel .play-route{display:flex;gap:8px}
+.route-panel .points button,.route-panel .play-route button{flex:1;white-space:pre-line;min-height:49px;padding:5px 2px}
+.route-panel .points button{border-top:4px solid #da9665}
+.route-panel .points button:nth-child(2){border-color:#d4ecff}
+.route-panel .points button:nth-child(3){border-color:#ffcd39}
+.route-panel .points button:last-child{border-color:#f55838}
+.round-info,.route-panel .drops{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 12px;background:#050d20a8;border-radius:10px;color:#d1e1fa}
+.route-panel .drops span{border:1px solid;border-radius:7px;padding:3px 8px}
+#kit-hero{font:inherit;max-width:29%;background:#112441;color:#ffe6a9;border-radius:7px;border:1px solid #6f8aad;min-height:38px}
+@media(min-aspect-ratio:1/1){#kit-body{grid-template-columns:36% 25% 1fr}#kit-view{max-width:min(42dvh,100%)}}
+@media(max-height:460px){.forge-panel.route-panel[open]{gap:7px;font-size:14px;padding:10px}}
+body.playing #banner.round-title.on{top:max(56px,14%)!important;left:50%;transform:translateX(-50%)!important;width:fit-content;max-width:54vw;padding:3px 13px;background:#090f21b0;border:1px solid #ffd18663;border-radius:12px}
+#banner.round-title .big{font-size:clamp(15px,2.1vw,23px)}
+#banner.round-title .kicker{display:none}
+#banner.round-title .sub{font-size:13px;display:block}
+#route-pause[hidden]{display:none!important}
+@media(max-height:470px){#kit-model #kit-view{max-width:calc(92dvh - 194px);min-width:102px}#armory #kit-slots button{font-size:12px}}
+#kit-info strong{display:block}
+#armory #kit-hero{color-scheme:dark}

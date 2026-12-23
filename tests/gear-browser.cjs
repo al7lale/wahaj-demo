@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.waitForSelector('.treasure span');await snap('chests');
  assert.equal(await p.evaluate(()=>gameTest.account.state.gear.keys[2]),3);
  await p.tap('#chest-equip');await p.waitForSelector('#armory[open]');await p.tap('#kit-close');
- await p.tap('#power-mode');await snap("farm");
+ await p.tap('#power-mode');await snap("farm");await p.tap('#route-quick');
  await p.tap('#chron-actions button');if(await p.isVisible('#welcome-go'))await p.tap('#welcome-go');
  await p.waitForSelector('#btn-light');await p.waitForTimeout(2200);
  assert.equal(await p.evaluate(()=>gameTest.active().gearMeshes.length),7);

@@ -2,7 +2,7 @@ import {forge} from "./insignia.js";
 import {colors,loadout,bag} from "./gear.js";
 import {We as Standard,ne as Mesh,at as DoubleSide,on as Torus,De as Basic} from "./three-runtime.js";
 const library=new Map(),aura=new Torus(.59,.019,5,24);
-function shape({slot,set,rank}){
+export function shape({slot,set,rank}){
  const key=[slot,set,rank].join("/");
  if(library.has(key))return library.get(key);
  const {lathe,jewel,sun,finish}=forge();
@@ -15,16 +15,25 @@ function shape({slot,set,rank}){
      lathe(.785*Math.sin(angle),.54,.785*Math.cos(angle),.85,[[0,.11,trim],[height*.42,.097,edge],[height,0,trim]],4);
    }
    sun(0,.55,.845,.18,rays,edge);
+   if(set===1)for(const side of [-1,1])
+     lathe(side*.7,.51,0,1,[[0,.19,dark],[.18,.15,edge,.21*side],[.49+rank*.06,0,trim,.28*side]],6);
+   if(set===2)lathe(0,.43,-.08,1,[[0,.835,dark],[.21,.81,dark],[.53,.63,edge],[.83,.24,dark],[1,0,trim]],12);
+   if(set===0&&rank>=2)jewel(0,.77,.82,.12,.32,.075,edge);
  }else if(slot===1){
    lathe(0,0,0,.88,[[-.36,.24,dark],[-.3,.315,edge],[-.12,.38,dark],[.09,.41,edge],[.154,.27,trim]],10);
    for(const side of [-1,1]){
      lathe(side*.36,.09,0,1,[[-.15,.22,dark],[-.10,.25,trim],[.01,.252,edge],[.11,.2,dark],[height*.7,0,edge,.09*side]],rays+2);
+     if(set===1||rank>=3)for(let j=0;j<2;j++)jewel(side*(.55+.08*j),.16-.12*j,.03,.18,.18,.23,j?edge:trim);
+     if(set===2)jewel(.35*side,-.14,.225,.09,.32,.086,edge);
      jewel(side*.38,.055,.236,.08,.12,.048,trim);
    }
    sun(0,-.048,.375,.19,rays,edge);
  }else{
    const r=slot===2?.162:.185;
    lathe(0,0,0,slot===2?1:1.14,[[-.105,r,dark],[-.06,r*1.13,trim],[.01,r,edge],[.09,r,dark],[.145,r*.8,edge],[.153,0,trim]],rays+3);
+   if(slot===2)for(let j=-1;j<=1;j++)lathe(j*.087,0,.106,1,[[-.24-rank*.024,.005,edge,j*.05],[-.11,.055,trim],[.024,.035,dark]],4);
+   if(slot===3)for(const side of [-1,1])jewel(side*.135,.105,-.12,.08,.12+set*.06,.19,edge);
+   if(set===1)lathe(0,0,0,1,[[.07,r*1.2,edge],[.12,r*1.25,trim],[.21,r,dark]],6);
    for(const side of [-1,1])jewel(side*r,.015,0,.035,height*.46,.083,edge);
  }
  const geo=finish();library.set(key,geo);return geo;
@@ -32,7 +41,7 @@ function shape({slot,set,rank}){
 const mounts=[["head"],["chest"],["handl","handr"],["footl","footr"]];
 export function strip(unit){
  for(const part of unit.gearMeshes||[]){part.removeFromParent();part.material.dispose()}
- unit.gearMeshes=[];unit.bonus=null;
+ unit.gearMeshes=[];unit.bonus=null;unit.bootGlow=null;
 }
 export function attach(unit,parts){
  strip(unit);
@@ -58,7 +67,12 @@ export function applyGear(g,h){
  const kit=loadout(bag(g.account.state,h.job));
  attach(h,kit.parts);
  if(!g.training&&!g.tower&&!g.trial?.loot)return;
+ h.bare??={maxHp:h.maxHp,speed:h.speed,cdMax:h.cdMax};
+ Object.assign(h,h.bare);
  const [hp,def,atk,speed,cool,ward,crit,evade]=kit.mods;
  h.maxHp=Math.round(h.maxHp*(1+hp));h.speed*=1+speed;h.cdMax*=1-cool;
- h.bonus={atk,crit,evade,taken:(1-ward)/(1+def)};
+ h.bootGlow=kit.parts[3]?.rank>=3?colors[kit.parts[3].rank]:null;
+ // Only the rounds route checks how well this particular hero is prepared.
+ const forged=kit.parts.filter(p=>p&&p.rank>=3&&p.level>=5).length;
+ h.bonus={score:kit.power,forged,paired:kit.counts.some(n=>n>=2),atk,crit,evade,taken:(1-ward)/(1+def)};
 }

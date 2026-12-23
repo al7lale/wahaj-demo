@@ -121,7 +121,7 @@ function applyUnit(unit, view) {
 export class Party {
   survival = 0;
   spent = false;
-  constructor(game, api, roster, slot, bots = false, replica = false, profiles = []) {
+  constructor(game, api, roster, slot, bots = false, replica = false, profiles = [], route = null) {
     this.game = game;
     this.api = api;
     this.slot = slot;
@@ -130,7 +130,7 @@ export class Party {
     this.events = [];
     this.roster = roster;
     this.players = [];
-    game.startRun();
+    game.startRun(false,false,false,0,null,bots?route:null);
     if (slot || replica) game.clearCombat();
     game.party = this;
     for (const [index, job] of roster.entries()) {
@@ -138,6 +138,7 @@ export class Party {
       hero.pos.set([0, 1.9, -1.9, 0][index], 0, index === 3 ? 2.15 : 0);
       hero.name = (bots && index ? "بوت " : "") + (index + 1) + " · " + classes[job].name;
       hero.teammate = index !== slot;
+      if(bots&&hero.teammate&&game.trial?.power){game.fitBotGear(hero);hero.hp=hero.maxHp}
       const controller = index === slot ? game : slot || replica ? null : fighter(game, hero);
       this.players.push({
         bot: !!bots && index > 0,
@@ -157,7 +158,7 @@ export class Party {
       game.vfx.relay = (...args) => {
         if (this.events.length < 36) this.events.push(args);
       };
-      game.banner("فريق وهج", "الدائرة ١", "تعودون معًا بعد هزيمة الزعيم", 1.7);
+      if(!game.trial?.power)game.banner("فريق وهج", "الدائرة ١", "تعودون معًا بعد هزيمة الزعيم", 1.7);
     }
     game.syncHud();
   }

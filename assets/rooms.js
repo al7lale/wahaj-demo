@@ -1,3 +1,4 @@
+import {available} from "./progression.js";
 import { en } from "./locale.js";
 import { voiceChat } from "./voice.js";
 import { ledger, alias, flag } from "./season.js";
@@ -72,7 +73,7 @@ export function setupRooms(game, api, startUi, unlock) {
       throw Error("invalid roster");
     game.arenaSize = size;
     game.pushArena();
-    new Party(game, api, team, slot, s.bots);
+    new Party(game, api, team, slot, s.bots,false,[],s.route);
     for (const p of game.party.players) {
       const profile = profiles[p.index];
       if (profile && alias(profile.nick))
@@ -191,7 +192,7 @@ export function setupRooms(game, api, startUi, unlock) {
   };
   const picker = get("bot-picker");
   let availableBots = [], chosen = [];
-  const selectionKey = () => "wahaj-bots-v1:" + game.discipline;
+  const selectionKey = () => (selectedRoute?"wahaj-power-bots-v1:":"wahaj-bots-v1:") + game.discipline;
   function partyLabel() {
     return en ? chosen.length + (chosen.length === 1 ? " bot" : " bots") :
       ["", "رفيق واحد", "رفيقان", "٣ رفاق"][chosen.length];
@@ -215,9 +216,12 @@ export function setupRooms(game, api, startUi, unlock) {
       card.disabled = i < 0 && chosen.length === 3;
     }
   }
-  get("bots").onclick = () => {
+  let selectedRoute=null;
+  get("bots").onclick=()=>game.pickBots();
+  game.pickBots=(route=null)=>{
+    selectedRoute=route;
     if (session || game.party || picker.open) return;
-    availableBots = Object.keys(classes).filter(job => job !== game.discipline);
+    availableBots = Object.keys(classes).filter(job => job !== game.discipline&&(!route||available(game,job)));
     chosen = [];
     try {
       const saved = JSON.parse(localStorage.getItem(selectionKey()));
@@ -258,9 +262,9 @@ export function setupRooms(game, api, startUi, unlock) {
     try { localStorage.setItem(selectionKey(), JSON.stringify(chosen)); } catch {}
     picker.close();
     unlock();
-    session = { host: true, bots: true, links: [], size: game.arenaSize };
+    session = { host: true, bots: true, route:selectedRoute, links: [], size: game.arenaSize };
     play(session, team, 0, game.arenaSize);
-    game.banner(en?"Wahaj squad":"فرقة وهج", partyLabel(), en?"Move close to revive an ally":"اقترب من رفيقك لإنعاشه", 1.7);
+    if(!selectedRoute)game.banner(en?"Wahaj squad":"فرقة وهج", partyLabel(), en?"Move close to revive an ally":"اقترب من رفيقك لإنعاشه", 1.7);
   });
   get("create-room").onclick = () => open(true);
   get("join-form").onsubmit = (e) => {

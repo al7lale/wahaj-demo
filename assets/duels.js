@@ -10,7 +10,11 @@ export function arm(g,b,id){
  if(!g.tower)b.name=name;
  g.emblem(b,id);
  if(id===2){
-  for(const x of [-3,3])g.placeStone(new V(x,0,0));
+  for(const side of [-1,1]){
+    // Keep both mouths of the narrow crossing free.
+    const p=g.layout?.shape==="bridge"?new V(side*6,0,side*3.85):new V(side*3,0,0);
+    g.placeStone(p);
+  }
  }
 }
 export function cover(g,p,to){
@@ -160,7 +164,7 @@ export function conduct(g,b,dt){
   }
  }
  if(s.elapsed>=s.end){
-  b.sequence=null;b.ai="recover";b.aiT=0;b.recoverFor=(b.evolved?.45:.65)+.09*Math.cos((b.moves||1)*4.2);
+  b.sequence=null;b.ai="recover";b.aiT=0;b.recoverFor=((b.evolved?.45:.65)+.09*Math.cos((b.moves||1)*4.2))/(g.trial?.speed||1);
  }
  return true;
 }

@@ -2,7 +2,7 @@ import {bag,vault,slots,sets,colors,quality,attributes,bonuses,loadout,cost,stat
 import {classes} from "./embers.js";
 import {en} from "./locale.js";
 const say=(ar,eng)=>en?eng:ar;
-const slotNames=en?["Crown","Armor","Gloves","Boots"]:slots;
+const slotNames=en?["Head","Armor","Gloves","Boots"]:["الرأس","الدرع","القفازات","الحذاء"];
 const setNames=en?["Dawn","Fortress","Wind"]:sets;
 const rankNames=en?["Common","Rare","Epic","Unique","Legendary"]:quality;
 const labels=en?["Health","Armor","Attack","Speed","Cooldown","Reduction","Crit","Dodge"]:attributes;
@@ -30,9 +30,12 @@ export function bindArmory(g){
  by("kit-turn").onclick=()=>angle+=Math.PI/2;
  by("kit-close").onclick=()=>box.close();
  box.onclose=stop;
+ const select=by("kit-hero");
+ for(const [key,hero] of Object.entries(classes))node(select,"option",hero.name).value=key;
+ select.onchange=()=>{job=select.value;selected=null;filter=-1;paint()};
  by("open-gear").textContent=say("✦ العتاد","✦ Gear");
  by("open-gear").onclick=()=>{
-   job=g.discipline;selected=null;filter=-1;
+   job=g.discipline;select.value=job;selected=null;filter=-1;
    by("kit-turn").textContent=say("↻ تدوير","↻ Rotate");
    box.showModal();paint();
  };
@@ -47,7 +50,7 @@ export function bindArmory(g){
    const wear=b.wear.slice();
    if(current)wear[current.slot]=selected;
    const view=loadout(b,wear);
-   stop();model=g.gearStudio(canvas,view.parts);frame=requestAnimationFrame(animate);
+   stop();model=g.gearStudio(canvas,view.parts,job);frame=requestAnimationFrame(animate);
    by("kit-wallet").textContent=classes[job].name+" · "+say("القوة ","Power ")+kit.power+"  |  ◈ "+s.coins+"  ·  ✧ "+v.dust+say(" شظايا"," shards");
    const left=by("kit-slots"),right=by("kit-items"),detail=by("kit-info"),actions=by("kit-actions");
    for(const el of [left,right,detail,actions])el.replaceChildren();
@@ -60,7 +63,7 @@ export function bindArmory(g){
      }
      return el;
    };
-   kit.parts.forEach((p,i)=>itemBtn(left,p,p?name(p):slotNames[i]+" ＋",()=>{
+   kit.parts.forEach((p,i)=>itemBtn(left,p,p?slotNames[i]+" · "+rankNames[p.rank]+" +"+p.level:slotNames[i]+" ＋",()=>{
      filter=filter===i?-1:i;selected=p?.id;paint();
    }));
    button(actions,say("تجهيز الأفضل","Equip best"),()=>act("best"),!b.items.length,"primary");
@@ -73,7 +76,7 @@ export function bindArmory(g){
      button(detail,say("رجوع","Back"),()=>paint());
    };
    button(actions,say("تفكيك العادي والنادر","Salvage common & rare"),()=>ask("bulk",trash),!trash.length);
-   button(actions,say("الصناديق","Chests"),()=>{box.close();by("open-chests").click()});
+   if(g.mode!=="playing")button(actions,say("الصناديق","Chests"),()=>{box.close();by("open-chests").click()});
    button(right,say("الحقيبة ","Bag ")+b.items.length+"/120 · "+(slotNames[filter]||say("الكل","All")),()=>{filter=-1;paint()});
    if(!b.items.length)node(right,"p",say("اجمع عتاد هذا البطل في طور القوة والتحدي أو من الصناديق.","Earn this hero’s gear in Power challenge or chests."));
    for(const p of b.items.filter(p=>filter<0||filter===p.slot).sort((a,b)=>b.rank-a.rank||b.level-a.level||b.id-a.id)){

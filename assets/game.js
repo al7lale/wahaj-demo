@@ -1,6 +1,10 @@
 import {bindChests} from "./coffers.js";
 import {bindArmory} from "./armory.js";
 import {strip,applyGear,attach} from "./regalia.js";
+import * as rounds from "./rounds.js";
+import {watch} from "./pursuit.js";
+import {decorate,venues} from "./sanctums.js";
+import {bindPower} from "./power-menu.js";
 import {bindFarm,drop,collect,clearLoot} from "./loot.js";
 import {startTrial,finishWave,choose,bindTrials,colors,grade} from "./trials.js";
 import {seal,seals as marks,strike} from "./marks.js";
@@ -1107,7 +1111,7 @@ function ko(s, e, t) {
   if (s.job==="falcon"||e === "star"||e==="fists") s.rig.getObjectByName("handslotl")?.add(i.clone(true));
 }
 function outfit(hero, job, lib, levels) {
-  strip(hero);
+  strip(hero);hero.bare=null;
   const info = classes[job];
   hero.job = job;hero.drainEnd=0;
   if(hero.cells){hero.cells.removeFromParent();hero.cells.children[0].material.dispose();hero.cells=null}
@@ -2408,7 +2412,7 @@ export class Wx {
   }
   startRun(training = false, story=false,tower=false,dawn=0,echo=null,trial=null) {
     clearLoot(this);
-    this.trial=!this.party&&!training&&!story&&!tower&&!echo&&["rush","survival","farm0","farm1","farm2","farm3"].includes(trial)?startTrial(trial):null;
+    this.trial=!this.party&&!training&&!story&&!tower&&!echo&&(rounds.isRoute(trial)||["rush","survival","farm0","farm1","farm2","farm3"].includes(trial))?startTrial(trial):null;
     this.account.refresh();
     this.tower=!!tower&&!story&&!training&&!this.party;
     if(this.tower)this.nextRunSeed=347;
@@ -2455,7 +2459,7 @@ export class Wx {
       e.pos.set(0, 0, 0),
       (e.yaw = sn),
       (this.mode = "playing"),
-      (this.wave = this.dawn?Math.min(this.account.state.chapter||1,dawn):1),
+      (this.wave = this.trial?.power?rounds.entry(this):this.dawn?Math.min(this.account.state.chapter||1,dawn):1),
       (this.phase = "hunt"),
       (this.kills = 0),
       (this.killGoal = this.goalFor(this.wave)));
@@ -2639,6 +2643,8 @@ export class Wx {
           this.updateEnemies(e),
           this.updateTelegraphs(e),
           this.companion(this.active()),
+          this.bootSparks(this.active()),
+          this.remoteFighters.forEach(p=>this.bootSparks(p.hero)),
           this.updateProjectiles(e),
           this.updateAllies(e),
           this.updatePotions(e),
@@ -2646,7 +2652,7 @@ export class Wx {
           this.tickStatus(e),
           this.separate(),
           this.pullVortex(e),
-          this.clampAll(),
+          this.clampAll(),watch(this,e),
           tickStage(this, e),
           this.dawn&&dawnTick(this,e),recordStep(this,e),
           this.tickMeteors(e),
@@ -3454,7 +3460,7 @@ export class Wx {
     }
     if (u && d)
       t = Math.round(
-        t * (1+(this.active().bonus?.atk||0)) * (this.party?1:1+.07*this.account.state.weapon) *
+        t * rounds.efficiency(this,source) * (1+((source?.bonus??this.active().bonus)?.atk||0)) * (this.party?1:1+.07*this.account.state.weapon) *
           (1 + 0.07 * this.progress.levels.edge + 0.05 * (this.legend?.tier || 0)) *
           (this.buffT > 0 ? 1.25 : 1),
       );
@@ -3629,7 +3635,8 @@ export class Wx {
         (this.banner("سقط", `${e.name}!`, "لن يعود", 1.15), Ye.hurt());
         return;
       }
-      if(e.team==="foe"&&!e.escort)drop(this,e,false,xt);
+      if(e.team==="foe"&&!e.escort&&!e.node)drop(this,e,false,xt);
+      if(e.hunter)return;
       if (e.shiny || this.defeated % 12 === 11) this.award(1);
       if(this.trial?.perks.heal){const h=this.active();h.hp=Math.min(h.maxHp,h.hp+h.maxHp*.08)}
       award(this,"kill");
@@ -3677,6 +3684,7 @@ export class Wx {
       this.banner("روح البوس", n.name, "أكمل هذه الدائرة", 1.3));
   }
   defeatHero() {
+    if(this.trial?.power)collect(this,0,true);
     rememberTrace(this);
     record(this);
     const e = this.active();
@@ -3796,7 +3804,7 @@ export class Wx {
       t && t.t > 0 && (n *= 0.65),
       e.team !== "ally" &&
         e.enemyKind !== "boss" &&
-        (this.roundWave === "skirmish" && (n *= 1.14), this.roundMod === "swift" && (n *= 1.2)),
+        (!this.trial?.power && this.roundWave === "skirmish" && (n *= 1.14), this.roundMod === "swift" && (n *= 1.2)),
       e.speed * n * (e.haste>this.simClock?1.22:1)
     );
   }
@@ -3842,6 +3850,7 @@ export class Wx {
         if(t.anchor&&!(t.nextLink>this.simClock)){this.link(t.pos,t.anchor.pos);t.nextLink=this.simClock+.54}
         continue
       }
+      if(t.hunter&&this.simClock>=t.escape){rounds.flee(this,t,e);continue}
       if(t.badge)t.badge.visible=!(t.openUntil>this.simClock);
       if(t.boundUntil>this.simClock||this.frost.get(t.uid)?.freeze>0){
         t.vel.set(0,0,0);t.anim="hit";t.stagger=Math.max(0,t.stagger-e);
@@ -3863,6 +3872,7 @@ export class Wx {
         t.pos.lerp(t.home, 1 - Math.exp(-e * 1.6));
         continue;
       }
+      if(t.hunter){rounds.flee(this,t,e);continue}
       t.aiT += t.role?e:e*this.attackRate(t);
       if(t.ai==="rush"){charge(this,t,e);continue}
       const n = this.pickTarget(t),
@@ -4536,7 +4546,7 @@ export class Wx {
     for (const e of this.enemies) e.alive && this.clampPos(e.pos, e.radius);
   }
   clampPos(e, t) {
-    if (this.layout && this.layout.shape !== "circle") return this.layout.clamp(e, t);
+    if (this.layout && (this.layout.shape !== "circle"||t>=.9)) return this.layout.clamp(e, t);
     const n = this.arenaRadius() - Math.min(t * 0.45, 1.4),
       i = Math.hypot(e.x, e.z);
     if (i > n) {
@@ -4555,7 +4565,15 @@ export class Wx {
       });
     ((this.enemies = e(this.enemies)), (this.allies = e(this.allies)));
   }
+  fitBotGear(h){applyGear(this,h)}
+  bootSparks(h){
+    if(h.bootGlow&&h.alive&&h.anim==="run"&&!(h.sparkAt>this.simClock)){
+      h.sparkAt=this.simClock+.18;
+      this.vfx.burst(h.pos,new ie(h.bootGlow),2,1.2);
+    }
+  }
   clearCombat() {
+    this.sanctum?.removeFromParent();
     if(this.spark)this.spark.visible=false;
     this.clearStones();this.rankSeed=0;this.nextStrike=0;this.lastNode=null;
     if(this.prepared){wr(this.prepared);this.prepared=null;}
@@ -4600,15 +4618,20 @@ export class Wx {
     if(Object.hasOwn(kingdoms,this.realm))o=kingdoms[this.realm][5];
     const a = e !== "boss" && this.compositionRoll() < 0.14;
     if (((i.name = `${a ? "نادر " : ""}${S_(e, o)}`), Mx(i, o, a), e !== "boss")) {
-      const l = difficulty(this.wave).life * (a ? 1.18 : 1);
+      const l = (this.trial?.life??difficulty(this.wave).life) * (a ? 1.18 : 1);
       ((i.maxHp = Math.round(i.maxHp * l)),
         (i.hp = i.maxHp),
-        (i.speed *= difficulty(this.wave).speed * (a ? 1.1 : 1)));
+        (i.speed *= (this.trial?.speed??difficulty(this.wave).speed) * (a ? 1.1 : 1)));
     }
-    if(this.trial?.loot&&!i.node){i.hp=i.maxHp=Math.round(i.maxHp*(1+.21*this.trial.tier));i.speed*=1+.04*this.trial.tier}
+    if(this.trial?.loot&&!this.trial.power&&!i.node){i.hp=i.maxHp=Math.round(i.maxHp*(1+.21*this.trial.tier));i.speed*=1+.04*this.trial.tier}
     this.party?.scaleEnemy(i);
     mantle(i,this.realm);
-    if(e!=="boss"&&role&&!this.party)enlist(this,i,role==="squad"?null:role);
+    if(this.trial?.power&&role==="squad"){
+      const t=this.trial,idx=t.spawned++;
+      role=t.tier?["vanguard","caster","caller","flanker","charger"][idx%5]:["flanker","charger","caster"][idx%3];
+      if(t.tier>=2&&idx%3===0){rounds.mark(i,false);i.hp=i.maxHp=Math.round(i.hp*1.34);i.speed*=1.06}
+    }
+    if(e!=="boss"&&role&&(!this.party||this.trial?.power))enlist(this,i,role==="squad"?null:role);
     return (this.scene.add(i.root), this.enemies.push(i), At(i), i);
   }
   lean(e) {
@@ -4648,7 +4671,7 @@ export class Wx {
     const n = this.enemies.find((i) => i.alive && i.enemyKind === "boss" && i.team === "foe");
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3 · ✦ "+this.trial.count:this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+Math.floor(this.trial.time)+"s":(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Dawn ":"الفجر ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?.power?(english?"Round ":"راوند ")+this.wave+" · ✦ "+this.trial.found.length:this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3 · ✦ "+this.trial.count:this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+Math.floor(this.trial.time)+"s":(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Dawn ":"الفجر ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
       (this.hud.heroName = e.name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -4782,7 +4805,8 @@ export class Wx {
       return;
     }
     if (this.phase !== "hunt") return;
-    const e = this.enemies.filter((a) => a.alive&&!a.node).length,
+    rounds.fillHunter(this);
+    const e = this.enemies.filter((a) => a.alive&&!a.node&&!a.hunter).length,
       t = this.dawn&&this.wave===1?3-this.kills:this.dawn&&this.wave===3?Math.min(6,2+Math.floor((this.challenge?.elapsed||0)/4)):this.killGoal - this.kills,
       n = this.roundMod === "assault" ? 2 : 0,
       i = this.arenaSize === "large" ? 2 : this.arenaSize === "mid" ? 1 : 0,
@@ -4844,7 +4868,7 @@ export class Wx {
   }
   beginBoss() {
     if (this.phase !== "hunt") return;
-    if((this.trial?.id==="survival"||this.trial?.loot)&&this.wave%3)return finishWave(this);
+    if(this.trial?.power?!this.trial.main&&!this.trial.mini:(this.trial?.id==="survival"||this.trial?.loot)&&this.wave%3)return finishWave(this);
     clearLandscapeEvent(this);
     if(this.dawn&&(this.wave===1||this.wave===3)&&!this.shard?.duel){
       if(this.narrate&&this.shard&&!this.shard.asked){
@@ -4865,7 +4889,7 @@ export class Wx {
     for (const p of this.party?.players || []) p.contribution = 0;
     const e = this.friendlies().find((unit) => unit.kind === "hero") ?? this.pilot(),
       i = this.takeBoss();
-    this.party?.scaleEnemy(i);
+    if(!this.trial?.power)this.party?.scaleEnemy(i);
     mantle(i,this.realm);
     if(this.tower){
       const p=i.spire=spire(this.wave);
@@ -4899,10 +4923,11 @@ export class Wx {
       i.name=english?"Hero echo":"ظلّك";i.hp=i.maxHp=310;i.accent.set("#9785ff");
       for(const mat of i.mats)mat.color.multiplyScalar(.42);
     }
-    if(!this.echo&&!this.party){
-      const id=this.trial?.tier??(this.trial?.id==="survival"?(this.wave/3-1)%4:this.tower&&this.wave===30?3:(this.wave-1)%4);
+    if(!this.echo&&(!this.party||this.trial?.power)){
+      const id=this.trial?.master??this.trial?.tier??(this.trial?.id==="survival"?(this.wave/3-1)%4:this.tower&&this.wave===30?3:(this.wave-1)%4);
       if(this.trial){
-        i.hp=i.maxHp=this.trial.loot?[890,1260,1670,2140][this.trial.tier]:this.trial.id==="rush"?1480+this.wave*210:825+Math.min(2400,this.wave*41);
+        i.hp=i.maxHp=this.trial.power?this.trial.bossLife:this.trial.loot?[890,1260,1670,2140][this.trial.tier]:this.trial.id==="rush"?1480+this.wave*210:825+Math.min(2400,this.wave*41);
+        if(this.trial.power){i.speed*=this.trial.speed;this.party?.scaleEnemy(i)}
         i.elite=0;i.poise=4;this.trial.bossAt=this.trial.time;this.trial.harmAt=this.trial.damage;
       }
       arm(this,i,id);
@@ -5164,8 +5189,11 @@ export class Wx {
       this.runMods[slot]="none";
       rare=null;
     }
+    const venue=this.tower||this.trial?.power?venues[(e-1)%4]:null;
+    if(venue)this.runBiomes[slot]=venue.realm;
+    if(this.trial?.power)rounds.configure(this,e,slot);
     this.realm = this.runBiomes[slot];
-    setStage(this,this.tower||this.trial?{shape:"octagon",objective:"hunt"}:chapter?{shape:chapter[2],objective:chapter[3]}:undefined);
+    setStage(this,this.tower||this.trial?{shape:venue?.shape||"octagon",objective:"hunt"}:chapter?{shape:chapter[2],objective:chapter[3]}:undefined);
     this.eventT = this.tower||this.trial ? 0 : rare ? 3 : e > 1 && $r(this.stageSeed ^ Math.imul(e,731))() < 0.3 ? 5 : 0;
     this.event = rare === "mirage" ? "نعمة السراب" : rare === "abyss" ? "مدّ الهاوية" : "زخّة الشهب";
     this.onEclipse(false);
@@ -5175,8 +5203,10 @@ export class Wx {
       this.onBiome(t),
       (this.eclipseOn = this.roundMod === "eclipse"),
       this.onEclipse(this.eclipseOn));
+    if(venue)decorate(this,(e-1)%4);
   }
   biomeLabel(e) {
+    if(this.tower||this.trial?.power)return venues[(e-1)%4].name;
     const t = this.runBiomes[this.planIndex(e)];
     return qc[t];
   }
@@ -5187,7 +5217,7 @@ export class Wx {
   bossIndex(e) {
     // A stable silhouette in the campaign and the timed circuit, even on a new seed.
     if(this.dawn || this.trial){
-      const index=this.trial?.tier??(this.trial?.id==="survival" ? Math.floor((e-1)/3) : e-1);
+      const index=this.trial?.master??this.trial?.tier??(this.trial?.id==="survival" ? Math.floor((e-1)/3) : e-1);
       return [6,5,1,3][index%4];
     }
     return this.runBosses[this.planIndex(e)];
@@ -5374,12 +5404,13 @@ export class Wx {
     } catch {}
   }
   goalFor(e) {
+    if(this.trial?.power)return rounds.goal(e);
     if(this.trial?.loot)return 3+e+this.trial.tier;
     if(this.trial)return Math.min(20,4+Math.floor(e*.7));
     return e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3);
   }
   threat(e) {
-    return Math.max(1, Math.round(e * (this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power)));
+    return Math.max(1, Math.round(e * (this.trial?.power?this.trial.hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power)));
   }
   claimFoes() {
     const e = this.enemies.filter((r) => r.alive && r.team !== "ally"),
@@ -7714,7 +7745,7 @@ async function ev(s) {
   }
   setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
   const launchTrial=id=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,null,id);f()});
-  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a);bindChests(a,xt,Mr);
+  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a);bindPower(a,launchTrial);bindChests(a,xt,Mr);
   bindDawn(a,chapter=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
   ge("#trace").textContent=english?"↻ Mirror duel":"↻ تحدّي المرآة";
   ge("#trace").onclick=()=>{
@@ -7796,9 +7827,9 @@ async function ev(s) {
       ctx.drawImage(s,(s.width-size)/2,(s.height-size)/2,size,size,0,0,canvas.width,canvas.height);
     }finally{wr(unit)}
   };
-  a.gearStudio=(canvas,parts)=>{
-    const h=partyAPI(a).hero(a.discipline,I),cam=n.clone(),ctx=canvas.getContext("2d");
-    dress(h,a.account.equipped(a.discipline,a.progress));attach(h,parts);
+  a.gearStudio=(canvas,parts,job=a.discipline)=>{
+    const h=partyAPI(a).hero(job,I),cam=n.clone(),ctx=canvas.getContext("2d");
+    dress(h,a.account.equipped(job,a.progress));attach(h,parts);
     h.pos.set(0,0,0);h.yaw=0;
     const size=Math.min(s.width,s.height),height=h.job==="heavy"?1.33:1.13;
     const radius=(h.job==="heavy"?4.8:4.1)*Math.max(1,s.height/s.width);
@@ -7916,6 +7947,8 @@ async function ev(s) {
       ((a.paused = !1), a.startRun(false,a.story,a.tower,a.dawn?a.wave:0,a.echo?.frames,a.trial?.id), f());
     }),
     ge("#retitle").addEventListener("click", () => {
+      a.reading=false;
+      if(a.trial?.power)collect(a,0,true);
       if(a.training&&returnClass)a.discipline=returnClass;
       (rooms.close(),
         a.backToTitle(),
@@ -8161,6 +8194,7 @@ function nv(s, e) {
     ge("#practice-art").disabled = s.stormT > 0;
     hudText(ge("#practice-score"),s.inspecting ? (english?"Move or attack to begin":"تحرّك أو هاجم للتجربة") : (english?"Damage · ":"الضرر · ") + s.practiceDamage+(s.livePractice?" · ♥ "+Math.ceil(s.active().hp)+"/"+s.active().maxHp:""));
   }
+  if (s.paused)ge("#route-pause").hidden=!s.trial?.power;
   if (s.paused)
     ge("#run-info").textContent = [
       classes[s.discipline].name,
@@ -8296,6 +8330,7 @@ function nv(s, e) {
   (hudText(g,tr(t.hint)),
     g.classList.toggle("on", t.hint.length > 0 && !t.banner && t.mode === "playing"),
     ge("#banner").classList.toggle("on", !!t.banner),
+    ge("#banner").classList.toggle("round-title",!!s.trial?.power&&!t.boss),
     ge("#banner").classList.toggle("chapter",!!s.story && !t.boss),
     ge("#end").classList.toggle("forge-win",!!t.win),
     ge("#banner").classList.toggle("boss-arrival", !!t.boss),

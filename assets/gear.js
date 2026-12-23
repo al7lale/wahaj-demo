@@ -33,10 +33,17 @@ export function deposit(s,job,item){
 }
 export function operate(s,job,a){
  const b=bag(s,job),v=vault(s);
+ if(a.type==="round"){
+   if(!Number.isSafeInteger(a.wave)||a.wave<1)return false;
+   b.highest=Math.max(b.highest||1,a.wave);
+   if(a.cleared&&a.wave%10===0)b.checkpoint=Math.max(b.checkpoint||1,Math.min(31,a.wave+1));
+   return true;
+ }
  if(a.type==="pickup"){
    if(!a.item||!slots[a.item.slot]||!sets[a.item.set]||!quality[a.item.rank]||
       !Array.isArray(a.item.subs)||a.item.level!==0||(a.boss&&!tiers[a.tier]))return false;
    if(!deposit(s,job,{...a.item}))return false;
+   if(a.treasure)v.keys[a.tier===3?2:1]++;
    if(a.boss){
      b.tier=Math.max(b.tier,Math.min(3,a.tier+1));
      v.keys[[0,0,1,2][a.tier]]++;

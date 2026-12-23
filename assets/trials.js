@@ -24,7 +24,7 @@ export function grade(time,harm){
  return cost<=105?"S":cost<=160?"A":cost<=240?"B":"C";
 }
 export function startTrial(id){
- return {id,...(/^farm[0-3]$/.test(id)?{tier:Number(id[4]),loot:[],count:0}:{}),damage:0,time:0,perks:{},mines:[],chainAt:0,grade:""};
+ return {id,...(/^power(1|11|21|31)$/.test(id)?{power:true,tier:0,loot:[],count:0,found:[]}:{}),...(/^farm[0-3]$/.test(id)?{tier:Number(id[4]),loot:[],count:0}:{}),damage:0,time:0,perks:{},mines:[],chainAt:0,grade:""};
 }
 export function claim(g,key){
  const t=g.trial,h=g.active();
@@ -45,8 +45,13 @@ export function next(g){
  h.iFrame=.8;
  if(t.id==="rush")h.hp=Math.min(h.maxHp,h.hp+.18*h.maxHp);
  if(t.perks.crest)g.ultCharge[0]=Math.min(100,g.ultCharge[0]+20);
+ if(t.power){
+   if(g.party)g.party.revive();
+   else h.hp=Math.min(h.maxHp,h.hp+h.maxHp*(g.wave%10===1?1:.18));
+   g.reading=false;
+ }
  g.applyRound(g.wave);
- if(t.id==="rush"||g.wave%3===0)g.beginBoss();
+ if(t.id==="rush"||(!t.power&&g.wave%3===0))g.beginBoss();
  else g.fillMobs();
 }
 export function finishWave(g){
@@ -58,7 +63,7 @@ export function finishWave(g){
  if(t.id==="survival"){
   if(!g.account.survived(g.wave))g.feedback(g.active(),"تعذّر الحفظ",155);
   g.banner("✦",say("نجوت!","Survived!"),String(g.wave),.84);
- }else if(g.wave===4){
+ }else if(t.id==="rush"&&g.wave===4){
   t.grade=grade(t.time,t.damage);g.mode="victory";g.endDelay=.6;
   t.saved=g.account.rushWin(t.grade);
   if(["A","S"].includes(t.grade))g.bounty("rank");
@@ -68,6 +73,12 @@ export function choose(g){
  const t=g.trial;
  if(t.tier!=null){
    collect(g,0,true);
+   if(t.power){
+     if(!g.account.gear(g.discipline,{type:"round",wave:g.wave,cleared:true}))t.saved=false;
+     g.reading=true;
+     g.roundSummary?.(()=>{if(g.trial===t&&g.reading)next(g)});
+     return;
+   }
    if(g.wave<3)return next(g);
    t.grade=tierLabel(t.tier,en)+" · "+t.count+say(" قطع"," drops");
    g.mode="victory";g.endDelay=.5;return;
