@@ -58,7 +58,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     get("claim").textContent = en ? (prize.claimed?"Claimed today · Balance "+state.points:"Claim "+prize.amount+(prize.amount===1?" ember":" embers")) : prize.claimed
       ? "استلمت هدية اليوم · رصيدك " + state.points
       : "استلم " + prize.amount + " من الجمر";
-    if(!prize.claimed)get("claim").textContent+=" + "+dailyCoins[prize.slot]+" ◈";
+    if(!prize.claimed)get("claim").textContent+=" + "+dailyCoins[prize.slot]+" ◈"+(prize.slot===6?" + 50 ◆":"");
     get("next-suit").textContent = en ? "Defeat the round "+(state.unlocked*3+3)+" boss to unlock "+tr(costume(state.unlocked+1).name) :
       "اهزم زعيم الدائرة " + (state.unlocked * 3 + 3) + " لفتح " + costume(state.unlocked + 1).name;
     get("suits").replaceChildren();
@@ -68,10 +68,10 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       button.type = "button";
       button.textContent = tr(info.name);
       button.style.setProperty("--dye", info.color);
-      button.setAttribute("aria-pressed", String(i === state.suit));
+      button.setAttribute("aria-pressed", String(i === game.account.equipped(game.discipline,state)));
       button.onclick = () => {
-        state.suit = i;
-        get("gift-status").textContent = saveProgress(state)
+        const ok = game.account.wear(game.discipline,i,state.unlocked);
+        get("gift-status").textContent = ok
           ? tr("تم التجهيز · شاهد الزي في ساحة التجربة")
           : tr("تعذّر الحفظ على هذا الجهاز");
         gifts();

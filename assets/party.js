@@ -171,7 +171,7 @@ export class Party {
     if (
       player.hero.suit === undefined &&
       Number.isSafeInteger(input.suit) &&
-      input.suit >= 0 &&
+      input.suit >= -6 &&
       input.suit <= 1000000
     )
       this.api.dress(player.hero, input.suit);
@@ -444,7 +444,7 @@ export class Party {
         index !== this.slot &&
         hero.suit === undefined &&
         Number.isSafeInteger(view.suit) &&
-        view.suit >= 0 &&
+        view.suit >= -6 &&
         view.suit <= 1000000
       )
         this.api.dress(hero, view.suit);

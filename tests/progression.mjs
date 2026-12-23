@@ -30,3 +30,36 @@ test("storage failure and training cannot grant rewards",()=>{
  award({account,training:true,mode:"playing"},"kill");assert.equal(account.state.daily.kill,undefined);
  const invalid=profile({getItem:()=>'{',setItem:()=>assert.fail()});assert.equal(invalid.login(1),false);
 });
+test("outfits migrate legacy saves, unlock once and equip per class",()=>{
+ const t=make(),legacy={suit:2,unlocked:3};
+ t.s.setItem("",JSON.stringify({version:1,coins:100,unlocks:{},daily:{}}));
+ const a=t.load();
+ assert.equal(a.equipped('mage',legacy),2);
+ assert.ok(a.welcome());assert.ok(!t.load().welcome());
+ assert.ok(!a.wear("mage",-1,3,1));
+ assert.ok(a.wear("mage",-1,3,80));
+ assert.ok(a.wear("ninja",-1,3));assert.equal(a.state.coins,20);
+ assert.ok(a.wear("mage",-4,3,250));assert.equal(t.load().state.gems,250);
+ assert.equal(t.load().equipped("ninja",legacy),-1);
+ assert.equal(t.load().equipped("mage",legacy),-4);
+ assert.ok(a.wear("mage",0,3));assert.equal(t.load().equipped("mage",legacy),0);
+ assert.ok(!a.wear("mage",4,3));assert.ok(!a.wear("mage",-7,3));
+ assert.ok(!a.wear("ninja",-2,3,120));
+ t.s.setItem=()=>{throw Error()};assert.ok(!a.wear("mage",-3,3,150));
+ assert.equal(a.state.gems,250);
+});
+test("weekly gems and wearing all outfits across classes",async()=>{
+ const t=make(),a=t.load();
+ for(let i=1;i<=7;i++){assert.ok(a.login(i));t.advance()}
+ assert.equal(a.state.gems,50);
+ const {classes}=await import('../assets/embers.js');
+ const {wardrobe}=await import('../assets/journey.js');
+ for(const item of wardrobe){
+ const p=make().load();p.welcome();for(let i=0;i<8;i++)p.event("boss",1,true);
+ for(const job of Object.keys(classes)){
+ assert.ok(p.wear(job,item.id,0,item.gems||item.coins));
+ assert.equal(p.equipped(job,{suit:0,unlocked:0}),item.id);
+ }
+ assert.equal(p.state.gems,500-(item.gems||0));
+ }
+});

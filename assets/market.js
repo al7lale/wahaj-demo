@@ -1,3 +1,4 @@
+import {wardrobe} from "./journey.js";
 import {available,quests,prices,dailyCoins} from "./progression.js";
 import {classes} from "./embers.js";
 
@@ -8,6 +9,9 @@ export function setupMarket(game,redraw){
   const main=get("shelves"),message=get("receipt");
   get("tower").textContent=txt("♜ برج الزعماء","♜ Boss tower");
   get("open-market").textContent=txt("◈ المتجر والمهام","◈ Shop & quests");
+  const tab=get("closet");
+  let closet=false;
+  tab.onclick=()=>{closet=!closet;message.textContent="";paint();main.scrollTop=0};
   get("market-close").onclick=()=>dialog.close();
   get("market-close").textContent=txt("عودة","Back");
   function row(name,detail,action,click){
@@ -18,15 +22,42 @@ export function setupMarket(game,redraw){
       const btn=document.createElement("button");btn.type="button";btn.textContent=action;btn.disabled=!click;
       btn.onclick=click;item.append(btn);
     }
-    main.append(item);
+    main.append(item);return item;
   }
   function paint(){
     const s=wallet.refresh();
     const saved=txt("تعذر الحفظ. لم يتم الخصم.","Save failed. No coins spent.");
     if(wallet.blocked)message.textContent=saved;
-    get("balance").textContent=txt("رصيدك","Balance")+"  ◈ "+s.coins;
+    get("balance").textContent=txt("رصيدك","Balance")+"  \u2066◈ "+s.coins+"   |   ◆ "+(s.gems||0)+"\u2069";
+    tab.textContent=closet?txt("المتجر","Shop"):txt("الأزياء","Outfits");
     main.replaceChildren();
 
+    if(closet){
+      const job=game.discipline,legacy=game.progress;
+      const current=wallet.equipped(job,legacy);
+      row(classes[job].name,txt("افتح الزي لجميع الفئات وجهّزه لكل فئة مجانًا. +٥٠ جوهرة كل يوم سابع.","Unlock for all. Equip per class for free. +50 gems every seventh day."));
+      if(!s.welcome)row(txt("هدية الأزياء","Wardrobe gift"),txt("٥٠٠ جوهرة لمرة واحدة","500 gems once"),txt("استلام","Claim"),()=>{
+        message.textContent=wallet.welcome()?"+500 ◆":saved;
+        paint();
+      }).querySelector("button").id="claim-gems";
+      const list=[{id:0,name:"الزي الأصلي",en:"Original",color:"#997a4c",trim:"#fbde9f"},...wardrobe];
+      for(const item of list){
+        const {id,color,trim}=item,owned=!id||s.owned?.[id],active=current===id;
+        const cost=item.coins||item.gems,unit=item.coins?"coins":"gems";
+        const price=cost+(item.coins?" ◈":" ◆");
+        const action=active?txt("مجهّز","Equipped"):owned?txt("تجهيز","Equip"):price;
+        const detail=owned?txt("مملوك","Owned"):item.coins?txt("شراء بعملات وتجهيز","Buy with coins & equip"):txt("شراء بجواهر وتجهيز","Buy with gems & equip");
+        const card=row(en?item.en:item.name,detail,action,active||(!owned&&s[unit]<cost)?null:()=>{
+          const ok=wallet.wear(job,id,legacy.unlocked,owned?0:cost);
+          message.textContent=ok?txt("تم التجهيز · جرّبه في التدريب","Equipped · Try in training"):saved;
+          redraw();paint();
+        });
+        card.querySelector("button").dataset.wear=id;
+        card.className="look"+(active?" worn":"");
+        card.style.setProperty("--cloth",color);card.style.setProperty("--trim",trim);
+      }
+      return;
+    }
     row(txt("هدية اليوم","Login rewards"),dailyCoins.join(" · ")+" ◈",txt("الهدايا","Gifts"),()=>{dialog.close();get("open-gifts").click()});
     for(const [key,[goal,coins]] of Object.entries(quests)){
       const progress=s.daily[key]||0;
@@ -53,6 +84,6 @@ export function setupMarket(game,redraw){
     row("Google Play",txt("الفوترة غير مفعّلة","Billing unavailable"),txt("استعادة المشتريات","Restore purchases"));
     row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدمك على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
   }
-  get("open-market").onclick=()=>{message.textContent="";paint();dialog.showModal();main.scrollTop=0};
+  get("open-market").onclick=()=>{closet=false;message.textContent="";paint();dialog.showModal();main.scrollTop=0};
 }
 

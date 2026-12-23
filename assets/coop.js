@@ -280,7 +280,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     const endpoint = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/team";
     const ws = s.socket = new WebSocket(endpoint);
     ws.onopen = () => transmit(s, { coop: 1, create: !s.code, code: s.code, token: s.token,
-      job: game.discipline, nick: byId("hero-name").value, girl: game.avatarIndex === 2, suit: game.progress.suit });
+      job: game.discipline, nick: byId("hero-name").value, girl: game.avatarIndex === 2, suit: game.account.equipped(game.discipline,game.progress) });
     ws.onmessage = evt => {
       if (session !== s || ws !== s.socket) return;
       try { receive(s, JSON.parse(evt.data)); }

@@ -1663,7 +1663,7 @@ function Ax(s) {
       Ki.setFromAxisAngle(Oo, -r),
       e.r.quaternion.multiply(Ki));
   } else
-    s.anim === "idle" &&
+    s.kind !== "hero" && s.anim === "idle" &&
       e.spine &&
       (Ki.setFromAxisAngle(Oo, Math.sin(s.walk * 1.7) * 0.045), e.spine.quaternion.multiply(Ki));
   const i = s.cape;
@@ -2349,7 +2349,7 @@ export class Wx {
       outfit(e, this.discipline, this.lib, this.progress.levels),
       (e.drainEnd=0),
       (e.cdMax*=this.party?1:1-.06*this.account.state.skill),
-      dress(e, this.progress.suit),
+      dress(e, this.account.equipped(this.discipline,this.progress)),
       (e.alive = !0),
       (e.hp = e.maxHp),
       (e.root.visible = !0),

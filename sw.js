@@ -1,5 +1,5 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "34";
+const CACHE = PREFIX + "35";
 const PRECACHE = [
   "./assets/market.js","./assets/progression.js",
   "./assets/radiance.js",

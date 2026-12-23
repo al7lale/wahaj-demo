@@ -245,7 +245,7 @@ export function setupRooms(game, api, startUi, unlock) {
         input.ult === 0 ||
         wasPaused !== game.paused
       ) {
-        send({ type: "input", keys: { ...input, suit: game.progress.suit } });
+        send({ type: "input", keys: { ...input, suit: game.account.equipped(game.discipline,game.progress) } });
         lastSend = now;
       }
       party.render(real);
