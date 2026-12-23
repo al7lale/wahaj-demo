@@ -1,3 +1,4 @@
+import {seal,seals as marks,strike} from "./marks.js";
 import {arm,cover,strain,bossDamage,metamorph,script,conduct,masters} from "./duels.js";
 import {enlist,tactics,charge,defend} from "./squad.js";
 import {spire, seals, chooseMove} from "./spire.js";
@@ -2399,7 +2400,7 @@ export class Wx {
     this.training = training;
     this.practiceDamage = 0;
     this.inspecting = training;
-    this.counterTime = 0;
+    this.counterTime = this.dashWindow = this.flare=0;
     this.clearCombat();
     this.fusionT = 5;
     this.fusionIndex = 0;
@@ -2543,13 +2544,14 @@ export class Wx {
   debugSlay() {
     const e = this.active();
     ((e.hp = e.maxHp), (e.iFrame = 0.5));
-    const t = this.enemies.find((n) => n.alive);
+    const t = this.enemies.find((n) => n.alive&&!n.node);
     if(t?.shields)for(const c of this.enemies)if(c.anchor===t)this.kill(c,e);
     !t ||
       this.mode !== "playing" ||
       ((t.hp = 1), this.damage(t, 90, e.pos, 0.4, 0.05, 3, 0, e.accent, null, !0));
   }
   update(e, t, n) {
+    this.flare=Math.max(0,(this.flare||0)-t);
     if (this.paused || this.reading) {
       this.syncHud();
       return;
@@ -2754,6 +2756,12 @@ export class Wx {
       swing.range *= 1.19;
     }
     swing.wind = Math.max(swing.wind, swing.end * 0.28);
+    if(t===1)swing.arc=Math.min(Math.PI*2,swing.arc*1.13);
+    if(t===2){swing.knock+=1.1;swing.power=Math.max(2,swing.power)}
+    if(this.dashWindow>0){
+      this.dashWindow=0;swing.wind=.044;swing.dash=true;swing.range+=1.12;
+      this.vfx.slash(e.pos,e.yaw,new ie("#ffe184"),2.45,Math.min(4,swing.range),1);
+    }
   }
   startHeavy() {
     const e = this.pilot();
@@ -2766,6 +2774,7 @@ export class Wx {
       e.hitSet.clear());
   }
   startDodge() {
+    this.dashWindow=.68;
     const e = this.pilot(),
       t = jt.length();
     let n, i;
@@ -2776,7 +2785,7 @@ export class Wx {
       (e.animT = 0),
       (e.dodgeT = 0),
       (e.perfectUsed = !1),
-      (e.iFrame = Math.max(e.iFrame, e.job==="lancer"?.38:.24)),
+      (e.iFrame = Math.max(e.iFrame, e.job==="lancer"?.38:.25)),
       (e.swing = null),
       (e.yaw = Math.atan2(n, i)),
       e.vel.set(n,0,i).multiplyScalar(16.5),
@@ -2843,9 +2852,9 @@ export class Wx {
       (this.stormTick = 0.38),
       (this.flash = 0.85),
 
-      (this.slowT = 0.12),
+      (this.flare=.3),(this.slowT = 0.30),
       (this.timeScale = 0.45),
-      this.banner("",e===0&&pilot.job==="dragon"?(english?"Dragon awakening":"استدعاء التنين"):e===0&&pilot.job==="shadow"?(english?"Night harvest":"حصاد الظلام"):Bn(this.activeUlt).name, "", 1.1),
+      this.banner("",e===0&&classes[pilot.job]?.ult===this.activeUlt?marks[pilot.job][english?1:0]:Bn(this.activeUlt).name,"",1.1),
       Ye.finisher(),
       artSound(this.activeUlt));
     const t = this.pilot();
@@ -2883,11 +2892,15 @@ export class Wx {
   }
   castWave() {
     const e = this.activeUlt;
+    const hero=this.pilot();
+    const native=this.activeSlot===0&&classes[hero.job]?.ult===e;
     if (e === "volcano") {
+      if(native&&hero.job==="lancer")this.vfx.signature("lance",hero.pos.clone(),hero.yaw);
       this.rainMeteors();
       return;
     }
     if (e === "gravity") {
+      if(native&&hero.job==="heavy")this.vfx.element("quake",this.vortexPos,hero.pos);
       this.crushTick();
       return;
     }
@@ -2918,7 +2931,7 @@ export class Wx {
         (o.flash = 1),
         (this.poke = 0.08),
         (this.pokeAmp = 0.18),
-        this.vfx.element(e, o.pos, t.pos),
+        native?strike(this,t,o,i.indexOf(o)):this.vfx.element(e, o.pos, t.pos),
         e === "fire" &&
           o.alive &&
           o.team !== "ally" &&
@@ -2997,6 +3010,7 @@ export class Wx {
         (e.walk += t * 1.5));
   }
   comboGap(e) {
+    this.dashWindow=Math.max(0,(this.dashWindow||0)-e);
     this.counterTime = Math.max(0, this.counterTime - e);
     this.buffT = Math.max(0, this.buffT - e);
     if (this.eventT > 0 && this.phase !== "celebrate") {
@@ -3394,12 +3408,12 @@ export class Wx {
     if ((u && d && this.legend && this.imprintLegend(e), u && d)) {
       this.rageT > 0 && (t = Math.max(1, Math.round(t * 1.35)));
       const y = this.critChance();
-      (this.forceCrit || Math.random() < y) &&
+      !this.counterTime && (this.forceCrit || Math.random() < y) &&
         ((this.forceCrit = !1), (t = Math.max(1, Math.round(t * 1.6))), (g = !0));
     }
     if (u && d && this.counterTime > 0) {
       this.counterTime = 0;
-      t = Math.round(t * 1.75);
+      g=true;this.forceCrit=false;t = Math.round(t * 1.75);
       this.vfx.popup(vt(e.pos, 2.1), "ردّ الوهج");
       this.vfx.ring(e.pos, l, 0.35, 2.2, 0.32);
       xt(0.25, 1040, 240, "triangle", 0.14);
@@ -3442,7 +3456,7 @@ export class Wx {
           (this.maxCombo = Math.max(this.maxCombo, this.combo)),
           this.shaveUltimates()));
       const y = t >= 30;
-      ((this.hitStop = Math.max(this.hitStop, u ? (y || g ? 0.052 : 0.021) : 0)),
+      ((this.hitStop = Math.max(this.hitStop, u ? (y || g ? 0.041 : 0.012) : 0)),
         g
           ? ((this.poke = 0.08), (this.pokeAmp = 0.12))
           : (this.shake = Math.min(0.27, this.shake + (y ? 0.075 : 0.028))),
@@ -3452,7 +3466,10 @@ export class Wx {
         p > 1
           ? this.vfx.popup(vt(e.pos, 1.8 * e.scale), "فعّال!")
           : p < 1 && this.vfx.popup(vt(e.pos, 1.8 * e.scale), "ضعيف"),
-        this.vfx.burst(e.pos, l, y ? 16 : 8, y ? 6 : 4));
+        this.vfx.burst(e.pos, l, y ? 12 : 7, y ? 6 : 4));
+      if((g||y)&&preferences.motion){
+        for(let j=1;j<=3;j++)this.vfx.spark(vt(e.pos,.75+.16*j).addScaledVector(new R(_/f,0,m/f),.24*j),l);
+      }
     } else
       e.team === "ally"
         ? ((e.anim = "hit"),
@@ -3656,7 +3673,7 @@ export class Wx {
       if (i.iFrame > 0) {
         !i.perfectUsed &&
           i.anim === "dodge" &&
-          i.dodgeT < 0.15 &&
+          i.dodgeT <= 0.25 &&
           ((i.perfectUsed = !0), this.onPerfect(i.pos));
         return;
       }
@@ -3670,7 +3687,9 @@ export class Wx {
   }
   pressure(n){strain(this,this.enemies.find(x=>x.alive&&x.master!=null),n)}
   onPerfect(e) {
-    this.pressure(28);
+    this.pressure(28);this.bounty?.("dodge");
+    this.ultCharge[0]=Math.min(100,this.ultCharge[0]+12);
+    xt(.14,740,1320,"sine",.11);
     this.counterTime = 1.5;
     if (!this.training && !this.progress.secret && this.perfects >= 2) {
       this.progress.secret = true;
@@ -3683,10 +3702,10 @@ export class Wx {
     }
     ((this.perfects += 1),
       (this.timeScale = 0.32),
-      (this.slowT = 0.52),
+      (this.slowT = 0.4),
       (this.flash = 1),
       this.vfx.popup(vt(e, 1.6), "تفادٍ مثالي · اضرب الآن!"),
-      this.vfx.ring(e, new ie("#c8f6ff"), 0.2, 2.5, 0.4),
+      this.vfx.ring(e, new ie("#ffcb4d"), 0.2, 2.5, 0.4),
       Ye.perfect());
   }
   pace(e) {
@@ -4397,7 +4416,7 @@ export class Wx {
     ((this.enemies = e(this.enemies)), (this.allies = e(this.allies)));
   }
   clearCombat() {
-    this.clearStones();this.rankSeed=0;this.nextStrike=0;
+    this.clearStones();this.rankSeed=0;this.nextStrike=0;this.lastNode=null;
     if(this.prepared){wr(this.prepared);this.prepared=null;}
     this.gauntlet = null;
     for (const e of this.allies) (e.aim?.dispose(), wr(e));
@@ -4513,7 +4532,7 @@ export class Wx {
         return {
           id: i,
           short: o.short,
-          name: o.name,
+          name:r===0&&classes[e.job]?.ult===i?marks[e.job][english?1:0]:o.name,
           line: o.line,
           color: o.color,
           charge: a ? (this.stormT / 3) * 100 : (this.ultCharge[r] ?? 0),
@@ -4621,7 +4640,7 @@ export class Wx {
       return;
     }
     if (this.phase !== "hunt") return;
-    const e = this.enemies.filter((a) => a.alive).length,
+    const e = this.enemies.filter((a) => a.alive&&!a.node).length,
       t = this.dawn&&this.wave===1?3-this.kills:this.dawn&&this.wave===3?Math.min(6,2+Math.floor((this.challenge?.elapsed||0)/4)):this.killGoal - this.kills,
       n = this.roundMod === "assault" ? 2 : 0,
       i = this.arenaSize === "large" ? 2 : this.arenaSize === "mid" ? 1 : 0,
@@ -4657,6 +4676,10 @@ export class Wx {
       (6.4 + Math.random() * 2.2) * this.arenaMul(),
       0.82,
     );
+    if(!this.party&&!this.dawn&&!this.tower&&this.wave>=2&&this.lastNode!==this.wave){
+      this.lastNode=this.wave;
+      this.crystal(this.spawnPoint(this.active(),1.27,4,.8));
+    }
     const foe = this.spawnEnemy(this.rollTrash(), pos.x, pos.z,"squad");
     foe.aiT = -0.25 - Math.random() * 0.3;
   }
@@ -7962,7 +7985,7 @@ function nv(s, e) {
       (ge("#balance").style.transform="scaleX("+t.boss.gauge+")"),
       (ge("#bossHp").style.transform = `scaleX(${Math.max(0, t.boss.hp / t.boss.max)})`)));
   const a = ge("#ult-slots"),
-    l = t.ults.map((f) => f.id).join("|");
+    l = s.discipline+"|"+t.ults.map((f) => f.id).join("|");
   if (
     (a.dataset.sig !== l &&
       ((a.dataset.sig = l),
@@ -7982,7 +8005,7 @@ function nv(s, e) {
         const I = y.querySelector("span"),
           E = y.querySelector("b"),
           A = y.querySelector("em");
-        (I && icon(I, f.id),
+        (I && (M===0&&f.id===classes[s.discipline]?.ult?seal(I,s.discipline,classes[s.discipline].color):icon(I,f.id)),
           y.setAttribute("aria-label", f.name),
           E && (E.textContent = f.storm || f.charge < 100 ? `${x}ث` : ""),
           A && (A.style.transform = `scaleX(${Math.max(0, Math.min(1, f.charge / 100))})`),

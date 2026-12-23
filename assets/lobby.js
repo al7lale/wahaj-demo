@@ -1,3 +1,4 @@
+import {seal,seals} from "./marks.js";
 import {available,dailyCoins} from "./progression.js";
 import {setupMarket} from "./market.js";
 import {en,tr} from "./locale.js";
@@ -40,8 +41,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     preferences.job = key;
     for (const b of get("classes").children) b.setAttribute("aria-pressed", String(b.dataset.key === key));
     get("skill-name").textContent = choice.skill;
-    icon(get("ult-symbol"), choice.ult);
-    get("ult-name").textContent = key==="dragon"?(en?"Dragon awakening":"استدعاء التنين"):key==="shadow"?(en?"Night harvest":"حصاد الظلام"):ult(choice.ult).name;
+    seal(get("ult-symbol"),key,choice.color);
+    get("ult-name").textContent=seals[key][en?1:0];
     get("class-line").textContent = choice.line;
     remember();
   };

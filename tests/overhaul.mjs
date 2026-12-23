@@ -41,3 +41,20 @@ for(let id=0;id<4;id++)test('duel and second phase '+id,()=>{
  }
  strain(g,b,100);assert.equal(b.stagger,3);g.clearCombat();assert.equal(g.stones.length,0);
 });
+import {classes} from '../assets/embers.js';
+import {seals} from '../assets/marks.js';
+test("native ultimate seals, class weapons and casting",()=>{
+ const jobs=Object.keys(classes);
+ assert.equal(new Set(jobs.map(k=>seals[k][2])).size,jobs.length);
+ assert.equal(new Set(jobs.map(k=>classes[k].icon)).size,jobs.length);
+ for(const k of jobs){
+  const g=run(k);g.startPractice(k);g.inspecting=false;g.tryUlt(0);assert.equal(g.slowT,.3);
+  tick(g,65);assert.ok(g.active().alive);
+ }
+});
+test("perfect dodge grants only one counter and dash strike changes reach",()=>{
+ const g=run();const h=g.active();g.startDodge();h.dodgeT=.23;
+ g.tryDamagePlayer(10,0,h.pos);assert.equal(g.slowT,.4);assert.ok(g.ultCharge[0]>=12);
+ g.startLight();assert.ok(h.swing.dash);assert.ok(h.swing.range>3);
+ g.startLight();assert.ok(!h.swing.dash);
+});

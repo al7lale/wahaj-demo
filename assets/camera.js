@@ -212,8 +212,9 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     p.yaw=Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw));
     game.viewYaw=p.yaw;
     game.viewFirst=first;
-    const pitch=p.angle*Math.PI/180, radial=p.distance*Math.cos(pitch);
-    cam.position.set(target.x+radial*Math.sin(p.yaw),target.y+p.distance*Math.sin(pitch),target.z+radial*Math.cos(p.yaw));
+    const impact=!p.locked&&!first&&game.flare?Math.sin(game.flare*Math.PI/.3)*.055:0;
+    const pitch=p.angle*Math.PI/180, radial=p.distance*(1-impact)*Math.cos(pitch);
+    cam.position.set(target.x+radial*Math.sin(p.yaw),target.y+p.distance*(1-impact)*Math.sin(pitch),target.z+radial*Math.cos(p.yaw));
     const shake=p.shake*Math.min(.05,(game.shake+game.poke)*.06);
     cam.rotation.set(-pitch,p.yaw,shake*Math.sin(game.simClock*64),"YXZ");
     game.shake*=Math.exp(-6*dt);game.poke=Math.max(0,game.poke-dt);
