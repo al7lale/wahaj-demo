@@ -27,6 +27,14 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <dialog id="armory" class="forge-panel" aria-labelledby="kit-wallet">
+      <header><strong id="kit-wallet"></strong><button id="kit-close" aria-label="Close">×</button></header>
+      <section id="kit-body">
+        <div id="kit-model"><canvas id="kit-view" width="420" height="420"></canvas><button id="kit-turn">↻</button><div id="kit-slots"></div></div>
+        <div id="kit-items"></div><div id="kit-info"></div>
+      </section>
+      <footer id="kit-actions"></footer>
+    </dialog>
     <dialog id="bot-picker" aria-labelledby="pick-title">
       <header><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span></header>
       <div id="pick-slots"></div>
@@ -187,6 +195,7 @@
         <button type="button" id="open-gifts">★ Day 1</button>
         <button id="dawn" type="button">✦ شظايا الفجر</button>
         <button id="power-mode" type="button">⚔ طور القوة والتحدي</button>
+        <button id="open-gear" type="button">✦ العتاد</button>
         <button id="tower" type="button">♜ برج الزعماء</button>
         <button id="trials" type="button">تحديات الفجر</button>
         <button id="open-market" type="button">◈ المتجر والمهام</button>

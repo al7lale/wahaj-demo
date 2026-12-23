@@ -1,3 +1,5 @@
+import {bindArmory} from "./armory.js";
+import {strip,applyGear,attach} from "./regalia.js";
 import {bindFarm,drop,collect,clearLoot} from "./loot.js";
 import {startTrial,finishWave,choose,bindTrials,colors,grade} from "./trials.js";
 import {seal,seals as marks,strike} from "./marks.js";
@@ -1104,6 +1106,7 @@ function ko(s, e, t) {
   if (s.job==="falcon"||e === "star"||e==="fists") s.rig.getObjectByName("handslotl")?.add(i.clone(true));
 }
 function outfit(hero, job, lib, levels) {
+  strip(hero);
   const info = classes[job];
   hero.job = job;hero.drainEnd=0;
   if(hero.cells){hero.cells.removeFromParent();hero.cells.children[0].material.dispose();hero.cells=null}
@@ -2444,6 +2447,7 @@ export class Wx {
       (e.cdMax*=this.party?1:1-.06*this.account.state.skill),
       dress(e, this.account.equipped(this.discipline,this.progress)),
       this.forgeGlow(e),
+      applyGear(this,e),
       (e.alive = !0),
       (e.hp = e.maxHp),
       (e.root.visible = !0),
@@ -2717,7 +2721,7 @@ export class Wx {
         : e === "dodge"
           ? t.anim === "skill" ||
             (t.swing?.kind === "heavy" && t.swing.t < t.swing.wind * 0.8) ||
-            (t.anim === "dodge" && t.animT < 0.2) || (this.trial&&this.simClock<t.evadeReady)
+            (t.anim === "dodge" && t.animT < 0.2*(1-(t.bonus?.evade||0))) || (this.trial&&this.simClock<t.evadeReady)
             ? !1
             : (this.startDodge(), !0)
           : t.anim === "dodge" ||
@@ -2809,7 +2813,7 @@ export class Wx {
       const p=this.active().pos.clone();this.trial.mines.push({p,time:this.simClock+.52});this.trial.nextMine=this.simClock+1.4;
       this.vfx.ring(p,Ar,.15,2.3,.52);
     }
-    if(this.trial)this.pilot().evadeReady=this.simClock+.56;
+    if(this.trial)this.pilot().evadeReady=this.simClock+.56*(1-(this.pilot().bonus?.evade||0));
     this.dashWindow=.68;
     const e = this.pilot(),
       t = jt.length();
@@ -3449,7 +3453,7 @@ export class Wx {
     }
     if (u && d)
       t = Math.round(
-        t * (this.party?1:1+.07*this.account.state.weapon) *
+        t * (1+(this.active().bonus?.atk||0)) * (this.party?1:1+.07*this.account.state.weapon) *
           (1 + 0.07 * this.progress.levels.edge + 0.05 * (this.legend?.tier || 0)) *
           (this.buffT > 0 ? 1.25 : 1),
       );
@@ -3458,7 +3462,7 @@ export class Wx {
     let g = !1;
     if ((u && d && this.legend && this.imprintLegend(e), u && d)) {
       this.rageT > 0 && (t = Math.max(1, Math.round(t * 1.35)));
-      const y = this.critChance();
+      const y = this.critChance()+(this.active().bonus?.crit||0);
       !this.counterTime && (this.forceCrit || Math.random() < y) &&
         ((this.forceCrit = !1), (t = Math.max(1, Math.round(t * 1.6))), (g = !0));
     }
@@ -3484,6 +3488,7 @@ export class Wx {
         }
       }
     if (d && this.training) this.practiceDamage += Math.min(e.hp, t);
+    if(e.bonus&&t>0)t=Math.max(1,Math.round(t*e.bonus.taken));
     if(this.trial&&e===this.active()){
       if(this.trial.perks.ward)t=Math.max(1,Math.round(t*.85));
       this.trial.damage+=Math.min(e.hp,t);
@@ -7706,7 +7711,7 @@ async function ev(s) {
   }
   setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
   const launchTrial=id=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,null,id);f()});
-  bindTrials(a,launchTrial);bindFarm(a,launchTrial);
+  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a);
   bindDawn(a,chapter=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
   ge("#trace").textContent=english?"↻ Mirror duel":"↻ تحدّي المرآة";
   ge("#trace").onclick=()=>{
@@ -7787,6 +7792,24 @@ async function ev(s) {
       const ctx=canvas.getContext("2d");ctx.imageSmoothingQuality="high";
       ctx.drawImage(s,(s.width-size)/2,(s.height-size)/2,size,size,0,0,canvas.width,canvas.height);
     }finally{wr(unit)}
+  };
+  a.gearStudio=(canvas,parts)=>{
+    const h=partyAPI(a).hero(a.discipline,I),cam=n.clone(),ctx=canvas.getContext("2d");
+    dress(h,a.account.equipped(a.discipline,a.progress));attach(h,parts);
+    h.pos.set(0,0,0);h.yaw=0;
+    const size=Math.min(s.width,s.height),height=h.job==="heavy"?1.33:1.13;
+    const radius=(h.job==="heavy"?4.8:4.1)*Math.max(1,s.height/s.width);
+    cam.aspect=s.width/s.height;cam.fov=39;cam.updateProjectionMatrix();
+    return {
+      render(angle,dt){
+        br(h,dt);Sr(h,0);At(h);
+        cam.position.set(Math.sin(angle)*radius,height+.28,Math.cos(angle)*radius);
+        cam.lookAt(0,height,0);
+        (studio??=portraitStudio())(e,cam,h,0);
+        ctx.drawImage(s,(s.width-size)/2,(s.height-size)/2,size,size,0,0,canvas.width,canvas.height);
+      },
+      dispose(){wr(h)}
+    };
   };
   const drawCharacters = characterRenderer(e);
   const welcome=ge("#view-welcome");

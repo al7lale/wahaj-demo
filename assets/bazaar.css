@@ -72,3 +72,29 @@
 #pick-grid [aria-pressed=true],#pick-slots button:enabled{border-color:#6cf8d3;background:#115052}
 #pick-grid [aria-pressed=true]::after{content:attr(data-order);position:absolute;top:2px;right:2px;width:21px;line-height:21px;border-radius:50%;background:#79ffda;color:#082038;font-weight:bold}
 @media(max-width:680px){#pick-grid{grid-template-columns:repeat(4,1fr)}#bot-picker button{font-size:12px}}
+
+#title .extras #power-mode{background:linear-gradient(120deg,#784528,#391a37);border:1px solid #ffc675;color:#ffe7a7}
+.forge-panel[open]{display:flex;flex-direction:column;gap:7px;width:min(960px,97vw);max-width:none;height:min(670px,95dvh);max-height:none;padding:10px;box-sizing:border-box;border:1px solid #eab770;border-radius:18px;background:radial-gradient(ellipse at top,#233659,#091429 78%);color:#ffedc4;font:inherit;font-size:clamp(13px,1.6vw,17px);text-align:center;overflow:hidden;touch-action:pan-y}
+.forge-panel::backdrop{background:#02091ae8}
+.forge-panel header,.forge-panel footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none}
+.forge-panel button{font:inherit;color:#fff3d9;background:#22385a;border:1px solid #637997;border-radius:9px;min-height:39px;padding:4px 9px;cursor:pointer;touch-action:pan-y}
+.forge-panel header button{font-size:22px;min-width:42px}
+.forge-panel footer button{flex:1}
+.forge-panel button:disabled{opacity:.48}
+.forge-panel .primary{background:#ffda87;color:#211a32;font-weight:bold}
+#kit-body{display:grid;grid-template-columns:30% 27% 1fr;grid-template-rows:100%;min-height:0;flex:1;gap:6px}
+#kit-body>div,#coffers{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;background:#060e1f7a;border-radius:12px;padding:5px;line-height:1.65}
+#kit-view{display:block;width:100%;aspect-ratio:1;touch-action:none;cursor:grab;border-radius:10px}
+#kit-turn{margin-top:-40px;position:relative;background:#0b193bcc}
+#kit-slots{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#kit-items button{display:block;width:100%;margin-bottom:4px}
+#kit-body .equipment{color:var(--tint,#eae5dd);border-color:var(--tint,#646875);background:linear-gradient(115deg,#172840,#11172d);font-size:.94em}
+#kit-body .gemmed{box-shadow:inset 0 0 15px -6px var(--tint)}
+#kit-body .picked{outline:2px solid white;outline-offset:-3px}
+#kit-info button{margin:4px 2px}
+.forge-panel .gain{color:#74ffd5}.forge-panel .loss{color:#ff9387}
+@media(orientation:portrait){
+ #kit-body{grid-template-columns:48% 1fr;grid-template-rows:52% 1fr}
+ #kit-info{grid-column:1/-1}
+}
+@media(max-height:470px){#kit-view{max-width:34vh;margin:auto}#kit-slots button{padding:2px;min-height:34px}#kit-turn{display:block;margin:-39px 0 3px auto}#kit-body>div{line-height:1.35}}

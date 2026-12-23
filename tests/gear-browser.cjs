@@ -1,0 +1,37 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),server=require('../lan.cjs')();
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=d3d11','--enable-precise-memory-info']});
+ const dir='android/build/gear-check';fs.mkdirSync(dir,{recursive:true});
+ try{
+ const p=await b.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true,serviceWorkers:'block'});
+ const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack?.slice(0,430))});
+ p.setDefaultTimeout(16000);
+ await p.route('**/assets/game.js*',async r=>{
+  const response=await r.fetch();await r.fulfill({response,body:(await response.text()).replace('window.__WAHAJ = {','window.gameTest=s;window.__WAHAJ = {')});
+ });
+ const snap=id=>p.screenshot({path:dir+'/'+id+'.png'});
+ const enter=async()=>{await p.goto('http://127.0.0.1:'+server.address().port+'/?debug=1&seed=2026&lightapp=1');await p.waitForFunction(()=>window.__WAHAJ?.ready)};
+
+ await enter();await snap('home');
+ await p.evaluate(()=>{
+   const g=gameTest,job=g.discipline;
+   for(let i=0;i<4;i++)g.account.gear(job,{type:"pickup",item:{rank:i+1,set:0,level:i*2,slot:i,locked:false,subs:[4,5]},tier:3,boss:true});
+ });
+ await p.tap('#open-gear');await p.tap('#kit-actions button');await p.waitForTimeout(800);await snap("kit");
+ await p.tap('#kit-turn');await p.waitForTimeout(420);await snap("side");
+ await p.tap('#kit-items .equipment');await p.tap('#kit-info button:nth-of-type(2)');await snap("compare");
+ await p.tap('#kit-close');
+ await p.tap('#power-mode');await snap("farm");
+ await p.tap('#chron-actions button');if(await p.isVisible('#welcome-go'))await p.tap('#welcome-go');
+ await p.waitForSelector('#btn-light');await p.waitForTimeout(2200);
+ assert.equal(await p.evaluate(()=>gameTest.active().gearMeshes.length),7);
+ await snap("battle");
+ console.log(await p.evaluate(async()=>{
+   const times=[];let last=performance.now();
+   while(times.length<150){await new Promise(requestAnimationFrame);const t=performance.now();times.push(t-last);last=t}
+   return {fps:150000/times.reduce((s,v)=>s+v,0),p95:times.sort((a,b)=>a-b)[142],tier:gameTest.trial.tier};
+ }));
+ assert.deepEqual(errors,[]);
+ }finally{await b.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -29,7 +29,7 @@ const weapons={
 const shapes=new Map();
 const tau=Math.PI*2;
 
-function forge(){
+export function forge(){
   const vertices=[],colors=[],palette=new Map();
   function triangle(a,b,c,tint){
     if(!palette.has(tint))palette.set(tint,new Color(tint));

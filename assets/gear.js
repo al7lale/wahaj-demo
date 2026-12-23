@@ -42,5 +42,76 @@ export function operate(s,job,a){
    }
    return true;
  }
+ return change(s,b,v,a);
+}
+
+export const attributes=["الصحة","الدفاع","الهجوم","السرعة","تسريع المهارة","خفض الضرر","الحرج","تجدد المراوغة"];
+export const bonuses=["هجوم +4% / حرج +5%","دفاع +4% / صحة +10%","سرعة +4% / مراوغة +10%"];
+const weights=[1,.72,1,.6,.78,.55,.56,1];
+export function stats(item){
+ const numbers=Array(8).fill(0);
+ if(!item)return numbers;
+ const {rank,slot,level,subs}=item;
+ const value=[3,5,7,9,11][rank]*(1+level*.06);
+ numbers[slot]=value;
+ if(rank)numbers[slot+4]=value*.45;
+ for(const i of subs)numbers[i]+=value*.28;
+ return numbers.map((v,i)=>Math.round(v*weights[i]*10)/10);
+}
+export function loadout(b,wear=b.wear){
+ const parts=wear.map((id,i)=>b.items.find(p=>p.id===id&&p.slot===i));
+ const counts=[0,0,0],values=Array(8).fill(0);
+ for(const p of parts)if(p){
+   counts[p.set]++;
+   stats(p).forEach((v,i)=>values[i]+=v);
+ }
+ for(let i=0;i<3;i++){
+   if(counts[i]>=2)values[[2,1,3][i]]+=4;
+   if(counts[i]===4)values[[6,0,7][i]]+=[5,10,10][i];
+ }
+ const power=100+Math.round(values.reduce((sum,x)=>sum+x*4,0));
+ const mods=values.map((v,i)=>Math.min(v,[32,20,29,18,20,12,15,24][i])/100);
+ return {parts,counts,power,mods};
+}
+export function best(b){
+ // Within each slot and set, only the strongest piece can improve the total.
+ const choices=b.wear.map((_,i)=>sets.map((_,set)=>b.items.filter(p=>p.slot===i&&p.set===set)
+   .sort((a,b)=>sum(b)-sum(a))[0]?.id).filter(Boolean));
+
+ function sum(p){return stats(p).reduce((v,n)=>v+n,0)}
+ let top=-1,ids;
+ function search(list){
+   if(list.length===4){
+     const score=loadout(b,list).power;
+     if(score>top){ids=list;top=score}
+     return;
+   }
+   const row=choices[list.length];
+   for(const id of row.length?row:[0])search([...list,id]);
+ }
+ search([]);return ids;
+}
+export const cost=p=>3+p.rank+p.level*2;
+export function salvage(p){return {dust:[1,2,5,9,15][p.rank]+p.level,coins:3+4*p.rank}}
+function change(s,b,v,a){
+ if(a.type==="best"){b.wear=best(b);return true}
+ const item=b.items.find(p=>p.id===a.id);
+ if(a.type==="salvage"||a.type==="bulk"){
+   const scrap=b.items.filter(p=>!p.locked&&!b.wear.includes(p.id)&&(a.type==="bulk"?p.rank<=1:p===item));
+   if(!scrap.length)return false;
+   for(const p of scrap){
+     const gain=salvage(p);v.dust+=gain.dust;s.coins+=gain.coins;
+   }
+   b.items=b.items.filter(p=>!scrap.includes(p));return true;
+ }
+ if(!item)return false;
+ switch(a.type){
+   case "lock":item.locked=!item.locked;return true;
+   case "equip":b.wear[item.slot]=item.id;return true;
+   case "remove":if(b.wear[item.slot]!==item.id)return false;b.wear[item.slot]=0;return true;
+   case "upgrade":
+     if(item.level>=10||v.dust<cost(item))return false;
+     v.dust-=cost(item);item.level++;return true;
+ }
  return false;
 }
