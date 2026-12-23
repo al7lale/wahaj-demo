@@ -19,14 +19,14 @@ export function front(u,from){
 }
 export function defend(g,u,h,dmg,strong){
  const now=g.simClock;
- if(!u.role||!h?.pos)return dmg;
+ if(!u.role||!h?.pos||u.stagger>0||u.boundUntil>now||g.frost.get(u.uid)?.freeze>0)return dmg;
  if(u.role==="vanguard"&&!(u.openUntil>now)&&front(u,h.pos)){
   if(!strong&&++u.blocks<4){
    g.feedback(u,"صدّ",480);return 0;
   }
   u.blocks=0;u.openUntil=now+3;u.stagger=.58;g.cancelThreats(u.uid);
   g.feedback(u,"كسر الدرع",170);g.bounty?.("break");
- }else if(!strong&&g.enemies.some(v=>v.alive&&v.role==="vanguard"&&!(v.openUntil>now)&&
+ }else if(!strong&&g.enemies.some(v=>v.alive&&v.role==="vanguard"&&!(v.stagger>0)&&!(v.openUntil>now)&&
   g.dist(u.pos,v.pos)<2.8&&front(v,h.pos)&&!front(v,u.pos)))return Math.round(.68*dmg);
  return dmg;
 }

@@ -8,6 +8,7 @@ import {
 
 const gold=0xfab44c, light=0xffedbf, steel=0x38405e, deep=0x17152c;
 const guilds={
+  falcon:[0x13726f,0xffcf4d,7],
   roots:[0x385b28,0xa9ff84,6],tide:[0x123e76,0x50dfff,8],mirror:[0x48255c,0xef9fff,4],
   tayf:[0x22163f,0xcd90ff,5],
   wameed:[0x183456,0x80afff,3],madar:[0x742b50,0xff8daa,9],
@@ -91,9 +92,14 @@ function forge(){
 }
 
 // Tapered locks sit below the circlet. Keep the face and the weapon side clear.
-const customHat=new Set(["dragon","shadow","tayf","wameed","roots","tide","mirror","madar","archer","gunner"]);
+const customHat=new Set(["falcon","dragon","shadow","tayf","wameed","roots","tide","mirror","madar","archer","gunner"]);
 function headdress(job,{lathe,jewel,quad,sun}){
   const [base,tint,n]=guilds[job];
+  if(job==="falcon"){
+    lathe(0,0,0,1.04,[[.54,.72,gold],[.61,.78,light],[.74,.79,0xfff3db],[.76,.72,0xb7986b],[.92,.76,light],[1.09,.63,0xfff8e4],[1.18,0,light]],12);
+    for(const d of [-1,1])for(let i=0;i<3;i++)jewel(d*(.22+.114*i),.8+i*.087,.824-.047*i,.154,.086,.041,gold);
+    sun(0,.75,.87,.225,8,deep);return;
+  }
   if(job==="dragon"){
     // Swept three-corner sailor's hat, two folded peaks and a dragon medallion.
     lathe(0,0,0,1,[[.50,.72,deep],[.65,.74,base],[.69,.74,gold],[.90,.66,deep],[1.06,.46,deep],[1.07,0,deep]],12);

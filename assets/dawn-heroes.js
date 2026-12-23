@@ -1,5 +1,8 @@
 // Dawn combat parameters. wind = contact time, end = recovery, both in seconds.
 export const dawn={
+ falcon:{name:"صقر الكسوف",weapon:"sword",hp:102,speed:8.18,cd:5.8,ult:"bolt",color:"#ffcc5a",skill:"وميض الصقر",
+ line:"سيفان منحنيان • اقفز بين ٣ أعداء واكشف نقاط ضعفهم لثانيتين",icon:"M2 2Q9 14 21 18L18 21Q4 14 2 2ZM22 2Q15 14 3 18L6 21Q20 14 22 2Z",
+ crest:"warrior",range:2.35,wind:.073,end:.27,arc:2.25,damage:[16,18,29],knock:.73,lean:.21,twist:.72},
  roots:{name:"حارسة الجذور",weapon:"staff",hp:113,speed:6.45,cd:6.5,ult:"quake",color:"#8bff86",skill:"عهد الأغصان",line:"درع ٢٨ لمدة ٢٫٦ث • بذورك أقوى ٢٥٪ ضد المقيّدين",icon:"M12 22V6M12 14Q1 13 3 4Q11 4 12 14M12 10Q13 2 22 2Q20 11 12 10M4 22L12 17L20 22",
  crest:"mage",range:8,wind:.19,end:.46,arc:.64,damage:[19,22,30],knock:1,lean:.08,twist:-.3},
  tide:{name:"راقصة المدّ",weapon:"sword",hp:97,speed:8,cd:5.7,ult:"wind",color:"#50dfff",skill:"عين المدّ",line:"دوامة تسحب الأعداء وتخفّض الضرر للنصف أثناء السحب",icon:"M2 15Q7 18 10 9Q15 1 22 9Q15 7 15 13Q17 18 22 16Q12 26 2 15",
@@ -36,6 +39,24 @@ export function dawnSkill(g,h,dt){
  };
  h.vel.set(0,0,0);
  switch(h.job){
+ case "falcon":
+  if(h.skillHits<3&&t>=.065+.16*h.skillHits){
+   h.skillHits++;
+   let foe,near=5.8;
+   for(const f of g.enemies){
+    const d=g.dist(f.pos,p);
+    if(f.alive&&!f.shields&&f.team!=="ally"&&!h.hitSet.has(f.uid)&&d<near&&!g.layout?.waypoint(p,f.pos,h.radius)){near=d;foe=f}
+   }
+   if(foe){
+    h.hitSet.add(foe.uid);h.yaw=Math.atan2(foe.pos.x-p.x,foe.pos.z-p.z);
+    v.element("bolt",foe.pos,p);v.dust(p,5,1);
+    slide(g,h,Math.max(0,near-1.08));h.iFrame=Math.max(.1,h.iFrame);
+    v.slash(p,h.yaw,c,3.3,2.55,h.skillHits%2);
+    g.damage(foe,35,p,.7,.18,2,0,c,null,true,true,h);
+    foe.weakUntil=g.simClock+2;v.ring(foe.pos,c,1.2,.15,.41);
+   }else if(h.skillHits===1){slide(g,h,1.5);v.slash(p,h.yaw,c,2.8,2,1)}
+  }
+  break;
  case "roots":
   if(!h.skillHits&&t>=.14){
    h.skillHits++;h.bark=28;h.barkEnd=g.simClock+2.6;
@@ -156,6 +177,7 @@ export function dawnPose(h,r,cfg){
   if(h.job==="wameed")r.rotation.z=-.09*(h.focusShots||0)*pulse;
  }else if(h.anim==="skill"){
   const t=h.skillT;
+  if(h.job==="falcon"){r.rotation.y=.94*Math.sin(t*38);r.position.y=.17*Math.abs(Math.sin(t*19))}
   if(h.job==="roots")r.position.y=-.19*Math.sin(Math.min(1,t/.5)*Math.PI);
   if(h.job==="mirror")r.rotation.y=2*Math.PI*Math.min(1,t/.47);
   if(h.job==="tide"){r.rotation.y=-4*Math.PI*Math.min(1,t/.81);r.position.y=.18*Math.sin(Math.min(1,t/.78)*Math.PI)}

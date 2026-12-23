@@ -16,6 +16,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   };
   const lock=get("unlock-card"), picks=get("practice-picks"),practice=get("practice-class");
   const rule={
+    falcon:["اهزم زعيم الطابق العاشر في البرج.","Beat floor ten of the tower."],
     archer:["احضر ٧ أيام متتالية أو اشترِه بـ١٥٠ عملة.","Log in 7 consecutive days or spend 150 coins."],
     dragon:["اهزم زعيم الجولة ١٠ في المغامرة.","Defeat the round 10 boss in adventure."],
     shadow:["اهزم زعيم الجولة ١٥ أو ادفع ٣٥٠ عملة.","Beat round 15 or spend 350 coins."],
@@ -61,6 +62,9 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     tile.classList.toggle("starter",idx<6);
     tile.style.backgroundPosition=idx<6?card.firstChild.style.backgroundPosition:(slot%5)*25+"% "+Math.floor(slot/5)*100+"%";
     if(idx>=6)card.firstChild.style.backgroundPosition=tile.style.backgroundPosition;
+    if(key==="falcon")for(const el of [card.firstChild,tile]){
+      el.style.backgroundImage='url(./assets/falcon.webp)';el.style.backgroundPosition="center";el.style.backgroundSize="cover";
+    }
     tile.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="'+info.icon+'" stroke="'+info.color+'" stroke-width="2" fill="none"/></svg>';
     tile.onclick=()=>tryJob(key);picks.append(tile);
     practice.add(new Option(info.name,key));
@@ -176,7 +180,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     applyQuality();
     remember();
   };
-  for (const key of ["music", "motion", "voices", "splatter", "fps-toggle"]) {
+  for (const key of ["music", "motion", "spirit", "voices", "splatter", "fps-toggle"]) {
     const el = get(key);
     el.checked = preferences[key];
     el.onchange = () => {

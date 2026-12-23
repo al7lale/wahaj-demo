@@ -1,6 +1,6 @@
 import {classes} from "./embers.js";
 import {dayNumber,wardrobe} from "./journey.js";
-export const dawnKeys=["tayf","wameed","madar"];
+export const dawnKeys=["falcon","tayf","wameed","madar"];
 export const dailyCoins=[25,30,35,40,45,50,100];
 export const quests={kill:[8,25],skill:[3,20],boss:[1,40]};
 export const prices={archer:150,shadow:350};
@@ -21,6 +21,7 @@ export function profile(storage,clock=dayNumber){
     s.memories=integer(s.memories)&15;
     if(s.cleared>=3)s.unlocks.tayf=true;
     if(s.cleared===4)s.unlocks.roots=true;
+    if(s.peak>=10)s.unlocks.falcon=true;
     if(s.peak>=5)s.unlocks.tide=true;
     s.owned=Object.fromEntries(wardrobe.filter(item=>s.owned?.[item.id]===true).map(item=>[item.id,true]));
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>
@@ -59,7 +60,7 @@ export function profile(storage,clock=dayNumber){
         if(!Number.isInteger(floor)||floor<1||floor>30||floor>s.floor)return false;
         track(s,"boss");
         s.coins+=15;
-        s.peak=Math.max(s.peak,floor);if(floor>=5)s.unlocks.tide=true;
+        s.peak=Math.max(s.peak,floor);if(floor>=5)s.unlocks.tide=true;if(floor>=10)s.unlocks.falcon=true;
         if(floor===30){
           if(!s.unlocks.madar)s.gems+=100;
           s.unlocks.madar=true;s.floor=1;

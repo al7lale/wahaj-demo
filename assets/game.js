@@ -30,6 +30,7 @@ const preferences = {
   music: true,
   voices: true,
   splatter: false,
+  spirit:true,
   motion: !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
   "fps-toggle": false,
 };
@@ -1098,7 +1099,7 @@ function ko(s, e, t) {
   i.add(trimWeapon(signatureWeapon(s, e), e));
   n.add(i);
   s.grip=i;
-  if (e === "star"||e==="fists") s.rig.getObjectByName("handslotl")?.add(i.clone(true));
+  if (s.job==="falcon"||e === "star"||e==="fists") s.rig.getObjectByName("handslotl")?.add(i.clone(true));
 }
 function outfit(hero, job, lib, levels) {
   const info = classes[job];
@@ -1164,7 +1165,7 @@ function outfit(hero, job, lib, levels) {
   ko(hero, info.weapon, lib);
 }
 function dress(hero, index) {
-  hero.suit = index;
+  hero.suit = index;hero.cape.material.emissiveIntensity=.07;hero.cape.material.emissive?.set(hero.accent);hero.trail=index<=-7?new ie(costume(index).trim):null;
   const previous = hero.root.getObjectByName("ceremony");
   previous?.traverse((part) => part.material?.dispose());
   previous?.removeFromParent();
@@ -1199,6 +1200,20 @@ function dress(hero, index) {
     group.add(obj);
   };
   const top = hero.heroId === "noura" ? 1.78 : 1.97;
+  if(shape>=5){
+    if(shape===5){hero.cape.material.emissive?.set(trim);hero.cape.material.emissiveIntensity=.45;
+      part(Kt.ring,trim,0,1.36,-.48,0,.72,.72,1);}
+    for(const side of [-1,1]){
+      if(shape===6)part(Kt.halo,trim,.52*side,1.18,0,0,.86,.86,.84);
+      for(let i=0;i<3;i++){
+        const off=i*.11;
+        part([Kt.wing,Kt.crown,Kt.gem,Kt.spike][shape-5],i===1?color:trim,
+          side*(.34+off),1.22+off*(shape===8?1:-1),-.31,-side*(.25+.22*i),
+          shape===5?.28:1,shape===5?1.2:2.4+off*3,1);
+      }
+    }
+    return;
+  }
   if (shape === 2 || shape === 4) {
     part(Kt.halo, trim, 0, top, 0, 0, 1, 1, 1);
     group.children[0].rotation.x = Math.PI / 2;
@@ -1524,7 +1539,7 @@ function br(s, e) {
   (s.mixer.update(Math.max(0, e)), Ax(s));
 }
 function wx(s) {
-  if(s.anim==="skill"&&dawn[s.job])return ({roots:"Spellcasting",mirror:"1H_Melee_Attack_Slice_Diagonal",tide:"2H_Melee_Attack_Spin",tayf:"1H_Melee_Attack_Slice_Diagonal",wameed:"Spellcast_Shoot",madar:"2H_Melee_Attack_Spin"})[s.job];
+  if(s.anim==="skill"&&dawn[s.job])return ({falcon:"1H_Melee_Attack_Slice_Diagonal",roots:"Spellcasting",mirror:"1H_Melee_Attack_Slice_Diagonal",tide:"2H_Melee_Attack_Spin",tayf:"1H_Melee_Attack_Slice_Diagonal",wameed:"Spellcast_Shoot",madar:"2H_Melee_Attack_Spin"})[s.job];
   if(s.anim==="attack"&&s.job==="wameed")return "Spellcast_Shoot";
   if(s.anim==="attack" && s.job==="heavy")return "2H_Melee_Attack_Spin";
   if(s.anim==="attack" && s.job==="samurai")
@@ -2424,6 +2439,7 @@ export class Wx {
       (e.drainEnd=0),
       (e.cdMax*=this.party?1:1-.06*this.account.state.skill),
       dress(e, this.account.equipped(this.discipline,this.progress)),
+      this.forgeGlow(e),
       (e.alive = !0),
       (e.hp = e.maxHp),
       (e.root.visible = !0),
@@ -2605,6 +2621,7 @@ export class Wx {
           this.party?.step(e, t),
           this.updateEnemies(e),
           this.updateTelegraphs(e),
+          this.companion(this.active()),
           this.updateProjectiles(e),
           this.updateAllies(e),
           this.updatePotions(e),
@@ -2668,7 +2685,7 @@ export class Wx {
     (n
       ? ((this.buf = n), (this.bufT = 0.18))
       : e.lightHeld &&
-        (i.anim === "attack" || this.chainT > 0) &&
+        (i.anim === "attack" || i.anim==="idle" || i.anim==="run" || i.anim==="hit" || this.chainT > 0) &&
         this.buf !== "heavy" &&
         this.buf !== "dodge" &&
         this.buf !== "skill" &&
@@ -3373,6 +3390,7 @@ export class Wx {
       t=bossDamage(this,e,source,t,u&&(source?.swing?.kind==="heavy"||source?.swing?.step===2||source?.anim==="skill"));
       if(t<=0)return;
     }
+    if(u&&d&&e.weakUntil>this.simClock)t=Math.round(t*1.16);
     if(u&&d&&e.role){
       t=defend(this,e,source,t,o>=2||source?.anim==="skill"||source?.anim==="finisher"||source?.swing?.step===2);
       if(!t)return;
@@ -3467,6 +3485,9 @@ export class Wx {
           ? this.vfx.popup(vt(e.pos, 1.8 * e.scale), "فعّال!")
           : p < 1 && this.vfx.popup(vt(e.pos, 1.8 * e.scale), "ضعيف"),
         this.vfx.burst(e.pos, l, y ? 12 : 7, y ? 6 : 4));
+      if(u&&source?.forgeLevel>=2&&preferences.motion&&(g||y)){
+        this.vfx.ring(e.pos,this.bladeTint(source),.13,.52*source.forgeLevel,.18);
+      }
       if((g||y)&&preferences.motion){
         for(let j=1;j<=3;j++)this.vfx.spark(vt(e.pos,.75+.16*j).addScaledVector(new R(_/f,0,m/f),.24*j),l);
       }
@@ -3905,6 +3926,47 @@ export class Wx {
     this.clampPos(pos,.82);if(!this.stones)this.stones=[];
     const m=pos.mesh=new ne(Kt.box,Bo(0x655471,0x17152c));m.scale.set(5.3,13,4.4);
     Yt(this.scene,m,pos.x,1,pos.z);this.stones.push(pos);
+  }
+  forgeGlow(h){
+    const {peak,cleared}=this.account.state;
+    const level=h.forgeLevel=cleared>=4||peak>=15?3:cleared>=2||peak>=5?2:1;
+    const glow=h.trail??h.accent;
+    for(const hand of ["handslotr","handslotl"]){
+      const grip=h.rig.getObjectByName(hand)?.getObjectByName("chosen-weapon");
+      if(!grip)continue;
+      for(let k=0;k<level;k++){
+        const m=new ne(Kt.shard,Mn(glow,.85));m.material.userData.forged=true;
+        m.scale.setScalar(.46+level*.15);Yt(grip,m,0,.18+.137*k,.085);
+      }
+    }
+    this.sparkReady=this.simClock+15;
+    if(!this.spark){
+      this.spark=new Qe();this.scene.add(this.spark);
+      const mat=Mn("#ffe569",.92);
+      Yt(this.spark,new ne(Kt.gem,mat),0,0,0);
+      for(const d of [-1,1]){
+        const wing=new ne(Kt.wing,mat);wing.scale.set(.57,.18,.7);Yt(this.spark,wing,.18*d,.064,0,[0,0,d*.56]);
+      }
+    }
+    this.spark.visible=false;
+  }
+  companion(h){
+    const s=this.spark;if(!s)return;
+    s.visible=preferences.spirit&&h.alive&&!this.training&&!this.party&&!this.viewFirst;
+    if(!s.visible)return;
+    const time=this.simClock;
+    s.position.copy(h.pos);s.position.x+=.78;s.position.y=1.65+.15*Math.sin(time*4)+groundHeight(this.scene,h.pos.x);
+    s.rotation.y=time*1.8;
+    s.scale.setScalar(.56+.19*h.forgeLevel);
+    s.children[1].visible=s.children[2].visible=h.forgeLevel>1;
+    if(this.sparkReady>time)return;
+    const b=this.enemies.find(f=>f.alive&&f.enemyKind==="boss");
+    const shot=this.projectiles.find(p=>!p.friendly&&!p.kind&&p.life>0&&this.dist(p.pos,h.pos)<3);
+    if(shot)shot.life=0;
+    else if(b)b.weakUntil=time+2.4;
+    else return;
+    this.sparkReady=time+15;
+    this.link(s.position,shot?.pos??b.pos);this.feedback(h,shot?"شرارة · صدّ":"شرارة · ضعف",960);
   }
   clearStones(){
     for(const p of this.stones||[]){p.mesh.removeFromParent();p.mesh.material.dispose()}
@@ -4416,6 +4478,7 @@ export class Wx {
     ((this.enemies = e(this.enemies)), (this.allies = e(this.allies)));
   }
   clearCombat() {
+    if(this.spark)this.spark.visible=false;
     this.clearStones();this.rankSeed=0;this.nextStrike=0;this.lastNode=null;
     if(this.prepared){wr(this.prepared);this.prepared=null;}
     this.gauntlet = null;
@@ -5506,7 +5569,7 @@ export class Wx {
     (this.onSize(this.arenaMul()), (this.snapCam = !0));
   }
   bladeTint(e) {
-    return this.legend ? new ie(Gt[this.legend.element]) : e.accent;
+    return e.trail??(this.legend ? new ie(Gt[this.legend.element]) : e.accent);
   }
   legendTitle(e = this.legend) {
     if (!e) return "";
@@ -7982,7 +8045,7 @@ function nv(s, e) {
     t.boss &&
       (hudText(ge("#bossName"),t.boss.name),
       hudText(ge("#bossTitle"),tr(t.boss.title)),
-      (ge("#balance").style.transform="scaleX("+t.boss.gauge+")"),
+      (ge("#boss-balance").style.transform="scaleX("+t.boss.gauge+")"),
       (ge("#bossHp").style.transform = `scaleX(${Math.max(0, t.boss.hp / t.boss.max)})`)));
   const a = ge("#ult-slots"),
     l = s.discipline+"|"+t.ults.map((f) => f.id).join("|");

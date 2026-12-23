@@ -68,6 +68,7 @@ function contour(fn,segments=12){
   }
   return surface(p);
 }
+const crescent=contour(t=>[[.38*t*t-.08*(1-t),.19+t*1.22,0],[.38*t*t+.12*(1-t)+.04*Math.sin(t*Math.PI),.19+t*1.22,0]]);
 const moonEdge=contour(t=>[[-1.09*t,.14+.5*t-1.39*t*t,0],[-1.09*t,-.235+.125*t-.64*t*t,0]]);
 const lash=contour(t=>{
  const x=Math.sin(t*tau)*.24,w=.078-.05*t;
@@ -120,10 +121,14 @@ export function signatureWeapon(hero, weapon) {
   const shape = new Group();
   shape.name = weapon;
   dark.userData.enamel=true;
-  const identity={dragon:"dragon-claws",shadow:"eclipse-scythe",tayf:"hook-dagger",wameed:"pulse-cannon",roots:"living-branch",tide:"wave-lash",mirror:"mirror-fan",madar:"orbit-wheel"}[hero.job];
+  const identity={falcon:"twin-sun",dragon:"dragon-claws",shadow:"eclipse-scythe",tayf:"hook-dagger",wameed:"pulse-cannon",roots:"living-branch",tide:"wave-lash",mirror:"mirror-fan",madar:"orbit-wheel"}[hero.job];
   if(identity)shape.name=identity;
   const grip = (len, offset) => add(shape, shaft, dark, 0, offset, 0, 0.062, len, 0.062);
-  if(identity==="dragon-claws"){
+  if(identity==="twin-sun"){
+    grip(.48,0);steel.color.set("#ffc73c");dark.color.set("#167973");
+    add(shape,crescent,steel,0,0,0,1,1,1);add(shape,box,steel,0,.19,0,.52,.088,.096);
+    add(shape,gem,dark,0,.19,0,.117,.13,.11);add(shape,halo,steel,0,-.245,0,.108);
+  }else if(identity==="dragon-claws"){
     dark.color.set("#ad2616");steel.color.set("#ffc445");
     add(shape,shaft,dark,0,.08,0,.265,.49,.264);
     for(const y of [-.15,.23])add(shape,shaft,steel,0,y,0,.3,.08,.3);

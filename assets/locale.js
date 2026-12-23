@@ -40,6 +40,7 @@ export function tr(value){
   return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.replace(/^الدائرة /,"Round ").replace(/^الزعيم: /,"Boss · ")).join(" · ");
 }
 const roles={
+ falcon:["Eclipse Falcon","Falcon flash","Leap between three foes. They take more damage for two seconds."],
  tayf:["Tayf","Veil rift","Outlaw • Blink behind your foe and strike with a dagger."],
  wameed:["Wameed","Arc rail","Pulse cannon • Hit from four paces away three times to amplify the beam."],
  roots:["Root Warden","Briar vow","28 shield for 2.6s. Seeds deal +25% against bound foes."],
