@@ -1,3 +1,4 @@
+import {enlist,tactics,charge,defend} from "./squad.js";
 import {spire, seals, chooseMove} from "./spire.js";
 import {dawn,dawnSkill,dawnSwing,dawnPose} from "./dawn-heroes.js";
 import {trace,recordStep,rememberTrace,replay} from "./echo.js";
@@ -778,7 +779,7 @@ function v_(s, stone) {
         }
         u.position.copy(effect.root.position);
         u.position.y += 1.4;
-        u.color.set(effect.color);
+        u.color.set(effect.color??0xffbd6d);
         u.distance = 6;
         u.intensity = (8 * effect.life) / effect.max;
       },
@@ -3352,6 +3353,10 @@ export class Wx {
   damage(e, t, n, i, r, o, a, l, c = null, h = !0, u = !1, source = this.active()) {
     if (!e.alive || ((e.kind === "hero" || e.driven) && e.iFrame > 0)) return;
     const d = e.kind === "enemy" && e.team !== "ally";
+    if(u&&d&&e.role){
+      t=defend(this,e,source,t,o>=2||source?.anim==="skill"||source?.anim==="finisher"||source?.swing?.step===2);
+      if(!t)return;
+    }
     // Armor prevents interruption but previously allowed stacked damage on the same frame.
     if(e.kind==="hero"&&e.job==="heavy"&&e.anim==="skill"&&e.superArmor){
       t=Math.max(1,Math.round(.55*t));e.iFrame=.24;
@@ -3675,8 +3680,34 @@ export class Wx {
       e.team !== "ally" &&
         e.enemyKind !== "boss" &&
         (this.roundWave === "skirmish" && (n *= 1.14), this.roundMod === "swift" && (n *= 1.2)),
-      e.speed * n
+      e.speed * n * (e.haste>this.simClock?1.22:1)
     );
+  }
+  feedback(u,text,freq){
+    this.vfx.popup(vt(u.pos,1.9),text);xt(.13,freq,110,"triangle",.09);
+  }
+  roleBadge(u){
+    const [shape,color,w,h,z]={
+      charger:["spike","#ff5831",3,3,.15],flanker:["wing","#ffe78c",.8,.33,.1],
+      caller:["halo","#62ff94",1,1,0],caster:["gem","#d782ff",1.6,1.6,0],
+      vanguard:["wing","#51e6ff",2.6,1.92,.67]
+    }[u.role];
+    const badge=new ne(Kt[shape],Mn(color,u.role==="vanguard"?.62:.94));
+    badge.scale.set(w,h,1.4);Yt(u.root,badge,0,u.role==="vanguard"?.88:1.99,z,[0,0,u.role==="flanker"?.76:0]);
+    u.blocks=0;return badge;
+  }
+  link(from,to){
+    const ray=this.vfx.aimBeam("#67ffb4");ray.update(vt(from,1),vt(to,1));
+    this.vfx.tether(ray,from);
+  }
+  warnArea(u,p,r,dur,dmg){
+    this.pushCircle(u,p,r,dur,this.threat(dmg),3);Ye.telegraph();
+  }
+  warnLine(u,p,to,width,dur,dmg){
+    const dir=to.clone().sub(p),length=Math.max(.1,dir.length());dir.normalize();
+    this.telegraphs.push({kind:"line",t:0,dur,pos:p.clone(),dir,radius:0,width,length,
+      dmg:dmg?this.threat(dmg):0,knock:3,owner:u.uid,visual:this.vfx.lineTelegraph(p,dir,length,width,0)});
+    Ye.telegraph();
   }
   updateEnemies(e) {
     for (const [t, n] of this.chill) n <= e ? this.chill.delete(t) : this.chill.set(t, n - e);
@@ -3689,6 +3720,7 @@ export class Wx {
         (this.updateBoss(t, e), (t.pos.x += t.vel.x * e), (t.pos.z += t.vel.z * e));
         continue;
       }
+      if(t.badge)t.badge.visible=!(t.openUntil>this.simClock);
       if(t.boundUntil>this.simClock||this.frost.get(t.uid)?.freeze>0){
         t.vel.set(0,0,0);t.anim="hit";t.stagger=Math.max(0,t.stagger-e);
         continue;
@@ -3709,7 +3741,8 @@ export class Wx {
         t.pos.lerp(t.home, 1 - Math.exp(-e * 1.6));
         continue;
       }
-      t.aiT += e * this.attackRate(t);
+      t.aiT += t.role?e:e*this.attackRate(t);
+      if(t.ai==="rush"){charge(this,t,e);continue}
       const n = this.pickTarget(t),
         i = this.dist(t.pos, n.pos);
       if (
@@ -3734,6 +3767,7 @@ export class Wx {
   }
   tickChase(e, t, n, i) {
     if (steer(this, e, n, t)) return;
+    if(e.role)return tactics(this,e,n,i,t);
     const r = e.enemyKind;
     if (r === "caster") {
       if ((this.forward(e.yaw, Ee), i < 4.3))
@@ -3795,6 +3829,7 @@ export class Wx {
       (e.animT = e.aiT),
       (e.vel.x *= Math.exp(-8 * t)),
       (e.vel.z *= Math.exp(-8 * t)));
+    if(e.role&&e.attack==="cast"){if(e.aiT>=.75){e.ai="recover";e.aiT=0}return}
     const i = e.enemyKind === "brute" ? 0.78 : e.enemyKind === "caster" ? 0.5 : 0.42;
     if (
       (e.enemyKind === "caster" &&
@@ -4307,6 +4342,7 @@ export class Wx {
     ((this.enemies = e(this.enemies)), (this.allies = e(this.allies)));
   }
   clearCombat() {
+    this.rankSeed=0;this.nextStrike=0;
     if(this.prepared){wr(this.prepared);this.prepared=null;}
     this.gauntlet = null;
     for (const e of this.allies) (e.aim?.dispose(), wr(e));
@@ -4339,7 +4375,7 @@ export class Wx {
         }
       }));
   }
-  spawnEnemy(e, t, n) {
+  spawnEnemy(e, t, n, role) {
     const i = xx(e, this.lib);
     (i.pos.set(t, 0, n), this.clampPos(i.pos, i.radius));
     const r = this.active();
@@ -4356,6 +4392,7 @@ export class Wx {
     }
     this.party?.scaleEnemy(i);
     mantle(i,this.realm);
+    if(e!=="boss"&&role&&!this.party)enlist(this,i,role==="squad"?null:role);
     return (this.scene.add(i.root), this.enemies.push(i), At(i), i);
   }
   lean(e) {
@@ -4506,7 +4543,7 @@ export class Wx {
         const x = [0, 2.3, -2.3][index],
           z = [-2.5, -3.6, -3.6][index];
         const foe = this.livePractice
-          ? this.spawnEnemy(["brute","caster","swarmer"][index], x*1.7,z*1.56)
+          ? this.spawnEnemy(["brute","caster","swarmer"][index], x*1.7,z*1.56,"squad")
           : this.spawnEnemy("brute", x, z);
         foe.dummy = index;
         foe.hp = foe.maxHp = this.livePractice?180:600;
@@ -4565,7 +4602,7 @@ export class Wx {
       (6.4 + Math.random() * 2.2) * this.arenaMul(),
       0.82,
     );
-    const foe = this.spawnEnemy(this.rollTrash(), pos.x, pos.z);
+    const foe = this.spawnEnemy(this.rollTrash(), pos.x, pos.z,"squad");
     foe.aiT = -0.25 - Math.random() * 0.3;
   }
   prepareBoss(renderer,camera){
@@ -7047,9 +7084,12 @@ class Qx {
       }
     );
   }
-  aimBeam() {
+  tether(ray,from){
+    this.arts.push({root:{position:from,name:"squad-link"},color:"#67ffb4",life:.55,max:.55,tick(){},dispose:()=>ray.dispose()});return true;
+  }
+  aimBeam(tint="#ff5a3a") {
     const e = new De({
-        color: "#ff5a3a",
+        color: tint,
         transparent: !0,
         opacity: 0.55,
         depthWrite: !1,

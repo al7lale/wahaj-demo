@@ -216,7 +216,7 @@ export function walk(g,s,h,dt){
    g.banner("",text("شظايا الفجر","Dawn shards"),text(...news[g.wave-1][s.index===1?0:1]),2.1);
   }
   if((g.wave===1||g.wave===2)&&s.index===2){
-   const foe=g.spawnEnemy("swarmer",h.pos.x-3,h.pos.z-3);
+   const foe=g.spawnEnemy("swarmer",h.pos.x-3,h.pos.z-3,"flanker");
    foe.vel.set(0,0,0);
   }
   return;
