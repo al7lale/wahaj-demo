@@ -1,3 +1,5 @@
+import {collect} from "./loot.js";
+import {tiers} from "./gear.js";
 import {en} from "./locale.js";
 const say=(ar,eng)=>en?eng:ar;
 export const cards={
@@ -22,7 +24,7 @@ export function grade(time,harm){
  return cost<=105?"S":cost<=160?"A":cost<=240?"B":"C";
 }
 export function startTrial(id){
- return {id,damage:0,time:0,perks:{},mines:[],chainAt:0,grade:""};
+ return {id,...(/^farm[0-3]$/.test(id)?{tier:Number(id[4]),loot:[],count:0}:{}),damage:0,time:0,perks:{},mines:[],chainAt:0,grade:""};
 }
 export function claim(g,key){
  const t=g.trial,h=g.active();
@@ -64,6 +66,12 @@ export function finishWave(g){
 }
 export function choose(g){
  const t=g.trial;
+ if(t.tier!=null){
+   collect(g,0,true);
+   if(g.wave<3)return next(g);
+   t.grade=tiers[t.tier]+" · "+t.count+" قطع";
+   g.mode="victory";g.endDelay=.5;return;
+ }
  if(t.id==="rush")return next(g);
  if(t.choices)return;
  t.choices=draw(t);g.reading=true;

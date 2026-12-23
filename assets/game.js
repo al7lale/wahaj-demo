@@ -1,3 +1,4 @@
+import {bindFarm,drop,collect,clearLoot} from "./loot.js";
 import {startTrial,finishWave,choose,bindTrials,colors,grade} from "./trials.js";
 import {seal,seals as marks,strike} from "./marks.js";
 import {arm,cover,strain,bossDamage,metamorph,script,conduct,masters} from "./duels.js";
@@ -2402,7 +2403,8 @@ export class Wx {
     if(c)this.banner((english?"Chapter ":"الفصل ")+this.wave+"/3",c[english?6:4],c[english?7:5],3);
   }
   startRun(training = false, story=false,tower=false,dawn=0,echo=null,trial=null) {
-    this.trial=!this.party&&!training&&!story&&!tower&&!echo&&["rush","survival"].includes(trial)?startTrial(trial):null;
+    clearLoot(this);
+    this.trial=!this.party&&!training&&!story&&!tower&&!echo&&["rush","survival","farm0","farm1","farm2","farm3"].includes(trial)?startTrial(trial):null;
     this.account.refresh();
     this.tower=!!tower&&!story&&!training&&!this.party;
     if(this.tower)this.nextRunSeed=347;
@@ -2599,6 +2601,7 @@ export class Wx {
       const r = 6 + Math.min(20, this.combo) * 0.5;
       this.glow = yn(this.glow, r, t, 2.2);
     } else this.glow = 0;
+    if(this.trial?.loot&&this.mode==="playing")collect(this,t);
     if(this.trial&&this.mode==="playing"&&this.phase!=="celebrate"){
       const j=this.trial;j.time+=t;
       while(j.mines.length&&j.mines[0].time<=this.simClock){
@@ -3575,6 +3578,7 @@ export class Wx {
       if (scorer) scorer.kills++;
     }
     if (e.kind === "enemy" && e.enemyKind === "boss" && e.team === "foe") {
+      drop(this,e,true,xt);
       this.recruitBoss(e);
       return;
     }
@@ -3619,6 +3623,7 @@ export class Wx {
         (this.banner("سقط", `${e.name}!`, "لن يعود", 1.15), Ye.hurt());
         return;
       }
+      if(e.team==="foe"&&!e.escort)drop(this,e,false,xt);
       if (e.shiny || this.defeated % 12 === 11) this.award(1);
       if(this.trial?.perks.heal){const h=this.active();h.hp=Math.min(h.maxHp,h.hp+h.maxHp*.08)}
       award(this,"kill");
@@ -4594,6 +4599,7 @@ export class Wx {
         (i.hp = i.maxHp),
         (i.speed *= difficulty(this.wave).speed * (a ? 1.1 : 1)));
     }
+    if(this.trial?.loot&&!i.node){i.hp=i.maxHp=Math.round(i.maxHp*(1+.21*this.trial.tier));i.speed*=1+.04*this.trial.tier}
     this.party?.scaleEnemy(i);
     mantle(i,this.realm);
     if(e!=="boss"&&role&&!this.party)enlist(this,i,role==="squad"?null:role);
@@ -4636,7 +4642,7 @@ export class Wx {
     const n = this.enemies.find((i) => i.alive && i.enemyKind === "boss" && i.team === "foe");
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+Math.floor(this.trial.time)+"s":(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Dawn ":"الفجر ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3 · ✦ "+this.trial.count:this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+Math.floor(this.trial.time)+"s":(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Dawn ":"الفجر ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
       (this.hud.heroName = e.name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -4684,7 +4690,7 @@ export class Wx {
       (this.hud.win = this.mode==="victory"),
       (this.hud.time = this.fightTime),
       (this.hud.endTitle = this.trial&&this.hud.win?"✦ "+this.trial.grade:this.hud.win&&this.echo?(english?"Echo broken":"تجاوزت صداك"):this.hud.win&&this.dawn?(english?"Balance restored":"عاد التوازن"):this.hud.win&&this.tower?(english?"Tower conquered":"بطل البرج"):this.hud.win?(english?"The forge is free":"تحرّر المسبك"):"هزيمة"),
-      (this.hud.endSub = this.trial?this.wave+" · "+Math.floor(this.trial.time)+"s · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.echo?(this.echoSaved?(english?"Mirror Weaver unlocked":"انفتح ناسج المرايا"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win&&this.dawn?(!this.storySaved?(english?"Save failed":"تعذّر الحفظ"):this.ending==="share"?(english?"Every home carries a spark.":"في كل بيت شعلة، وفي ظلها ذكرى."):(english?"Two wardens watch over the night.":"صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?(english?"30 / 30 · Madar unlocked":"٣٠ / ٣٠ · انفتح مدار"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
+      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?"تعذّر حفظ بعض الغنائم":"مفتاح + "+[2,4,8,14][this.trial.tier]+" شظايا · افتح العتاد من القائمة"):this.trial?this.wave+" · "+Math.floor(this.trial.time)+"s · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.echo?(this.echoSaved?(english?"Mirror Weaver unlocked":"انفتح ناسج المرايا"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win&&this.dawn?(!this.storySaved?(english?"Save failed":"تعذّر الحفظ"):this.ending==="share"?(english?"Every home carries a spark.":"في كل بيت شعلة، وفي ظلها ذكرى."):(english?"Two wardens watch over the night.":"صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?(english?"30 / 30 · Madar unlocked":"٣٠ / ٣٠ · انفتح مدار"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
   }
   nearestFoe(e, t) {
     let n = null,
@@ -4830,7 +4836,7 @@ export class Wx {
   }
   beginBoss() {
     if (this.phase !== "hunt") return;
-    if(this.trial?.id==="survival"&&this.wave%3)return finishWave(this);
+    if((this.trial?.id==="survival"||this.trial?.loot)&&this.wave%3)return finishWave(this);
     clearLandscapeEvent(this);
     if(this.dawn&&(this.wave===1||this.wave===3)&&!this.shard?.duel){
       if(this.narrate&&this.shard&&!this.shard.asked){
@@ -4886,9 +4892,9 @@ export class Wx {
       for(const mat of i.mats)mat.color.multiplyScalar(.42);
     }
     if(!this.echo&&!this.party){
-      const id=this.trial?.id==="survival"?(this.wave/3-1)%4:this.tower&&this.wave===30?3:(this.wave-1)%4;
+      const id=this.trial?.tier??(this.trial?.id==="survival"?(this.wave/3-1)%4:this.tower&&this.wave===30?3:(this.wave-1)%4);
       if(this.trial){
-        i.hp=i.maxHp=this.trial.id==="rush"?1480+this.wave*210:825+Math.min(2400,this.wave*41);
+        i.hp=i.maxHp=this.trial.loot?[890,1260,1670,2140][this.trial.tier]:this.trial.id==="rush"?1480+this.wave*210:825+Math.min(2400,this.wave*41);
         i.elite=0;i.poise=4;this.trial.bossAt=this.trial.time;this.trial.harmAt=this.trial.damage;
       }
       arm(this,i,id);
@@ -5173,7 +5179,7 @@ export class Wx {
   bossIndex(e) {
     // A stable silhouette in the campaign and the timed circuit, even on a new seed.
     if(this.dawn || this.trial){
-      const index=this.trial?.id==="survival" ? Math.floor((e-1)/3) : e-1;
+      const index=this.trial?.tier??(this.trial?.id==="survival" ? Math.floor((e-1)/3) : e-1);
       return [6,5,1,3][index%4];
     }
     return this.runBosses[this.planIndex(e)];
@@ -5360,11 +5366,12 @@ export class Wx {
     } catch {}
   }
   goalFor(e) {
+    if(this.trial?.loot)return 3+e+this.trial.tier;
     if(this.trial)return Math.min(20,4+Math.floor(e*.7));
     return e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3);
   }
   threat(e) {
-    return Math.max(1, Math.round(e * (this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power)));
+    return Math.max(1, Math.round(e * (this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power)));
   }
   claimFoes() {
     const e = this.enemies.filter((r) => r.alive && r.team !== "ally"),
@@ -5952,7 +5959,7 @@ export class Wx {
     return t;
   }
   backToTitle() {
-    this.trial=null;
+    clearLoot(this);this.trial=null;
     rememberTrace(this);this.recording=null;this.echo=null;endTrail(this);this.dawn=false;this.shard=null;this.reading=false;this.story=false;this.tower=false;
     this.training = this.inspecting = false;
     ((this.paused = !1),
@@ -7698,7 +7705,8 @@ async function ev(s) {
     }
   }
   setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
-  bindTrials(a,id=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,null,id);f()}));
+  const launchTrial=id=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,null,id);f()});
+  bindTrials(a,launchTrial);bindFarm(a,launchTrial);
   bindDawn(a,chapter=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
   ge("#trace").textContent=english?"↻ Mirror duel":"↻ تحدّي المرآة";
   ge("#trace").onclick=()=>{

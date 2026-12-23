@@ -1,3 +1,4 @@
+import {operate} from "./gear.js";
 import {classes} from "./embers.js";
 import {dayNumber,wardrobe} from "./journey.js";
 export const dawnKeys=["falcon","tayf","wameed","madar"];
@@ -55,6 +56,7 @@ export function profile(storage,clock=dayNumber){
   refresh();
   return {
     refresh,get state(){return data},get blocked(){return blocked},
+    gear(job,action){return Object.hasOwn(classes,job)&&commit(s=>operate(s,job,action))},
     bounty(key){
       const goal=({dodge:5,break:3,rank:1})[key];if(!goal)return false;
       return commit(s=>{
