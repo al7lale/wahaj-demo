@@ -52,7 +52,7 @@ const server=http.createServer((req,res)=>{
     skills.add(skill);finishers.add(seal);titles.add(title);
   }
   assert.equal(skills.size,17);assert.equal(finishers.size,17);assert.equal(titles.size,17);
-  await p.tap("#leave-practice");await p.tap("#start");
+  await p.tap("#leave-practice");await p.tap("#start");await p.tap("#welcome-go");
   await p.waitForSelector("#btn-skill",{state:"visible"});
   for(const mode of ["third","first","classic"]){
     await p.tap("#switch-camera");

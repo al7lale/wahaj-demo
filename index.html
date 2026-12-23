@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
     <script>if(location.hostname==="appassets.androidplatform.net")document.documentElement.classList.add("lightapp")</script>
-    <style>.lightapp #open-room,.lightapp #coop-open{display:none!important}</style>
+    <style>.lightapp #create-room,.lightapp #join-form,.lightapp #coop-open,.lightapp #room-network,.lightapp #begin-room + p{display:none!important}</style>
     <meta charset="UTF-8" />
     <meta
       name="viewport"
@@ -27,6 +27,18 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <dialog id="view-welcome" aria-labelledby="welcome-heading">
+      <h2 id="welcome-heading">اضبط زاوية اللعب</h2>
+      <svg width="66" height="46" viewBox="0 0 66 46" fill="none" aria-hidden="true">
+        <path d="M8 13Q29 -6 56 9l-3-7m3 7-8 1M58 33Q37 52 10 37l3 7m-3-7 8-1" stroke="#ffc864" stroke-width="3" stroke-linecap="round"/>
+        <rect x="15" y="13" width="25" height="20" rx="5" fill="#fff2d7"/>
+        <path d="M43 19l10-6v20l-10-6Z" fill="#fff2d7"/>
+      </svg>
+      <p id="welcome-tip"></p>
+      <button type="button" class="open-camera" id="welcome-adjust"></button>
+      <label><input type="checkbox" id="welcome-hide"><span id="welcome-label"></span></label>
+      <div><button type="button" id="welcome-go"></button><button type="button" id="welcome-back"></button></div>
+    </dialog>
     <dialog id="camera-settings">
       <header><strong data-ar="الكاميرا" data-en="Camera"></strong>
         <button id="view-language">ع / EN</button><button id="view-close" aria-label="إغلاق">✓</button></header>
@@ -169,10 +181,11 @@
         <button type="button" id="open-gifts">★ Day 1</button>
         <button id="dawn" type="button">✦ شظايا الفجر</button>
         <button id="tower" type="button">♜ برج الزعماء</button>
+        <button id="trials" type="button">تحديات الفجر</button>
         <button id="open-market" type="button">◈ المتجر والمهام</button>
         <button id="train" type="button">✦ ساحة التجربة</button>
 
-        <button id="trials" type="button">تحديات الفجر</button><button id="trace" type="button">تحدّي المرآة</button><button type="button" id="open-league">♛ دوري وهج</button
+        <button id="trace" type="button">تحدّي المرآة</button><button type="button" id="open-league">♛ دوري وهج</button
         ><button type="button" id="continue" hidden></button>
       </div>
       <dialog id="chronicle" aria-labelledby="chron-name">
@@ -264,8 +277,8 @@
         </div>
         <div class="play-options">
           <button type="button" id="start" disabled>جارٍ التحميل…</button>
-          <button type="button" id="story">قصة المسبك</button>
           <button type="button" id="open-room">لعب جماعي</button>
+          <button type="button" id="story">قصة المسبك</button>
         </div>
         <nav>
           <button id="open-tree" type="button">

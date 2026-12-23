@@ -190,7 +190,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     };
   }
   get("fps").hidden = !preferences["fps-toggle"];
-  get("start").textContent = tr("ابدأ القتال");
+  get("start").textContent = en?"Solo":"لعب فردي";
+  get("open-room").textContent=en?"Team":"لعب جماعي";
   get("start").disabled = false;
   let today=dayNumber();
   function checkDate(){

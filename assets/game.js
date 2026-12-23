@@ -7610,17 +7610,17 @@ async function ev(s) {
     }),
     ge("#tower").addEventListener("click",()=>{
       const floor=a.account.refresh().floor||1;
-      const climb=fresh=>{Mr();a.setProfile(I,M.value,E,A);a.freshTower=fresh;a.startRun(false,false,true);f()};
+      const climb=fresh=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.freshTower=fresh;a.startRun(false,false,true);f()});
       if(floor===1)return climb(false);
       a.narrate(english?"Boss tower":"برج الزعماء","30 · "+(english?"Madar":"مدار"),english?"Resume or practice the climb":"اختر نقطة الانطلاق",[
         [(english?"Resume ":"تابع ")+floor,()=>climb(false)],[english?"Floor one":"من البداية",()=>climb(true)],[english?"Back":"عودة",()=>{}]]);
     }),
     ge("#story").addEventListener("click",()=>{
-      Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true);f();
+      a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true);f()});
     }),
     ge("#start").addEventListener("click", () => {
       if (Na.has("debug") && /^\d{1,10}$/.test(Na.get("seed"))) a.nextRunSeed=Number(Na.get("seed"))>>>0;
-      (Mr(), a.setProfile(I, M.value, E, A), a.startRun(), f());
+      a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun();f()});
     }),
     ge("#again").addEventListener("click", () => {
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,a.story,a.tower,a.dawn?a.wave:0,a.echo?.frames,a.trial?.id), f(), _.classList.remove("on"));
@@ -7698,8 +7698,8 @@ async function ev(s) {
     }
   }
   setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
-  bindTrials(a,id=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,null,id);f()});
-  bindDawn(a,chapter=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()});
+  bindTrials(a,id=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,null,id);f()}));
+  bindDawn(a,chapter=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
   ge("#trace").textContent=english?"↻ Mirror duel":"↻ تحدّي المرآة";
   ge("#trace").onclick=()=>{
     const frames=trace();
@@ -7781,6 +7781,29 @@ async function ev(s) {
     }finally{wr(unit)}
   };
   const drawCharacters = characterRenderer(e);
+  const welcome=ge("#view-welcome");
+  const cameraChoice="wahaj-camera-intro-hidden";
+  let seenIntro=false,pendingBattle;
+  try{seenIntro=localStorage.getItem(cameraChoice)==="1"}catch{}
+  ge("#welcome-heading").textContent=english?"Find your view":"اختر زاوية اللعب";
+  ge("#welcome-tip").textContent=english?"Change the angle and distance now, or tap the camera above during combat to switch views.":"اضبط الزاوية والمسافة الآن، أو اضغط أيقونة الكاميرا أعلى الشاشة أثناء القتال لتبديل المنظور.";
+  ge("#welcome-adjust").textContent=english?"Adjust camera":"تعديل الكاميرا";
+  ge("#welcome-label").textContent=english?"Don't show again":"لا تظهر مرة أخرى";
+  ge("#welcome-go").textContent=english?"Start battle":"ابدأ القتال";
+  ge("#welcome-back").textContent=english?"Back":"رجوع";
+  welcome.oncancel=()=>{pendingBattle=null};
+  ge("#welcome-back").onclick=()=>{pendingBattle=null;welcome.close()};
+  ge("#welcome-go").onclick=()=>{
+    const start=pendingBattle;if(!start)return;
+    pendingBattle=null;seenIntro=true;
+    if(ge("#welcome-hide").checked)try{localStorage.setItem(cameraChoice,"1")}catch{}
+    welcome.close();start();
+  };
+  a.beforeBattle=start=>{
+    if(seenIntro||Na.has("debug"))return start();
+    if(welcome.open)return;
+    pendingBattle=start;welcome.showModal();
+  };
   const rooms = setupCoop(setupRooms(a, partyAPI(a), f, Mr), a, partyAPI(a), f, Mr);
   ge("#home").onclick = () => ge("#retitle").click();
   document.addEventListener("visibilitychange", () => {

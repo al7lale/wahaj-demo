@@ -1,3 +1,4 @@
+import { en } from "./locale.js";
 import { voiceChat } from "./voice.js";
 import { ledger, alias, flag } from "./season.js";
 import { classes } from "./embers.js";
@@ -175,13 +176,19 @@ export function setupRooms(game, api, startUi, unlock) {
       unavailable();
     }
   }
-  get("open-room").onclick = () => show("اختر إنشاء غرفة أو أدخل رمز صديقك");
+  get("open-room").onclick = () => {
+    const offline=document.documentElement.classList.contains("lightapp");
+    show(offline?(en?"Fight alongside three bots. Online rooms are unavailable in this edition.":"قاتل مع ثلاثة رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):"اختر إنشاء غرفة أو أدخل رمز صديقك");
+    get("room-role").textContent=(en?"Your hero · ":"بطلك · ")+classes[game.discipline].name;
+    get("room-title").textContent=en?"Team play":"لعب جماعي";
+    get("bots").textContent=en?"Play with 3 bots":"العب مع ٣ بوتات";
+  };
   get("leave-room").onclick = close;
   dialog.oncancel = (event) => {
     event.preventDefault();
     close();
   };
-  get("bots").onclick = () => {
+  get("bots").onclick = () => game.beforeBattle(()=>{
     if (session || game.party) return;
     unlock();
     const pool = ["heavy", "mage", "ninja", "samurai", "warrior", "lancer"].filter(
@@ -191,7 +198,7 @@ export function setupRooms(game, api, startUi, unlock) {
     session = { host: true, bots: true, links: [], size: game.arenaSize };
     play(session, team, 0, game.arenaSize);
     game.banner("فرقة وهج", "٣ بوتات معك", "اقترب من رفيقك لإنعاشه", 1.7);
-  };
+  });
   get("create-room").onclick = () => open(true);
   get("join-form").onsubmit = (e) => {
     e.preventDefault();

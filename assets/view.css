@@ -95,7 +95,20 @@ body.placing #topbar,body.placing #hint,body.placing #banner,body.placing #coop-
 #classes button[data-key=gunner]{grid-column:1/-1;min-height:42px;height:46px}
 #classes button[data-key=gunner] .portrait{background:none;display:inline-grid;place-items:center;height:36px}
 .play-options:has(#story){grid-template-columns:1.25fr 1fr 1fr}
-.lightapp .play-options:has(#story){grid-template-columns:1.25fr 1fr}
+#title .play-options:has(#story){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#title .play-options button{min-width:0;min-height:44px;padding:4px;font-size:clamp(13px,2.1vw,17px);line-height:1.25}
+#title #open-room{background:linear-gradient(145deg,#146861,#0b364c);color:#fff4d7;border-radius:12px}
+#view-welcome{box-sizing:border-box;text-align:center;width:min(375px,94vw);max-height:94dvh;overflow:auto;padding:16px;color:#fff2d7;background:linear-gradient(155deg,#193453,#0a1223);border:1px solid #efbd66;border-radius:18px}
+#view-welcome::backdrop{background:#010713c9}
+#view-welcome h2{margin:0;color:#ffda8d;font-size:20px}
+#view-welcome p{margin:3px 0 8px;font-size:15px;line-height:1.6}
+#view-welcome label,#view-welcome div{display:flex;gap:9px;align-items:center;justify-content:center;min-height:44px}
+#view-welcome input{width:21px;height:21px;accent-color:#ffd782}
+#view-welcome button{min-height:44px;font:inherit;font-weight:bold;color:#fff2cc;background:#203952;border:1px solid #9cb9cf;border-radius:10px;cursor:pointer}
+#view-welcome #welcome-go{background:linear-gradient(#ffce73,#ea962a);color:#301600;flex:2}
+#welcome-back{flex:1}
+@media(max-height:370px){#view-welcome{padding:8px 14px}#view-welcome svg{height:26px}}
+.lightapp #room #bots{background:linear-gradient(120deg,#137673,#104662);color:white;width:100%;min-height:48px}
 #story{font:800 14px system-ui;color:#ffe2ad;border-radius:12px;background:linear-gradient(140deg,#692d25,#321a31);border:1px solid #ebae55;min-height:44px;cursor:pointer}
 
 body.playing #banner.chapter{top:auto;bottom:7%;left:50%;width:52%;transform:translateX(-50%);background:#130f22cc;border-radius:12px;padding:6px 8px}
