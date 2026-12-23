@@ -16,7 +16,18 @@ export function nextOdds(product,pity){
  for(let i=0;i<minimum;i++){odds[minimum]+=odds[i];odds[i]=0}
  return odds;
 }
+export const guaranteed=[
+ {productId:"onyx-epic",rank:2,price:180},
+ {productId:"onyx-unique",rank:3,price:440},
+ {productId:"onyx-mythic",rank:5,price:960}
+];
 export function openChests(s,job,{productId,count,useKey},rand=Math.random){
+ const deal=guaranteed.find(p=>p.productId===productId);
+ if(deal){
+   if(useKey!==false||count!==1||s.coins<deal.price||bag(s,job).items.length>=120)return false;
+   s.coins-=deal.price;
+   return deposit(s,job,generate(deal.rank,rand));
+ }
  const product=productCatalog.find(p=>p.productId===productId);
  if(!product||product.currencyType==="future_iap"||product.enabled===false||
     ![1,10].includes(count)||typeof useKey!=="boolean")return false;

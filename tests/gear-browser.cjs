@@ -22,7 +22,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.tap('#kit-turn');await p.waitForTimeout(420);await snap("side");
  await p.tap('#kit-items .equipment');await p.tap('#kit-info button:nth-of-type(2)');await snap("compare");
  await p.tap('#kit-close');
- await p.tap('#open-chests');await p.tap('[data-payment=key]:enabled');
+ await p.tap('#open-chests');await p.tap('#tab-classic');await p.tap('[data-payment=key]:enabled');
  await p.waitForSelector('.treasure span');await snap('chests');
  assert.equal(await p.evaluate(()=>gameTest.account.state.gear.keys[2]),3);
  await p.tap('#chest-equip');await p.waitForSelector('#armory[open]');await p.tap('#kit-close');

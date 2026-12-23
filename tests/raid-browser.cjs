@@ -47,7 +47,10 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
   if(!remote){
    await until(()=>room.game,"start");
    const g=room.game;assert.ok(room.power);g.trial.encounter.pending=true;
-   if(!natural)for(const x of g.party.players)x.hero.iFrame=120;
+   if(!natural){
+     for(const x of g.party.players)x.hero.iFrame=120;
+     if(!g.enemies.some(u=>u.hunter)){g.trial.treasure=true;g.fillMobs()}
+   }
   }
   await all(p=>p.waitForSelector('body.dedicated #coop-hud[data-preparing="false"]'));
   await all(p=>p.tap("#btn-light"));
@@ -81,6 +84,7 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
   await all(p=>p.tap("#btn-skill"));
   await sleep(750);
   const q=g.trial.encounter;
+  for(const u of g.enemies)if(u.hunter&&u.alive)g.kill(u);
   assert(q.foe?.alive);g.kill(q.foe);
   await until(()=>room.members.every(m=>m.due.length===0),"loot");
   await all(p=>p.waitForFunction(()=>JSON.parse(localStorage.getItem("wahaj-expedition-v1"))?.gear?.hunts===1));
@@ -98,9 +102,14 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
     assert.equal(gear.hunts,1);assert.equal(gear.onlineBest,1);
     assert.equal(Object.keys(gear.deliveries).length,1);assert.ok(gear.deliveries[room.members[i].run]);
     assert.equal(Object.keys(gear.heroes).length,1);
-    assert.ok(Object.values(gear.heroes)[0].items.length>=2);
+    assert.equal(Object.values(gear.heroes)[0].boxes.length,1);
+    assert.equal(Object.values(gear.heroes)[0].items.length,0);
     assert.equal(before[i].hunts,1);
   }
+  await all(p=>p.tap("#route-boxes"));
+  await all(p=>p.tap("#open-batch"));
+  await all(p=>p.waitForSelector(".treasure span"));
+  await all(p=>p.tap("#chest-close"));
   await all(p=>p.tap("#round-loot .play-route button:first-child"));
   await all(p=>p.tap("#route-next"));
   await until(()=>g.wave===2,"advance");

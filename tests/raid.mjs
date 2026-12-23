@@ -40,12 +40,13 @@ test("team checkpoint, real equipment modifiers and private delivery streams acr
   const frames=r.members.map(m=>m.socket.packet);
   assert.ok(frames.every(f=>f.power.left===frames[0].power.left&&f.units.find(u=>u.prize).hp===q.foe.hp));
   g.kill(q.foe);
+  for(const u of g.enemies)if(u.hunter&&u.alive)g.kill(u);
   for(let i=0;i<25&&g.phase==="hunt";i++){g.fillMobs();g.kill(g.enemies.find(u=>u.alive&&!u.node&&!u.hunter))}
   for(let i=0;i<42;i++)server.update(r);
   assert.ok(g.reading&&r.advance);
   for(const m of r.members){
    assert.equal(m.due.filter(d=>d.kind==="bonus").length,1);
-   assert.ok(m.due.some(d=>d.kind==="drop"));
+   assert.ok(m.due.every(d=>d.kind!=="drop"&&!d.item));
    assert.equal(m.due.at(-1).kind,"clear");
    assert.ok(m.socket.packet.deliveries.every(d=>d.run===m.run));
    for(const other of r.members)if(m!==other)assert.ok(!JSON.stringify(m.socket.packet).includes(other.run));
@@ -97,9 +98,10 @@ test("delayed, duplicated and reordered loot, atomic save retry and full bag res
  assert.equal(bag(c.state,job).items[0].rank,2);
 });
 test("gear snapshots reject illegal rank, substats, duplicates and levels",()=>{
- for(const row of [[5,1,3,1,2,3],[3,0,5,1,2,1],[1,0,11,4],[2,2,0,8,1],[1,1,4,0],["2",1,0,4,5]])
+ for(const row of [[6,1,3,1,2,3],[3,0,5,1,2,1],[1,0,11,4],[2,2,0,8,1],[1,1,4,0],["2",1,0,4,5]])
    assert.equal(readKit([row,null,null,null]),null);
  assert.equal(readKit(empty).power,100);
+ assert.ok(readKit([[5,1,3,1,2,3],null,null,null,null]).power>100);
 });
 test("ten seconds of sustained impacts no longer reset the boss attack loop",()=>{
  saved.clear();
@@ -134,4 +136,33 @@ test("real bot attackers cannot suppress all retaliation from a bonus boss",()=>
  // Bots can dodge or heal. Require an actual contact, not a particular ending HP.
  assert.ok(strikes>0);
  team.close();
+});
+
+test("four private saves receive checkpoint and hunter independently, before the intermission; retries cannot duplicate",async()=>{
+ for(const wave of [10,20,30,40]){
+   const r=await roomFor(4),g=r.game;
+   g.clearCombat();g.wave=wave;g.phase="hunt";g.kills=0;g.killGoal=g.goalFor(wave);
+   g.boxRandom=()=>0;g.bonusRandom=()=>1;g.applyRound(wave);g.fillMobs();
+   const hunter=g.enemies.find(u=>u.hunter);
+   assert.ok(hunter?.alive);g.kill(hunter);
+   for(let i=0;i<30&&g.phase==="hunt";i++){
+     g.fillMobs();g.kill(g.enemies.find(u=>u.alive&&!u.node&&!u.hunter));
+   }
+   g.kill(g.enemies.find(u=>u.alive&&u.enemyKind==="boss"));
+   assert.equal(g.phase,"celebrate");
+   for(const m of r.members){
+     let raw;
+     const storage={getItem:()=>raw,setItem:(_,v)=>{raw=v}};
+     const a=profile(storage);
+     assert.deepEqual(m.due.map(d=>d.kind),["hunter","boss","clear"]);
+     for(const d of [...m.due,...m.due])assert.ok(a.gear(m.job,{...d,type:"delivery"}));
+     const s=profile(storage).state,b=bag(s,m.job);
+     const rank=wave===10?2:wave===20?3:5;
+     assert.deepEqual(b.boxes.map(x=>x.rank),[rank,rank]);
+     assert.deepEqual(Object.keys(s.gear.heroes),[m.job]);assert.equal(b.items.length,0);
+     assert.ok(a.gear(m.job,{type:"unseal",ids:b.boxes.map(x=>x.id)}));
+     assert.deepEqual(bag(a.state,m.job).items.map(x=>x.rank),[rank,rank]);
+   }
+   g.party.close();
+ }
 });

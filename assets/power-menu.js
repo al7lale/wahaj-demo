@@ -1,8 +1,7 @@
-import {skipCount,bag,loadout,quality,colors,slots,tierLabel} from "./gear.js";
+import {skipCount,bag,loadout,colors,roundGold,tierLabel} from "./gear.js";
 import {button,node} from "./armory.js";
 import {planFor} from "./squad.js";
-import {goal,tierOf,target} from "./rounds.js";
-import {collect} from "./loot.js";
+import {tierOf,target} from "./rounds.js";
 import {applyGear} from "./regalia.js";
 import {classes} from "./embers.js";
 import {en} from "./locale.js";
@@ -14,7 +13,6 @@ export function bindPower(g,launch){
  let start=1,go=null;
  const gear=()=>by("open-gear").click();
  function load(){return bag(g.account.refresh(),g.discipline)}
- const slotsNeeded=n=>(goal(n)+2)*(n>10?2:1)+1;
  function badge(panel){
    const v=g.account.state.gear;
    if(v?.hunts)node(panel,"div","✦ "+say("صيّاد الكسوف","Eclipse hunter")+" ×"+v.hunts+"  ·  "+say("بطاقات تخطي +٣","Skip cards +3")+" ×"+skipCount(v),"hunter-badge");
@@ -27,10 +25,7 @@ export function bindPower(g,launch){
    node(row,"span",say("أعلى راوند ","Best round ")+(b.highest||1));
    node(row,"span",say("الحقيبة ","Bag ")+b.items.length+"/120");
    if(n>=31)node(panel,"small",say("مقاومة الكسوف · طوّر قطعًا فريدة أو أسطورية إلى +5 وفعّل طقمًا.","Eclipse resistance · equip Unique or Legendary +5 and activate a set."));
-   const required=slotsNeeded(n);
-   if(b.items.length+required<=120)return true;
-   node(panel,"div",say("وفّر خانات فارغة قبل القتال لتفادي فقد الغنائم · المطلوب ","Free slots needed before battle · ")+required,"loss");
-   return false;
+   return true;
  }
  function select(){
    hub.replaceChildren();
@@ -43,6 +38,9 @@ export function bindPower(g,launch){
    if(g.account.state.gear?.onlineBest)
      node(hub,"small",say("أعلى راوند أنهيته أونلاين ","Best online clear ")+g.account.state.gear.onlineBest,"gain");
    badge(hub);
+   node(hub,"div",say("١٠ ملحمي · ٢٠ فريد · ٣٠ وكل عشر بعدها ميثك. الصناديق محفوظة لهذا البطل حتى لو خسرت.","10 Epic · 20 Unique · 30 and every ten after Mythic. Boxes survive defeat."),"vault-track");
+   if(b.boxes.length)button(hub,say("فتح الصناديق المحفوظة · ","Open saved boxes · ")+b.boxes.length,()=>g.showBoxes(g.discipline,"vault"));
+   else button(hub,say("سوق الصناديق","Box market"),()=>g.showBoxes(g.discipline));
    const points=node(hub,"div","","points");
    for(const n of [1,11,21,31]){
      const locked=n>(b.checkpoint||1);
@@ -83,11 +81,12 @@ export function bindPower(g,launch){
      node(brief,"div","⚔ "+say("الراوند ","Round ")+n+" · "+plan.title[en?1:0]+" — "+hints[plan.index],"gain").id="next-plan";
    }
    const list=node(brief,"div","","drops");
-   for(const p of t.found){
-     const chip=node(list,"span",(p.key?"🔑 ":"")+(en?["Head","Armor","Gloves","Boots"][p.slot]:slots[p.slot])+" · "+(en?["Common","Rare","Epic","Unique","Legendary"][p.rank]:quality[p.rank]));
-     chip.style.color=colors[p.rank];
-   }
-   if(!t.found.length)node(list,"span",say("لم تسقط قطعة بعد","No drops yet"));
+   if(go&&t.saved!==false)node(list,"span","+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" ◈  ·  +"+(1+t.tier)+" ✧");
+   for(const p of t.found)node(list,"span",p.kind==="hunter"?say("بوكس بونص + مفتاح","Bonus box + key"):say("مفتاح زعيم + ذهب وشظايا","Boss key + gold & shards"));
+   if(b.boxes.length){
+     const show=button(list,say("✦ افتح صناديقك · ","✦ Open boxes · ")+b.boxes.length,()=>g.showBoxes(g.discipline,"vault"));
+     show.style.borderColor=colors[b.boxes.at(-1).rank];show.id="route-boxes";
+   }else node(list,"span",say("الصندوق القادم · راوند ","Next box · round ")+(Math.floor((g.wave-(go?0:1))/10)+1)*10);
    if(t.encounter?.won)node(brief,"strong",say("بطاقة تخطي +٣ جديدة","New skip card +3")+" · +"+(8+t.tier*4)+" ♦","gain");
    badge(brief);
    const ok=info(brief,b,n);
@@ -108,18 +107,17 @@ export function bindPower(g,launch){
    if(message)node(brief,"small",message);
    const v=g.account.state.gear;
    if(go&&!g.authoritative&&skipCount(v)){
-     const need=3+slotsNeeded(n+3);
+
      const use=button(brief,say("تخطي ٣ راوندات · إلى ","Skip 3 rounds · to ")+(n+3),()=>{
        const receipt=v.spent||0;
        use.textContent=say("تأكيد صرف بطاقة · تخطي ","Confirm one card · skip ")+[n,n+1,n+2].join(" / ");
-       node(brief,"small",say("٣ قطع وذهب ومكافآت الزعماء. تُسجّل في الصدارة الجولات التي تقاتل فيها فقط.","3 items, gold and boss rewards. Only fought rounds count on the board."));
+       node(brief,"small",say("ذهب ومكافآت الزعماء وصندوق المحطة التي تعبرها. تُسجّل في الصدارة الجولات التي تقاتل فيها فقط.","Gold, boss rewards and crossed checkpoints. Only fought rounds count on the board."));
        use.onclick=()=>{
          if(!go||!go(receipt))return recap(say("تعذّر استخدام البطاقة","Card unavailable"));
          go=null;brief.close();
        };
-     },b.items.length+need>120||!!t.loot.length,"skip-card");
+     },false,"skip-card");
      use.id="route-skip";
-     if(use.disabled)node(brief,"small",say("الخانات المطلوبة للتخطي والجولة التالية ","Free slots needed for skip and next round ")+need);
    }
    if(g.authoritative){
      node(brief,"small",say("غنائمك خاصة بك · جهّز عتادك قبل الجاهزية. بطاقات التخطي محفوظة للفردي والبوتات.","Personal loot · equip before ready. Skip cards saved for solo or bots."));
@@ -130,12 +128,14 @@ export function bindPower(g,launch){
    button(foot,g.authoritative?say("جاهز للراوند ","Ready for round ")+n:go?say("الراوند التالي ","Next round ")+n:say("رجوع","Back"),()=>{
      if(g.authoritative){go?.();return}
      brief.close();if(go){const advance=go;go=null;advance()}
-   },!!go&&(!ok||t.loot.length>0),"primary").id="route-next";
+   },!!go&&!ok,"primary").id="route-next";
  }
- by("armory").addEventListener("close",()=>{
+ const refresh=()=>{
    if(hub.open)select();
-   if(brief.open){refit();collect(g,0,true);recap()}
- });
+   if(brief.open){refit();recap()}
+ };
+ by("armory").addEventListener("close",refresh);
+ by("chests").addEventListener("close",refresh);
  g.raidSummary=(submit,status,ready)=>{
    if(!submit){go=null;brief.close();return}
    if(!brief.open)g.roundSummary(submit);
@@ -143,13 +143,13 @@ export function bindPower(g,launch){
    if(ready){
      by("route-next").disabled=true;
      by("route-next").textContent=say("بانتظار الفريق","Waiting for team");
-     for(const b of brief.querySelectorAll(".play-route button"))b.disabled=true;
+     for(const b of brief.querySelectorAll(".play-route button,#route-boxes"))b.disabled=true;
    }
  };
  brief.oncancel=e=>{if(go)e.preventDefault()};
  g.roundSummary=fn=>{
    if(brief.open)return;
-   go=fn;collect(g,0,true);recap();brief.showModal();
+   go=fn;recap();brief.showModal();
  };
  by("route-pause").onclick=()=>g.roundSummary(null);
 }

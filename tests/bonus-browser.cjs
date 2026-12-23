@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await snap("prize-home");
  await p.tap("#highscores");await p.fill("#podium input","صقر");await p.tap("#podium form button");
  await p.tap("#podium header button");
- await p.evaluate(()=>{gameTest.bonusRandom=()=>0});
+ await p.evaluate(()=>{gameTest.boxRandom=()=>1;gameTest.bonusRandom=()=>0});
  await p.tap("#power-mode");await p.tap("#route-solo");
  if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");
  await p.waitForSelector("#btn-light");

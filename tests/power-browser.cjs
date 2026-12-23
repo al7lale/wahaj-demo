@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 
  await enter();
  await p.evaluate(()=>{
-   const g=gameTest;
+   const g=gameTest;g.boxRandom=()=>1;g.bonusRandom=()=>1;
    for(const job of [g.discipline,"ninja","mage","heavy"]){
      for(let slot=0;slot<4;slot++)g.account.gear(job,{type:"pickup",item:{rank:slot+1,set:slot%3,level:0,slot,locked:false,subs:[4,5,6].slice(0,slot+1)},tier:3,boss:true});
      g.account.gear(job,{type:"best"});
@@ -50,7 +50,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    }
    await p.tap("#route-next");await p.waitForTimeout(570);await snap(venue);
  }
- assert.deepEqual(await p.evaluate(()=>[gameTest.wave,gameTest.squadPlan.step,gameTest.trial.hit]),[6,1,1.2]);
+ assert.deepEqual(await p.evaluate(()=>[gameTest.wave,gameTest.squadPlan.step,gameTest.trial.hit]),[6,1,1.2198]);
  await p.tap("#btn-light");await p.tap("#btn-dodge");await p.waitForTimeout(850);
  await p.tap("#btn-pause");await p.tap("#retitle");await p.waitForSelector("#power-mode");
  await p.evaluate(()=>gameTest.account.gear(gameTest.discipline,{type:"round",wave:30,cleared:true}));
@@ -66,6 +66,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    return {frames:times.length,fps:times.length*1000/times.reduce((s,v)=>s+v,0),p95:times.sort((a,b)=>a-b)[Math.floor(times.length*.95)],tier:gameTest.trial.tier};
  }));
  await p.tap("#btn-pause");await p.tap("#retitle");
+ await p.waitForSelector('#open-batch');await p.tap('#chest-close');
  await p.setViewportSize({width:1024,height:768});
  await p.tap("#power-mode");await p.tap("#route-team");await p.tap("#pick-go");
  await p.waitForSelector("body.coop #btn-light");

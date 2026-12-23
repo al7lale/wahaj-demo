@@ -81,7 +81,7 @@ function unitView(unit) {
     ...(unit.node?{node:unit.anchor?2:1}:{}),
     ...(unit.master!=null?{master:unit.master,body:unit.originBoss,gauge:unit.gauge,broken:unit.broken,shields:unit.shields,
       title:unit.title,name:unit.name,buried:unit.buried,hover:unit.hover}:{}),
-    role: unit.role,hunter:unit.hunter,veteran:unit.veteran,
+    role: unit.role,hunter:unit.hunter,boxTime:unit.hunter?unit.secondsLeft??20:undefined,veteran:unit.veteran,
     shieldOpen: unit.role==="vanguard"?!unit.badge?.visible:undefined,
     origin: unit.originRealm,
     kit: unit.kit,
@@ -124,6 +124,7 @@ function applyUnit(unit, view) {
   unit.anim = allowedAnims.has(view.anim) ? view.anim : "idle";
   unit.atkStep = view.step;
   unit.flash = view.flash;
+  if(view.hunter)unit.secondsLeft=view.boxTime;
   unit.alive = view.alive;
   unit.art = view.art;
   unit.evolved = view.evolved;

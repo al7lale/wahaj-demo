@@ -1,16 +1,19 @@
 // Gear is an optional extension of the expedition v1 save.
-export const colors=["#c4cbd9","#389aff","#be69ff","#ffce43","#ff5423"];
+export const colors=["#c4cbd9","#389aff","#be69ff","#ffce43","#ff5423","#ff174d"];
 export const drops=[[66,30,4,0,0],[0,60,36,4,0],[0,14,62,24,0],[0,0,48,50,2]];
 export const tiers=["برونزي","فضي","ذهبي","كسوف"];
 export const tierLabel=(i,en)=>en?["Bronze","Silver","Gold","Eclipse"][i]:tiers[i];
-export const quality=["عادي","نادر","ملحمي","فريد","أسطوري"];
-export const slots=["تاج","درع","قفازات","حذاء"];
+export const quality=["عادي","نادر","ملحمي","فريد","أسطوري","ميثك"];
+export const slots=["تاج","درع","قفازات","حذاء","سلاح"];
 export const sets=["الفجر","الحصن","الرياح"];
 export function vault(s){
  return s.gear??={heroes:{},serial:0,keys:[0,0,0],dust:0,pity:[0,0]};
 }
 export function bag(s,job){
- return vault(s).heroes[job]??={items:[],wear:[0,0,0,0],tier:0};
+ const b=vault(s).heroes[job]??={items:[],wear:[0,0,0,0,0],tier:0};
+ if(b.wear.length===4)b.wear.push(0);
+ b.boxes??=[];
+ return b;
 }
 export function roll(weights,rand=Math.random){
  let n=rand()*100;
@@ -19,8 +22,8 @@ export function roll(weights,rand=Math.random){
 }
 export function generate(rank,rand=Math.random){
  const pick=n=>Math.floor(rand()*n);
- const slot=pick(4),set=pick(3);
- const extras=[0,1,2,3,4,5,6,7].filter(i=>i!==slot);
+ const slot=pick(5),set=pick(3);
+ const extras=[0,1,2,3,4,5,6,7].filter(i=>i!==(slot===4?2:slot));
  const subs=Array.from({length:Math.min(rank,3)},()=>extras.splice(pick(extras.length),1)[0]);
  return {slot,set,rank,subs,level:0,locked:false};
 }
@@ -32,8 +35,46 @@ export function deposit(s,job,item){
  return true;
 }
 export const skipCount=v=>Math.max(0,(v?.hunts||0)-(v?.spent||0));
+// Unopened rewards have an identity separate from gear IDs. No inventory space
+// or roll is required until the player chooses to open a sealed box.
+export const boxRank=wave=>wave>=30?5:wave>=20?3:2;
+export const roundGold=wave=>6+3*Math.min(3,Math.floor((wave-1)/10));
+function seal(b,v,wave,source){
+ v.boxSerial=(v.boxSerial||0)+1;
+ b.boxes.push({id:v.boxSerial,rank:boxRank(wave),wave,source});
+}
+function milestone(b,v,wave){
+ if(wave%10)return;
+ b.checkpoint=Math.max(b.checkpoint||1,Math.min(31,wave+1));
+ seal(b,v,wave,"checkpoint");
+}
+function event(s,b,v,kind,wave,tier,double){
+ switch(kind){
+   case "bonus":v.hunts=(v.hunts||0)+1;s.gems+=8+4*tier;break;
+   case "hunter":seal(b,v,wave,"hunter");v.keys[tier===3?2:1]++;break;
+   case "boss":bossReward(s,b,v,tier);break;
+   case "clear":
+     s.coins+=roundGold(wave)*(double?2:1);v.dust+=1+tier;
+     b.highest=Math.max(b.highest||1,wave);
+     milestone(b,v,wave);break;
+   default:return false;
+ }
+ return true;
+}
 export function operate(s,job,a){
  const b=bag(s,job),v=vault(s);
+ if(a.type==="unseal"){
+   if(!Array.isArray(a.ids)||!a.ids.length||a.ids.length+b.items.length>120)return false;
+   const batch=b.boxes.slice(0,a.ids.length);
+   if(batch.length!==a.ids.length||batch.some((x,i)=>x.id!==a.ids[i]||x.rank!==boxRank(x.wave)))return false;
+   for(const x of batch)deposit(s,job,generate(x.rank));
+   b.boxes.splice(0,batch.length);return true;
+ }
+ if(a.type==="reward"){
+   if(!Number.isSafeInteger(a.wave)||a.wave<1||!tiers[a.tier]||!["hunter","boss","bonus"].includes(a.kind))return false;
+   if(a.kind==="bonus"&&a.expected!==(v.hunts||0))return false;
+   return event(s,b,v,a.kind,a.wave,a.tier);
+ }
  if(a.type==="delivery"){
    // Idempotent per member, even if the socket drops after a save but before ACK.
    const {run,seq,wave,tier,item,kind}=a;
@@ -42,10 +83,9 @@ export function operate(s,job,a){
    const book=v.deliveries??={};
    if(seq<=(book[run]||0))return true;
    if(seq!==(book[run]||0)+1)return false;
-   if(kind==="clear"){
-     b.highest=Math.max(b.highest||1,wave);
-     if(wave%10===0)b.checkpoint=Math.max(b.checkpoint||1,Math.min(31,wave+1));
-     v.onlineBest=Math.max(v.onlineBest||0,wave);
+   if(kind==="clear"||!item){
+     if(!event(s,b,v,kind,wave,tier,a.double))return false;
+     if(kind==="clear")v.onlineBest=Math.max(v.onlineBest||0,wave);
    }else{
      if(!["bonus","hunter","boss","drop"].includes(kind)||!item||item.level!==0||
         !slots[item.slot]||!quality[item.rank]||!sets[item.set]||!Array.isArray(item.subs))return false;
@@ -65,10 +105,11 @@ export function operate(s,job,a){
    if(!Number.isSafeInteger(a.wave)||a.wave<1)return false;
    b.highest=Math.max(b.highest||1,a.wave);
    if(a.cleared){
+     event(s,b,v,"clear",a.wave,Math.min(3,Math.floor((a.wave-1)/10)),a.double);
      const key=a.squad?"teamBest":"soloBest";
      v[key]=Math.max(v[key]||0,a.wave);
    }
-   if(a.cleared&&a.wave%10===0)b.checkpoint=Math.max(b.checkpoint||1,Math.min(31,a.wave+1));
+
    return true;
  }
  // All card, currency, checkpoint and item changes share one profile commit.
@@ -81,13 +122,13 @@ export function operate(s,job,a){
  }
  if(a.type==="skip"){
    if(!Number.isSafeInteger(a.wave)||a.wave<1||a.wave>b.highest||
-     !skipCount(v)||a.receipt!==(v.spent||0)||b.items.length>117)return false;
+     !skipCount(v)||a.receipt!==(v.spent||0))return false;
    for(let n=a.wave+1;n<=a.wave+3;n++){
      const tier=Math.min(3,Math.floor((n-1)/10));
      const boss=n%10===0||n>=25&&n%10===5;
-     if(!operate(s,job,{type:"pickup",item:generate(roll(drops[tier])),boss,tier}))return false;
-     if(!boss)s.coins+=5*(tier+1);
-     if(n%10===0)b.checkpoint=Math.max(b.checkpoint||1,Math.min(31,n+1));
+     if(boss)bossReward(s,b,v,tier);
+     else s.coins+=5*(tier+1);
+     milestone(b,v,n);
    }
    v.spent=a.receipt+1;
    b.highest=Math.max(b.highest,a.wave+4);
@@ -116,9 +157,10 @@ export function stats(item){
  const numbers=Array(8).fill(0);
  if(!item)return numbers;
  const {rank,slot,level,subs}=item;
- const value=[3,5,7,9,11][rank]*(1+level*.06);
- numbers[slot]=value;
- if(rank)numbers[slot+4]=value*.45;
+ const value=[3,5,7,9,11,14][rank]*(1+level*.06);
+ const main=slot===4?2:slot;
+ numbers[main]=value;
+ if(rank)numbers[main+4]=value*.45;
  for(const i of subs)numbers[i]+=value*.28;
  return numbers.map((v,i)=>Math.round(v*weights[i]*10)/10);
 }
@@ -131,10 +173,10 @@ export function loadout(b,wear=b.wear){
  }
  for(let i=0;i<3;i++){
    if(counts[i]>=2)values[[2,1,3][i]]+=4;
-   if(counts[i]===4)values[[6,0,7][i]]+=[5,10,10][i];
+   if(counts[i]>=4)values[[6,0,7][i]]+=[5,10,10][i];
  }
  const power=100+Math.round(values.reduce((sum,x)=>sum+x*4,0));
- const mods=values.map((v,i)=>Math.min(v,[32,20,29,18,20,12,15,24][i])/100);
+ const mods=values.map((v,i)=>Math.min(v,[32,20,29+(parts[4]?18:0),18,20,12,15,24][i])/100);
  return {parts,counts,power,mods};
 }
 export function best(b){
@@ -145,7 +187,7 @@ export function best(b){
  function sum(p){return stats(p).reduce((v,n)=>v+n,0)}
  let top=-1,ids;
  function search(list){
-   if(list.length===4){
+   if(list.length===choices.length){
      const score=loadout(b,list).power;
      if(score>top){ids=list;top=score}
      return;
@@ -156,14 +198,28 @@ export function best(b){
  search([]);return ids;
 }
 export const cost=p=>3+p.rank+p.level*2;
-export function salvage(p){return {dust:[1,2,5,9,15][p.rank]+p.level,coins:3+4*p.rank}}
+export function salvage(p){return {dust:[1,2,5,9,15,22][p.rank]+p.level,coins:3+4*p.rank}}
+export const resale=p=>[5,12,35,85,125,210][p.rank]+p.level*4;
+// Keep the strongest of each identical slot/set/rank, in addition to
+// anything worn, locked or upgraded. Never sweep another hero's inventory.
+export function duplicates(b){
+ const keep=new Map(),key=p=>p.slot+"/"+p.set+"/"+p.rank;
+ const score=p=>stats(p).reduce((n,x)=>n+x,0);
+ for(const p of b.items){
+   const old=keep.get(key(p));
+   if(!old||score(p)>score(old)||score(p)===score(old)&&b.wear.includes(p.id))keep.set(key(p),p);
+ }
+ return b.items.filter(p=>keep.get(key(p))!==p&&!p.locked&&!p.level&&!b.wear.includes(p.id));
+}
 function change(s,b,v,a){
  if(a.type==="best"){b.wear=best(b);return true}
  const item=b.items.find(p=>p.id===a.id);
- if(a.type==="salvage"||a.type==="bulk"){
-   const scrap=b.items.filter(p=>!p.locked&&!b.wear.includes(p.id)&&(a.type==="bulk"?p.rank<=1:p===item));
+ const selling=a.type==="sell"||a.type==="duplicates";
+ if(selling||a.type==="salvage"||a.type==="bulk"){
+   const scrap=a.type==="duplicates"?duplicates(b):b.items.filter(p=>!p.locked&&!b.wear.includes(p.id)&&(a.type==="bulk"?p.rank<=1:p===item));
    if(!scrap.length)return false;
    for(const p of scrap){
+     if(selling){s.coins+=resale(p);continue}
      const gain=salvage(p);v.dust+=gain.dust;s.coins+=gain.coins;
    }
    b.items=b.items.filter(p=>!scrap.includes(p));

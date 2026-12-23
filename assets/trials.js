@@ -1,4 +1,3 @@
-import {collect} from "./loot.js";
 import {tierLabel} from "./gear.js";
 import {en} from "./locale.js";
 const say=(ar,eng)=>en?eng:ar;
@@ -56,6 +55,12 @@ export function next(g,skip=0){
 }
 export function finishWave(g){
  const t=g.trial;if(g.phase==="celebrate")return;
+ if(t.power&&g.payRound)g.payRound();
+ else if(t.power){
+   t.paid=g.account.gear(g.discipline,{type:"round",wave:g.wave,cleared:true,squad:!!g.party,double:t.mod==="double"});
+   if(!t.paid)t.saved=false;
+   else g.notifyScore?.();
+ }
  g.phase="celebrate";g.celebrateT=1.05;
  for(const a of g.telegraphs)a.done=true;
  for(const p of g.projectiles)p.life=0;
@@ -72,10 +77,9 @@ export function finishWave(g){
 export function choose(g){
  const t=g.trial;
  if(t.tier!=null){
-   collect(g,0,true);
+
    if(t.power){
-     if(!g.account.gear(g.discipline,{type:"round",wave:g.wave,cleared:true,squad:!!g.party}))t.saved=false;
-     else g.notifyScore?.();
+
      g.reading=true;
      const cleared=g.wave;
      g.roundSummary?.(receipt=>{
@@ -87,7 +91,7 @@ export function choose(g){
      return;
    }
    if(g.wave<3)return next(g);
-   t.grade=tierLabel(t.tier,en)+" · "+t.count+say(" قطع"," drops");
+   t.grade=tierLabel(t.tier,en)+" · "+say("مفتاح","Key");
    g.mode="victory";g.endDelay=.5;return;
  }
  if(t.id==="rush")return next(g);

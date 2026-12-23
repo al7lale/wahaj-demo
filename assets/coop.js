@@ -396,7 +396,6 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
         s.sent = now;
       }
       game.party.render(real);
-      s.raid?.render(real);
     },
   };
 }

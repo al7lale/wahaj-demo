@@ -26,6 +26,7 @@ const effects = new Proxy(
 const idle = { x: 0, y: 0, ult: -1 };
 function run(job = "warrior") {
   const game = new Wx(new Scene(), effects, library);
+  game.boxRandom=()=>1; // Keep optional timed hunts deterministic unless explicitly requested.
   game.discipline = job;
   game.startRun();
   return game;

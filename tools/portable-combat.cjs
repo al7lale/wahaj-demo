@@ -15,10 +15,10 @@ for(const file of fs.readdirSync(path.join(root,"assets")).filter(f=>f.endsWith(
   .replace('`./models/${u}`','globalThis.wahajFile[u]')
   .replace('"./assets/sunstone.webp"','globalThis.wahajFile["sunstone.webp"]')
   .replace("'url(./assets/falcon.webp)'",'("url("+globalThis.wahajFile["falcon.webp"]+")")')
-  .replace('if (!Na.has("lightapp") && "serviceWorker" in navigator','if (location.protocol==="https:" && !Na.has("lightapp") && "serviceWorker" in navigator');
+  .replace('if (!Na.has("lightapp") && "serviceWorker" in navigator','if (!globalThis.wahajFile && !Na.has("lightapp") && "serviceWorker" in navigator');
  imports["wahaj/"+file]="data:text/javascript;base64,"+Buffer.from(text).toString("base64");
 }
-const bootstrap=`<script>
+const bootstrap=`<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${read("icons/icon.svg","base64")}"><script>
 document.documentElement.classList.add("lightapp");
 globalThis.wahajFile={};
 for (const [name,b64] of Object.entries(${JSON.stringify(media)})) {

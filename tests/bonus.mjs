@@ -41,7 +41,7 @@ test("bonus encounter, real simulation, countdown and pause; winner keeps card a
  assert.ok(!b.alive&&q.won);g.kill(b);
  const s=run().account.state;
  assert.equal(s.gems,gems+8);assert.equal(skipCount(s.gear),1);
- assert.ok([1,2,3].includes(bag(s,"warrior").items[0].rank));assert.equal(g.kills,0);
+ assert.equal(bag(s,"warrior").items.length,0);assert.equal(g.kills,0);
 });
 test("timeout cannot pay and normal boss still spawns after the bonus encounter",()=>{
  const g=play(0,10);tick(g,160);const q=g.trial.encounter,b=q.foe;
@@ -66,17 +66,17 @@ test("opt in after round 7 skips 8–10 exactly once; loot, checkpoint, leaderbo
    assert.equal(a.gear[bots?"teamBest":"soloBest"],7);
    assert.equal(skipCount(a.gear),0);assert.equal(a.gear.keys[0],v.keys[0]+1);
    assert.equal(a.coins,s.coins+30);assert.equal(bag(a,"warrior").checkpoint,11);
-   assert.equal(bag(a,"warrior").items.length,items+3);
+   assert.equal(bag(a,"warrior").items.length,items);assert.deepEqual(bag(a,"warrior").boxes.map(p=>p.rank),[2]);
    g.party?.close();
  }
 });
-test("full inventory and stale receipt never spend a skip",()=>{
+test("stale receipt never spends a skip, full inventory allows sealed rewards",()=>{
  const g=play(),op=a=>g.account.gear("warrior",a);
  assert.ok(op({type:"eclipseWin",tier:0,item:generate(1),expected:0}));
  assert.ok(!op({type:"eclipseWin",tier:0,item:generate(2),expected:0}));
  assert.ok(!op({type:"skip",wave:1,receipt:7}));
  for(let i=1;i<118;i++)assert.ok(op({type:"pickup",item:generate(1)}));
- assert.ok(!op({type:"skip",wave:1,receipt:0}));assert.equal(skipCount(g.account.state.gear),1);
+ assert.ok(op({type:"skip",wave:1,receipt:0}));assert.equal(skipCount(g.account.state.gear),0);
 });
 test("idle spine remains stable for all enemy rigs and positions and radii stay unchanged",()=>{
  const g=play();g.clearCombat();

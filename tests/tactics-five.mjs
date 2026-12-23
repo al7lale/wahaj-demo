@@ -25,7 +25,7 @@ test("fifth to sixth across solo and every bot count, power and normal",()=>{
    round(g,6);const fresh=g.spawnEnemy("swarmer",2,2,"squad");
    assert.ok(g.threat(100)>before);assert.ok(fresh.maxHp>=1.2*old.maxHp);
    assert.ok(fresh.speed>old.speed);
-   if(power)assert.equal(g.threat(100),120);
+   if(power)assert.equal(g.threat(100),122);
    g.fillMobs();assert.deepEqual(g.enemies.filter(u=>u.role).slice(0,4).map(u=>u.role),["flanker","flanker","caster","charger"]);
    tick(g,150,{x:.35,y:.5,ult:-1,lightHeld:true});
    assert.ok(g.enemies.every(u=>Number.isFinite(u.pos.x+u.pos.z)));

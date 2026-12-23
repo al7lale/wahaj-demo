@@ -1,5 +1,5 @@
 import {bag,tierLabel} from "./gear.js";
-import {ne as Mesh,on as Torus,De as Basic,ie as Color} from "./three-runtime.js";
+import {Dt as Box, Qe as Group, ne as Mesh,on as Torus,De as Basic,ie as Color} from "./three-runtime.js";
 import {en} from "./locale.js";
 
 export const isRoute=id=>/^power(1|11|21|31)$/.test(id);
@@ -23,6 +23,10 @@ export function combatSpec(n,r){
  p.life+=.045*climb;
  p.hit+=.04*climb;
  p.speed=p.speed*1.025+.01*climb;
+ const push=n>=30?.135:n>=20?.10:n>=10?.065:.025;
+ p.life*=1+push;
+ p.hit*=1+push*.66;
+ p.bossLife=Math.round(p.bossLife*(1+push*1.25));
  return p;
 }
 export function entry(g){
@@ -47,44 +51,81 @@ export function efficiency(g,hero){
 }
 export function configure(g,n,slot){
  const t=g.trial;
- Object.assign(t,combatSpec(n,g.compositionRoll()),{found:[],spawned:0,treasure:n>1&&g.compositionRoll()<.16});
+ Object.assign(t,combatSpec(n,g.compositionRoll()),{found:[],spawned:0,treasure:(g.boxRandom||Math.random)()<.155});
  t.master=t.mini?Math.floor((n-25)/10)%4:n>=50?Math.floor(n/10-5)%4:t.tier;
  g.runMods[slot]="none";g.runWaves[slot]=t.tier?"mages":"skirmish";
  if(!g.account.gear(g.discipline,{type:"round",wave:n}))t.saved=false;
  t.id="power"+(t.tier*10+1);
  const jump=n>1&&n%5===1;
- const notice=t.mod==="double"?(en?"Double loot":"غنائم مضاعفة ×٢"):t.mod==="rush"?(en?"Rapid wave":"موجة سريعة"):t.main?(en?"Boss":"زعيم رئيسي"):t.mini?(en?"Mini boss":"زعيم مصغّر"):"";
+ const notice=t.mod==="double"?(en?"Double gold":"ذهب مضاعف ×٢"):t.mod==="rush"?(en?"Rapid wave":"موجة سريعة"):t.main?(en?"Boss":"زعيم رئيسي"):t.mini?(en?"Mini boss":"زعيم مصغّر"):"";
  g.banner(tierLabel(t.tier,en)+" · "+n,jump?(en?"Difficulty jump!":"قفزة صعوبة جديدة!"):g.biomeLabel(n),
-   (jump&&g.squadPlan?g.squadPlan.title[en?1:0]+(notice||t.treasure?" · ":""):"")+(t.treasure?(en?"Golden hunter · 20s ":"صائد الشظايا · ٢٠ ثانية "):"")+notice,2.4);
+   (jump&&g.squadPlan?g.squadPlan.title[en?1:0]+(notice||t.treasure?" · ":""):"")+(t.treasure?(en? "Bonus box · 20s ":"وحش بوكس البونص · ٢٠ ثانية "):"")+notice,2.4);
 }
 const halo=new Torus(.68,.038,5,22);
+const cube=new Box(1,1,1);
+const lacquer=new Basic({color:0x121127}),gold=new Basic({color:0xffc755,toneMapped:false}),eyes=new Basic({color:0x95ffff,toneMapped:false});
+function mimic(u){
+ u.rig.visible=false;
+ const body=u.boxBody=new Group();u.root.add(body);
+ const panel=(x,y,z,w,h,d,m)=>{
+   const piece=new Mesh(cube,m);piece.scale.set(w,h,d);piece.position.set(x,y,z);body.add(piece);return piece;
+ };
+ panel(0,0,0,1.22,.74,.84,lacquer);
+ const lid=panel(0,.49,0,1.24,.24,.88,gold);lid.rotation.x=-.16;
+ panel(0,.56,.04,1.16,.19,.79,lacquer);
+ panel(0,-.31,0,1.25,.08,.88,gold);
+ panel(0,.31,0,1.25,.07,.88,gold);
+ panel(0,.25,.462,.15,.26,.055,gold);
+ for(const sign of [-1,1]){
+   panel(.52*sign,0,0,.09,.75,.895,gold);
+   for(const side of [-1,1])panel(sign*.24,.08,.458*side,.235,.14,.084,eyes).rotation.z=sign*.31;
+   const eye=panel(sign*.235,.67,.04,.21,.033,.12,eyes);eye.rotation.y=-sign*.33;
+   panel(sign*.37,-.435,0,.23,.20,.58,gold);
+ }
+ const glow=new Mesh(halo,gold);glow.rotation.x=Math.PI/2;glow.position.y=-.47;body.add(glow);
+}
+export function moveBox(u,time){
+ if(!u.boxBody)return;
+ u.boxBody.position.y=.64+.19*Math.abs(Math.sin(time*8));
+ u.boxBody.rotation.z=.085*Math.sin(time*8);
+}
 export function mark(u,hunter){
  const tint=hunter?0xffcf2a:0xe57aff;
  const ring=new Mesh(halo,new Basic({color:tint,toneMapped:false}));
  ring.rotation.x=Math.PI/2;ring.position.y=hunter?1.86:.13;
  ring.material.userData.owned=true;u.root.add(ring);
- if(hunter)for(const m of u.mats||[])m.color?.setHex(tint);
+ if(hunter){mimic(u);moveBox(u,0);u.hunter=true;u.accent=new Color(tint)}
 }
-export function fillHunter(g){
+export function fillHunter(g,sound){
  if(!g.trial?.treasure||g.phase!=="hunt")return;
  g.trial.treasure=false;
  const p=g.spawnPoint(g.active(),1.2,5.6,.8),u=g.spawnEnemy("swarmer",p.x,p.z);
  u.hunter=true;u.escape=g.simClock+20;u.hp=u.maxHp=Math.round(u.maxHp*1.6);
- u.name=en?"Shard hunter":"صائد الشظايا الذهبي";mark(u,true);
+ u.name=en?"Bonus Box Monster":"وحش بوكس البونص";mark(u,true);
+ g.boxAlert?.();
+ if(!g.personalDrop)sound?.(.25,680,1350,"triangle",.10,.06);
  g.vfx.popup(u.pos.clone().setY(2),u.name+" · 20");
 }
 export function flee(g,u,dt){
- if(g.simClock>=u.escape){g.vfx.burst(u.pos,new Color(0xffdc47),10,3);u.alive=false;u.remove=true;return}
+ if(g.simClock>=u.escape){g.vfx.burst(u.pos,new Color(0xffdc47),10,3);u.alive=false;u.remove=true;
+   if(g.kills>=g.killGoal)g.beginBoss();
+   return
+ }
+
+ moveBox(u,g.simClock);
  const p=u.pos,h=g.active().pos;
  if(!(u.turn>g.simClock)){
    u.turn=g.simClock+.52;
    let best=-Infinity;
    for(let i=0;i<12;i++){
      const a=i*Math.PI/6,v=p.clone();v.x+=3*Math.cos(a);v.z+=3*Math.sin(a);g.clampPos(v,u.radius);
-     const score=g.dist(h,v)+g.dist(p,v)*.65+Math.random()*.5;
+     const clearance=g.dist(p,v);
+     if(clearance<1)continue;
+     const score=g.dist(h,v)+clearance*.88+Math.random()*.7;
      if(score>best){best=score;u.dest=v}
    }
  }
+ if(!u.dest||g.dist(u.dest,p)<.28){u.turn=0;u.dest=g.spawnPoint(g.active(),u.yaw+1,4,u.radius)}
  u.vel.subVectors(u.dest,p).normalize().multiplyScalar(4.6);
- u.yaw=Math.atan2(u.vel.x,u.vel.z);p.addScaledVector(u.vel,dt);u.anim="run";u.walk+=dt*9;
+ u.yaw=Math.atan2(u.vel.x,u.vel.z);p.addScaledVector(u.vel,dt);g.clampPos(p,u.radius);u.anim="run";u.walk+=dt*9;
 }

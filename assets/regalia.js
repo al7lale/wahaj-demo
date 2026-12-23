@@ -28,6 +28,17 @@ export function shape({slot,set,rank}){
      jewel(side*.38,.055,.236,.08,.12,.048,trim);
    }
    sun(0,-.048,.375,.19,rays,edge);
+ }else if(slot===4){
+   // Attach a set-specific guard, rune and fins to the original animated
+   // weapon socket. Both hands get an inlay on dual-wielding heroes.
+   lathe(0,.12,0,1,[[0,.115,dark],[.04,.18,trim],[.09,.16,edge],[.15,.092,trim]],rays);
+   for(const side of [-1,1]){
+     const w=.18+rank*.024;
+     jewel(side*w,.21,0,w*.7,.085,.072,trim);
+     lathe(side*w,.2,0,.6,[[0,.077,trim],[height*.52,.065,edge,side*.07],[height*1.3,0,edge,side*(set===1?.1:-.06)]],5);
+   }
+   sun(0,.23,.18,.134,rays,edge);
+   if(rank===5)for(const sign of [-1,1])jewel(.12*sign,.58,0,.045,.26,.048,edge);
  }else{
    const r=slot===2?.162:.185;
    lathe(0,0,0,slot===2?1:1.14,[[-.105,r,dark],[-.06,r*1.13,trim],[.01,r,edge],[.09,r,dark],[.145,r*.8,edge],[.153,0,trim]],rays+3);
@@ -38,7 +49,7 @@ export function shape({slot,set,rank}){
  }
  const geo=finish();library.set(key,geo);return geo;
 }
-const mounts=[["head"],["chest"],["handl","handr"],["footl","footr"]];
+const mounts=[["head"],["chest"],["handl","handr"],["footl","footr"],["handslotr","handslotl"]];
 export function strip(unit){
  for(const part of unit.gearMeshes||[]){part.removeFromParent();part.material.dispose()}
  unit.gearMeshes=[];unit.bonus=null;unit.bootGlow=null;
@@ -51,16 +62,26 @@ export function attach(unit,parts){
  };
  for(const p of parts)if(p){
    for(const bone of mounts[p.slot]){
-     const parent=unit.rig.getObjectByName(bone);
+     let parent=unit.rig.getObjectByName(bone);
+     if(p.slot===4){
+       parent=parent?.getObjectByName("chosen-weapon");
+       if(!parent)continue;
+     }
      const mat=new Standard({vertexColors:true,side:DoubleSide,roughness:.5-p.rank*.07,
        metalness:.32+p.rank*.1,emissive:colors[p.rank],emissiveIntensity:.07+p.rank*.082+(p.level>=7?.25:0)});
      place(new Mesh(shape(p),mat),parent,p.slot);
    }
  }
- if(parts.some(p=>p?.rank===4)){
-   const ring=new Mesh(aura,new Basic({color:colors[4],transparent:true,opacity:.8,toneMapped:false}));
+ const mythic=parts.some(p=>p?.rank===5);
+ if(mythic||parts.some(p=>p?.rank===4)){
+   const ring=new Mesh(aura,new Basic({color:colors[mythic?5:4],transparent:true,opacity:.8,toneMapped:false}));
    ring.rotation.x=Math.PI/2;ring.position.y=.12;
    place(ring,unit.root,"aura");
+   if(mythic){
+     const crest=new Mesh(aura,new Basic({color:"#ffb352",transparent:true,opacity:.9,toneMapped:false}));
+     crest.rotation.x=Math.PI/2;crest.position.y=.08;crest.scale.setScalar(1.23);
+     place(crest,unit.root,"mythic-aura");
+   }
  }
 }
 export function applyGear(g,h,kit=loadout(bag(g.account.state,h.job))){
@@ -72,6 +93,6 @@ export function applyGear(g,h,kit=loadout(bag(g.account.state,h.job))){
  h.maxHp=Math.round(h.maxHp*(1+hp));h.speed*=1+speed;h.cdMax*=1-cool;
  h.bootGlow=kit.parts[3]?.rank>=3?colors[kit.parts[3].rank]:null;
  // Only the rounds route checks how well this particular hero is prepared.
- const forged=kit.parts.filter(p=>p&&p.rank>=3&&p.level>=5).length;
+ const forged=Math.min(4,kit.parts.filter(p=>p&&p.rank>=3&&p.level>=5).length);
  h.bonus={score:kit.power,forged,paired:kit.counts.some(n=>n>=2),atk,crit,evade,taken:(1-ward)/(1+def)};
 }

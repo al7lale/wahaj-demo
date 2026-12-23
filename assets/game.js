@@ -7,7 +7,7 @@ import {decorate,venues} from "./sanctums.js";
 import {bindPodium} from "./podium.js";
 import * as prize from "./bonus.js";
 import {bindPower} from "./power-menu.js";
-import {bindFarm,drop,collect,clearLoot} from "./loot.js";
+import {bindFarm,drop,clearLoot} from "./loot.js";
 import {startTrial,finishWave,choose,bindTrials,colors,grade} from "./trials.js";
 import {seal,seals as marks,strike} from "./marks.js";
 import {arm,cover,strain,bossDamage,metamorph,script,conduct,masters} from "./duels.js";
@@ -2217,6 +2217,7 @@ export function partyAPI(a) {
         m.scale.set(4,7,4);Yt(unit.root,m,0,1,0);
       }else if (!view.prize&&a.authoritative&&lateIds.includes(view.origin)) mantle(unit, view.origin);
       if(view.hunter||view.veteran)rounds.mark(unit,!!view.hunter);
+      if(view.hunter)a.boxAlert?.();
       a.scene.add(unit.root);
       return unit;
     },
@@ -2396,7 +2397,8 @@ export class Wx {
         t.enemyKind === "boss" ||
         e.push({
           x: t.pos.x,
-          y: t.hop + t.hover + 1.45 * t.scale,
+          y: t.hop + t.hover + (t.hunter?2.1:1.45) * t.scale,
+          boxTime:t.hunter?t.secondsLeft??20:undefined,
           z: t.pos.z,
           hp: Math.max(0, t.hp),
           max: t.maxHp,
@@ -2628,7 +2630,7 @@ export class Wx {
       const r = 6 + Math.min(20, this.combo) * 0.5;
       this.glow = yn(this.glow, r, t, 2.2);
     } else this.glow = 0;
-    if(this.trial?.loot&&this.mode==="playing")collect(this,t);
+
     if(this.trial&&this.mode==="playing"&&this.phase!=="celebrate"){
       const j=this.trial;j.time+=t;
       if(j.power)prize.tickPrize(this,On,xt,bossVoice);
@@ -3658,7 +3660,10 @@ export class Wx {
         return;
       }
       if(e.team==="foe"&&!e.escort&&!e.node)drop(this,e,false,xt);
-      if(e.hunter)return;
+      if(e.hunter){
+        if(this.kills>=this.killGoal)this.beginBoss();
+        return;
+      }
       if (e.shiny || this.defeated % 12 === 11) this.award(1);
       if(this.trial?.perks.heal){const h=this.active();h.hp=Math.min(h.maxHp,h.hp+h.maxHp*.08)}
       award(this,"kill");
@@ -3706,7 +3711,7 @@ export class Wx {
       this.banner("روح البوس", n.name, "أكمل هذه الدائرة", 1.3));
   }
   defeatHero() {
-    if(this.trial?.power)collect(this,0,true);
+
     rememberTrace(this);
     record(this);
     const e = this.active();
@@ -3872,6 +3877,7 @@ export class Wx {
         if(t.anchor&&!(t.nextLink>this.simClock)){this.link(t.pos,t.anchor.pos);t.nextLink=this.simClock+.54}
         continue
       }
+      if(t.hunter)t.secondsLeft=Math.max(0,Math.ceil(t.escape-this.simClock));
       if(t.hunter&&this.simClock>=t.escape){rounds.flee(this,t,e);continue}
       if(t.badge)t.badge.visible=!(t.openUntil>this.simClock);
       if(t.boundUntil>this.simClock||this.frost.get(t.uid)?.freeze>0){
@@ -4717,7 +4723,7 @@ export class Wx {
     const n = this.enemies.find((i) => i.alive && i.enemyKind === "boss" && i.team === "foe");
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.trial?.power?(english?"Round ":"راوند ")+this.wave+" · ✦ "+this.trial.found.length:this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3 · ✦ "+this.trial.count:this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+Math.floor(this.trial.time)+"s":(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Dawn ":"الفجر ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?.power?(english?"Round ":"راوند ")+this.wave:this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+Math.floor(this.trial.time)+"s":(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Dawn ":"الفجر ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
       (this.hud.heroName = e.name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -4861,7 +4867,7 @@ export class Wx {
       return;
     }
     if (this.phase !== "hunt") return;
-    rounds.fillHunter(this);
+    rounds.fillHunter(this,xt);
     const e = this.enemies.filter((a) => a.alive&&!a.node&&!a.hunter&&!a.prize).length,
       t = this.dawn&&this.wave===1?3-this.kills:this.dawn&&this.wave===3?Math.min(6,2+Math.floor((this.challenge?.elapsed||0)/4)):this.killGoal - this.kills,
       n = this.roundMod === "assault" ? 2 : 0,
@@ -4927,6 +4933,7 @@ export class Wx {
     const q=this.trial?.encounter;
     if(q?.foe)return;
     if(q?.pending&&this.trial.time>q.start)return prize.summon(this,On,xt,bossVoice);
+    if(this.trial?.power&&!this.trial.main&&!this.trial.mini&&this.enemies.some(u=>u.alive&&u.hunter))return;
     if(this.trial?.power?!this.trial.main&&!this.trial.mini:(this.trial?.id==="survival"||this.trial?.loot)&&this.wave%3)return finishWave(this);
     clearLandscapeEvent(this);
     if(this.dawn&&(this.wave===1||this.wave===3)&&!this.shard?.duel){
@@ -8021,7 +8028,7 @@ async function ev(s) {
     }),
     ge("#retitle").addEventListener("click", () => {
       a.reading=false;
-      if(a.trial?.power)collect(a,0,true);
+      if(a.trial?.power)a.showBoxExit?.();
       if(a.training&&returnClass)a.discipline=returnClass;
       (rooms.close(),
         a.backToTitle(),
@@ -8261,6 +8268,7 @@ function aidMarkers(game, camera, point) {
   }
 }
 function nv(s, e) {
+  s.syncBoxes?.();
   teamBoard(s);
   const t = s.hud;
   if (s.training) {
@@ -8450,6 +8458,7 @@ function iv(s, e, t, n, i) {
     pin.style.transform =
       "translate3d(" + ((i.x + 1) * innerWidth) / 2 + "px," + ((1 - i.y) * innerHeight) / 2 + "px,0)";
   }
+  if(s.authoritative&&s.trial?.power)for(const u of s.enemies)if(u.hunter)rounds.moveBox(u,performance.now()/1000);
   const r = s.enemyViews();
   for (; n.length < r.length;) {
     const o = document.createElement("div");
@@ -8462,13 +8471,23 @@ function iv(s, e, t, n, i) {
       a.style.display = "none";
       continue;
     }
-    if (
-      (i.set(l.x, l.y + groundHeight(s.scene,l.x), l.z).project(e), i.z > 1 || i.z < -1 || Math.abs(i.x) > 1.1 || Math.abs(i.y) > 1.1)
-    ) {
+    i.set(l.x,l.y+groundHeight(s.scene,l.x),l.z).project(e);
+    if(l.boxTime!=null){
+      if(i.z>1){i.x=-i.x;i.y=-2}
+      const dx=i.x,dy=i.y;
+      // Keep the countdown in the safe field when the mimic flees out of view.
+      const edge=Math.max(1,Math.abs(dx)/.85,dy>0?dy/.51:-dy/.69);
+      i.x/=edge;i.y/=edge;
+      const arrow=edge>1?["→","↘","↓","↙","←","↖","↑","↗"][(8+Math.round(Math.atan2(-dy,dx)*4/Math.PI))%8]:"◷";
+      const text=arrow+" "+l.boxTime;
+      if(a.dataset.box!==text)a.dataset.box=text;
+    }else if(a.hasAttribute("data-box"))a.removeAttribute("data-box");
+    if (l.boxTime==null&&(i.z>1||i.z< -1||Math.abs(i.x)>1.1||Math.abs(i.y)>1.1)) {
       a.style.display = "none";
       continue;
     }
     a.style.display = "block";
+
     const c = (i.x * 0.5 + 0.5) * window.innerWidth,
       h = (-i.y * 0.5 + 0.5) * window.innerHeight;
     a.style.transform = `translate(${c}px, ${h}px) translate(-50%, -120%)`;

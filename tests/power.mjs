@@ -7,7 +7,7 @@ import {bag,generate} from "../assets/gear.js";
 import {spec,goal,target} from "../assets/rounds.js";
 import {buildArena,shapes,steer} from "../assets/arena.js";
 import {watch} from "../assets/pursuit.js";
-import {collect} from "../assets/loot.js";
+
 const enter=(g,n=1)=>g.startRun(false,false,false,0,null,"power"+n);
 function clear(g){
  for(let i=0;i<24&&g.phase==="hunt";i++){
@@ -34,7 +34,7 @@ test("41 rounds, no early entry, boss rewards, all four venues, checkpoints and 
      const u=g.enemies.find(u=>u.alive&&u.enemyKind==="boss");assert.ok(u);assert.equal(u.maxHp,g.trial.bossLife);
      assert.equal(u.master,g.trial.master);g.kill(u);
    }
-   g.advanceRound();assert.ok(g.reading);assert.ok(g.trial.found.length);
+   g.advanceRound();assert.ok(g.reading);assert.equal(bag(g.account.state,"warrior").boxes.length,Math.floor(n/10));
    assert.equal(g.trial.loot.length,0);assert.notEqual(g.trial.saved,false);
    if(boss)assert.ok(g.trial.found.some(x=>x.key));
    for(const item of [...bag(g.account.state,"warrior").items])g.account.gear("warrior",{type:"salvage",id:item.id});
@@ -51,14 +51,14 @@ test("silver boundary, elite and eclipse curves and modifiers",()=>{
  assert.ok(target(31)>target(21));assert.equal(spec(10,.22).mod,"");
  assert.equal(spec(11,.22).mod,"double");assert.equal(spec(11,0).mod,"rush");
 });
-test("hunter escapes without changing quota or awards epic+ and a key, double loot counts",()=>{
+test("hunter escapes without changing quota or issues one sealed Epic and a key on double gold",()=>{
  saved.clear();const g=run();enter(g);g.trial.treasure=true;g.fillMobs();
  const h=g.enemies.find(u=>u.hunter);assert.ok(h);
  const pos=h.pos.clone();tick(g,20);assert.ok(g.dist(h.pos,pos)>.1);
  h.escape=g.simClock;tick(g,2);assert.equal(g.kills,0);assert.ok(!h.alive);
  g.trial.treasure=true;g.fillMobs();g.trial.mod="double";g.kill(g.enemies.find(u=>u.hunter&&u.alive));
- assert.equal(g.kills,0);assert.equal(g.trial.loot.length,2);
- collect(g,0,true);assert.ok(g.trial.found.every(p=>[2,3].includes(p.rank)));
+ assert.equal(g.kills,0);assert.equal(g.trial.loot.length,0);
+ assert.deepEqual(bag(g.account.state,"warrior").boxes.map(p=>p.rank),[2]);
  assert.equal(g.account.state.gear.keys[1],1);
 });
 test("1–3 local bots use individual equipped meshes and stats through two rounds",()=>{
@@ -134,11 +134,11 @@ test("actual silver scaling and live phase change on round 20, with and without 
      const u=g.spawnEnemy("swarmer",1,1);return [u.maxHp,g.threat(100),g.pace(u)];
    };
    enter(g);const bronze=sample();enter(g,11);const silver=sample();
-   assert.equal(silver[0],Math.round(bronze[0]*1.65));assert.equal(silver[1],145);assert.ok(silver[2]>bronze[2]);
+   assert.ok(silver[0]>bronze[0]*1.65);assert.equal(silver[1],151);assert.ok(silver[2]>bronze[2]);
    if(grouped)new Party(g,partyAPI(g),["warrior","ninja","mage","heavy"],0,true,false,[],"power11");
    g.clearCombat();g.wave=20;g.applyRound(20);g.beginBoss();
    const b=g.enemies.find(u=>u.enemyKind==="boss");
-   assert.equal(b.maxHp,Math.round(1730*(grouped?3.58:1)));
+   assert.equal(b.maxHp,Math.round(1946*(grouped?3.58:1)));
    b.ai="chase";b.hp=Math.floor(b.maxHp*.49);g.updateBoss(b,.02);assert.ok(b.evolved);
    g.active().iFrame=60;tick(g,150);assert.ok(b.alive&&g.layout.contains(b.pos,b.radius));
  }

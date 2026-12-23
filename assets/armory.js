@@ -1,10 +1,10 @@
-import {bag,vault,slots,sets,colors,quality,attributes,bonuses,loadout,cost,stats,salvage} from "./gear.js";
+import {bag,vault,slots,sets,colors,quality,attributes,bonuses,loadout,cost,stats,salvage,resale,duplicates} from "./gear.js";
 import {classes} from "./embers.js";
 import {en} from "./locale.js";
 const say=(ar,eng)=>en?eng:ar;
-const slotNames=en?["Head","Armor","Gloves","Boots"]:["الرأس","الدرع","القفازات","الحذاء"];
+const slotNames=en?["Head","Armor","Gloves","Boots","Weapon"]:["الرأس","الدرع","القفازات","الحذاء","السلاح"];
 const setNames=en?["Dawn","Fortress","Wind"]:sets;
-const rankNames=en?["Common","Rare","Epic","Unique","Legendary"]:quality;
+const rankNames=en?["Common","Rare","Epic","Unique","Legendary","Mythic"]:quality;
 const labels=en?["Health","Armor","Attack","Speed","Cooldown","Reduction","Crit","Dodge"]:attributes;
 const benefits=en?["Attack +4% / Crit +5%","Armor +4% / HP +10%","Speed +4% / Dodge +10%"]:bonuses;
 export const name=p=>slotNames[p.slot]+" "+setNames[p.set]+" · "+rankNames[p.rank]+" +"+p.level;
@@ -30,18 +30,20 @@ export function bindArmory(g){
  by("kit-turn").onclick=()=>angle+=Math.PI/2;
  by("kit-close").onclick=()=>box.close();
  box.onclose=stop;
+ by("chests").addEventListener("close",()=>{if(box.open){selected=null;filter=-1;paint()}});
  const select=by("kit-hero");
  for(const [key,hero] of Object.entries(classes))node(select,"option",hero.name).value=key;
  select.onchange=()=>{job=select.value;selected=null;filter=-1;paint()};
  by("open-gear").textContent=say("✦ العتاد","✦ Gear");
- by("open-gear").onclick=()=>{
-   job=g.discipline;select.value=job;selected=null;filter=-1;
+ by("open-gear").onclick=()=>g.openKit(g.discipline);
+ g.openKit=key=>{
+   job=key;select.value=job;selected=null;filter=-1;
    by("kit-turn").textContent=say("↻ تدوير","↻ Rotate");
    box.showModal();paint();
  };
  function act(type,id){
    const ok=g.account.gear(job,{type,id});
-   if(ok&&["salvage","bulk","best"].includes(type))selected=null;
+   if(ok&&["salvage","bulk","best","sell","duplicates"].includes(type))selected=null;
    paint(ok?say("تم الحفظ","Saved"):say("تعذّر الحفظ","Save failed"));
  }
  function paint(note=""){
@@ -51,7 +53,7 @@ export function bindArmory(g){
    if(current)wear[current.slot]=selected;
    const view=loadout(b,wear);
    stop();model=g.gearStudio(canvas,view.parts,job);frame=requestAnimationFrame(animate);
-   by("kit-wallet").textContent=classes[job].name+" · "+say("القوة ","Power ")+kit.power+"  |  ◈ "+s.coins+"  ·  ✧ "+v.dust+say(" شظايا"," shards")+(b.reserve?.length?say(" · بانتظار تفريغ الحقيبة "," · Waiting for space ")+b.reserve.length:"");
+   by("kit-wallet").textContent=say("عتاد وأسلحة ","Gear · ")+classes[job].name+say(" فقط"," only")+" · "+say("القوة ","Power ")+kit.power+"  |  ◈ "+s.coins+"  ·  ✧ "+v.dust+say(" شظايا"," shards")+(b.reserve?.length?say(" · بانتظار تفريغ الحقيبة "," · Waiting for space ")+b.reserve.length:"");
    const left=by("kit-slots"),right=by("kit-items"),detail=by("kit-info"),actions=by("kit-actions");
    for(const el of [left,right,detail,actions])el.replaceChildren();
    const itemBtn=(parent,p,txt,fn)=>{
@@ -76,7 +78,13 @@ export function bindArmory(g){
      button(detail,say("رجوع","Back"),()=>paint());
    };
    button(actions,say("تفكيك العادي والنادر","Salvage common & rare"),()=>ask("bulk",trash),!trash.length);
-   if(g.mode!=="playing")button(actions,say("الصناديق","Chests"),()=>{box.close();by("open-chests").click()});
+   const copies=duplicates(b);
+   const sell=button(actions,say("بيع المكرر ","Sell copies ")+copies.length,()=>{
+     sell.textContent=say("تأكيد البيع ","Confirm ")+copies.reduce((n,p)=>n+resale(p),0)+" ◈";
+     sell.onclick=()=>act("duplicates");
+   },!copies.length);
+   sell.id="sell-copies";
+   button(actions,say("سوق الصناديق","Box market"),()=>g.showBoxes(job)).id="gear-market";
    button(right,say("الحقيبة ","Bag ")+b.items.length+"/120 · "+(slotNames[filter]||say("الكل","All")),()=>{filter=-1;paint()});
    if(!b.items.length)node(right,"p",say("اجمع عتاد هذا البطل في طور القوة والتحدي أو من الصناديق.","Earn this hero’s gear in Power challenge or chests."));
    for(const p of b.items.filter(p=>filter<0||filter===p.slot).sort((a,b)=>b.rank-a.rank||b.level-a.level||b.id-a.id)){
@@ -98,12 +106,13 @@ export function bindArmory(g){
      button(detail,equipped?say("نزع","Remove"):say("تجهيز","Equip"),()=>act(equipped?"remove":"equip",p.id),false,"primary");
      button(detail,p.locked?say("فك القفل","Unlock"):say("قفل","Lock"),()=>act("lock",p.id));
      button(detail,p.level===10?"MAX":say("تطوير ","Upgrade ")+cost(p)+" ✧",()=>act("upgrade",p.id),p.level===10||cost(p)>v.dust);
+     button(detail,say("بيع ","Sell ")+resale(p)+" ◈",()=>act("sell",p.id),equipped||p.locked).id="sell-piece";
      button(detail,say("تفكيك","Salvage"),()=>ask("salvage",[p]),equipped||p.locked);
    }else{
      node(detail,"strong",say("الأثر في التحدي والبرج والتجربة","Bonuses in challenge, tower & practice"));
      node(detail,"div",kit.mods.map((x,i)=>x?labels[i]+" +"+Math.round(x*1000)/10+"%":"").filter(Boolean).join(" · "));
    }
-   view.counts.forEach((n,i)=>node(detail,"div",setNames[i]+" "+n+"/4 · "+benefits[i],n>=2?"gain":""));
+   view.counts.forEach((n,i)=>node(detail,"div",setNames[i]+" "+n+"/5 · "+benefits[i],n>=2?"gain":""));
    node(detail,"small",say("الأولى عند قطعتين والثانية عند أربع · اختر خانة للفرز","First at 2, second at 4 · tap a slot to filter"));
  }
 }

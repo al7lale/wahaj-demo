@@ -172,3 +172,35 @@ body.playing #banner.round-title.on{top:max(56px,14%)!important;left:50%;transfo
 #podium .podium-list>div:first-child{background:#d8932429;color:#ffe093;border-radius:9px}
 .hunter-badge{color:#ffcf60;font-weight:700}
 #round-loot button.skip-card{flex-shrink:0}
+
+/* The sealed inventory and market share the onyx / brass seal. */
+#guarantee,.box-actions{display:flex;justify-content:center;gap:6px;flex:none}
+#guarantee button{flex:1;font-weight:bold}
+#chests #coffers{flex:1;min-height:0;padding:10px}
+.black-list{margin:10px auto;max-width:790px}
+.black-list article{display:grid;gap:6px;align-content:center;background:radial-gradient(ellipse at top,#293755,#080f21)}
+.black-list button{min-height:42px;border-color:var(--glow);font-weight:900}
+.box-actions{margin:8px auto}
+.box-actions button{min-width:30%}
+.onyx{position:relative;box-sizing:border-box;width:4.4em;height:2.32em;border-radius:.2em .2em .5em .5em;background:linear-gradient(90deg,#0a0c14 9%,#b78143 10%,#ffe5ae 14%,#12172a 15%,#050713 51%,#232c43 85%,#ffda88 86%,#855323 91%,#0b1020 92%);box-shadow:inset 0 0 0 .1em #d8ae73,0 0 1.1em -.12em var(--glow);margin:1.9em auto .65em;color:var(--glow);flex:none}
+.onyx:before{position:absolute;content:"";inset:-1.08em 0 auto;height:1.06em;background:linear-gradient(#403954,#0e1324 72%,var(--glow));border-radius:.9em .9em .1em .1em;border:.12em solid #d6ae68;transform-origin:top}
+.onyx b{display:grid;place-items:center;position:absolute;top:-.25em;left:1.42em;width:1.55em;height:1.55em;line-height:1;border:1px solid currentColor;background:#101125;transform:rotate(45deg);text-shadow:0 0 .48em currentColor}
+.treasure .onyx:before{animation:seal-up .62s ease-out both}
+.treasure span{font-weight:900;animation:prize-in .7s ease-out}
+@keyframes seal-up{from{transform:translateY(0)}60%{transform:translateY(-.9em) rotateX(65deg);filter:brightness(4)}to{transform:translateY(-.6em) rotateX(43deg)}}
+@keyframes prize-in{from{opacity:0;transform:translateY(12px)}}
+#hud .box-meter:not([hidden]){display:flex;align-items:center;gap:8px;align-self:center;font-size:14px;background:#060d1acf;color:#ffe7ab;border-radius:9px;padding:4px 9px;border:1px solid #f4c28170;line-height:1.4}
+.box-meter .onyx{font-size:5px;margin:5px 0 0}
+.box-toast{display:none;position:absolute;top:32%;left:50%;transform:translateX(-50%);width:max-content;max-width:80vw;pointer-events:none;padding:5px 14px;border-radius:12px;border:1px solid var(--glow);background:#080b20eb;box-shadow:0 0 14px -5px var(--glow);font-size:clamp(13px,2.1vw,19px);color:#fff9ec;font-weight:900}
+.box-toast.shone{display:block;animation:seal-notice 2.1s forwards}
+@keyframes seal-notice{0%,100%{opacity:0}10%,80%{opacity:1}}
+#fxlayer .whp{top:0;left:0;right:auto}
+.whp[data-box]:after{content:attr(data-box);position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:#100b21e3;color:#ffdf84;font-weight:bold;padding:1px 8px;border-radius:8px;font-size:14px;white-space:nowrap}
+.whp[data-box]{overflow:visible}
+.whp[data-box] i{background:#ffba3e!important}
+.vault-track{border-block:1px solid #93744669;color:#ffe3ad;padding:6px 0}
+#kit-slots button:last-child{grid-column:1/-1;grid-row:1}
+@media(min-width:640px) and (max-height:470px){#kit-model #kit-view{max-width:max(100px,calc(92dvh - 231px))}#armory #kit-slots button{min-height:32px}}
+#kit-actions button{font-size:.91em;padding:3px 5px}
+@media(max-width:600px){#kit-actions{flex-wrap:wrap}#kit-actions button{flex-basis:42%}#chests #chest-title,#armory #kit-wallet{font-size:12px;line-height:1.4}#chests header button{min-width:34px;padding:3px}}
+@media(prefers-reduced-motion:reduce){.treasure .onyx:before,.treasure span{animation:none}}

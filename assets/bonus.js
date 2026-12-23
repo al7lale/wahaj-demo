@@ -1,6 +1,5 @@
 import {ne as Mesh,on as Ring,De as Basic,cs as Gem,ie as Color} from "./three-runtime.js";
 import {arm} from "./duels.js";
-import {generate,quality} from "./gear.js";
 import {chime} from "./loot.js";
 import {en} from "./locale.js";
 
@@ -63,15 +62,13 @@ export function resolve(g,b,sound,voice){
    voice?.(true,g.wave);g.vfx.relay?.("cry",[0,0]);
    if(g.personalDrop){
      g.personalDrop(b,"bonus");q.won=true;
-     g.banner("✦","ربحتم بطاقة تخطي +٣","لكل بطل عتاده وجواهره",2);
+     g.banner("✦","ربحتم بطاقة تخطي +٣","جواهر وبطاقة لكل لاعب",2);
    }else{
-     const roll=Math.random(),rank=roll<.22?3:roll<.76?2:1;
-     const item=generate(rank);
-     const ok=g.account.gear(g.discipline,{type:"eclipseWin",item,tier:t.tier,expected:g.account.state.gear?.hunts||0});
+     const ok=g.account.gear(g.discipline,{type:"reward",kind:"bonus",wave:g.wave,tier:t.tier,expected:g.account.state.gear?.hunts||0});
      if(ok){
-       q.won=true;t.found.push(item);t.count++;chime(3,sound);
+       q.won=true;chime(3,sound);
        g.vfx.popup(b.pos.clone().setY(2.3),"✦ +3  ·  ♦ +"+(8+t.tier*4));
-       g.banner("✦",en?"Skip card +3":"ربحت بطاقة تخطي +٣",(en?["","Rare","Epic","Unique"][rank]:quality[rank])+" · +"+(8+t.tier*4)+" ♦",2);
+       g.banner("✦",en?"Skip card +3":"ربحت بطاقة تخطي +٣","+"+(8+t.tier*4)+" ♦",2);
      }else{
        t.saved=false;g.banner("!",en?"Could not save":"تعذّر حفظ المكافأة","",2);
      }
