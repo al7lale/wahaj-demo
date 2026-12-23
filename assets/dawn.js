@@ -1,11 +1,12 @@
 import {ie as Color,R as Vec} from "./three-runtime.js";
 import {en} from "./locale.js";
+import {plate} from "./dawn-scenes.js";
 const say=(ar,eng)=>en?eng:ar;
 export const chapters=[
- ["gold",0,"circle","hold","القرية الخافتة","حرّك العصا وهاجم. ابقَ في حلقة المنارة سبع ثوانٍ.","Dim village","Move and attack. Stand in the beacon for seven seconds."],
+ ["gold",0,"rectangle","escort","القرية الخافتة","اقترب من الشعلة في الوسط ورافقها إلى المنارة. اضغط الهجوم لإبعاد الحرس.","Dim village","Stay by the central flame. Walk it to the beacon and attack to clear the way."],
  ["forest",2,"bridge","seals","غابة المرايا","المس الأختام الأربعة. الذهب يشفي والبنفسجي يسرّع المهارة.","Mirror forest","Touch four seals. Gold heals, violet recharges skills."],
  ["volcano",6,"square","crystal","مدينة الرماد","احمِ ملجأ السكان في الوسط ١٤ ثانية. أبعد الوحوش عن البلورة.","Ash city","Protect the shelter for 14 seconds. Keep enemies off the crystal."],
- ["cosmic",7,"octagon","hunt","قلب الشفق","اهزم الحرس ثم تفادَ مدارات الكسوف. احفظ الضوء والظل معًا.","Heart of dusk","Clear the sentries and dodge the eclipse orbits. Save both halves."]
+ ["cosmic",7,"cross","portals","قلب الشفق","قف على البوابتين لإغلاقهما ثم تفادَ مدارات الكسوف.","Heart of dusk","Stand on both gates to close them. Dodge the eclipse orbits."]
 ];
 const stories=[
  say("راوي المنارات — يا حارس الشفق، نسيت ابنتي وجهي حين خمدت المنارة. أتسمع صوتها في الظل؟","Keeper — My daughter forgot my face when the beacon died. Can you hear her in the shade?"),
@@ -57,17 +58,36 @@ export function mirror(g,boss){
  [say("اقبل المبارزة","Duel"),()=>{}]
  ]);
 }
+function scene(g,decision,onExit){
+ if(!g.narrate)return onExit();
+ const keeper=say("راوي المنارات","Keeper"),guardian=say("حارس المرآة","Mirror warden"),hero=say("حارس الشفق","Dusk guardian");
+ const lines=[
+  [[keeper,say("نادتني ابنتي باسمي! لكن ظلها سار وحده نحو الغابة.","My daughter knew my name! But her shadow walked into the forest alone.")],[hero,say("أرى أثرها على الجسر. سأعبر قبل أن تبرد الشعلة.","Her trail crosses the bridge. I will follow while the flame still burns.")]],
+  [[guardian,decision==="peace"?say("أعدت إليّ ضحكة أختي. خذ درع الزمرد واحمِ من بقي.","You gave me her laughter back. Take the emerald plate and guard the others."):say("كسرتَ مرآتي. هل ترى الآن من كان يختبئ داخلها؟","You broke my mirror. Can you see who hid there?")],[hero,say("هذه وجوه أهل المدينة! الغبار يبتلع الملجأ. افتح الطريق.","These are the townspeople! Ash is swallowing their shelter. Open the road.")]],
+  [[keeper,say("نجوا جميعًا. أترى أثر السواد على كفّي؟ دفعتُ نصف نوري ثمنًا لنجاتهم.","They survived. See this mark? I gave half my light to save them.")],[hero,say("لهذا يحمل الظل ذكرياتنا. سأفكّ قيد الكسوف كي يعود النصفان.","So our memories live in shadow. I will break the bond and reunite both halves.")]],
+  decision==="watch"?[[guardian,say("سأحرس المرآة. هل تبقى لحراسة الليل؟","I will watch the mirror. Will you guard the night?")],[hero,say("حتى آخر نجمة. ما دام الليل آمنًا، سيعرف الفجر طريقه.","Until the last star. With the night safe, dawn will find its way.")]]:
+  [[hero,say("أعطيت كل بيت شعلة صغيرة. لن ينطفئ العالم بسقوط منارة واحدة.","Each home has a spark now. No single beacon can take the world dark.")],[keeper,say("عادت ابنتي، وعاد ظلّها يركض خلفها. أخيرًا تذكّرتُ وجه أمّها.","My daughter is home, her shadow at her heels. At last I remember her mother’s face.")]]
+ ][g.wave-1];
+ const next=g.wave===4?say("الخاتمة","Epilogue"):say("إلى ","To ")+chapters[g.wave][en?6:4];
+ function show(i){
+   const actions=i?[[next,onExit]]:[[say("تابع","Continue"),()=>show(1)],[say("تخطَّ المشهد","Skip scene"),onExit]];
+   g.narrate(lines[i][0],lines[i][1],g.storySaved?chapters[g.wave-1][en?6:4]+" · "+(i+1)+"/2":say("تعذّر الحفظ","Save failed"),actions,plate(g.wave,decision));
+ }
+ show(0);
+}
 export function finishChapter(g){
  const done=decision=>{
    const ok=g.account.dawnWin(g.wave,decision);
    g.storySaved=ok;
+   scene(g,decision,()=>{
    if(g.wave===4){
      g.ending=decision;g.phase="complete";g.mode="victory";g.endDelay=0;g.syncHud();
    }else{
      g.banner(ok?say("شظية جديدة","Shard found"):say("تعذر الحفظ","Save failed"),
        [say("عاد صوت ابنتي!","I hear her voice!"),say("انفتح طريق الرماد","The ash road opens"),say("نجا أهل المدينة","The city is safe")][g.wave-1],
-       memories[g.wave-1],2.8);g.celebrateT=2.9;
+       memories[g.wave-1],2.8);g.celebrateT=.45;
    }
+   });
  };
  if(g.wave<4)return done(g.shard?.peace?"peace":"fight");
  g.narrate?.(say("عودة التوازن","Balance returns"),say("راوي المنارات — كيف نحفظ النصفين؟","Keeper — How shall we keep both halves?"),say("اختر عهد الفجر","Choose a covenant"),[
@@ -79,21 +99,23 @@ export function bindDawn(game,start){
  const by=id=>document.getElementById(id),dialog=by("chronicle");
  document.body.append(dialog);
  dialog.oncancel=e=>e.preventDefault();
- game.narrate=(title,speech,goal,options)=>{
+ game.narrate=(title,speech,goal,options,art)=>{
+   dialog.querySelector("svg")?.remove();dialog.classList.toggle("cinematic",!!art);
+   if(art)dialog.insertAdjacentHTML("afterbegin",art);
    game.reading=true;
    by("chron-name").textContent=title;by("chron-speech").textContent=speech;by("chron-goal").textContent=goal;
    by("chron-actions").replaceChildren(...options.map(([label,fn])=>{
      const b=document.createElement("button");b.textContent=label;
      b.onclick=()=>{dialog.close();game.reading=false;fn()};return b;
    }));
-   dialog.showModal();
+   dialog.showModal();dialog.scrollTop=0;
  };
  by("dawn").textContent=say("✦ شظايا الفجر","✦ Dawn shards");
  by("dawn").onclick=()=>{
    const s=game.account.refresh();
    const options=chapters.slice(0,s.chapter).map((c,i)=>[(i+1)+" · "+c[en?6:4]+(s.cleared>i?" ✓":""),()=>start(i+1)]);
    options.push([say("عودة","Back"),()=>{}]);
-   game.narrate(by("dawn").textContent,say("احمل لقب حارس الشفق ببطلك المختار. كل فصل يفتح من بدايته.","Take up the dusk mantle with your hero. Resume from chapter start."),
+   game.narrate(by("dawn").textContent,say("ابدأ بالقرية. افتح كل فصل بإنهاء السابق أو أعد فصلًا مكتملًا لجمع الذكريات.","Start at the village. Complete each chapter to open the next or replay one for memories."),
     memories.filter((_,i)=>s.memories&(1<<i)).join(" ")||say("٤ ذكريات تفتح وميض · ٢٥ جوهرة لأول إتمام لكل فصل","4 memories unlock Wameed · 25 gems per first clear"),options);
  };
 }

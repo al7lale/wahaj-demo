@@ -10,7 +10,16 @@ export function setupMarket(game,redraw){
   get("tower").textContent=txt("♜ برج الزعماء","♜ Boss tower");
   get("open-market").textContent=txt("◈ المتجر والمهام","◈ Shop & quests");
   const tab=get("closet");
-  let closet=false;
+  let closet=true,previewId=0,front=true;
+  function show(id){
+    previewId=id;
+    for(const card of main.querySelectorAll(".look"))card.classList.toggle("preview",+card.dataset.id===id);
+    const item=wardrobe.find(x=>x.id===id);
+    get("fit").querySelector("h3").textContent=classes[game.discipline].name+" · "+(item?(en?item.en:item.name):txt("الزي الأصلي","Original"));
+    get("turn-fit").textContent=front?txt("شاهد الظهر","Back view"):txt("شاهد الأمام","Front view");
+    game.previewOutfit(get("fitting"),game.discipline,id,front);
+  }
+  get("turn-fit").onclick=()=>{front=!front;show(previewId)};
   tab.onclick=()=>{closet=!closet;message.textContent="";paint();main.scrollTop=0};
   get("market-close").onclick=()=>dialog.close();
   get("market-close").textContent=txt("عودة","Back");
@@ -29,33 +38,47 @@ export function setupMarket(game,redraw){
     const saved=txt("تعذر الحفظ. لم يتم الخصم.","Save failed. No coins spent.");
     if(wallet.blocked)message.textContent=saved;
     get("balance").textContent=txt("رصيدك","Balance")+"  \u2066◈ "+s.coins+"   |   ◆ "+(s.gems||0)+"\u2069";
-    tab.textContent=closet?txt("المتجر","Shop"):txt("الأزياء","Outfits");
+    get("fit").hidden=!closet;tab.textContent=closet?txt("مهام وترقيات","Quests & upgrades"):txt("الأزياء","Outfits");
     main.replaceChildren();
 
     if(closet){
       const job=game.discipline,legacy=game.progress;
       const current=wallet.equipped(job,legacy);
-      row(classes[job].name,txt("افتح الزي لجميع الفئات وجهّزه لكل فئة مجانًا. +٥٠ جوهرة كل يوم سابع.","Unlock for all. Equip per class for free. +50 gems every seventh day."));
+      const list=[{id:0,name:"الزي الأصلي",en:"Original",color:"#997a4c",trim:"#fbde9f"},...wardrobe];
+      for(const item of list){
+        const {id,color,trim}=item,owned=!id||s.owned?.[id],active=current===id;
+        const card=document.createElement("article");
+        card.dataset.id=id;
+        card.className="look"+(active?" worn":"");
+        card.style.setProperty("--cloth",color);card.style.setProperty("--trim",trim);
+        const preview=document.createElement("button");
+        preview.className="try-on";
+        preview.textContent=en?item.en:item.name;
+        const hint=document.createElement("small");
+        hint.textContent=txt("معاينة","Preview");
+        preview.append(hint);preview.onclick=()=>show(id);card.append(preview);
+        for(const unit of owned?["free"]:item.gems?["coins","gems"]:["coins"]){
+          const cost=item[unit]||0,btn=document.createElement("button");
+          if(unit!=="gems"||owned)btn.dataset.wear=id;
+          if(unit==="gems")btn.className="gem";
+          btn.textContent=active?txt("مجهز","Equipped"):owned?txt("تجهيز","Equip"):cost+(unit==="coins"?" ◈":" ◆");
+          btn.disabled=active||(!owned&&s[unit]<cost);
+          btn.onclick=()=>{
+            const ok=wallet.wear(job,id,legacy.unlocked,cost,unit);
+            message.textContent=ok?txt("تم تجهيز الزي","Equipped"):saved;
+            if(ok)previewId=id;
+            redraw();paint();
+          };
+          card.append(btn);
+        }
+        main.append(card);
+      }
       if(!s.welcome)row(txt("هدية الأزياء","Wardrobe gift"),txt("٥٠٠ جوهرة لمرة واحدة","500 gems once"),txt("استلام","Claim"),()=>{
         message.textContent=wallet.welcome()?"+500 ◆":saved;
         paint();
       }).querySelector("button").id="claim-gems";
-      const list=[{id:0,name:"الزي الأصلي",en:"Original",color:"#997a4c",trim:"#fbde9f"},...wardrobe];
-      for(const item of list){
-        const {id,color,trim}=item,owned=!id||s.owned?.[id],active=current===id;
-        const cost=item.coins||item.gems,unit=item.coins?"coins":"gems";
-        const price=cost+(item.coins?" ◈":" ◆");
-        const action=active?txt("مجهّز","Equipped"):owned?txt("تجهيز","Equip"):price;
-        const detail=owned?txt("مملوك","Owned"):item.coins?txt("شراء بعملات وتجهيز","Buy with coins & equip"):txt("شراء بجواهر وتجهيز","Buy with gems & equip");
-        const card=row(en?item.en:item.name,detail,action,active||(!owned&&s[unit]<cost)?null:()=>{
-          const ok=wallet.wear(job,id,legacy.unlocked,owned?0:cost);
-          message.textContent=ok?txt("تم التجهيز · جرّبه في التدريب","Equipped · Try in training"):saved;
-          redraw();paint();
-        });
-        card.querySelector("button").dataset.wear=id;
-        card.className="look"+(active?" worn":"");
-        card.style.setProperty("--cloth",color);card.style.setProperty("--trim",trim);
-      }
+      row(txt("فتح دائم لكل الفئات","Permanent for all classes"),txt("◈ عملات المراحل · ◆ جواهر. اضغط اسم الزي للمعاينة.","◈ Stage coins · ◆ Gems. Tap a name to preview."));
+      show(previewId);
       return;
     }
     row(txt("هدية اليوم","Login rewards"),dailyCoins.join(" · ")+" ◈",txt("الهدايا","Gifts"),()=>{dialog.close();get("open-gifts").click()});
@@ -67,6 +90,7 @@ export function setupMarket(game,redraw){
     row(txt("أعلى طابق","Best floor"),s.peak+"/30  ·  "+txt("١٥ عملة لكل زعيم برج، ٥ في المغامرة","15 coins per tower boss, 5 in adventure"));
     row(txt("أكمل مهام اليوم","Complete today’s quests"),(s.daily.bonus?"✓ ":"")+"20 ◆ · "+txt("ندى عند أول إتمام","Nada on first clear"));
     for(const [id,ar,eng] of [
+      ["roots","خاتمة شظايا الفجر","Dawn ending"],["tide","الطابق ٥","Floor 5"],["mirror","تحدّي المرآة","Mirror duel"],
       ["sana","القرية الخافتة","Dim village"],["sakhr","غابة المرايا","Mirror forest"],["tayf","مدينة الرماد","Ash city"],
       ["wameed","ذكريات الفجر الأربع","Four memories"],["nada","مهام اليوم الثلاث","All daily quests"],["madar","الطابق ٣٠","Floor 30"]]){
       row(classes[id].name,txt(ar,eng),available(game,id)?"✓":"🔒");
@@ -87,8 +111,8 @@ export function setupMarket(game,redraw){
         level===5?"✓":price+" ◈",level<5&&s.coins>=price?buy(id,price):null);
     }
     row(txt("اللعب دون اتصال","Offline play"),txt("المكافآت من اللعب فقط. المشتريات الحقيقية غير متاحة.","Earn rewards through play. Real-money purchases are off."));
-    row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدّمك وآخر مسار حركة لصدى البطل على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress and your last echo path locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
+    row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدّمك وآخر مسار حركة لتحدّي المرآة على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress and your last echo path locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
   }
-  get("open-market").onclick=()=>{closet=false;message.textContent="";paint();dialog.showModal();main.scrollTop=0};
+  get("open-market").onclick=()=>{closet=true;front=true;wallet.refresh();previewId=wallet.equipped(game.discipline,game.progress);if(previewId>0)previewId=0;message.textContent="";dialog.showModal();paint();main.scrollTop=0};
 }
 

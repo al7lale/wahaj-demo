@@ -22,6 +22,8 @@
     <link rel="stylesheet" href="./assets/wahaj-visual-v1.css" />
     <link rel="stylesheet" href="./assets/embers.css" />
     <link rel="stylesheet" href="./assets/view.css" />
+    <link rel="stylesheet" href="./assets/dawn-scenes.css" />
+    <link rel="stylesheet" href="./assets/bazaar.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -45,7 +47,7 @@
     <div id="hud">
       <div id="reticle" hidden></div><div id="danger-cue" hidden>تفادَ</div><div id="hit-bearing" hidden></div><pre id="camera-debug" dir="ltr" hidden></pre>
       <div id="practice">
-        <select id="practice-class" aria-label="الفئة"></select
+        <div id="practice-picks"></div><select id="practice-class" aria-label="الفئة"></select
         ><select id="practice-art" aria-label="جرّب قاضية"></select
         ><button id="leave-practice">خروج</button><output id="practice-score"></output>
       </div>
@@ -157,20 +159,29 @@
     <progress id="model-progress" aria-label="تحميل المجسمات" value="0" max="10"></progress>
     <main id="title" class="on">
       <div class="extras">
+        <button type="button" id="open-gifts">★ Day 1</button>
         <button id="dawn" type="button">✦ شظايا الفجر</button>
         <button id="tower" type="button">♜ برج الزعماء</button>
         <button id="open-market" type="button">◈ المتجر والمهام</button>
         <button id="train" type="button">✦ ساحة التجربة</button>
-        <button type="button" id="open-gifts">الهدايا والأزياء</button>
-        <button id="trace" type="button">صدى البطل</button><button type="button" id="open-league">♛ دوري وهج</button
+
+        <button id="trace" type="button">تحدّي المرآة</button><button type="button" id="open-league">♛ دوري وهج</button
         ><button type="button" id="continue" hidden></button>
       </div>
       <dialog id="chronicle" aria-labelledby="chron-name">
           <h2 id="chron-name"></h2><p id="chron-speech"></p><p id="chron-goal"></p><div id="chron-actions"></div>
         </dialog>
+        <dialog id="unlock-card" aria-labelledby="lock-name"><h2 id="lock-name"></h2>
+        <p id="lock-info"></p><p id="lock-goal"></p><button id="lock-practice"></button><button id="lock-close"></button></dialog>
         <dialog id="market" aria-labelledby="balance">
         <header><strong id="balance"></strong><button type="button" id="closet">الأزياء</button><button type="button" id="market-close">عودة</button></header>
-        <div id="receipt" role="status"></div><section id="shelves"></section>
+        <div id="receipt" role="status"></div>
+        <div id="bazaar">
+          <aside id="fit"><h3></h3><canvas id="fitting" width="360" height="360"></canvas>
+            <button type="button" id="turn-fit">تدوير</button>
+          </aside>
+          <section id="shelves"></section>
+        </div>
       </dialog>
       <dialog id="league">
         <h2>دوري وهج</h2>

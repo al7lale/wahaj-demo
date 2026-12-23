@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+
 import {
   classes,
   readProgress,
@@ -10,44 +10,7 @@ import {
   rareRealm,
   resonance,
 } from "../assets/embers.js";
-import { Wx, ox } from "../assets/game.js";
-import { w_ as GLTFLoader, M0 as Scene, Qe as Group } from "../assets/three-runtime.js";
-
-// Exercise the actual skeletons, animation mixers, game simulation and AI without a GPU.
-// Only bitmap decoding, visual effects and persistent browser storage are stubbed.
-const saved = new Map();
-globalThis.localStorage = {
-  getItem: (key) => saved.get(key),
-  setItem: (key, value) => saved.set(key, value),
-};
-globalThis.self = globalThis;
-globalThis.createImageBitmap = async () => ({ width: 1, height: 1 });
-const library = await ox(async (file) => {
-  const buffer = await readFile(new URL("../models/" + file, import.meta.url));
-  return new GLTFLoader().parseAsync(
-    buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength),
-    "",
-  );
-});
-const visual = { dispose() {}, update() {}, set() {} };
-const effects = new Proxy(
-  { makeOrb: () => new Group() },
-  { get: (target, name) => target[name] ?? (() => visual) },
-);
-const idle = { x: 0, y: 0, ult: -1 };
-function run(job = "warrior") {
-  const game = new Wx(new Scene(), effects, library);
-  game.discipline = job;
-  game.startRun();
-  return game;
-}
-function tick(game, frames, input = idle) {
-  for (let i = 0; i < frames; i++) {
-    const dt = 1 / 60;
-    game.hitStop = Math.max(0, game.hitStop - dt);
-    game.update(game.hitStop ? 0 : dt * game.timeScale, dt, input);
-  }
-}
+import {run,tick,saved,idle,Wx} from "./harness.mjs";
 function boss(game) {
   for (let k = 0; k < game.killGoal && game.phase === "hunt"; k++) {
     game.fillMobs();
@@ -840,7 +803,7 @@ test("echo survives reload, replays a mirrored path, never overwrites the campai
  const path=trace();assert.ok(path.length>=40);
  g.startRun(false,false,false,0,path);assert.equal(g.phase,"boss");
  tick(g,145);assert.ok(g.telegraphs.length>0);
- const foe=g.enemies.find(e=>e.alive);assert.equal(foe.name,"صدى البطل");
+ const foe=g.enemies.find(e=>e.alive);assert.equal(foe.name,"ظلّك");
  assert.ok(path.some(([x])=>x*foe.pos.x<0));
  g.debugSlay();assert.equal(g.mode,"victory");
  assert.equal(saved.get("wahaj-journey-v1"),savedRun);assert.deepEqual(trace(),path);
@@ -853,4 +816,72 @@ test("protecting the shelter is required and the mirror zones alternate",()=>{
  g.account.dawnWin(2);g.startRun(false,true,false,3);
  assert.equal(g.challenge.kind,"crystal");g.challenge.targets[0].progress=1;
  tick(g,1);assert.equal(g.mode,"defeat");assert.equal(g.account.state.chapter,3);
+});
+
+test("boss idle spine never accumulates pose offsets after stepping",()=>{
+  saved.delete("wahaj-expedition-v1");
+  const g=run();g.startRun(false,false,true);
+  const foe=g.enemies[0];
+  foe.ai="recover";foe.anim="idle";foe.walk=1;
+  const head=foe.rig.getObjectByName("head");
+  const positions=[];
+  for(let n=0;n<180;n++){
+    g.poseAll(1/60);foe.root.updateMatrixWorld(true);
+    if(n>=30)positions.push(head.matrixWorld.elements.slice(12,15));
+  }
+  const drift=[0,1,2].map(i=>{
+    const values=positions.map(v=>v[i]);return Math.max(...values)-Math.min(...values);
+  });
+  console.log("Boss head travel (150 frames)",drift);
+  assert.ok(drift.every(v=>v<.1));
+  foe.ai="windup";foe.attack="leap";foe.drawCharge=.5;
+  g.poseAll(1/60);assert.ok(Math.abs(foe.pose.rotation.x)>.25);
+});
+test("tower punishes stationary button holds but allows dodging after a cue",()=>{
+ const orig=Math.random;
+ Math.random=()=>.51;
+ try{
+   for(const job of ["warrior","heavy","archer","mage"]){
+     saved.delete("wahaj-expedition-v1");
+     const g=run(job);g.startRun(false,false,true);
+     const h=g.active(),b=g.enemies[0];
+     b.pos.set(1.5,0,0);let frames=0;
+     for(;frames<900&&g.phase==="boss"&&g.mode==="playing";frames++)tick(g,1,{...idle,lightHeld:true,light:frames%6===0});
+     assert.ok(b.moves>=1,job+" should see the first warning");
+     assert.ok(h.hp<h.maxHp,job+" should not win unscathed by standing still");
+   }
+   saved.delete("wahaj-expedition-v1");
+   const g=run("heavy");g.startRun(false,false,true);
+   tick(g,45);
+   assert.ok(g.telegraphs.length>=1);
+   const h=g.active();
+   tick(g,76,{...idle,x:1});
+   assert.equal(h.hp,h.maxHp);
+ }finally{Math.random=orig;saved.delete("wahaj-expedition-v1")}
+});
+test("roots bind normal foes and bark absorbs at most 28 before expiry",()=>{
+ const g=run("roots"),h=g.active();g.clearCombat();
+ const f=g.spawnEnemy("brute",0,2);f.hp=500;
+ g.startSkill();g.updateSkill(h,.25);
+ const p=f.pos.clone();g.updateEnemies(.1);assert.equal(f.pos.distanceTo(p),0);
+ h.iFrame=0;g.tryDamagePlayer(36,0,h.pos.clone());assert.equal(h.hp,h.maxHp-8);assert.equal(h.bark,0);
+ g.simClock+=3;assert.ok(f.boundUntil<g.simClock);
+ h.bark=28;h.iFrame=0;g.tryDamagePlayer(12,0,h.pos.clone());assert.equal(h.hp,h.maxHp-20);
+});
+test("tide whip strikes at range and its vortex pulls only within radius",()=>{
+ const g=run("tide"),h=g.active();g.clearCombat();h.pos.set(0,0,0);g.note(idle,1/60);
+ const a=g.spawnEnemy("brute",0,4),b=g.spawnEnemy("brute",3,4),far=g.spawnEnemy("brute",7,4);
+ for(const f of [a,b,far])f.hp=f.maxHp=500;
+ h.yaw=0;g.startLight();g.updateSwing(h,.18);assert.ok(a.hp<500);
+ g.startSkill();g.updateSkill(h,.2);assert.ok(b.pos.x<3);assert.equal(far.pos.x,7);
+ g.updateSkill(h,.56);assert.ok(b.hp<500);assert.equal(far.hp,500);
+});
+test("mirror decoy attracts mobs then swaps once with a bounded flash",()=>{
+ const g=run("mirror"),h=g.active();g.clearCombat();
+ const f=g.spawnEnemy("brute",0,3);f.hp=f.maxHp=500;
+ g.startSkill();g.updateSkill(h,.2);const pos=h.reflection.pos.clone();
+ assert.equal(g.pickTarget(f),h.reflection);const hp=f.hp;
+ g.simClock+=1.4;g.updateHero(.01,idle);assert.equal(h.reflection,null);assert.equal(g.pickTarget(f),h);
+ assert.ok(h.pos.distanceTo(pos)<.2);assert.ok(f.hp<hp);const after=f.hp;
+ g.updateHero(.01,idle);assert.equal(f.hp,after);
 });

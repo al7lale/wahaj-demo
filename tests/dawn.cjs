@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  });
  await p.goto('http://127.0.0.1:'+server.address().port+'/?debug=1&seed=2026');
  const ready=()=>p.waitForFunction(()=>window.__WAHAJ?.ready);
- const snap=id=>p.screenshot({path:'evidence/dawn-'+id+'.png'});
+ const snap=id=>p.screenshot({path:'evidence/dawn16/'+id+'.png'});
  const choose=i=>p.locator('#chron-actions button').nth(i).tap();
  await ready();await p.tap('#dawn');await choose(0);
  for(let w=1;w<=4;w++){
@@ -28,20 +28,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
      const g=inspectRun(),h=g.pilot();
      for(let i=0;i<160&&g.phase==='hunt';i++){
        const c=g.challenge;
-       if(c?.kind==='hold'){h.pos.set(0,0,0);c.targets[0].progress=.999}
+       if(c?.kind==='escort'){const [a,b]=c.targets;a.pos.copy(b.pos);h.pos.copy(a.pos)}
+       if(c?.kind==='portals'){const t=c.targets.find(t=>t.progress<1);if(t){h.pos.copy(t.pos);t.progress=.999}}
        if(c?.kind==='seals'){const t=c.targets.find(t=>t.progress<1);if(t)h.pos.copy(t.pos)}
        if(c?.kind==='crystal')c.elapsed=13.999;
        if(!c)g.debugSlay();
        await new Promise(requestAnimationFrame);
      }
-     if(g.phase!=='boss')throw Error(g.phase);
+     if(g.phase!==([1,3].includes(g.wave)?"celebrate":"boss"))throw Error(g.phase);
    });
    if(w===2){await snap('peace');await choose(0)}
-   else await p.evaluate(async()=>{
+   else if(w===4)await p.evaluate(async()=>{
     const g=inspectRun();
     for(let n=0;n<90&&g.phase==='boss';n++){g.debugSlay();await new Promise(requestAnimationFrame)}
    });
    if(w===4){await snap('choice');await choose(0)}
+   await p.waitForSelector('#chronicle.cinematic svg');await snap('scene'+w);
+   await choose(0);await choose(0);
    if(w===1){await p.reload();await ready();await p.tap('#dawn');await choose(1)}
  }
  await p.waitForSelector('#end.on');await snap('win');

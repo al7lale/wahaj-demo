@@ -45,17 +45,20 @@ const roles={
  tayf:["Tayf","Veil rift","Forest guide • Blink past your target for a stronger strike."],
  wameed:["Wameed","Arc rail","Stargazer • Charge the beam with three hits from four paces away."],
  nada:["Nada","Life spring","Refugee guardian • Take 45% less damage inside the spring for 3 s."],
+ roots:["Root Warden","Briar vow","Bind crowds and absorb 28 damage for 2.6 seconds."],
+ tide:["Tide Dancer","Maelstrom","Water whip and vortex around the nearest target."],
+ mirror:["Mirror Weaver","Glass shift","Lure mobs to a decoy and swap in a flash after 1.3 seconds."],
  madar:["Madar","Lunar pull","Tower keeper • Pull a crowd inward before a second pulse."],
  archer:["Archer","Arrow rain","Twin arrows. Step back and unleash a rain of arrows."],
  dragon:["Dragon Pirate","Sea roar","Quick fists, a frontal wave and a fiery dragon."],
  shadow:["Dark Knight","Soul vortex","Piercing pike. Spin to drain life for four seconds."],
  gunner:["Gunner","Meteor volley","Explosive shells and a three-shot barrage."],
- warrior:["Warrior","Whirlwind","A balanced sword with a wide double strike."],
+ warrior:["Warrior","Whirlwind","Guard frontal hits as you swing and spin out of a crowd."],
  ninja:["Ninja","Shadow Step","Every third attack throws three spinning stars."],
  mage:["Mage","Frost Seal","Ice orbs freeze ordinary enemies for 0.75s."],
  samurai:["Samurai","Dawn Cut","Dash with each slash. Parry to empower Dawn Cut."],
- heavy:["Heavy","Mountain Quake","Spin 360° with every axe swing and leap for a quake."],
- lancer:["Lancer","Piercing Charge","Rush through enemies with a long spear."]
+ heavy:["Heavy","Mountain Quake","Spinning axe, quake leap and reduced projectile damage."],
+ lancer:["Lancer","Piercing Charge","Deflect a frontal bolt with a thrust and charge to break free."]
 };
 const powers={
  bolt:["Lightning","Strike nearby monsters."],fire:["Firestorm","Burn nearby foes with swirling flames."],

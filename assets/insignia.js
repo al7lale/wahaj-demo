@@ -8,6 +8,7 @@ import {
 
 const gold=0xfab44c, light=0xffedbf, steel=0x38405e, deep=0x17152c;
 const guilds={
+  roots:[0x385b28,0xa9ff84,6],tide:[0x123e76,0x50dfff,8],mirror:[0x48255c,0xef9fff,4],
   sana:[0xad5834,0xfff599,7],sakhr:[0x70352b,0xee9049,4],tayf:[0x22163f,0xcd90ff,5],
   wameed:[0x183456,0x80afff,3],nada:[0x135145,0x73ffcf,6],madar:[0x742b50,0xff8daa,9],
   archer:[0x176046,0x87ffcb,3],dragon:[0x932215,0xffc551,6],shadow:[0x291645,0xc088ff,5],
@@ -148,7 +149,7 @@ function armor(job){
         ],5);
       }
     }
-    if(job==="lancer"||job==="mage"||job==="madar"||job==="wameed"){
+    if(job==="roots"||job==="lancer"||job==="mage"||job==="madar"||job==="wameed"){
       for(let j=0;j<3;j++){
         const base=x+sign*j*.046;
         lathe(base,.174-j*.024,-.066,1.58,[
@@ -157,7 +158,7 @@ function armor(job){
         ],4);
       }
     }
-    if(job==="ninja"||boss){
+    if(job==="mirror"||job==="tide"||job==="ninja"||boss){
       const end=sign*(boss? .55:.32);
       quad([sign*.09,.17,-.13],[sign*.21,.16,-.17],[end,-.44,-.45],[end-sign*.1,-.42,-.46],enamel);
       quad([end,-.44,-.45],[end-sign*.1,-.42,-.46],[end-sign*.12,-.454,-.46],[end,-.48,-.45],gold);

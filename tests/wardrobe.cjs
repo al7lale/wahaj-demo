@@ -14,9 +14,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  const ready=()=>p.waitForFunction(()=>window.__WAHAJ?.ready);
  await ready();
  if(!base){
- await p.tap('#open-market');await p.tap('#closet');
+ await p.tap('#open-market');
  await p.screenshot({path:'evidence/wardrobe.png'});
- await p.tap('#claim-gems');await p.tap('[data-wear="-4"]');await p.screenshot({path:'evidence/wardrobe-equipped.png'});
+ await p.tap('#claim-gems');await p.tap('[data-id="-4"] .gem');await p.screenshot({path:'evidence/wardrobe-equipped.png'});
  await p.tap('#market-close');
  await p.reload();await ready();
  }

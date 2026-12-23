@@ -19,6 +19,8 @@ export function profile(storage,clock=dayNumber){
     s.chapter=Math.min(4,integer(s.chapter)||1);
     s.cleared=Math.min(4,integer(s.cleared));
     s.memories=integer(s.memories)&15;
+    if(s.cleared===4)s.unlocks.roots=true;
+    if(s.peak>=5)s.unlocks.tide=true;
     s.owned=Object.fromEntries(wardrobe.filter(item=>s.owned?.[item.id]===true).map(item=>[item.id,true]));
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>
       Object.hasOwn(classes,job)&&Number.isSafeInteger(id)&&(id>=0&&id<=1000000||s.owned[id])));
@@ -56,7 +58,7 @@ export function profile(storage,clock=dayNumber){
         if(!Number.isInteger(floor)||floor<1||floor>30||floor>s.floor)return false;
         track(s,"boss");
         s.coins+=15;
-        s.peak=Math.max(s.peak,floor);
+        s.peak=Math.max(s.peak,floor);if(floor>=5)s.unlocks.tide=true;
         if(floor===30){
           if(!s.unlocks.madar)s.gems+=100;
           s.unlocks.madar=true;s.floor=1;
@@ -79,7 +81,7 @@ export function profile(storage,clock=dayNumber){
         if(![1,2,3,4].includes(chapter)||chapter>s.chapter)return false;
         if(chapter===4&&!["share","watch"].includes(decision))return false;
         if(chapter>s.cleared){
-          s.cleared=chapter;s.gems+=25;
+          s.cleared=chapter;s.gems+=25;s.coins+=40;if(chapter===4)s.unlocks.roots=true;
           if(chapter<=3)s.unlocks[dawnKeys[chapter-1]]=true;
         }
         if(chapter===2&&decision==="peace")s.owned[-5]=true;
@@ -88,6 +90,7 @@ export function profile(storage,clock=dayNumber){
         return true;
       });
     },
+    echoWin(){return commit(s=>{s.unlocks.mirror=true;return true})},
     welcome(){
       return commit(s=>{
         if(s.welcome)return false;
@@ -100,14 +103,15 @@ export function profile(storage,clock=dayNumber){
       const id=data.wear?.[job];
       return id==null||id>legacy.unlocked?legacy.suit:id;
     },
-    wear(job,id,unlocked,quote=0){
+    wear(job,id,unlocked,quote=0,currency=null){
       if(!Object.hasOwn(classes,job)||!Number.isSafeInteger(id))return false;
       return commit(s=>{
         if(id<0){
           const item=wardrobe.find(x=>x.id===id);
           if(!item)return false;
           if(!s.owned[id]){
-            const unit=item.coins?'coins':'gems';
+            const unit=currency??(item.gems?'gems':'coins');
+            if(!['coins','gems'].includes(unit)||!item[unit])return false;
             if(item[unit]!==quote||s[unit]<quote)return false;
             s[unit]-=quote;
             s.owned[id]=true;
@@ -156,7 +160,7 @@ export function profile(storage,clock=dayNumber){
 }
 export function available(game,id){
   if(id==="gunner")return game.gunnerUnlocked;
-  return ![...dawnKeys,"archer","dragon","shadow"].includes(id)||game.account.state.unlocks[id]===true;
+  return ![...dawnKeys,"archer","dragon","shadow","roots","tide","mirror"].includes(id)||game.account.state.unlocks[id]===true;
 }
 export function award(game,name){
   if(!game.party&&!game.training&&!game.authoritative&&game.mode==="playing")

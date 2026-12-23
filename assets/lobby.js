@@ -2,7 +2,7 @@ import {available,dailyCoins} from "./progression.js";
 import {setupMarket} from "./market.js";
 import {en,tr} from "./locale.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
-import { claim, daily, costume, icon } from "./journey.js";
+import { dayNumber, claim, daily, costume, icon } from "./journey.js";
 const get = (id) => document.getElementById(id);
 export function setupLobby(game, ult, preferences, applyQuality, chime) {
   const state = game.progress;
@@ -13,6 +13,29 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       localStorage.setItem("wahaj-ii-options", JSON.stringify(preferences));
     } catch {}
   };
+  const lock=get("unlock-card"), picks=get("practice-picks"),practice=get("practice-class");
+  const rule={
+    archer:["احضر ٧ أيام متتالية أو اشترِه بـ١٥٠ عملة.","Log in 7 consecutive days or spend 150 coins."],
+    dragon:["اهزم زعيم الجولة ١٠ في المغامرة.","Defeat the round 10 boss in adventure."],
+    shadow:["اهزم زعيم الجولة ١٥ أو ادفع ٣٥٠ عملة.","Beat round 15 or spend 350 coins."],
+    gunner:["أكمل فصول قصة المسبك الثلاثة.","Finish all three Forge chapters."],
+    sana:["أنقذ منارة القرية في شظايا الفجر.","Save the village beacon in Dawn Shards."],
+    sakhr:["أكمل غابة المرايا في شظايا الفجر.","Clear the Mirror Forest."],
+    tayf:["أنقذ مدينة الرماد في شظايا الفجر.","Rescue Ash City."],
+    wameed:["اجمع ذكرى من كل فصل في شظايا الفجر.","Collect all four Dawn memories."],
+    nada:["أنجز المهام اليومية الثلاث في يوم واحد.","Finish all three daily quests in one day."],
+    madar:["تغلّب على زعيم الطابق ٣٠.","Beat tower floor 30."],
+    roots:["أعد التوازن في نهاية شظايا الفجر.","Restore balance at the end of Dawn Shards."],
+    tide:["تغلّب على زعيم الطابق الخامس.","Beat tower floor 5."],
+    mirror:["العب ٤ ثوانٍ في المغامرة، ثم عُد واهزم خصم تحدّي المرآة.","Play 4s of adventure, return and win the Mirror duel."]
+  };
+  get("lock-close").textContent=en?"Back":"عودة";
+  get("lock-close").onclick=()=>lock.close();
+  get("lock-practice").textContent=en?"Try now":"جرّب الآن";
+  function tryJob(key){
+    practice.value=key;
+    practice.dispatchEvent(new Event("change"));
+  }
   const select = (key) => {
     if(!available(game,key))return;
     const choice = classes[key];
@@ -32,12 +55,25 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     card.innerHTML = '<span class="portrait" aria-hidden="true"></span>' + info.name;
     const idx = Object.keys(classes).indexOf(key);
     card.firstChild.style.backgroundPosition = (idx % 3) * 50 + "% " + (idx < 3 ? 0 : 100) + "%";
-    if(idx>=6){
-      card.hidden=!available(game,key);card.className="earned-class";
-      card.firstChild.innerHTML='<svg viewBox="0 0 24 24" width="36" height="36"><path d="'+info.icon+'" stroke="#ffcc81" stroke-width="1.5" fill="#844324"/></svg>';
-    }
-    card.onclick = () => {
-      select(key);
+    if(idx>=6)card.className="earned-class";
+    const tile=document.createElement("button");
+    tile.type="button";tile.dataset.job=key;tile.title=info.name;
+    tile.setAttribute("aria-label",info.name);
+    tile.style.backgroundPosition=(idx%5)*25+"% "+Math.floor(idx/5)*100/3+"%";
+    if(idx>=6)card.firstChild.style.backgroundPosition=tile.style.backgroundPosition;
+    tile.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="'+info.icon+'" stroke="'+info.color+'" stroke-width="2" fill="none"/></svg>';
+    tile.onclick=()=>tryJob(key);picks.append(tile);
+    practice.add(new Option(info.name,key));
+    card.onclick=()=>{
+      game.account.refresh();
+      if(available(game,key))select(key);
+      else{
+        get("lock-name").textContent=info.name;
+        get("lock-info").textContent=info.skill+" · "+info.line;
+        get("lock-goal").textContent=rule[key][en?1:0];
+        get("lock-practice").onclick=()=>{lock.close();tryJob(key)};
+        lock.showModal();
+      }
       chime();
     };
     get("classes").append(card);
@@ -45,7 +81,9 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   select(Object.hasOwn(classes, preferences.job) && available(game,preferences.job) ? preferences.job : "warrior");
   function gifts() {
     const prize = daily(state);
-    get("open-gifts").textContent = tr(prize.claimed ? "الأزياء والهدايا" : "✦ هديتك اليومية");
+    const star=get("open-gifts");
+    star.classList.toggle("unclaimed",!prize.claimed);
+    star.textContent="★ Day "+(prize.slot+1)+" · "+(prize.claimed?(en?"Claimed":"تم الاستلام"):(en?"Claim gift":"استلم هديتك"));
     get("streak").textContent = en ? "Day "+prize.streak+" · Return tomorrow to keep your streak" : "اليوم " + prize.streak + " · ارجع بكرة لتحافظ على السلسلة";
     get("days").replaceChildren();
     [1, 1, 2, 1, 2, 2, 4].forEach((amount, i) => {
@@ -96,9 +134,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     game.account.refresh();
     for(const card of get("classes").children){
       const id=card.dataset.key;
-      card.hidden=!available(game,id);
-      const practice=get("practice-class");
-      if(!card.hidden && practice && !practice.querySelector('[value="'+id+'"]'))practice.add(new Option(classes[id].name,id));
+      card.classList.toggle("locked",!available(game,id));
     }
     gifts();
     get("points").textContent = state.points;
@@ -152,6 +188,13 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   get("fps").hidden = !preferences["fps-toggle"];
   get("start").textContent = tr("ابدأ القتال");
   get("start").disabled = false;
+  let today=dayNumber();
+  function checkDate(){
+    const now=dayNumber();
+    if(now!==today){today=now;get("gift-status").textContent="";gifts()}
+  }
+  setInterval(checkDate,30000);
+  document.addEventListener("visibilitychange",checkDate);
   setupMarket(game,redraw);
   return redraw;
 }

@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),assert=require('assert/strict'),server=re
  await p.waitForSelector('#end.on');await snap("win");await p.tap('#home');
  await p.evaluate(()=>{const k="wahaj-expedition-v1",s=JSON.parse(localStorage[k]);s.coins+=600;s.unlocks.dragon=true;localStorage[k]=JSON.stringify(s)});
  await p.reload();await p.waitForFunction(()=>window.__WAHAJ?.ready);
- await p.tap('#open-market');
+ await p.tap('#open-market');await p.tap('#closet');
  for(const cost of [150,350,50,50])await p.locator('#shelves button:enabled').filter({hasText:new RegExp("^"+cost+" ")}).first().tap();
  await p.tap('#market-close');await snap('unlocked');
  for(const job of ['archer','dragon','shadow']){

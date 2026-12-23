@@ -45,12 +45,12 @@ async function mobile(browser, width, height) {
       { timeout: 75000 },
     );
     assert.ok(!(await page.locator("#nowebgl").isVisible()), errors.join("\n"));
-    assert.equal(await page.locator("#classes button:not([hidden])").count(), 6);
+    assert.equal(await page.locator("#classes button:not(.locked)").count(), 6);
     page.setDefaultTimeout(80000);
     await page.tap("#train");
     await page.waitForFunction(() => window.__WAHAJ.training);
     for (const job of ["warrior", "samurai", "heavy", "lancer", "mage", "ninja"]) {
-      await page.selectOption("#practice-class", job);
+      await page.locator("#practice-picks [data-job="+job+"]").tap();
       await page.evaluate(
         () =>
           new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))),

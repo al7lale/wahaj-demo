@@ -19,7 +19,8 @@ const motifs=[
 export function spire(floor){
   const k=floor-1,index=k%10,school=Math.floor(k/10);
   return {name:names[k],realm:realms[index],hue:hues[index],body:(k*3+school)%8,
-    hp:260+18*k+Math.round(.56*k*k),speed:2.65+.043*k,
+    hp:500+23*k+Math.round(.68*k*k),speed:3.25+.046*k,
+    intro:.7,windScale:.93-.003*k,
     index,school,pattern:motifs[index],floor};
 }
 export function seals(profile,heading){
@@ -43,7 +44,13 @@ export function chooseMove(boss,hero,distance,roll){
   if(boss.evolved){scores[2]+=2;if(p)scores[4]+=3}
   if(p){
     scores[[0,1,3][p.school]]+=p.school===2&&!far?0:4;
-    if(!boss.moves)return 4;
+    // Teach the first seal. Later floors read whether the player rushed or kited.
+    if(!boss.moves){
+      if(p.floor===1||p.index%3===0)return 4;
+      if(distance<3.2)return p.index%2?0:4;
+      if(far)return moving?1:p.school===2?3:4;
+      return p.index%2?1:2;
+    }
   }
   if(distance<4)scores[3]=0;
   if(distance<2.8)scores[2]=0;

@@ -7,7 +7,7 @@ const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,
 const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
 await page.goto('http://127.0.0.1:'+server.address().port+'/?debug=1');
 await page.waitForFunction(()=>window.__WAHAJ?.ready);
-assert.equal(await page.isVisible('[data-key="gunner"]'),false);
+assert.equal(await page.isVisible('[data-key="gunner"].locked'),true);
 const snap=name=>page.screenshot({path:'evidence/forge-'+name+'.png'});
 await snap('lobby');await page.tap('#story');await page.waitForFunction(()=>__WAHAJ.story);
 const b=await page.locator('#btn-light').boundingBox();
@@ -27,7 +27,7 @@ for(let wave=1;wave<=3;wave++){
 }
 await page.waitForSelector('#end.on');await snap('victory');
 assert.equal(await page.evaluate(()=>localStorage.getItem('wahaj-forge-v1')),'won');
-await page.tap('#home');await snap('unlocked');await page.waitForSelector('[data-key="gunner"]:visible');
+await page.tap('#home');await snap('unlocked');await page.waitForSelector('[data-key="gunner"]:not(.locked):visible');
 await page.reload();await page.waitForFunction(()=>window.__WAHAJ?.ready);
 await page.tap('[data-key="gunner"]');await page.tap('#train');await page.waitForFunction(()=>__WAHAJ.style==='bazooka');
 await snap('gunner');await page.tap('#btn-light');await page.waitForFunction(()=>__WAHAJ.practiceDamage>0);await snap('blast');

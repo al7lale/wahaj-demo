@@ -122,7 +122,7 @@ export function setupSeason(g) {
     country = get("nation"),
     status = get("rank-status"),
     nick = get("nickname");
-  const local=!!document.querySelector('meta[name="wahaj-lan"]');
+  const local=location.hostname==="appassets.androidplatform.net"||!!document.querySelector('meta[name="wahaj-lan"]');
   const regions = new Intl.DisplayNames([en?"en":"ar"], { type: "region" });
   const codes = "AE SA KW OM BH QA EG JO IQ SY LB PS YE SD LY TN DZ MA MR SO DJ KM".split(" ");
   for (let i = 0; i < 676; i++) {
@@ -245,6 +245,14 @@ export function setupSeason(g) {
     } finally {
       paint();
     }
+  }
+  const title=local?(en?"My scores":"نتائجي"):(en?"Leaderboard":"الترتيب");
+  get("open-league").textContent="♛ "+title;
+  dialog.querySelector("h2").textContent=title;
+  if(local){
+    for(const id of ["friend","publish-score","pin"])get(id).parentElement.hidden=true;
+    for(const id of ["rank-scope","rank-sort"])get(id).hidden=true;
+    get("publish-score").parentElement.previousElementSibling.hidden=true;
   }
   get("open-league").onclick = () => {
     nick.value = get("hero-name").value;

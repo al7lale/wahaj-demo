@@ -65,7 +65,11 @@ export function missile(type) {
   const color = type==="shell"?"#ff7526":type === "star" ? "#c497ff" : "#55faff";
   const bright = new Flat({ color: "#f8feff", side: DoubleSide, toneMapped: false });
   const aura = new Flat({ color, side: DoubleSide, toneMapped: false });
-  if(type==="arrow"){
+  if(type==="crystal"){
+    add(root,gem,bright,0,0,0,.25,.39,.25);
+    for(let i=0;i<3;i++)add(root,spike,aura,0,0,0,.14,.81,.14).rotation.z=i*Math.PI*2/3;
+    add(root,halo,aura,0,0,0,.37);
+  }else if(type==="arrow"){
     add(root,shaft,bright,0,0,0,.032,.98,.032).rotation.x=Math.PI/2;
     add(root,spike,aura,0,0,.58,.095,.26,.095).rotation.x=Math.PI/2;
     add(root,box,aura,0,0,-.4,.12,.03,.18);
@@ -133,7 +137,7 @@ export function signatureWeapon(hero, weapon) {
     grip(0.68, 0);
     add(shape, shaft, steel, 0, 0.31, 0, 0.21, 0.065, 0.21);
     for (let j = 0; j < 6; j++)
-      add(shape, box, steel, 0.012 * j * j, 0.5 + j * 0.32, 0, 0.122, 0.35, 0.05).rotation.z = -0.075 * j;
+      add(shape, box, steel, (hero.job==='samurai'?.003:.012) * j * j, 0.5 + j * 0.32, 0, 0.122, 0.35, 0.05).rotation.z = (hero.job==='samurai'?-.019:-.075) * j;
   } else if (weapon === "staff") {
     grip(2.7, 0.67);
     add(shape, halo, steel, 0, 2.15, 0, 0.49);

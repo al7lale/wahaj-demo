@@ -1,5 +1,11 @@
 // Dawn combat parameters. wind = contact time, end = recovery, both in seconds.
 export const dawn={
+ roots:{name:"حارسة الجذور",weapon:"staff",hp:113,speed:6.45,cd:6.5,ult:"quake",color:"#8bff86",skill:"عهد الأغصان",line:"كبّلي الحشود حولك وامتصّي ٢٨ ضررًا بدرع يدوم ٢٫٦ ثانية",icon:"M12 22V6M12 14Q1 13 3 4Q11 4 12 14M12 10Q13 2 22 2Q20 11 12 10M4 22L12 17L20 22",
+ crest:"mage",range:8,wind:.19,end:.46,arc:.64,damage:[19,22,30],knock:1,lean:.08,twist:-.3},
+ tide:{name:"راقصة المدّ",weapon:"sword",hp:97,speed:8,cd:5.7,ult:"wind",color:"#50dfff",skill:"عين المدّ",line:"سوط ماء بعيد ودوامة تجذب الحشود نحو أقرب هدف",icon:"M2 15Q7 18 10 9Q15 1 22 9Q15 7 15 13Q17 18 22 16Q12 26 2 15",
+ crest:"lancer",range:5.25,wind:.15,end:.405,arc:.97,damage:[19,22,33],knock:.42,lean:.23,twist:.64},
+ mirror:{name:"ناسج المرايا",weapon:"katana",hp:99,speed:7.7,cd:6.2,ult:"dark",color:"#ef9fff",skill:"خدعة الزجاج",line:"اجذب الوحوش بنسخة ثم انتقل إليها بعد ١٫٣ ثانية لتفجير وميض",icon:"M12 1L21 12L12 23L3 12ZM12 1V23M7 12L12 6L17 12L12 18Z",
+ crest:"ninja",range:2.55,wind:.12,end:.315,arc:1.87,damage:[18,20,31],knock:1.1,lean:.15,twist:-.53},
  sana:{name:"سنا",weapon:"katana",hp:94,speed:9,cd:3.6,ult:"wind",color:"#fff599",skill:"خيط الفجر",line:"عدّاءة القرية • اقطعي الصفوف، واحذري التعثر إن أخطأت",icon:"M2 16L19 3L10 14L22 9L7 22L12 15Z",
  crest:"samurai",range:2.35,wind:.075,end:.24,arc:2.2,damage:[14,16,24],knock:.6,lean:.18,twist:.32},
  sakhr:{name:"صخر",weapon:"axe",hp:161,speed:5.55,cd:4.9,ult:"quake",color:"#ee9049",skill:"حصن الردّ",line:"حدّاد المنارة • صدّ ضربة في ثلث ثانية لتقوية الرد",icon:"M12 2L21 6V12L12 22L3 12V6ZM12 6V17M7 10H17",
@@ -36,6 +42,59 @@ export function dawnSkill(g,h,dt){
  };
  h.vel.set(0,0,0);
  switch(h.job){
+ case "roots":
+  if(!h.skillHits&&t>=.24){
+   h.skillHits++;h.bark=28;h.barkEnd=g.simClock+2.6;
+   for(const f of g.enemies){
+    if(!f.alive||f.team==="ally"||g.dist(p,f.pos)>4.6)continue;
+    if(f.enemyKind!=="boss"){
+     f.boundUntil=g.simClock+1.55;
+     g.cancelThreats(f.uid);f.ai="recover";f.aiT=0;
+    }
+    v.grove(f.pos,c);
+   }
+   v.grove(p,c,h);pulse(4.6,43,0);
+  }
+  break;
+ case "tide":
+  if(t>=.14&&!h.skillHits){
+   h.maelstrom=(g.nearestFoe(p,5.25)?.pos??p).clone();
+   v.ring(h.maelstrom,c,4,.1,.63);h.skillHits++;
+  }
+  if(h.skillHits===1){
+   const m=h.maelstrom;
+   for(const f of g.enemies){
+    if(!f.alive||f.team==="ally"||f.enemyKind==="boss"||g.dist(m,f.pos)>4.4)continue;
+    f.stagger=Math.max(f.stagger,.1);f.vel.set(0,0,0);
+    f.pos.lerp(m,1-Math.exp(-dt*3.6));g.clampPos(f.pos,f.radius);
+   }
+   if(t>=.14+(h.whirl||0)*.15){
+    v.slash(m,t*15,c,5,4.2,1);h.whirl=(h.whirl||0)+1;
+   }
+   if(t>=.73){
+    h.skillHits++;h.whirl=0;v.shockwave(m,c,3.6);
+    for(const f of g.enemies)if(f.alive&&f.team!=="ally"&&g.dist(m,f.pos)<3.6)
+     g.damage(f,57,m,2,.24,2,0,c,null,true,true,h);
+   }
+  }
+  if(t>=.84)g.endSkill(h);
+  return;
+ case "mirror":
+  if(!h.skillHits&&t>=.15){
+   h.skillHits++;
+   const where=(g.nearestFoe(p,5)?.pos??p).clone();
+   if(where.distanceTo(p)<.25)where.set(p.x+3*Math.sin(h.yaw),0,p.z+3*Math.cos(h.yaw));
+   else {
+    // Leave a readable gap between the target and the mirrored silhouette.
+    where.x+=1.27*Math.cos(h.yaw);where.z-=1.27*Math.sin(h.yaw);
+   }
+   g.clampPos(where,h.radius);
+   h.reflection={pos:where,alive:true,until:g.simClock+1.3,wave:g.wave};
+   v.reflection(h,where,1.3);v.ring(where,c,3.15,.4,1.3);
+   for(const f of g.enemies)if(f.alive&&f.team!=="ally"&&g.dist(where,f.pos)<2.2)
+    g.damage(f,13,where,0,.1,1,0,c,null,true,true,h);
+  }
+  break;
  case 'sana':
   if(t>=.06&&t<.32){
    slide(g,h,dt*16);
@@ -124,6 +183,9 @@ export function dawnPose(h,r,cfg){
   if(h.job==="wameed")r.rotation.z=-.09*(h.focusShots||0)*pulse;
  }else if(h.anim==="skill"){
   const t=h.skillT;
+  if(h.job==="roots")r.position.y=-.19*Math.sin(Math.min(1,t/.5)*Math.PI);
+  if(h.job==="mirror")r.rotation.y=2*Math.PI*Math.min(1,t/.47);
+  if(h.job==="tide"){r.rotation.y=-4*Math.PI*Math.min(1,t/.81);r.position.y=.18*Math.sin(Math.min(1,t/.78)*Math.PI)}
   if(h.job==="tayf")r.scale.setScalar(1-.78*Math.sin(Math.PI*Math.min(1,t/.22)));
   if(h.job==="sana")r.rotation.y=6.28*Math.min(t/.32,1);
   if(h.job==="sakhr")r.rotation.x=t<.36?(h.parried?-.36:.19):.42*Math.max(0,1-(t-.36)/.32);

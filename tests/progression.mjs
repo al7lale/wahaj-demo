@@ -79,3 +79,16 @@ test("shards, daily gems, pacifist costume and tower unlocks are idempotent",()=
  assert.ok(a.state.unlocks.nada);assert.ok(a.state.unlocks.madar);assert.equal(a.state.gems,260);
  assert.equal(t.load().state.floor,1);assert.equal(a.towerWin(30),false);
 });
+test("new classes, replay-safe chapter coins and shared wardrobe persist",()=>{
+ const t=make(),p=t.load();
+ assert.equal(p.dawnWin(4,"share"),false);
+ for(let i=1;i<=4;i++)assert.ok(p.dawnWin(i,"share"));
+ assert.ok(p.dawnWin(4,"watch"));assert.equal(p.state.coins,160);
+ for(let i=1;i<=5;i++)assert.ok(p.towerWin(i));
+ assert.ok(p.echoWin());const before=p.state.coins;
+ assert.equal(p.wear("ninja",-3,0,1,"coins"),false);
+ assert.ok(p.wear("ninja",-3,0,180,"coins"));assert.ok(p.wear("mage",-3,0,180,"coins"));
+ const s=t.load().state;
+ assert.equal(s.coins,before-180);assert.equal(s.wear.ninja,-3);assert.equal(s.wear.mage,-3);
+ for(const id of ["roots","tide","mirror"])assert.equal(s.unlocks[id],true);
+});
