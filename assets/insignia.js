@@ -9,8 +9,8 @@ import {
 const gold=0xfab44c, light=0xffedbf, steel=0x38405e, deep=0x17152c;
 const guilds={
   roots:[0x385b28,0xa9ff84,6],tide:[0x123e76,0x50dfff,8],mirror:[0x48255c,0xef9fff,4],
-  sana:[0xad5834,0xfff599,7],sakhr:[0x70352b,0xee9049,4],tayf:[0x22163f,0xcd90ff,5],
-  wameed:[0x183456,0x80afff,3],nada:[0x135145,0x73ffcf,6],madar:[0x742b50,0xff8daa,9],
+  tayf:[0x22163f,0xcd90ff,5],
+  wameed:[0x183456,0x80afff,3],madar:[0x742b50,0xff8daa,9],
   archer:[0x176046,0x87ffcb,3],dragon:[0x932215,0xffc551,6],shadow:[0x291645,0xc088ff,5],
   gunner:[0x195457,0xff9841,6],
   warrior: [0xb93127,0xffe66b,8],
@@ -91,8 +91,68 @@ function forge(){
 }
 
 // Tapered locks sit below the circlet. Keep the face and the weapon side clear.
+const customHat=new Set(["dragon","shadow","tayf","wameed","roots","tide","mirror","madar","archer","gunner"]);
+function headdress(job,{lathe,jewel,quad,sun}){
+  const [base,tint,n]=guilds[job];
+  if(job==="dragon"){
+    // Swept three-corner sailor's hat, two folded peaks and a dragon medallion.
+    lathe(0,0,0,1,[[.50,.72,deep],[.65,.74,base],[.69,.74,gold],[.90,.66,deep],[1.06,.46,deep],[1.07,0,deep]],12);
+    for(const side of [-1,1]){
+      quad([0,.56,.78],[side*.86,.56,.42],[side*1.12,1.02,.25],[0,.87,.88],deep);
+      quad([0,.87,.88],[side*1.12,1.02,.25],[side*1.14,1.08,.25],[0,.93,.88],gold);
+      jewel(side*.23,.94,.86,.073,.205,.043,gold);
+    }
+    sun(0,.82,.89,.305,6,tint);
+    jewel(-.89,1.12,.08,.129,.36,.082,base);
+    return;
+  }
+  if(job==="tayf"){
+    lathe(0,0,0,1.1,[[.605,.72,deep],[.62,.74,base],[.92,.67,base],[1.26,.22,deep,-.155],[1.34,0,deep,-.32]]);
+    lathe(0,.02,0,1.15,[[.55,.718,base],[.63,.74,tint]]);
+    jewel(.55,.56,.53,.11,.13,.067,gold);
+    for(const side of [-1,1])jewel(side*.626,.29,.125,.11,.37,.33,base);
+    return;
+  }
+  if(job==="archer"||job==="gunner"){
+    lathe(0,0,0,1,[[.51,.74,deep],[.58,.76,gold],[.66,.73,base],[1.05,.636,base],[1.24,0,base]],12);
+    if(job==="gunner"){
+      for(const d of [-1,1]){
+        jewel(d*.27,.599,.759,.255,.191,.122,gold);
+        jewel(d*.27,.607,.839,.186,.122,.092,tint);
+      }
+    }else{
+      lathe(.51,.6,0,.42,[[0,.05,gold],[.41,.14,tint,.23],[.81,0,gold,.49]]);
+    }
+    return;
+  }
+  lathe(0,0,0,1,[[.48,.735,deep],[.54,.745,gold],[.72,.703,base],[1.015,.609,base],[1.23,0,base]],12);
+  if(job==="wameed"){
+    lathe(0,0,0,1.025,[[.28,.753,deep],[.34,.777,deep],[.45,.784,tint],[.55,.756,deep]],12);
+    for(const d of [-1,1])jewel(d*.68,.61,.1,.132,.319,.23,gold);
+    jewel(0,.40,.822,.24,.094,.055,0x40ffff);
+    return;
+  }
+  if(job==="shadow"){
+    for(const d of [-1,1])lathe(.53*d,.52,0,.9,[[0,.207,gold],[.3,.176,deep,.155*d],[.57,.096,base,.131*d],[.88,0,tint,-.035*d]],7);
+    jewel(0,.688,.742,.124,.28,.074,tint);
+    return;
+  }
+  if(job==="madar"){
+    lathe(0,0,0,.94,[[.57,.982,deep],[.625,1.02,gold],[.96,.69,base],[1.16,.35,deep],[1.31,0,tint]],12);
+  }else{
+    const count=job==="mirror"?5:job==="roots"?11:7;
+    for(let i=0;i<count;i++){
+      const a=(i-(count-1)*.5)*.41;
+      const h=job==="tide"?.17+.48*(1-Math.cos(a)):job==="roots"?.25+.16*(i%2):.46-.12*Math.abs(i-2);
+      jewel(Math.sin(a)*.704,.64+h*.55,Math.cos(a)*.704,.134,h,.131,i%2?tint:base);
+    }
+  }
+  sun(0,.603,.74,.201,n,tint);
+}
 function locks(job,long){
-  const {lathe,jewel,finish}=forge();
+  const parts=forge();
+  const {lathe,jewel,finish}=parts;
+  if(customHat.has(job))headdress(job,parts);
   const dark=long?0x351929:0x20172a,glint=long?0x9c4e3d:0x604056;
   for(let i=-5;i<=5;i++){
     const a=i*.33,x=.54*Math.sin(a),z=-.54*Math.cos(a);
@@ -115,15 +175,15 @@ function armor(job){
   const {lathe,jewel,sun,quad,finish}=forge();
   const [enamel,stone,points]=guilds[job];
   const boss=job==="boss";
-  const heavy=job==="heavy"||job==="sakhr"||boss;
-  const silk=job==="ninja"||job==="mage"||job==="tayf"||job==="nada";
+  const heavy=job==="heavy"||boss;
+  const silk=job==="ninja"||job==="mage"||job==="tayf";
   // Both sides use the same chest anchor. No extra joints or animation tracks.
   for(const sign of [-1,1]){
     const x=sign*(heavy? .343:.314);
     for(const face of [-1,1]){
       for(let j=0;j<3;j++)jewel(x+sign*(j-1)*.063,.076,face*(heavy?.245:silk?.14:.192),.022,.038,.016,j===1?stone:gold);
     }
-    if(job==="samurai"||job==="sana"){
+    if(job==="samurai"){
       // Three laced scales with overhanging edges.
       for(let i=0;i<3;i++){
         const off=i*.072;
@@ -287,6 +347,8 @@ export function equipInsignia(unit,job){
   mount(unit.rig.getObjectByName("chest"),"guild-collar","collar-"+job,()=>armor(job),unit.accent);
   if(job!=="boss"){
     const long=unit.heroId==="noura";
+    const crest=unit.rig.getObjectByName("crest");
+    if(crest)crest.visible=!customHat.has(job);
     mount(unit.rig.getObjectByName("head"),"guild-locks","locks-"+job+long,()=>locks(job,long),unit.accent);
   }
   if(unit.cape)mount(unit.cape,"guild-thread","thread-"+job,()=>embroidery(job),unit.accent);
@@ -323,7 +385,7 @@ export function enemyMark(unit,kind){
   },unit.accent);
 }
 export function trimWeapon(shape,style){
-  if(Object.hasOwn(weapons,style)){
+  if(shape.name===style && Object.hasOwn(weapons,style)){
     mount(shape,"guild-inlay","hilt-"+style,()=>fittings(style),guilds[weapons[style]][1],true);
   }
   return shape;

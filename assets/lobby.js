@@ -19,11 +19,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     dragon:["اهزم زعيم الجولة ١٠ في المغامرة.","Defeat the round 10 boss in adventure."],
     shadow:["اهزم زعيم الجولة ١٥ أو ادفع ٣٥٠ عملة.","Beat round 15 or spend 350 coins."],
     gunner:["أكمل فصول قصة المسبك الثلاثة.","Finish all three Forge chapters."],
-    sana:["أنقذ منارة القرية في شظايا الفجر.","Save the village beacon in Dawn Shards."],
-    sakhr:["أكمل غابة المرايا في شظايا الفجر.","Clear the Mirror Forest."],
     tayf:["أنقذ مدينة الرماد في شظايا الفجر.","Rescue Ash City."],
     wameed:["اجمع ذكرى من كل فصل في شظايا الفجر.","Collect all four Dawn memories."],
-    nada:["أنجز المهام اليومية الثلاث في يوم واحد.","Finish all three daily quests in one day."],
     madar:["تغلّب على زعيم الطابق ٣٠.","Beat tower floor 30."],
     roots:["أعد التوازن في نهاية شظايا الفجر.","Restore balance at the end of Dawn Shards."],
     tide:["تغلّب على زعيم الطابق الخامس.","Beat tower floor 5."],
@@ -44,7 +41,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     for (const b of get("classes").children) b.setAttribute("aria-pressed", String(b.dataset.key === key));
     get("skill-name").textContent = choice.skill;
     icon(get("ult-symbol"), choice.ult);
-    get("ult-name").textContent = key==="dragon"?(en?"Dragon awakening":"استدعاء التنين"):key==="shadow"?(en?"Midnight lance":"رمح الظلام"):ult(choice.ult).name;
+    get("ult-name").textContent = key==="dragon"?(en?"Dragon awakening":"استدعاء التنين"):key==="shadow"?(en?"Night harvest":"حصاد الظلام"):ult(choice.ult).name;
     get("class-line").textContent = choice.line;
     remember();
   };
@@ -59,7 +56,9 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     const tile=document.createElement("button");
     tile.type="button";tile.dataset.job=key;tile.title=info.name;
     tile.setAttribute("aria-label",info.name);
-    tile.style.backgroundPosition=(idx%5)*25+"% "+Math.floor(idx/5)*100/3+"%";
+    const slot=["archer","dragon","shadow","gunner","roots","tide","mirror","tayf","wameed","madar"].indexOf(key);
+    tile.classList.toggle("starter",idx<6);
+    tile.style.backgroundPosition=idx<6?card.firstChild.style.backgroundPosition:(slot%5)*25+"% "+Math.floor(slot/5)*100+"%";
     if(idx>=6)card.firstChild.style.backgroundPosition=tile.style.backgroundPosition;
     tile.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="'+info.icon+'" stroke="'+info.color+'" stroke-width="2" fill="none"/></svg>';
     tile.onclick=()=>tryJob(key);picks.append(tile);

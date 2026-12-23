@@ -216,17 +216,18 @@ import { partyAPI } from "../assets/game.js";
 import { Party, controls, validRoster } from "../assets/party.js";
 import { palette, elementalFX } from "../assets/arts.js";
 
-test("ten distinct equipped models and retained class silhouette after a relic", () => {
+test("sixteen distinct equipped models and retained class silhouette after a relic", () => {
   const models = new Set();
   for (const [job, info] of Object.entries(classes)) {
     const g = run(job),
       weapon = g.active().rig.getObjectByName("chosen-weapon").children[0];
-    assert.equal(weapon.name, info.weapon);
+    const special={dragon:"dragon-claws",shadow:"eclipse-scythe",tayf:"hook-dagger",wameed:"pulse-cannon",roots:"living-branch",tide:"wave-lash",mirror:"mirror-fan",madar:"orbit-wheel"};
+    assert.equal(weapon.name, special[job]??info.weapon);
     g.equipLegend("bolt", 2);
     assert.ok(weapon.parent);
     models.add(weapon.name);
   }
-  assert.equal(models.size, 10);
+  assert.equal(models.size, 16);
 });
 test("stars and crystals travel before damage, collide even at low FPS, and the third volley fans out", () => {
   for (const job of ["ninja", "mage"]) {
@@ -760,19 +761,6 @@ test("tower attack warnings, damage ramps and response variety for every discipl
   saved.delete("wahaj-expedition-v1");
 });
 
-test("Dawn guard catches only first blow and spring expires",()=>{
- const g=run("sakhr"),h=g.active();
- g.startSkill();h.iFrame=0;
- const hit=()=>g.tryDamagePlayer(20,0,h.pos.clone());
- hit();assert.equal(h.hp,h.maxHp);assert.equal(h.parried,true);
- hit();assert.equal(h.hp,h.maxHp-20);
- const n=run("nada"),u=n.active();
- n.startSkill();n.updateSkill(u,.27);
- const strike=()=>{u.iFrame=0;n.tryDamagePlayer(20,0,u.pos.clone())};
- strike();assert.equal(u.hp,u.maxHp-11);
- u.pos.x+=4;strike();assert.equal(u.hp,u.maxHp-31);
- u.pos.x-=4;n.simClock+=3.1;strike();assert.equal(u.hp,u.maxHp-51);
-});
 test("Dawn ranged hits store charge, close hits cannot, rail spends it",()=>{
  const g=run("wameed"),h=g.active(),foe=g.enemies[0];
  for(const f of g.enemies){f.pos.set(-6,0,-6);f.stagger=24}
@@ -787,13 +775,13 @@ test("Dawn ranged hits store charge, close hits cannot, rail spends it",()=>{
  g.startSkill();g.updateSkill(h,.33);assert.equal(h.focusShots,0);
 });
 test("Dawn movement uses bounds, no damage on a missed dash",()=>{
- for(const id of ["tayf","sana"]){
+ for(const id of ["tayf"]){
   const g=run(id),h=g.active();
   for(const f of g.enemies)f.pos.set(-6,0,-6);
   h.pos.set(0,0,g.arenaRadius()-.8);g.startSkill();h.yaw=0;
   for(let i=0;i<24;i++)g.updateSkill(h,1/60);
   assert.ok(h.pos.z<=g.arenaRadius());
-  if(id==="sana"){assert.equal(h.hitSet.size,0);assert.equal(h.anim,"skill")}
+
  }
 });
 test("echo survives reload, replays a mirrored path, never overwrites the campaign",async()=>{
@@ -810,10 +798,11 @@ test("echo survives reload, replays a mirrored path, never overwrites the campai
 });
 test("protecting the shelter is required and the mirror zones alternate",()=>{
  saved.delete("wahaj-expedition-v1");
- const g=run();g.account.dawnWin(1);g.startRun(false,true,false,2);
+ const g=run();g.account.dawnWin(1);g.startRun(false,true,false,2);if(g.shard.steps)g.shard.index=3;
  const h=g.active();h.pos.set(4,0,0);h.hp-=20;const old=h.hp;
  tick(g,2);assert.ok(h.hp>old);g.shard.elapsed=5.1;h.cd=1;tick(g,6);assert.ok(h.cd<.85);
  g.account.dawnWin(2);g.startRun(false,true,false,3);
+ if(g.shard.steps){g.shard.index=g.shard.steps.length-1;g.active().pos.copy(g.shard.steps.at(-1).p);tick(g,1)}
  assert.equal(g.challenge.kind,"crystal");g.challenge.targets[0].progress=1;
  tick(g,1);assert.equal(g.mode,"defeat");assert.equal(g.account.state.chapter,3);
 });
@@ -884,4 +873,16 @@ test("mirror decoy attracts mobs then swaps once with a bounded flash",()=>{
  g.simClock+=1.4;g.updateHero(.01,idle);assert.equal(h.reflection,null);assert.equal(g.pickTarget(f),h);
  assert.ok(h.pos.distanceTo(pos)<.2);assert.ok(f.hp<hp);const after=f.hp;
  g.updateHero(.01,idle);assert.equal(f.hp,after);
+});
+test("retired campaign selections resume in place with abilities and team intact",()=>{
+ saved.clear();
+ const game=run();game.wave=3;game.applyRound(3);game.defeated=23;game.recruited=1;game.ultCharge[0]=43;
+ game.saveCheckpoint();const key="wahaj-journey-v1",raw=JSON.parse(saved.get(key));
+ for(const job of ["sana","sakhr","nada"]){
+  assert.equal(Object.hasOwn(classes,job),false);
+  const before=JSON.stringify({...raw,job,team:[{wave:1,id:0,realm:"gold"}]});
+  saved.set(key,before);const g=run();assert.equal(g.checkpoint().job,"warrior");assert.equal(saved.get(key),before);
+  assert.ok(g.resumeRun());assert.equal(g.active().job,"warrior");assert.equal(g.wave,3);assert.equal(g.defeated,23);
+  assert.equal(g.allies.length,1);assert.equal(g.ultCharge[0],43);
+ }
 });

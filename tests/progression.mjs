@@ -73,10 +73,10 @@ test("shards, daily gems, pacifist costume and tower unlocks are idempotent",()=
  assert.equal(a.state.gems,140);assert.ok(a.state.owned[-5]);
  assert.ok(a.dawnWin(4,"share"));assert.equal(t.load().state.gems,140);
  assert.equal(t.load().state.ending,"share");
- for(const k of ["wameed","sana","sakhr","tayf"])assert.ok(a.state.unlocks[k]);
+ for(const k of ["wameed","tayf"])assert.ok(a.state.unlocks[k]);
  for(let i=0;i<10;i++){a.event("kill");a.event("skill")}
  for(let lap=0;lap<2;lap++)for(let floor=1;floor<=30;floor++)assert.ok(a.towerWin(floor));
- assert.ok(a.state.unlocks.nada);assert.ok(a.state.unlocks.madar);assert.equal(a.state.gems,260);
+ assert.ok(a.state.daily.bonus);assert.ok(a.state.unlocks.madar);assert.equal(a.state.gems,260);
  assert.equal(t.load().state.floor,1);assert.equal(a.towerWin(30),false);
 });
 test("new classes, replay-safe chapter coins and shared wardrobe persist",()=>{

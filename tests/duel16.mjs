@@ -13,7 +13,7 @@ function duel(job,seed,active){
  for(;steps<900&&h.alive&&team.some(e=>e.alive);steps++){
  const f=g.nearestFoe(h.pos,30);if(!f)break;
  const d=Math.max(.01,g.dist(f.pos,h.pos)),dx=(f.pos.x-h.pos.x)/d,dz=(f.pos.z-h.pos.z)/d;
- const reach=["ninja","archer","mage","roots","gunner","wameed","nada"].includes(job)?5:job==="lancer"||job==="shadow"||job==="tide"?3:1.45;
+ const reach=["ninja","archer","mage","roots","gunner","wameed"].includes(job)?5:job==="lancer"||job==="shadow"||job==="tide"?3:1.45;
  const k=d>reach+.3?1:d<reach-.45?-.55:0,side=.5*Math.cos(steps/70);
  const x=k*dx-side*dz,z=k*dz+side*dx;
  const hp=h.hp,prev=h.anim;

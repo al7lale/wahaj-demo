@@ -1,4 +1,4 @@
-import {wardrobe} from "./journey.js";
+import {wardrobe,costume} from "./journey.js";
 import {available,quests,prices,dailyCoins} from "./progression.js";
 import {classes} from "./embers.js";
 
@@ -14,8 +14,8 @@ export function setupMarket(game,redraw){
   function show(id){
     previewId=id;
     for(const card of main.querySelectorAll(".look"))card.classList.toggle("preview",+card.dataset.id===id);
-    const item=wardrobe.find(x=>x.id===id);
-    get("fit").querySelector("h3").textContent=classes[game.discipline].name+" · "+(item?(en?item.en:item.name):txt("الزي الأصلي","Original"));
+    const item=id>0?costume(id):wardrobe.find(x=>x.id===id);
+    get("fit").querySelector("h3").textContent=classes[game.discipline].name+" · "+(item?(en?(item.en||"Adventure "+id):item.name):txt("الزي الأصلي","Original"));
     get("turn-fit").textContent=front?txt("شاهد الظهر","Back view"):txt("شاهد الأمام","Front view");
     game.previewOutfit(get("fitting"),game.discipline,id,front);
   }
@@ -37,7 +37,7 @@ export function setupMarket(game,redraw){
     const s=wallet.refresh();
     const saved=txt("تعذر الحفظ. لم يتم الخصم.","Save failed. No coins spent.");
     if(wallet.blocked)message.textContent=saved;
-    get("balance").textContent=txt("رصيدك","Balance")+"  \u2066◈ "+s.coins+"   |   ◆ "+(s.gems||0)+"\u2069";
+    get("balance").textContent=txt("عملات المراحل / الجواهر","Coins / Gems")+"  \u2066◈ "+s.coins+"   |   ◆ "+(s.gems||0)+"\u2069";
     get("fit").hidden=!closet;tab.textContent=closet?txt("مهام وترقيات","Quests & upgrades"):txt("الأزياء","Outfits");
     main.replaceChildren();
 
@@ -45,8 +45,9 @@ export function setupMarket(game,redraw){
       const job=game.discipline,legacy=game.progress;
       const current=wallet.equipped(job,legacy);
       const list=[{id:0,name:"الزي الأصلي",en:"Original",color:"#997a4c",trim:"#fbde9f"},...wardrobe];
+      if(current>0)list.splice(1,0,{...costume(current),id:current,en:"Adventure "+current});
       for(const item of list){
-        const {id,color,trim}=item,owned=!id||s.owned?.[id],active=current===id;
+        const {id,color,trim}=item,owned=id>=0||s.owned?.[id],active=current===id;
         const card=document.createElement("article");
         card.dataset.id=id;
         card.className="look"+(active?" worn":"");
@@ -87,12 +88,13 @@ export function setupMarket(game,redraw){
       const title={kill:txt("اهزم ٨ وحوش","Defeat 8 monsters"),skill:txt("استخدم مهارتك ٣ مرات","Use your skill 3 times"),boss:txt("اهزم زعيمًا","Defeat a boss")}[key];
       row(title,progress+"/"+goal+"   ·   "+(progress>=goal?"✓ ":"+")+coins+" ◈");
     }
+    row(txt("شظايا الفجر","Dawn shards"),txt("أول إتمام لكل فصل • ٤٠ عملة و٢٥ جوهرة","First clear per chapter • 40 coins and 25 gems"));
     row(txt("أعلى طابق","Best floor"),s.peak+"/30  ·  "+txt("١٥ عملة لكل زعيم برج، ٥ في المغامرة","15 coins per tower boss, 5 in adventure"));
-    row(txt("أكمل مهام اليوم","Complete today’s quests"),(s.daily.bonus?"✓ ":"")+"20 ◆ · "+txt("ندى عند أول إتمام","Nada on first clear"));
+    row(txt("أكمل مهام اليوم","Complete today’s quests"),(s.daily.bonus?"✓ ":"")+"20 ◆");
     for(const [id,ar,eng] of [
       ["roots","خاتمة شظايا الفجر","Dawn ending"],["tide","الطابق ٥","Floor 5"],["mirror","تحدّي المرآة","Mirror duel"],
-      ["sana","القرية الخافتة","Dim village"],["sakhr","غابة المرايا","Mirror forest"],["tayf","مدينة الرماد","Ash city"],
-      ["wameed","ذكريات الفجر الأربع","Four memories"],["nada","مهام اليوم الثلاث","All daily quests"],["madar","الطابق ٣٠","Floor 30"]]){
+      ["tayf","مدينة الرماد","Ash city"],
+      ["wameed","ذكريات الفجر الأربع","Four memories"],["madar","الطابق ٣٠","Floor 30"]]){
       row(classes[id].name,txt(ar,eng),available(game,id)?"✓":"🔒");
     }
     const buy=(id,cost)=>()=>{
@@ -113,6 +115,6 @@ export function setupMarket(game,redraw){
     row(txt("اللعب دون اتصال","Offline play"),txt("المكافآت من اللعب فقط. المشتريات الحقيقية غير متاحة.","Earn rewards through play. Real-money purchases are off."));
     row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدّمك وآخر مسار حركة لتحدّي المرآة على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress and your last echo path locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
   }
-  get("open-market").onclick=()=>{closet=true;front=true;wallet.refresh();previewId=wallet.equipped(game.discipline,game.progress);if(previewId>0)previewId=0;message.textContent="";dialog.showModal();paint();main.scrollTop=0};
+  get("open-market").onclick=()=>{closet=true;front=true;wallet.refresh();previewId=wallet.equipped(game.discipline,game.progress);message.textContent="";dialog.showModal();paint();main.scrollTop=0};
 }
 

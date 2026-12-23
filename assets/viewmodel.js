@@ -21,17 +21,17 @@ export function createHands() {
   part(leather,0,0,0,.13,.16,.13);
   for(let i=0;i<4;i++) part(i===1?brass:plate,-.036,.055-i*.038,-.016,.10,.033,.133);
   part(leather,-.07,.04,.024,.05,.06,.102).rotation.z=.5;
-  let weapon, style;
+  let weapon, style, job;
   return (renderer,hero,aspect)=>{
     const next=hero.style||"sword";
-    if(next!==style) {
+    if(next!==style||hero.job!==job) {
       if(weapon) {
         const materials=new Set();
         weapon.traverse(o=>{if(o.material) materials.add(o.material)});
         materials.forEach(m=>m.dispose());
         arm.remove(weapon);
       }
-      style=next;
+      style=next;job=hero.job;
       weapon=signatureWeapon(hero,style);
       weapon.position.set(0,0,0);
       weapon.rotation.set(0,-.25,0);

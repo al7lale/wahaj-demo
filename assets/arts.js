@@ -59,13 +59,34 @@ function add(group, shape, material, x, y, z, w, h = w, d = w) {
   group.add(piece);
   return piece;
 }
+// Tapered ribbon silhouettes shared between both hand rigs.
+function contour(fn,segments=12){
+  const p=[];
+  for(let k=0;k<segments;k++){
+    const [a,b]=fn(k/segments),[c,d]=fn((k+1)/segments);
+    p.push(...a,...b,...c,...c,...b,...d);
+  }
+  return surface(p);
+}
+const moonEdge=contour(t=>[[-1.09*t,.14+.5*t-1.39*t*t,0],[-1.09*t,-.235+.125*t-.64*t*t,0]]);
+const lash=contour(t=>{
+ const x=Math.sin(t*tau)*.24,w=.078-.05*t;
+ return [[x-w,t*1.18,0],[x+w,t*1.18,0]];
+},20);
 export function missile(type) {
   const root = new Group();
   root.name = type;
-  const color = type==="shell"?"#ff7526":type === "star" ? "#c497ff" : "#55faff";
+  const color = type==="seed"?"#95f540":type==="shell"?"#ff7526":type === "star" ? "#c497ff" : "#55faff";
   const bright = new Flat({ color: "#f8feff", side: DoubleSide, toneMapped: false });
   const aura = new Flat({ color, side: DoubleSide, toneMapped: false });
-  if(type==="crystal"){
+  if(type==="seed"){
+    add(root,gem,bright,0,0,0,.14,.22,.14);
+    for(const side of [-1,1])add(root,gem,aura,side*.14,0,-.11,.12,.36,.1).rotation.set(1.2,0,side*.62);
+  }else if(type==="pulse"){
+    add(root,shaft,bright,0,0,0,.095,.89,.095).rotation.x=Math.PI/2;
+    add(root,halo,aura,0,0,.11,.23);
+    add(root,halo,aura,0,0,-.20,.17);
+  }else if(type==="crystal"){
     add(root,gem,bright,0,0,0,.25,.39,.25);
     for(let i=0;i<3;i++)add(root,spike,aura,0,0,0,.14,.81,.14).rotation.z=i*Math.PI*2/3;
     add(root,halo,aura,0,0,0,.37);
@@ -98,8 +119,71 @@ export function signatureWeapon(hero, weapon) {
     dark = metal("#503847", "#553021", 0.25);
   const shape = new Group();
   shape.name = weapon;
+  dark.userData.enamel=true;
+  const identity={dragon:"dragon-claws",shadow:"eclipse-scythe",tayf:"hook-dagger",wameed:"pulse-cannon",roots:"living-branch",tide:"wave-lash",mirror:"mirror-fan",madar:"orbit-wheel"}[hero.job];
+  if(identity)shape.name=identity;
   const grip = (len, offset) => add(shape, shaft, dark, 0, offset, 0, 0.062, len, 0.062);
-  if(weapon==="bow"){
+  if(identity==="dragon-claws"){
+    dark.color.set("#ad2616");steel.color.set("#ffc445");
+    add(shape,shaft,dark,0,.08,0,.265,.49,.264);
+    for(const y of [-.15,.23])add(shape,shaft,steel,0,y,0,.3,.08,.3);
+    for(const k of [-1,0,1])add(shape,spike,steel,k*.158,.405,0,.104,k?.36:.55,.128).rotation.z=-k*.2;
+    for(const k of [-1,1]) add(shape,gem,steel,0,.04,k*.24,.13,.177,.068);
+  }else if(identity==="eclipse-scythe"){
+    dark.color.set("#311747");steel.color.set("#c786ff");
+    grip(2.26,.29);
+    add(shape,gem,steel,0,-.86,0,.102,.23,.1);
+    add(shape,box,dark,.16,1.28,0,.79,.24,.19);
+    add(shape,gem,steel,0,1.32,0,.21,.34,.16);
+    add(shape,moonEdge,steel,0,1.28,0,-1,1,1);
+    add(shape,moonEdge,dark,0,1.325,.014,-.8,.59,1);
+  }else if(identity==="hook-dagger"){
+    grip(.44,0);
+    add(shape,box,steel,0,.185,0,.51,.069,.09);
+    add(shape,gem,steel,0,.49,0,.17,.39,.069);
+    add(shape,spike,steel,.075,.82,0,.077,.34,.059).rotation.z=-.51;
+    add(shape,gem,dark,0,.42,.048,.057,.194,.05);
+    add(shape,halo,steel,0,-.24,0,.132);
+  }else if(identity==="pulse-cannon"){
+    dark.color.set("#123867");steel.color.set("#70dbff");
+    add(shape,box,dark,0,.35,0,.45,.89,.36);
+    add(shape,gem,steel,0,.46,0,.35,.45,.27);
+    for(const d of [-1,1]){
+      add(shape,box,dark,.188*d,.95,0,.14,.93,.24);
+      add(shape,box,steel,.188*d,1.27,0,.158,.12,.27);
+    }
+    add(shape,gem,steel,0,1.12,0,.124,.35,.133);
+    add(shape,shaft,steel,0,.15,0,.316,.083,.316);
+  }else if(identity==="living-branch"){
+    dark.color.set("#734323");steel.color.set("#88fa43");grip(1.65,.3);
+    for(const d of [-1,1]){
+      add(shape,shaft,dark,.153*d,1.25,0,.066,.55,.066).rotation.z=-d*.68;
+      add(shape,gem,steel,.347*d,1.49,0,.16,.36,.11).rotation.z=-d*.41;
+      add(shape,gem,steel,.19*d,.66,0,.118,.31,.1).rotation.z=-d*.76;
+    }
+    add(shape,gem,steel,0,1.43,0,.15,.32,.16);
+  }else if(identity==="wave-lash"){
+    grip(.66,0);dark.color.set("#08368b");steel.color.set("#65efff");
+    add(shape,shaft,steel,0,.31,0,.118,.195,.125);
+    add(shape,lash,steel,0,.38,0,1);
+    add(shape,gem,steel,0,1.56,0,.105,.17,.11);
+  }else if(identity==="mirror-fan"){
+    grip(.62,0);steel.color.set("#fea4ff");dark.color.set("#6835c6");
+    for(let j=-2;j<=2;j++){
+      const a=j*.397,d=.77-.056*Math.abs(j);
+      add(shape,gem,j%2?dark:steel,Math.sin(a)*d,.22+Math.cos(a)*d,0,.159,.47,.082).rotation.z=-a;
+    }
+    add(shape,halo,steel,0,.4,0,.236);
+  }else if(identity==="orbit-wheel"){
+    dark.color.set("#701335");grip(.44,0);
+    add(shape,halo,dark,0,.75,0,.54);
+    add(shape,halo,steel,0,.75,.012,.46);
+    add(shape,gem,steel,0,.75,0,.18,.26,.13);
+    for(let i=0;i<5;i++){
+      const a=tau*i/5;
+      add(shape,spike,steel,.55*Math.sin(a),.75+.55*Math.cos(a),0,.129,.32,.096).rotation.z=.52-a;
+    }
+  }else if(weapon==="bow"){
     for(const sign of [-1,1]){
       for(let j=0;j<5;j++){
         const a=(j+.5)*.27;
@@ -157,6 +241,10 @@ export function signatureWeapon(hero, weapon) {
   shape.rotation.order = "ZXY";
   shape.rotation.z = weapon==="bazooka"?.08:weapon === "spear" ? 0.37 : weapon === "axe" ? 0.78 : 0.64;
   shape.rotation.y = weapon === "axe" || weapon === "staff" ? -0.45 : 0.79;
+  if(identity)shape.rotation.y=.14;
+  if(identity==="eclipse-scythe")shape.rotation.y=-.51;
+  if(identity==="orbit-wheel"||identity==="wave-lash")shape.rotation.y=-.68;
+  if(identity==="pulse-cannon")shape.rotation.z=.22;
   shape.position.z = 0.18;
   shape.traverse((mesh) => {
     if (!mesh.isMesh) return;

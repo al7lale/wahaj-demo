@@ -528,7 +528,7 @@ export class Party {
           power: "#fff46b",
           orb: friendly ? "#65dbff" : "#edff69",
         }[type];
-        const mesh = ["star", "crystal"].includes(type) ? missile(type) : g.vfx.makeOrb(new Color(color));
+        const mesh = ["star","crystal","pulse","seed","arrow","shell"].includes(type) ? missile(type) : g.vfx.makeOrb(new Color(color));
         if (type === "legend") mesh.scale.set(1.3, 3, 1.3);
         g.scene.add(mesh);
         shot = g.projectiles[index] = { kind: type, mesh };

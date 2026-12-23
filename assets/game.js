@@ -1,6 +1,7 @@
 import {spire, seals, chooseMove} from "./spire.js";
 import {dawn,dawnSkill,dawnSwing,dawnPose} from "./dawn-heroes.js";
 import {trace,recordStep,rememberTrace,replay} from "./echo.js";
+import {endTrail} from "./trail.js";
 import {chapters,beginChapter,finishChapter,mirror,dawnTick,bindDawn} from "./dawn.js";
 import {radiance,edgeLight,shadowPool} from "./radiance.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
@@ -744,7 +745,7 @@ function v_(s, stone) {
           M.material.needsUpdate = true;
         }
       },
-      drawArena: arenaView(M, I, x, seal),
+      drawArena: ((draw)=>game=>{m.visible=!game.shard?.road;if(m.visible)draw(game)})(arenaView(M, I, x, seal)),
       setScale(G) {
         const se = Math.max(1, Math.min(1.75, G));
         m.scale.set(se, 1, se);
@@ -1098,7 +1099,17 @@ function ko(s, e, t) {
 }
 function outfit(hero, job, lib, levels) {
   const info = classes[job];
-  hero.job = job;
+  hero.job = job;hero.drainEnd=0;
+  if(hero.cells){hero.cells.removeFromParent();hero.cells.children[0].material.dispose();hero.cells=null}
+  if(job==="wameed"){
+    const cells=hero.cells=new Qe(),mat=new De({color:"#8fefff",toneMapped:false});
+    mat.userData.owned=true;
+    for(let j=-1;j<=1;j++){
+      const m=new ne(Kt.gem,mat);
+      m.position.set(j*.37,2.36-.14*j*j,0);m.scale.y=1.55;cells.add(m);
+    }
+    cells.visible=false;hero.root.add(cells);
+  }
   hero.deflectReady=0;hero.guardReady=0;hero.bark=0;hero.reflection=null;hero.whirl=0;hero.focusShots=0;hero.garden=null;hero.victoryTime=0;
   hero.pose.scale.setScalar(1);
   hero.maxHp = Math.round(info.hp * (1 + 0.08 * levels.heart));
@@ -1156,6 +1167,11 @@ function dress(hero, index) {
   previous?.removeFromParent();
   if (!index) return;
   const { color, trim, shape } = costume(index);
+  hero.grip?.traverse(p=>{
+    if(p.material?.userData?.enamel){
+      p.material.color.set(color);p.material.emissive.set(trim);p.material.emissiveIntensity=.3;
+    }
+  });
   const group = new Qe();
   group.name = "ceremony";
   hero.root.add(group);
@@ -1505,7 +1521,7 @@ function br(s, e) {
   (s.mixer.update(Math.max(0, e)), Ax(s));
 }
 function wx(s) {
-  if(s.anim==="skill"&&dawn[s.job])return ({roots:"Spellcasting",mirror:"1H_Melee_Attack_Slice_Diagonal",tide:"2H_Melee_Attack_Spin",sana:"2H_Melee_Attack_Spin",sakhr:"2H_Melee_Attack_Chop",tayf:"1H_Melee_Attack_Slice_Diagonal",wameed:"Spellcast_Shoot",nada:"Spellcasting",madar:"2H_Melee_Attack_Spin"})[s.job];
+  if(s.anim==="skill"&&dawn[s.job])return ({roots:"Spellcasting",mirror:"1H_Melee_Attack_Slice_Diagonal",tide:"2H_Melee_Attack_Spin",tayf:"1H_Melee_Attack_Slice_Diagonal",wameed:"Spellcast_Shoot",madar:"2H_Melee_Attack_Spin"})[s.job];
   if(s.anim==="attack"&&s.job==="wameed")return "Spellcast_Shoot";
   if(s.anim==="attack" && s.job==="heavy")return "2H_Melee_Attack_Spin";
   if(s.anim==="attack" && s.job==="samurai")
@@ -1642,6 +1658,13 @@ function accentPose(s){
   const sign=swing.side??(swing.step===1?-1:1);
   const draw=cut-.68*prep;
   switch(s.job){
+    case "dragon":
+      group.rotation.y=sign*.88*draw;
+      group.position.z=.37*draw;
+      group.position.y=swing.step===2?.27*cut:0;
+      break;
+    case "shadow":
+      group.rotation.y=sign*1.17*draw;group.rotation.z=-.16*draw;break;
     case "samurai":
       group.rotation.y=swing.step===2?2*Math.PI*sign*p:.78*sign*draw;
       group.rotation.z=sign*.095*draw;
@@ -1687,6 +1710,14 @@ function drawKatana(h){
 }
 function Ax(s) {
   accentPose(s);
+  if(s.cells){
+    s.cells.visible=s.focusShots>0&&s.alive;
+    if(s.cells.visible){
+      s.cells.children[0].material.color.set(s.focusShots===3?"#ffe452":"#8fefff");
+      for(let j=0;j<3;j++)s.cells.children[j].visible=j<s.focusShots;
+      s.cells.rotation.y=s.walk*.25;
+    }
+  }
   if(s.job==="samurai")drawKatana(s);
   const e = Ex(s),
     t = s.vel.lengthSq() > 0.35,
@@ -2358,7 +2389,7 @@ export class Wx {
     this.story=!!story && !training && !this.party;
     this.echo=echo&&!training&&!this.party&&!this.story&&!this.tower?{frames:echo,elapsed:0,next:1,swing:0}:null;
     this.recording=this.echo?null:{frames:[],time:0};
-    this.dawn=!!dawn&&this.story;this.shard=null;this.reading=false;
+    endTrail(this);this.dawn=!!dawn&&this.story;this.shard=null;this.reading=false;
     if(this.story)this.nextRunSeed=2026;
     this.assisted = false;
     this.season = new Date().toISOString().slice(0, 7);
@@ -2448,14 +2479,15 @@ export class Wx {
       (this.tower && (this.wave=this.freshTower?1:this.account.state.floor)),
       (this.freshTower=false),
       this.applyRound(this.wave),
-      (this.tower||this.echo)?this.beginBoss():this.fillMobs(),
+      (this.tower||this.echo)?this.beginBoss():!this.dawn&&this.fillMobs(),
       this.tower||this.echo||this.banner("الدائرة 1", this.biomeLabel(1), `${e.name} · ${Tr[this.roundWave]}`, 2),
       (this.booted = !0));
     this.announceChapter();
   }
-  startPractice(job) {
+  startPractice(job,live=false) {
     if (this.party || !Object.hasOwn(classes, job)) return;
     this.discipline = job;
+    this.livePractice=!!live;
     this.startRun(true);
     this.active().yaw = Math.PI;
     this.bannerT = this.hintT = this.eventT = 0;
@@ -2689,7 +2721,7 @@ export class Wx {
     if(e.job==="lancer")Object.assign(swing,{range:3.7+t*.19,arc:t===2?1.36:.96,knock:t===2?5:2.6});
     if(e.job==="archer")Object.assign(swing,{range:13,wind:.10,end:.41,dmg:11,knock:.85});
     if(e.job==="dragon")Object.assign(swing,{range:2.25,wind:.06,end:.24,arc:2.25,dmg:[17,19,31][t]});
-    if(e.job==="shadow")Object.assign(swing,{range:5,arc:.74,wind:.13,end:.42,dmg:[26,31,42][t]});
+    if(e.job==="shadow")Object.assign(swing,{range:3.45,arc:t===2?3.75:2.49,wind:.145,end:.42,dmg:[22,25,36][t],knock:t===2?3.2:.65});
     if(e.job==="gunner")Object.assign(swing,{range:13,wind:.21,end:.69,dmg:38,knock:3.5});
     if (e.job === "mage")
       Object.assign(swing, { range: 10, arc: 1.05, wind: 0.17, end: 0.43, dmg: [21, 24, 35][t] });
@@ -2744,7 +2776,7 @@ export class Wx {
       (e.iFrame = Math.max(e.iFrame, e.job==="lancer"?.38:.24)),
       (e.swing = null),
       (e.yaw = Math.atan2(n, i)),
-      e.vel.set(n,0,i).multiplyScalar(e.job==="sana"?19:16.5),
+      e.vel.set(n,0,i).multiplyScalar(16.5),
       (e.superArmor = !1),
       (this.chainT = 0),
       Ye.dodge(),
@@ -2789,8 +2821,9 @@ export class Wx {
       this.aimAssist(pilot,.1,false);
       pilot.hitSet.clear();
       const dragon=pilot.job==="dragon";
-      this.vfx.signature(dragon?"dragon":"lance",pilot.pos.clone(),pilot.yaw);
-      this.lineHit(pilot,8,dragon?2.1:1.15,dragon?63:88,6);
+      if(dragon)this.vfx.signature("dragon",pilot.pos.clone(),pilot.yaw);
+      else this.vfx.slash(pilot.pos,pilot.yaw,pilot.accent,6.28,5.35,2);
+      if(dragon)this.lineHit(pilot,8,2.1,63,6);else this.radialHit(pilot,5.35,72,4,.28,2,0);
     }
     pilot.anim = "finisher";
     pilot.art = this.loadout[e];
@@ -2809,7 +2842,7 @@ export class Wx {
 
       (this.slowT = 0.12),
       (this.timeScale = 0.45),
-      this.banner("",e===0&&pilot.job==="dragon"?(english?"Dragon awakening":"استدعاء التنين"):e===0&&pilot.job==="shadow"?(english?"Midnight lance":"رمح الظلام"):Bn(this.activeUlt).name, "", 1.1),
+      this.banner("",e===0&&pilot.job==="dragon"?(english?"Dragon awakening":"استدعاء التنين"):e===0&&pilot.job==="shadow"?(english?"Night harvest":"حصاد الظلام"):Bn(this.activeUlt).name, "", 1.1),
       Ye.finisher(),
       artSound(this.activeUlt));
     const t = this.pilot();
@@ -2906,7 +2939,7 @@ export class Wx {
         n.iFrame=Math.max(.12,n.iFrame);
         this.vfx.shockwave(n.pos,n.accent,3.15);
         for(const f of this.enemies)if(f.alive&&f.team!=="ally"&&this.dist(n.pos,f.pos)<=3.15)
-          this.damage(f,60,n.pos,3,.24,2,0,n.accent,null,true,true,n);
+          this.damage(f,43,n.pos,3,.24,2,0,n.accent,null,true,true,n);
       }
       ((n.flash = Math.max(0, n.flash - e * 4.5)),
         n.iFrame > 0 && (n.iFrame -= e),
@@ -2921,7 +2954,7 @@ export class Wx {
               (n.dodgeT += e),
               (n.vel.x *= Math.exp(-1.5 * e)),
               (n.vel.z *= Math.exp(-1.5 * e)),
-              n.animT >= (n.job==="sana"?.29:.34) && (n.anim = "idle"))
+              n.animT >= .34 && (n.anim = "idle"))
             : n.anim === "skill"
               ? this.updateSkill(n, e)
               : n.anim === "finisher"
@@ -3007,7 +3040,7 @@ export class Wx {
           e.job==="samurai"&&this.vfx.slash(e.pos,e.yaw+.15*n.side,new ie("#fff1c7"),n.arc*.92,n.range*.93,n.side>0?0:1),
           e.job==="tide"&&this.vfx.whip(e.pos,e.yaw,e.accent,n.range,n.step),
           e.job==="samurai"&&n.kind==="light"&&n.step===2&&this.vfx.slash(e.pos,e.yaw+Math.PI,e.accent,4.6,n.range,1),
-          !["mage", "ninja","gunner","archer","wameed","nada","roots","tide"].includes(e.job) &&
+          !["mage", "ninja","gunner","archer","wameed","roots","tide"].includes(e.job) &&
             this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.side ? (n.side>0?0:1) : n.step),
           e.job === "mage"
             ? xt(0.28, 560, 1260, "sine", 0.095)
@@ -3170,6 +3203,7 @@ export class Wx {
         this.lineHit(hero,6,2,62,6);
       }else if(hero.job==="shadow"){
         hero.drainEnd=this.simClock+4;
+        this.vfx.popup(vt(hero.pos,2.3),english?"Drain · 4s":"امتصاص الحياة ٤ ث");
         this.vfx.slash(hero.pos,hero.yaw,hero.accent,Math.PI*2,4.4,2);
         this.radialHit(hero,4.4,49,2,.35,2,0);
       }else if(hero.job==="gunner"){
@@ -3182,6 +3216,7 @@ export class Wx {
           if (foe.alive && this.dist(foe.pos, center) < 4.4) {
             this.frost.set(foe.uid, { t: 2, stacks: 1, freeze: foe.enemyKind === "boss" ? 0.48 : 1.1 });
             this.cancelThreats(foe.uid);
+            if(foe.enemyKind!=="boss")this.vfx.freezeShell(foe,1.1);
             this.damage(foe, 48, center, 0.4, 0.25, 2, 0, hero.accent, null, true, true);
           }
       } else {
@@ -3237,12 +3272,12 @@ export class Wx {
     e.yaw = n ? Yi(e.yaw, r, t, 14) : r;
   }
   throwMissile(hero, swing, offset) {
-    const kind = hero.job==="wameed"?"arrow":(hero.job==="nada"||hero.job==="roots")?"star":hero.job==="archer"?"arrow":hero.job==="gunner"?"shell":hero.job === "ninja" ? "star" : "crystal";
+    const kind = hero.job==="wameed"?"pulse":hero.job==="roots"?"seed":hero.job==="archer"?"arrow":hero.job==="gunner"?"shell":hero.job === "ninja" ? "star" : "crystal";
     const target = this.nearestFoe(hero.pos, swing.range);
     const angle =
       offset + (target ? Math.atan2(target.pos.x - hero.pos.x, target.pos.z - hero.pos.z) : hero.yaw);
     const mesh = missile(kind),
-      speed = kind === "star" ? 19 : kind==="crystal"?16:14;
+      speed = kind==="pulse"?22:kind==="seed"?19:kind === "star" ? 19 : kind==="crystal"?16:14;
     const pos = hero.pos.clone().setY(kind==="crystal"?1.35:1);
     if(kind==="crystal")this.vfx.ring(pos,hero.accent,.08,.57,.16);
     mesh.position.copy(pos);
@@ -3251,7 +3286,7 @@ export class Wx {
       pos,
       mesh,
       kind,
-      owner: hero.uid,
+      origin:kind==="pulse"?hero.pos.clone():null,owner: hero.uid,
       friendly: true,
       vel: new R(Math.sin(angle) * speed, 0, Math.cos(angle) * speed),
       radius: kind === "star" ? 0.32 : 0.4,
@@ -3263,12 +3298,18 @@ export class Wx {
     });
   }
   arcHit(e, t) {
-    if (e.job==="roots" || e.job==="wameed" || e.job==="nada" || e.job === "mage" || e.job === "ninja" || e.job==="gunner" || e.job==="archer") {
+    if (e.job==="roots" || e.job==="wameed" || e.job === "mage" || e.job === "ninja" || e.job==="gunner" || e.job==="archer") {
       const angles = e.job === "ninja" && t.step === 2 ? [-0.245, 0, 0.245] : [0];
       for (const angle of angles) this.throwMissile(e, t, angle);
       return;
     }
-    if(e.job==="shadow")return this.lineHit(e,t.range,.87,t.dmg,t.knock);
+    if(e.job==="mirror" && e.reflection?.until>this.simClock && e.reflection.echoes<3){
+      const copy=e.reflection;copy.echoes++;
+      this.vfx.slash(copy.pos,-e.yaw,e.accent,6.28,2.55,copy.echoes%2);
+      for(const f of this.enemies)
+        if(f.alive&&f.team!=="ally"&&this.dist(copy.pos,f.pos)<2.55)
+          this.damage(f,Math.round(t.dmg*.52),copy.pos,.35,.1,1,0,e.accent,null,true,true,e);
+    }
     if (e.job === "heavy" && t.step === 2) this.vfx.element("quake", e.pos, e.pos);
     for (const n of this.enemies) {
       if (!n.alive || e.hitSet.has(n.uid)) continue;
@@ -3322,17 +3363,13 @@ export class Wx {
       t=Math.max(1,Math.round(.48*t));i*=.25;e.iFrame=.22;e.guardReady=this.simClock+.85;
       this.vfx.ring(e.pos,e.accent,.45,1.5,.18);
     }
+    if(e.job==="tide"&&e.anim==="skill"&&e.superArmor){
+      t=Math.max(1,Math.round(t*.5));e.iFrame=.19;
+    }
     if(e.job==="roots"&&e.bark>0&&this.simClock<e.barkEnd){
       const blocked=Math.min(e.bark,t);e.bark-=blocked;t-=blocked;
       this.vfx.ring(e.pos,e.accent,.5,1.5,.25);
       if(!t)return;
-    }
-    if(e.job==="sakhr"&&e.anim==="skill"&&e.skillT<.33&&!e.parried){
-      e.parried=true;Ye.perfect();this.vfx.ring(e.pos,e.accent,.4,1.9,.22);return;
-    }
-    if(!d&&(e.kind==="hero"||e.team==="ally")){
-      const covers=h=>h?.alive&&h.garden?.expires>this.simClock&&this.dist(h.garden.center,e.pos)<=3.6;
-      if(covers(this.active())||this.party?.players?.some(p=>covers(p.hero)))t=Math.max(1,Math.round(t*.55));
     }
     if (u && d)
       t = Math.round(
@@ -3361,10 +3398,22 @@ export class Wx {
       if (player) player.contribution = (player.contribution || 0) + Math.min(t, e.hp);
     }
     if(u && d && source?.job==="shadow" && source.alive && source.drainEnd>this.simClock)
-      source.hp=Math.min(source.maxHp,source.hp+Math.min(t,e.hp)*.12);
+      {
+        const hp=source.hp;
+        source.hp=Math.min(source.maxHp,source.hp+Math.min(t,e.hp)*.12);
+        const heal=Math.round(source.hp)-Math.round(hp);
+        if(heal){
+          this.vfx.number(vt(source.pos,1.8),"+"+heal,"heal");
+          this.vfx.ring(source.pos,new ie("#93ffb0"),1.1,.24,.21);
+        }
+      }
     if (d && this.training) this.practiceDamage += Math.min(e.hp, t);
     if (e === this.pilot()) this.onLocalHit?.(n.x-e.pos.x,n.z-e.pos.z);
     ((e.hp -= t), (e.flash = 1));
+    if(this.training && this.livePractice && e===this.active() && e.hp<=0){
+      e.hp=e.maxHp;e.iFrame=1.25;
+      this.vfx.popup(vt(e.pos,1.9),english?"Training · restored":"تدريب · استعدت صحتك");
+    }
     const _ = e.pos.x - n.x,
       m = e.pos.z - n.z,
       f = Math.hypot(_, m) || 1,
@@ -3475,7 +3524,7 @@ export class Wx {
       ((this.defeated += 1),
         (this.kills += 1),
         e.enemyKind !== "boss" && this.maybeDropPotion(e.pos),
-        this.phase === "hunt" && !(this.dawn&&this.challenge) && this.kills >= this.killGoal && this.beginBoss());
+        this.phase === "hunt" && !(this.dawn&&(this.challenge||this.shard?.road)) && this.kills >= this.killGoal && this.beginBoss());
     }
   }
   offerSoul(e) {
@@ -3654,7 +3703,7 @@ export class Wx {
           (t.pos.z += t.vel.z * e));
         continue;
       }
-      if (this.training) {
+      if (this.training && (!this.livePractice||this.inspecting)) {
         t.anim = "idle";
         t.vel.set(0, 0, 0);
         t.pos.lerp(t.home, 1 - Math.exp(-e * 1.6));
@@ -4126,9 +4175,9 @@ export class Wx {
         i.life -= dt;
         i.mesh.position.copy(i.pos);
         i.mesh.position.y += groundHeight(this.scene, i.pos.x);
-        if(i.kind==="arrow")i.mesh.rotation.y=Math.atan2(i.vel.x,i.vel.z);
+        if(i.kind==="arrow"||i.kind==="pulse"||i.kind==="seed")i.mesh.rotation.y=Math.atan2(i.vel.x,i.vel.z);
         else i.mesh.rotation.y += e * (i.kind === "star" ? 25 : 8);
-        i.mesh.rotation.x = i.kind==="crystal"?i.mesh.rotation.x+dt*8:i.kind==="arrow"?0:i.kind === "star" ? 0.35 : e * 6;
+        i.mesh.rotation.x = i.kind==="crystal"?i.mesh.rotation.x+dt*8:(i.kind==="arrow"||i.kind==="pulse"||i.kind==="seed")?0:i.kind === "star" ? 0.35 : e * 6;
         this.vfx.spark(i.pos, i.accent);
         if(i.kind==="shell" && (first||i.life<=0||Math.hypot(i.pos.x,i.pos.z)>this.arenaRadius()+.4)){
           const owner=this.remoteFighters?.find(p=>p.hero.uid===i.owner)?.controller??this;
@@ -4145,12 +4194,18 @@ export class Wx {
           const attacker =
             this.remoteFighters?.find((player) => player.hero.uid === i.owner)?.controller ?? this;
           const shooter=attacker.active();
-          if(shooter.job==="wameed"&&i.kind==="arrow"){
-            if(this.dist(shooter.pos,first.pos)>=4){
+          if(shooter.job==="wameed"&&i.kind==="pulse"){
+            if(this.dist(i.origin,first.pos)>=4){
+              const prev=shooter.focusShots;
               shooter.focusShots=Math.min(3,(shooter.focusShots||0)+1);
-              this.vfx.popup(vt(shooter.pos,2),shooter.focusShots+" / 3");
-            }else i.dmg=Math.round(i.dmg*.55);
+              if(prev<3){
+                this.vfx.ring(shooter.pos,i.accent,.15,shooter.focusShots*.6,.24);
+                xt(.2,500+prev*200,920+prev*200,"sine",.07);
+                if(prev===2)this.vfx.popup(vt(shooter.pos,2.7),english?"Beam ready!":"الشعاع جاهز!");
+              }
+            }else i.dmg=Math.round(i.dmg*.65);
           }
+          if(i.kind==="seed"&&first.boundUntil>this.simClock)i.dmg=Math.round(i.dmg*1.25);
           attacker.damage(first, i.dmg, i.pos, i.knock, 0.14, i.power, 0, i.accent, null, true, true);
           if(i.kind==="crystal" && first.alive && first.team!=="ally"){
             const frost=this.frost.get(first.uid)??{t:0,freeze:0,stacks:0};
@@ -4163,7 +4218,7 @@ export class Wx {
               this.markStatus(first,Gt.ice);
               if(!boss){
                 this.cancelThreats(first.uid);first.ai="recover";first.aiT=.6;
-                this.vfx.grove(first.pos,i.accent,null,.75);
+                this.vfx.freezeShell(first,.75);
               }
               this.vfx.ring(first.pos,i.accent,.22,1.1,.26);
             }
@@ -4444,15 +4499,18 @@ export class Wx {
         : this.damage(e, t, i, n, 0.16, 0, 0, Er, null, !1));
   }
   fillMobs() {
+    if(this.shard?.road)return;
     if (this.training) {
       for (let index = 0; index < 3; index++) {
         if (this.enemies.some((unit) => unit.alive && unit.dummy === index)) continue;
         const x = [0, 2.3, -2.3][index],
           z = [-2.5, -3.6, -3.6][index];
-        const foe = this.spawnEnemy("brute", x, z);
+        const foe = this.livePractice
+          ? this.spawnEnemy(["brute","caster","swarmer"][index], x*1.7,z*1.56)
+          : this.spawnEnemy("brute", x, z);
         foe.dummy = index;
-        foe.hp = foe.maxHp = 600;
-        foe.speed = 0;
+        foe.hp = foe.maxHp = this.livePractice?180:600;
+        if(!this.livePractice)foe.speed = 0;
         foe.home = foe.pos.clone();
       }
       return;
@@ -4876,6 +4934,8 @@ export class Wx {
   checkpoint() {
     try {
       const v = JSON.parse(localStorage.getItem("wahaj-journey-v1"));
+      // Migrate only the parsed copy. Keep the original save until normal progression writes it.
+      if(["sana","sakhr","nada"].includes(v?.job))v.job="warrior";
       const valid = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
       if (
         !v ||
@@ -5311,6 +5371,7 @@ export class Wx {
     return this.arenaSize === "large" ? 1.75 : this.arenaSize === "mid" ? 1.35 : 1;
   }
   arenaRadius() {
+    if(this.shard?.road)return 38;
     return Fr * this.arenaMul();
   }
   pushArena() {
@@ -5615,7 +5676,7 @@ export class Wx {
     return t;
   }
   backToTitle() {
-    rememberTrace(this);this.recording=null;this.echo=null;this.dawn=false;this.shard=null;this.reading=false;this.story=false;this.tower=false;
+    rememberTrace(this);this.recording=null;this.echo=null;endTrail(this);this.dawn=false;this.shard=null;this.reading=false;this.story=false;this.tower=false;
     this.training = this.inspecting = false;
     ((this.paused = !1),
       (this.rageT = 0),
@@ -6483,6 +6544,35 @@ class Qx {
     root.add(rig);root.rotation.y=hero.yaw;root.scale.setScalar(hero.scale);
     this.shimmer(root,mat,pos,life,t=>{mat.opacity=.48+.16*Math.sin(t*20)});
   }
+  freezeShell(foe,life){
+    const root=new Qe(),mat=new De({color:"#78f6ff",transparent:true,depthWrite:false});
+    const shell=new ne(Kt.gem,mat);
+    shell.position.y=1;shell.scale.set(7,11,7);root.add(shell);
+    for(let j=0;j<3;j++){
+      const spoke=new ne(Kt.box,mat);
+      spoke.scale.set(2.2,.23,.23);spoke.rotation.z=j*Math.PI/3;
+      spoke.position.y=2.38;root.add(spoke);
+    }
+    this.shimmer(root,mat,foe.pos,life,t=>{
+      root.visible=foe.alive;root.position.copy(foe.root.position);
+      root.scale.setScalar(Math.min(1,t*15)*foe.scale);
+      mat.opacity=.58+.11*Math.sin(t*11);
+    });
+  }
+  rail(pos,yaw,color,n){
+    const root=new Qe(),mat=new De({color:n===3?"#ffe452":color,transparent:true,depthWrite:false});
+    root.rotation.y=yaw;
+    const beam=new ne(this.bladeGeo,mat);
+    beam.position.set(0,1,7);beam.scale.set(6+n*4,11+n*6,14);root.add(beam);
+    for(let j=0;j<=n;j++){
+      const coil=new ne(Kt.ring,mat);
+      coil.position.set(0,1,1+j*3.2);root.add(coil);
+    }
+    this.shimmer(root,mat,pos,.32,t=>{
+      mat.opacity=1-t*.8;beam.scale.y=(11+n*6)*(1-t);
+      for(let j=1;j<root.children.length;j++)root.children[j].scale.setScalar(.42+t);
+    });
+  }
   grove(pos,color,hero=null,life=hero?2.6:1.55){
     const mat=new De({color,transparent:true,opacity:.82,depthWrite:false});
     const root=new Qe(),count=this.limit===9?4:6;
@@ -6490,7 +6580,11 @@ class Qx {
       const angle=i*2*Math.PI/count,part=new ne(hero?Kt.gem:Kt.spike,mat);
       part.position.set(.56*Math.sin(angle),hero?.82:.36,.56*Math.cos(angle));
       part.rotation.set(.32*Math.cos(angle),0,-.32*Math.sin(angle));
-      part.scale.set(1.25,hero?1.8:3+i%2,1.25);root.add(part);
+      part.scale.set(1.55,hero?3:5+i%2,1.55);root.add(part);
+    }
+    if(hero){
+      const shield=new ne(Kt.ring,mat);shield.position.y=.8;
+      shield.rotation.x=Math.PI/2;root.add(shield);
     }
     this.shimmer(root,mat,pos,life,t=>{
       root.scale.y=Math.min(1,t*12);mat.opacity=.82;
@@ -7329,11 +7423,13 @@ async function ev(s) {
   // Lobby redraw keeps the practice list in sync with unlocks.
   for (const art of al) practiceArt.add(new Option(art.name, art.id));
   let returnClass;
-  function train(job) {
+  function train(job,live=a.training&&a.livePractice) {
     if(!a.training)returnClass=a.discipline;
     Mr();
     u.releaseAll();
-    a.startPractice(job);
+    a.startPractice(job,live);
+    ge("#drill").textContent=live?(english?"Dummies":"دمى"):(english?"Spar":"خصوم");
+    ge("#drill").setAttribute("aria-pressed",String(live));
     document.body.classList.add("training");
     f();
     practiceClass.value = job;
@@ -7344,7 +7440,8 @@ async function ev(s) {
     }
     practiceArt.value = a.activeUlt;
   }
-  ge("#train").onclick = () => train(a.discipline);
+  ge("#train").onclick = () => train(a.discipline,false);
+  ge("#drill").onclick=()=>train(a.discipline,!a.livePractice);
   practiceClass.onchange = () => {
     // Trying a locked class must not change the adventure selection.
     train(practiceClass.value);
@@ -7698,7 +7795,7 @@ function nv(s, e) {
   const t = s.hud;
   if (s.training) {
     ge("#practice-art").disabled = s.stormT > 0;
-    hudText(ge("#practice-score"),s.inspecting ? (english?"Move or attack to begin":"تحرّك أو هاجم للتجربة") : (english?"Damage · ":"الضرر · ") + s.practiceDamage);
+    hudText(ge("#practice-score"),s.inspecting ? (english?"Move or attack to begin":"تحرّك أو هاجم للتجربة") : (english?"Damage · ":"الضرر · ") + s.practiceDamage+(s.livePractice?" · ♥ "+Math.ceil(s.active().hp)+"/"+s.active().maxHp:""));
   }
   if (s.paused)
     ge("#run-info").textContent = [
@@ -7726,7 +7823,7 @@ function nv(s, e) {
     (ge("#heroHp").style.transform = `scaleX(${Math.max(0, t.heroHp / Math.max(1, t.heroMax))})`),
     hudText(ge("#quota"),t.boss
       ? challengeLabel(s) || tr("الزعيم في الحلبة")
-      : challengeLabel(s) || `${english?"Enemies":"الوحوش"}: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
+      : s.shard?.road?s.shard.label:challengeLabel(s) || `${english?"Enemies":"الوحوش"}: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
     ge("#boss").classList.toggle("on", !!t.boss && t.mode === "playing"),
     t.boss &&
       (hudText(ge("#bossName"),t.boss.name),

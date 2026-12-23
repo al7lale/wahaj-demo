@@ -1,12 +1,13 @@
+import {openTrail,walk} from "./trail.js";
 import {ie as Color,R as Vec} from "./three-runtime.js";
 import {en} from "./locale.js";
 import {plate} from "./dawn-scenes.js";
 const say=(ar,eng)=>en?eng:ar;
 export const chapters=[
- ["gold",0,"rectangle","escort","القرية الخافتة","اقترب من الشعلة في الوسط ورافقها إلى المنارة. اضغط الهجوم لإبعاد الحرس.","Dim village","Stay by the central flame. Walk it to the beacon and attack to clear the way."],
- ["forest",2,"bridge","seals","غابة المرايا","المس الأختام الأربعة. الذهب يشفي والبنفسجي يسرّع المهارة.","Mirror forest","Touch four seals. Gold heals, violet recharges skills."],
- ["volcano",6,"square","crystal","مدينة الرماد","احمِ ملجأ السكان في الوسط ١٤ ثانية. أبعد الوحوش عن البلورة.","Ash city","Protect the shelter for 14 seconds. Keep enemies off the crystal."],
- ["cosmic",7,"cross","portals","قلب الشفق","قف على البوابتين لإغلاقهما ثم تفادَ مدارات الكسوف.","Heart of dusk","Stand on both gates to close them. Dodge the eclipse orbits."]
+ ["gold",0,"rectangle","escort","القرية الخافتة","اتبع الماسة الذهبية بين الديار. افتح الطريق وأعد الطفلة إلى المنارة.","Dim village","Follow the diamond and guide the child to the beacon."],
+ ["forest",2,"bridge","seals","غابة المرايا","اعبر الجسر واجمع ذكرى الطفلة لتهدّئ الحارس. الذهب يشفي والبنفسجي يسرّع المهارة.","Mirror forest","Cross the bridge and reclaim the memory to soothe the warden."],
+ ["volcano",6,"square","crystal","مدينة الرماد","أنقذ العالقين ثم احمِ الملجأ ١٤ ثانية. تفادَ الجمر الساقط.","Ash city","Rescue the stranded. Avoid falling fire. Guard the shelter for 14 seconds."],
+ ["cosmic",7,"cross","portals","قلب الشفق","وحّد شظايا الطريق وتفادَ مدارات الكسوف ثم واجه قيده.","Heart of dusk","Reunite the shards and dodge the orbits. Face the eclipse."]
 ];
 const stories=[
  say("راوي المنارات — يا حارس الشفق، نسيت ابنتي وجهي حين خمدت المنارة. أتسمع صوتها في الظل؟","Keeper — My daughter forgot my face when the beacon died. Can you hear her in the shade?"),
@@ -15,8 +16,8 @@ const stories=[
  say("حارس المرآة — اجتمع نورنا المفقود هنا. اكسر قيد الكسوف، ودع للّيل مكانًا.","Mirror warden — Our lost light converges here. Break the eclipse, leave room for night.")
 ];
 export const memories=[
- say("كانت سنا تضيء نوافذ القرية بخطواتها.","Sana once lit the windows with her steps."),
- say("صخر هو من حمل المرآة فوق الجسر كي يعبر الصغار.","Sakhr carried the mirror across the bridge for the children."),
+ say("كانت الطفلة تضيء نوافذ القرية بخطواتها.","The child once lit the windows with her steps."),
+ say("والدي هو من حمل المرآة فوق الجسر كي يعبر الصغار.","My father carried the mirror across the bridge for the children."),
  say("طيف أخفى الناجين في ظلّه حتى برد الرماد.","Tayf hid the survivors in shade until the ash cooled."),
  say("رأى وميض أول فجر من خلال شقّ في الظل.","Wameed saw dawn through a crack in the dark.")
 ];
@@ -25,7 +26,7 @@ export function beginChapter(g){
  const c=chapters[g.wave-1],v=new Vec(g.wave%2?4:-4,0,1);
  g.layout.clamp(v,1);
  g.shard={v,elapsed:0,pulse:0,peace:false,found:!!(g.account.state.memories&(1<<(g.wave-1)))};
- g.eventT=0;
+ openTrail(g,g.shard);g.eventT=0;
  g.narrate?.(c[en?6:4],stories[g.wave-1],c[en?7:5]+" "+say("اتبع النبض الفيروزي للذكرى.","Find the turquoise memory."),[[say("انطلق","Begin"),()=>{}]]);
 }
 export function dawnTick(g,dt){
@@ -35,18 +36,19 @@ export function dawnTick(g,dt){
  const light=Math.floor(s.elapsed/5)%2===0;
  if(s.pulse<=0){
    s.pulse=.7;
-   if(!s.found){g.vfx.ring(s.v,cyan,.2,1.15,.78);g.vfx.burst(s.v,cyan,4,2)}
+   if(s.road&&!s.found){g.vfx.ring(s.v,cyan,.2,1.15,.78);g.vfx.burst(s.v,cyan,4,2)}
    if(g.wave===2)for(const x of [-4,4])g.vfx.ring(new Vec(x,0,0),(x>0)===light?gold:violet,1.7,2.9,.8);
  }
  if(g.wave===2 && Math.abs(Math.abs(h.pos.x)-4)<2.5&&Math.abs(h.pos.z)<2.3){
    if((h.pos.x>0)===light)h.hp=Math.min(h.maxHp,h.hp+dt*4);
    else h.cd=Math.max(0,h.cd-dt*.8);
  }
- if(!s.found&&h.pos.distanceTo(s.v)<1.4){
+ if(s.road&&!s.found&&h.pos.distanceTo(s.v)<1.4){
    s.found=true;
    const ok=g.account.memory(g.wave);
    g.banner(ok?"+10 ◆":say("تعذر الحفظ","Save failed"),say("راوي المنارات","Keeper"),memories[g.wave-1],3);
  }
+ if(s.road)walk(g,s,h,dt);
 }
 export function mirror(g,boss){
  if(g.wave===4){boss.name=say("قيد الكسوف","Eclipse bond");return}

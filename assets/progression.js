@@ -1,6 +1,6 @@
 import {classes} from "./embers.js";
 import {dayNumber,wardrobe} from "./journey.js";
-export const dawnKeys=["sana","sakhr","tayf","wameed","nada","madar"];
+export const dawnKeys=["tayf","wameed","madar"];
 export const dailyCoins=[25,30,35,40,45,50,100];
 export const quests={kill:[8,25],skill:[3,20],boss:[1,40]};
 export const prices={archer:150,shadow:350};
@@ -19,11 +19,12 @@ export function profile(storage,clock=dayNumber){
     s.chapter=Math.min(4,integer(s.chapter)||1);
     s.cleared=Math.min(4,integer(s.cleared));
     s.memories=integer(s.memories)&15;
+    if(s.cleared>=3)s.unlocks.tayf=true;
     if(s.cleared===4)s.unlocks.roots=true;
     if(s.peak>=5)s.unlocks.tide=true;
     s.owned=Object.fromEntries(wardrobe.filter(item=>s.owned?.[item.id]===true).map(item=>[item.id,true]));
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>
-      Object.hasOwn(classes,job)&&Number.isSafeInteger(id)&&(id>=0&&id<=1000000||s.owned[id])));
+      (Object.hasOwn(classes,job)||["sana","sakhr","nada"].includes(job))&&Number.isSafeInteger(id)&&(id>=0&&id<=1000000||s.owned[id])));
     s.weapon=Math.min(5,s.weapon);s.skill=Math.min(5,s.skill);
     return s;
   }
@@ -47,7 +48,7 @@ export function profile(storage,clock=dayNumber){
     const n=integer(s.daily[name]);
     if(n<goal){s.daily[name]=n+1;if(n+1===goal)s.coins+=coins}
     if(!s.daily.bonus && Object.keys(quests).every(k=>s.daily[k]>=quests[k][0])){
-      s.gems+=20;s.daily.bonus=true;s.unlocks.nada=true;
+      s.gems+=20;s.daily.bonus=true;
     }
   }
   refresh();
@@ -82,7 +83,7 @@ export function profile(storage,clock=dayNumber){
         if(chapter===4&&!["share","watch"].includes(decision))return false;
         if(chapter>s.cleared){
           s.cleared=chapter;s.gems+=25;s.coins+=40;if(chapter===4)s.unlocks.roots=true;
-          if(chapter<=3)s.unlocks[dawnKeys[chapter-1]]=true;
+          if(chapter===3)s.unlocks.tayf=true;
         }
         if(chapter===2&&decision==="peace")s.owned[-5]=true;
         if(chapter===4)s.ending=decision;
@@ -159,6 +160,7 @@ export function profile(storage,clock=dayNumber){
   };
 }
 export function available(game,id){
+  if(!Object.hasOwn(classes,id))return false;
   if(id==="gunner")return game.gunnerUnlocked;
   return ![...dawnKeys,"archer","dragon","shadow","roots","tide","mirror"].includes(id)||game.account.state.unlocks[id]===true;
 }
