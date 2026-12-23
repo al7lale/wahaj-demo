@@ -5,6 +5,7 @@ import { ne as Mesh, De as Basic, _n as Ring, cs as Gem } from "./three-runtime.
 
 const byId = id => document.getElementById(id);
 const cacheKey = "wahaj-dedicated";
+const validInvite = /^[A-HJ-NP-Z2-9]{8}$/;
 const isEnglish = () => document.documentElement.lang === "en";
 const t = (ar, en) => isEnglish() ? en : ar;
 function restore() {
@@ -44,7 +45,8 @@ function setupPanel() {
     <form id="coop-form"><input id="coop-key" dir="ltr" maxlength="8" required>
     <button id="coop-join"></button></form>
   </div>
-  <button dir="ltr" id="coop-code" hidden></button><p id="coop-list"></p>
+  <div id="coop-invite" hidden><button dir="ltr" id="coop-code" hidden></button>
+    <button id="coop-share"></button></div><small id="coop-note" role="status"></small><p id="coop-list"></p>
   <button id="coop-ready" hidden></button><button id="coop-close"></button>`;
   const hud = document.createElement("div");
   hud.id = "coop-hud";
@@ -54,7 +56,10 @@ function setupPanel() {
 }
 
 export function setupCoop(legacy, game, api, startUi, unlock) {
-  if (!document.querySelector('meta[name="wahaj-lan"]')) return legacy;
+  const network=document.querySelector('meta[name="wahaj-lan"]');
+  if(!network)return legacy;
+  const friends=network.content==="playtest";
+  if(friends)document.documentElement.classList.add("friends");
   const { open, panel, hud } = setupPanel();
   const status = byId("coop-status"), code = byId("coop-code"), ready = byId("coop-ready");
   // The hero plate can wrap after a relic pickup, language change or a boss
@@ -97,15 +102,20 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     icon.scale.set(.19,.19,path ? .33 : goal.count ? .35 : .62);
     icon.material.color.set(goal.count?"#fff5c2":color);
   }
+  const invite=byId("coop-invite"),share=byId("coop-share"),note=byId("coop-note");
+  const invited=new URLSearchParams(location.search).get("room")?.toUpperCase();
+  if(validInvite.test(invited))byId("coop-key").value=invited;
+  share.textContent=t("مشاركة الدعوة","Share invite");
+  code.setAttribute("aria-label",t("نسخ رمز الغرفة","Copy room code"));
   let session;
   function actions(show) {
     byId("coop-actions").hidden = !show;
-    ready.hidden = code.hidden = true;
+    ready.hidden = code.hidden = invite.hidden = true;note.textContent="";
     byId("coop-list").textContent = "";
     byId("coop-resume").hidden = !restore()?.token;
   }
   byId("open-room").addEventListener("click", () => {
-    open.textContent = t("مغامرة الخادم · ١–٤", "Server adventure · 1–4");
+    open.textContent = friends?t("أونلاين · غرفة برمز (٢–٤)","Online · private room (2–4)"):t("مغامرة الخادم · ١–٤", "Server adventure · 1–4");
   });
   open.onclick = () => {
     byId("room").close();
@@ -119,6 +129,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     status.textContent = t("التقدّم مشترك في هذه الجلسة · لا يتوقف القتال عند الإيقاف المؤقت",
       "Shared session progress · Combat continues while paused");
     actions(true);
+    if(validInvite.test(byId("coop-key").value))status.textContent=t("وصلتك دعوة · اضغط انضمام","Invitation ready · tap Join");
     panel.showModal();
   };
   function transmit(s, data) {
@@ -240,15 +251,21 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   function receive(s, msg) {
     if (msg.type === "ended") return fail(s);
     if (msg.type === "lobby") {
-      code.hidden = ready.hidden = false;
+      code.hidden = ready.hidden = invite.hidden = false;
       code.textContent = msg.code;
       const me = msg.roster[msg.slot];
       status.textContent = t("شارك الرمز قبل الجاهزية · تبدأ الجولة عند جاهزية الجميع",
         "Share the code first. Starts when everyone is ready.");
-      ready.disabled = me.ready;
+      const alone=friends&&msg.roster.length<2;
+      if(alone)status.textContent=t("بانتظار صديق · اضغط الرمز لنسخه أو شارك الدعوة","Waiting for a friend · tap code to copy or share invite");
+      ready.disabled = me.ready||alone;
       ready.textContent = me.ready ? t("بانتظار الفريق", "Waiting") : t("جاهز", "Ready");
-      byId("coop-list").textContent = msg.roster.map(p =>
-        (p.ready ? "✓ " : "◇ ") + p.nick + " · " + (isEnglish() ? p.job : classes[p.job].name)).join("\n");
+      byId("coop-list").replaceChildren(...msg.roster.map(p=>{
+        const row=document.createElement("span");
+        row.textContent=(p.ready ? "✓ " : "◇ ")+p.nick+" · "+(isEnglish()?p.job:classes[p.job].name);
+        row.style.display="block";
+        return row;
+      }));
     } else if (msg.type === "play") {
       s.token = msg.token;
       s.code = msg.code;
@@ -277,8 +294,12 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     }
   }
   function connect(s) {
-    const endpoint = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/team";
+    const endpoint = new URL(friends?"./team":"/team",location.href);
+    endpoint.protocol=location.protocol==="https:"?"wss:":"ws:";
     const ws = s.socket = new WebSocket(endpoint);
+    const timeout=setTimeout(()=>{if(session===s&&s.socket===ws&&ws.readyState===0)ws.close()},15000);
+    ws.addEventListener("open",()=>clearTimeout(timeout));
+    ws.addEventListener("close",()=>clearTimeout(timeout));
     ws.onopen = () => transmit(s, { coop: 1, create: !s.code, code: s.code, token: s.token,
       job: game.discipline, nick: byId("hero-name").value, girl: game.avatarIndex === 2, suit: game.account.equipped(game.discipline,game.progress) });
     ws.onmessage = evt => {
@@ -305,14 +326,39 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   panel.oncancel = () => { if (session) close(); };
   byId("coop-create").onclick = () => join({});
   byId("coop-resume").onclick = () => join(restore());
+  byId("coop-key").onpaste=e=>{
+    const raw=e.clipboardData?.getData("text")||"";
+    const key=(raw.match(/[?&]room=([a-z2-9]{8})/i)?.[1]||raw.replace(/[\s-]/g,"")).toUpperCase();
+    if(validInvite.test(key)){e.preventDefault();byId("coop-key").value=key}
+  };
   byId("coop-form").onsubmit = e => {
     e.preventDefault();
     const key = byId("coop-key").value.trim().toUpperCase();
-    if (key.length === 8) join({code:key});
+    if (validInvite.test(key)) join({code:key});
     else status.textContent = t("الرمز ثمانية أحرف وأرقام", "Enter the eight-character code");
   };
   ready.onclick = () => transmit(session, { type:"ready" });
-  code.onclick = () => navigator.clipboard?.writeText(code.textContent).catch(() => {});
+  async function copy(value){
+    try{
+      await navigator.clipboard.writeText(value);
+      note.textContent=t("تم النسخ ✓","Copied ✓");
+    }catch{
+      note.textContent=value;note.style.userSelect="text";
+    }
+  }
+  code.onclick=()=>copy(code.textContent);
+  share.onclick=async()=>{
+    const url=new URL(location.href);
+    url.search="";
+    url.hash="";
+    url.searchParams.set("room",code.textContent);
+    const text=t("وهج ٢ · رمز الغرفة ","WAHAJ II · Room ")+code.textContent;
+    if(navigator.share){
+      try{await navigator.share({title:"WAHAJ II",text,url:url.href});return}
+      catch(err){if(err.name==="AbortError")return}
+    }
+    await copy(text+"\n"+url.href);
+  };
   function input(s, keys) { transmit(s, { type:"input", seq:++s.seq, keys }); }
   return {
     close,

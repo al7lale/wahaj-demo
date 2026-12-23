@@ -303,7 +303,7 @@ function lobby(room) {
   for (const m of room.members) welcome(room, m);
 }
 
-function hub({ weights = defaults, rooms = new Map(), makeSeed = () => randomInt(2 ** 32) } = {}) {
+function hub({ minPlayers = 1, weights = defaults, rooms = new Map(), makeSeed = () => randomInt(2 ** 32) } = {}) {
   function destroy(room) {
     clearInterval(room.timer);
     room.closed = true;
@@ -403,6 +403,7 @@ function hub({ weights = defaults, rooms = new Map(), makeSeed = () => randomInt
       member.seq = msg.seq;
       room.game.party.input(room.members.indexOf(member), controls(msg.keys));
     } else if (msg.type === "ready" && !room.starting) {
+      if(room.members.length < minPlayers)return;
       member.ready = true;
       lobby(room);
       if (room.members.every(m => m.ready)) {

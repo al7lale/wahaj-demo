@@ -178,7 +178,8 @@ export function setupRooms(game, api, startUi, unlock) {
   }
   get("open-room").onclick = () => {
     const offline=document.documentElement.classList.contains("lightapp");
-    show(offline?(en?"Choose 1 to 3 bots. Online rooms are unavailable in this edition.":"اختر من رفيق واحد إلى ٣ رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):"اختر إنشاء غرفة أو أدخل رمز صديقك");
+    const friends=local?.content==="playtest";
+    show(friends?(en?"Share a code with friends or play offline with bots.":"شارك رمز غرفة مع ربعك أو العب مع بوتات."):offline?(en?"Choose 1 to 3 bots. Online rooms are unavailable in this edition.":"اختر من رفيق واحد إلى ٣ رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):"اختر إنشاء غرفة أو أدخل رمز صديقك");
     get("room-role").textContent=(en?"Your hero · ":"بطلك · ")+classes[game.discipline].name;
     get("room-title").textContent=en?"Team play":"لعب جماعي";
     get("bots").textContent=en?"Choose bots (1–3)":"اختر البوتات (١–٣)";
