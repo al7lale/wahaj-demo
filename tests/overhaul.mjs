@@ -132,3 +132,18 @@ test("Spark waits 15s, prioritizes one bolt, then marks a boss",()=>{
  g.companion(h);assert.ok(!b.weakUntil);
  g.simClock+=15.1;g.companion(h);assert.ok(b.weakUntil>g.simClock);
 });
+
+import {Party} from '../assets/party.js';
+import {partyAPI} from '../assets/game.js';
+import {classes as rosterClasses} from '../assets/embers.js';
+test('selected companions fight in the requested slots across the roster',()=>{
+ const roster=Object.keys(rosterClasses);
+ for(let i=0;i<roster.length;i+=3){
+   const jobs=[0,1,2,3].map(n=>roster[(i+n)%roster.length]);
+   const g=run(jobs[0]), team=new Party(g,partyAPI(g),jobs,0,true);
+   tick(g,420);
+   assert.deepEqual(team.players.map(p=>p.hero.job),jobs);
+   for(const {hero,bot} of team.players.slice(1)) assert.ok(bot && Number.isFinite(hero.pos.x+hero.pos.z+hero.hp));
+   team.close();
+ }
+});

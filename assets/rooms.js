@@ -181,20 +181,78 @@ export function setupRooms(game, api, startUi, unlock) {
     show(offline?(en?"Fight alongside three bots. Online rooms are unavailable in this edition.":"قاتل مع ثلاثة رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):"اختر إنشاء غرفة أو أدخل رمز صديقك");
     get("room-role").textContent=(en?"Your hero · ":"بطلك · ")+classes[game.discipline].name;
     get("room-title").textContent=en?"Team play":"لعب جماعي";
-    get("bots").textContent=en?"Play with 3 bots":"العب مع ٣ بوتات";
+    get("bots").textContent=en?"Select 3 bots":"اختر ٣ بوتات";
   };
   get("leave-room").onclick = close;
   dialog.oncancel = (event) => {
     event.preventDefault();
     close();
   };
-  get("bots").onclick = () => game.beforeBattle(()=>{
-    if (session || game.party) return;
+  const picker = get("bot-picker");
+  let availableBots = [], chosen = [];
+  const selectionKey = () => "wahaj-bots-v1:" + game.discipline;
+  function drawParty() {
+    get("pick-count").textContent = chosen.length + " / 3";
+    get("pick-go").disabled = chosen.length !== 3;
+    get("pick-slots").replaceChildren(...[0,1,2].map(i=>{
+      const slot = document.createElement("button"), job = chosen[i];
+      slot.disabled = !job;
+      slot.textContent = job ? classes[job].name + " ×" : "＋ " + (i+1);
+      if(job) slot.setAttribute("aria-label",(en?"Remove ":"إزالة ")+classes[job].name);
+      slot.onclick = () => { chosen.splice(i,1); drawParty(); };
+      return slot;
+    }));
+    for(const card of get("pick-grid").children){
+      const i = chosen.indexOf(card.dataset.hero);
+      card.setAttribute("aria-pressed", String(i >= 0));
+      card.dataset.order = i >= 0 ? String(i+1) : "";
+      card.disabled = i < 0 && chosen.length === 3;
+    }
+  }
+  get("bots").onclick = () => {
+    if (session || game.party || picker.open) return;
+    availableBots = Object.keys(classes).filter(job => job !== game.discipline);
+    chosen = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(selectionKey()));
+      if(Array.isArray(saved) && saved.length===3 && new Set(saved).size===3 &&
+          saved.every(job=>availableBots.includes(job))) chosen = saved;
+    } catch {}
+    get("pick-title").textContent = (en?"Choose allies for ":"اختر رفاق ")+classes[game.discipline].name;
+    get("pick-back").textContent = en?"Back":"رجوع";
+    get("pick-random").textContent = en?"Random":"اختيار عشوائي";
+    get("pick-go").textContent = en?"Start adventure":"ابدأ المغامرة";
+    get("pick-grid").replaceChildren(...availableBots.map(job=>{
+      const card = document.createElement("button"), face = document.createElement("span");
+      const tile = document.querySelector('#practice-picks [data-job="'+job+'"]');
+      face.className = "bot-face" + (tile.classList.contains("starter") ? " starter" : "");
+      face.style.cssText = tile.style.cssText;
+      card.dataset.hero = job;
+      card.append(face,classes[job].name);
+      card.onclick = () => {
+        const i = chosen.indexOf(job);
+        if(i>=0) chosen.splice(i,1);
+        else if(chosen.length<3) chosen.push(job);
+        drawParty();
+      };
+      return card;
+    }));
+    drawParty();
+    picker.showModal();
+    get("pick-grid").scrollTop=0;
+  };
+  get("pick-back").onclick = () => picker.close();
+  get("pick-random").onclick = () => {
+    const pool = [...availableBots];
+    chosen = [0,1,2].map(()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+    drawParty();
+  };
+  get("pick-go").onclick = () => game.beforeBattle(()=>{
+    if (session || game.party || chosen.length !== 3 || !picker.open) return;
+    const team = [game.discipline,...chosen];
+    try { localStorage.setItem(selectionKey(), JSON.stringify(chosen)); } catch {}
+    picker.close();
     unlock();
-    const pool = ["heavy", "mage", "ninja", "samurai", "warrior", "lancer"].filter(
-      (job) => job !== game.discipline,
-    );
-    const team = [game.discipline, pool.shift(), pool.shift(), pool[Math.floor(Math.random() * pool.length)]];
     session = { host: true, bots: true, links: [], size: game.arenaSize };
     play(session, team, 0, game.arenaSize);
     game.banner("فرقة وهج", "٣ بوتات معك", "اقترب من رفيقك لإنعاشه", 1.7);

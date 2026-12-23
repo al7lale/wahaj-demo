@@ -196,7 +196,7 @@ export class Party {
     const target = rescue ? down.hero : foe;
     if (!target) return idle();
     const dist = g.dist(h.pos, target.pos);
-    const ranged = ["mage", "ninja"].includes(h.job);
+    const ranged = ["mage", "ninja", "archer", "gunner", "wameed", "roots"].includes(h.job);
     const reach = ranged ? 8.4 : h.job === "lancer" ? 2.7 : 2.15;
     let move = dist > (rescue ? 1.25 : ranged ? 6.3 : 1.85) ? 1 : !rescue && ranged && dist < 3.4 ? -0.8 : 0;
     const attack = !!foe && g.dist(h.pos, foe.pos) < reach;

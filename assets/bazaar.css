@@ -57,3 +57,18 @@
  #market .look{padding:6px}
  #fit{flex-basis:34%}
 }
+
+#bot-picker[open]{display:flex;flex-direction:column;gap:8px;box-sizing:border-box;width:min(740px,96vw);max-height:95vh;max-height:95dvh;padding:12px;color:#fff2c9;background:linear-gradient(155deg,#182a46,#091023);border:1px solid #e5b663;border-radius:18px;margin:auto;overflow:hidden}
+#bot-picker::backdrop{background:#020818d9}
+#bot-picker header,#bot-picker footer,#pick-slots{display:flex;align-items:center;gap:7px;justify-content:space-between;flex:none}
+#pick-count{direction:ltr;color:#75ffe1}
+#bot-picker button{position:relative;flex:1;min-width:0;min-height:40px;padding:3px;border-radius:10px;background:#1a2b43;color:#fff;border:1px solid #526380;font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
+#bot-picker button:disabled{opacity:.55;cursor:default}
+#bot-picker #pick-go{background:#ffcf76;color:#191931;font-weight:bold;flex:1.5}
+#pick-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#pick-grid button{font-size:12px;line-height:1.35;touch-action:pan-y}
+#pick-grid .bot-face{display:block;margin:0 auto 3px;width:clamp(45px,14vh,70px);max-width:100%;aspect-ratio:1;border-radius:10px;background:url(./guild-small.webp) 0 0/500% 200%}
+#pick-grid .bot-face.starter{background-image:url(./champions.webp);background-size:300% 200%}
+#pick-grid [aria-pressed=true],#pick-slots button:enabled{border-color:#6cf8d3;background:#115052}
+#pick-grid [aria-pressed=true]::after{content:attr(data-order);position:absolute;top:2px;right:2px;width:21px;line-height:21px;border-radius:50%;background:#79ffda;color:#082038;font-weight:bold}
+@media(max-width:680px){#pick-grid{grid-template-columns:repeat(4,1fr)}#bot-picker button{font-size:12px}}
