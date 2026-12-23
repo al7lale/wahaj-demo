@@ -35,7 +35,7 @@ try{
  frames.sort((a,b)=>b-a);
  const slow=frames.slice(0,Math.ceil(frames.length/100));
  return {late,renderer,count:frames.length,elapsed:last-start,low1:1000*slow.length/slow.reduce((a,b)=>a+b,0),fps:frames.length*1000/(last-start),ms:(last-start)/frames.length,worst:Math.max(...frames),peak,tris,drift,buffer:__view.buffer,mode:__WAHAJ.mode,realm:__WAHAJ.realm,combo:__WAHAJ.combo,wave:__WAHAJ.wave}
- },label==="minute");
+ },label==="minute"||label==="minute13");
  console.log(result);
  console.log(await p.evaluate(()=>[...document.querySelectorAll("#topbar,#leftmeta,#heroplate,#wave,#boss,#combo,#quota")].map(e=>[e.id,e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight,getComputedStyle(e).display])));await p.screenshot({path:base+".png"});await p.keyboard.press("c");await p.waitForTimeout(400);await p.screenshot({path:base+"-third.png"});
  fs.writeFileSync(base+".json",JSON.stringify({...result,errors},null,2));if(errors.length||result.drift>.001||result.mode!=="playing")throw Error(JSON.stringify(errors));

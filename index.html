@@ -157,11 +157,17 @@
     <progress id="model-progress" aria-label="تحميل المجسمات" value="0" max="10"></progress>
     <main id="title" class="on">
       <div class="extras">
+        <button id="tower" type="button">♜ برج الزعماء</button>
+        <button id="open-market" type="button">◈ المتجر والمهام</button>
         <button id="train" type="button">✦ ساحة التجربة</button>
         <button type="button" id="open-gifts">الهدايا والأزياء</button>
         <button type="button" id="open-league">♛ دوري وهج</button
         ><button type="button" id="continue" hidden></button>
       </div>
+      <dialog id="market" aria-labelledby="balance">
+        <header><strong id="balance"></strong><button type="button" id="market-close">عودة</button></header>
+        <div id="receipt" role="status"></div><section id="shelves"></section>
+      </dialog>
       <dialog id="league">
         <h2>دوري وهج</h2>
         <p id="season-label"></p>

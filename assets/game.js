@@ -13,7 +13,8 @@ import { setupCoop } from "./coop.js";
 import { record, setupSeason, showContinue } from "./season.js";
 import { icon, milestone, costume } from "./journey.js";
 import { setupRooms } from "./rooms.js";
-import { signatureWeapon, missile, elementalFX } from "./arts.js";
+import {profile,available,award} from "./progression.js";
+import { emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
 import { setupLobby } from "./lobby.js";
 const preferences = {
   ...tuningDefaults,
@@ -1088,7 +1089,7 @@ function ko(s, e, t) {
   i.name = "chosen-weapon";
   i.add(trimWeapon(signatureWeapon(s, e), e));
   n.add(i);
-  if (e === "star") s.rig.getObjectByName("handslotl")?.add(i.clone(true));
+  if (e === "star"||e==="fists") s.rig.getObjectByName("handslotl")?.add(i.clone(true));
 }
 function outfit(hero, job, lib, levels) {
   const info = classes[job];
@@ -1106,7 +1107,7 @@ function outfit(hero, job, lib, levels) {
   old?.material.dispose();
   old?.removeFromParent();
   const crest = new ne(
-    lib.regalia.getObjectByName("crown-" + (job==="gunner"?"lancer":job)).geometry,
+    lib.regalia.getObjectByName("crown-" + ({gunner:"lancer",shadow:"heavy",archer:"lancer",dragon:"samurai"}[job]??job)).geometry,
     new We({
       vertexColors: true,
       metalness: 0.32,
@@ -1503,7 +1504,7 @@ function wx(s) {
   if (s.anim === "run" && s.kind === "hero" && s.vel.length() < (s.clipName === "Walking_A" ? 4 : 3.2))
     return "Walking_A";
   if ((s.style === "staff" || s.style === "star") && s.anim === "attack") return "Spellcast_Shoot";
-  if(s.job==="gunner" && ["attack","skill"].includes(s.anim))return "Spellcast_Shoot";
+  if((s.job==="gunner"||s.job==="archer") && ["attack","skill"].includes(s.anim))return "Spellcast_Shoot";
   if (s.anim === "skill" && s.job === "mage") return "Spellcasting";
   if (s.anim === "skill" && s.job === "samurai") return "1H_Melee_Attack_Slice_Diagonal";
   if (s.anim === "finisher" && ["wind", "dark", "ice"].includes(s.art)) return "Spellcasting";
@@ -2300,6 +2301,7 @@ export class Wx {
         });
     return e;
   }
+  account=profile({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
   gunnerUnlocked = (()=>{try{return localStorage.getItem("wahaj-forge-v1")==="won"}catch{return false}})();
   chapter(){
     return this.story && [
@@ -2312,7 +2314,10 @@ export class Wx {
     const c=this.chapter();
     if(c)this.banner((english?"Chapter ":"الفصل ")+this.wave+"/3",c[english?6:4],c[english?7:5],3);
   }
-  startRun(training = false, story=false) {
+  startRun(training = false, story=false,tower=false) {
+    this.account.refresh();
+    this.tower=!!tower&&!story&&!training&&!this.party;
+    if(this.tower)this.nextRunSeed=347;
     this.story=!!story && !training && !this.party;
     if(this.story)this.nextRunSeed=2026;
     this.assisted = false;
@@ -2342,6 +2347,8 @@ export class Wx {
     const e = this.heroes[this.activeIndex];
     ((e.name = this.heroName),
       outfit(e, this.discipline, this.lib, this.progress.levels),
+      (e.drainEnd=0),
+      (e.cdMax*=this.party?1:1-.06*this.account.state.skill),
       dress(e, this.progress.suit),
       (e.alive = !0),
       (e.hp = e.maxHp),
@@ -2399,8 +2406,8 @@ export class Wx {
       this.rollRun(),
       training && (this.runBiomes[0] = "abyss"),
       this.applyRound(1),
-      this.fillMobs(),
-      this.banner("الدائرة 1", this.biomeLabel(1), `${e.name} · ${Tr[this.roundWave]}`, 2),
+      this.tower?this.beginBoss():this.fillMobs(),
+      this.tower||this.banner("الدائرة 1", this.biomeLabel(1), `${e.name} · ${Tr[this.roundWave]}`, 2),
       (this.booted = !0));
     this.announceChapter();
   }
@@ -2634,6 +2641,9 @@ export class Wx {
       (e.swing = si("light", t, e.style)),
       e.hitSet.clear());
     const swing = e.swing;
+    if(e.job==="archer")Object.assign(swing,{range:13,wind:.10,end:.41,dmg:11,knock:.85});
+    if(e.job==="dragon")Object.assign(swing,{range:2.25,wind:.06,end:.24,arc:2.25,dmg:[17,19,31][t]});
+    if(e.job==="shadow")Object.assign(swing,{range:5,arc:.74,wind:.13,end:.42,dmg:[26,31,42][t]});
     if(e.job==="gunner")Object.assign(swing,{range:13,wind:.21,end:.69,dmg:38,knock:3.5});
     if (e.job === "mage")
       Object.assign(swing, { range: 10, arc: 1.05, wind: 0.17, end: 0.43, dmg: [21, 24, 35][t] });
@@ -2696,6 +2706,7 @@ export class Wx {
       this.vfx.ring(e.pos, new ie("#d7f6ff"), 0.12, 1.7, 0.26));
   }
   startSkill() {
+    award(this,"skill");
     const e = this.pilot();
     e.restartClip = true;
     e.parried = false;
@@ -2727,6 +2738,13 @@ export class Wx {
     }
     const pilot = this.pilot();
     if (!pilot.alive) return;
+    if(e===0 && (pilot.job==="dragon"||pilot.job==="shadow")){
+      this.aimAssist(pilot,.1,false);
+      pilot.hitSet.clear();
+      const dragon=pilot.job==="dragon";
+      this.vfx.signature(dragon?"dragon":"lance",pilot.pos.clone(),pilot.yaw);
+      this.lineHit(pilot,8,dragon?2.1:1.15,dragon?63:88,6);
+    }
     pilot.anim = "finisher";
     pilot.art = this.loadout[e];
     pilot.animT = 0;
@@ -2744,7 +2762,7 @@ export class Wx {
 
       (this.slowT = 0.12),
       (this.timeScale = 0.45),
-      this.banner("", Bn(this.activeUlt).name, "", 1.1),
+      this.banner("",e===0&&pilot.job==="dragon"?(english?"Dragon awakening":"استدعاء التنين"):e===0&&pilot.job==="shadow"?(english?"Midnight lance":"رمح الظلام"):Bn(this.activeUlt).name, "", 1.1),
       Ye.finisher(),
       artSound(this.activeUlt));
     const t = this.pilot();
@@ -2928,7 +2946,7 @@ export class Wx {
       }
       if (((n.t += t), (e.animT = n.t), !n.fx && n.t >= n.wind)) {
         ((n.fx = !0),
-          !["mage", "ninja","gunner"].includes(e.job) &&
+          !["mage", "ninja","gunner","archer"].includes(e.job) &&
             this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.side ? (n.side>0?0:1) : n.step),
           e.job === "mage"
             ? xt(0.28, 560, 1260, "sine", 0.095)
@@ -2936,7 +2954,7 @@ export class Wx {
               ? en(0.14, 6800, 1600, 2, 0.16, "highpass")
               : Ye.swing(e.job === "heavy", n.step),
           this.forward(e.yaw, Ee));
-        const i = e.job==="gunner"?-1.4:e.job === "mage" || e.job === "ninja" ? 0 : n.kind === "heavy" ? 1.35 : 0.7;
+        const i = e.job==="archer"?0:e.job==="gunner"?-1.4:e.job === "mage" || e.job === "ninja" ? 0 : n.kind === "heavy" ? 1.35 : 0.7;
         ((e.vel.x += Ee.x * i),
           (e.vel.z += Ee.z * i),
           n.step === 2 &&
@@ -2954,6 +2972,9 @@ export class Wx {
         const i = e.pos.clone().addScaledVector(Ee, 1.15);
         this.vfx.shockwave(i, e.accent, 2.15);
       }
+      if(e.job==="archer" && n.kind==="light" && n.t>=n.wind+.09 && !n.second){
+        this.throwMissile(e,n,0);n.second=true;
+      }
       n.t >= n.end &&
         (n.kind === "light" && n.step < 2
           ? ((this.chainT = e.style === "axe" ? 0.42 : e.style === "spear" ? 0.22 : 0.3),
@@ -2965,7 +2986,7 @@ export class Wx {
   }
   updateSkill(e, t) {
     if (((e.skillT += t), (e.animT = e.skillT), e.kind === "hero" || e.driven)) {
-      if (e.job === "mage" || e.job === "ninja" || e.job==="gunner" || e.job === "samurai") {
+      if (e.job === "mage" || e.job === "ninja" || ["gunner","dragon","shadow","archer"].includes(e.job) || e.job === "samurai") {
         this.specialSkill(e);
         return;
       }
@@ -3043,6 +3064,10 @@ export class Wx {
   specialSkill(hero) {
     const time = hero.skillT;
     hero.vel.set(0, 0, 0);
+    if(hero.job==="archer" && time<.24){
+      hero.vel.set(-Math.sin(hero.yaw)*11,0,-Math.cos(hero.yaw)*11);
+      hero.iFrame=Math.max(hero.iFrame,.07);
+    }
     if (hero.job === "ninja") {
       hero.iFrame = Math.max(hero.iFrame, 0.12);
       if (hero.skillHits < 3 && time >= 0.04 + 0.15 * hero.skillHits) {
@@ -3059,7 +3084,20 @@ export class Wx {
       }
     } else if (!hero.skillHits && time >= 0.32) {
       hero.skillHits++;
-      if(hero.job==="gunner"){
+      if(hero.job==="archer"){
+        const center=(this.nearestFoe(hero.pos,14)??hero).pos.clone();
+        this.vfx.signature("rain",center,0);
+        this.vfx.ring(center,hero.accent,.25,3.6,.52);
+        for(const foe of [...this.enemies])if(foe.alive && foe.team!=="ally" && this.dist(foe.pos,center)<=3.6)
+          this.damage(foe,56,center,1,.26,2,0,hero.accent,null,true,true);
+      }else if(hero.job==="dragon"){
+        this.vfx.signature("wave",hero.pos.clone(),hero.yaw);
+        this.lineHit(hero,6,2,62,6);
+      }else if(hero.job==="shadow"){
+        hero.drainEnd=this.simClock+4;
+        this.vfx.slash(hero.pos,hero.yaw,hero.accent,Math.PI*2,4.4,2);
+        this.radialHit(hero,4.4,49,2,.35,2,0);
+      }else if(hero.job==="gunner"){
         for(const offset of [-.28,0,.28])this.throwMissile(hero,{range:14,dmg:31,knock:3,power:2},offset);
       }else if (hero.job === "mage") {
         const center = (this.nearestFoe(hero.pos, 11) ?? hero).pos.clone();
@@ -3114,7 +3152,7 @@ export class Wx {
       c < -0.2 ||
         c > t + o.radius ||
         h > n ||
-        (e.hitSet.add(o.uid), this.damage(o, i, e.pos, r, 0.16, 1, 0, e.accent, null, !1, !0));
+        (e.hitSet.add(o.uid), this.damage(o, i, e.pos, r, 0.16, 1, 0, e.accent, null, e.job==="shadow"||e.job==="dragon", !0));
     }
   }
   aimAssist(e, t, n) {
@@ -3124,7 +3162,7 @@ export class Wx {
     e.yaw = n ? Yi(e.yaw, r, t, 14) : r;
   }
   throwMissile(hero, swing, offset) {
-    const kind = hero.job==="gunner"?"shell":hero.job === "ninja" ? "star" : "crystal";
+    const kind = hero.job==="archer"?"arrow":hero.job==="gunner"?"shell":hero.job === "ninja" ? "star" : "crystal";
     const target = this.nearestFoe(hero.pos, swing.range);
     const angle =
       offset + (target ? Math.atan2(target.pos.x - hero.pos.x, target.pos.z - hero.pos.z) : hero.yaw);
@@ -3149,11 +3187,12 @@ export class Wx {
     });
   }
   arcHit(e, t) {
-    if (e.job === "mage" || e.job === "ninja" || e.job==="gunner") {
+    if (e.job === "mage" || e.job === "ninja" || e.job==="gunner" || e.job==="archer") {
       const angles = e.job === "ninja" && t.step === 2 ? [-0.245, 0, 0.245] : [0];
       for (const angle of angles) this.throwMissile(e, t, angle);
       return;
     }
+    if(e.job==="shadow")return this.lineHit(e,t.range,.87,t.dmg,t.knock);
     if (e.job === "heavy" && t.step === 2) this.vfx.element("quake", e.pos, e.pos);
     for (const n of this.enemies) {
       if (!n.alive || e.hitSet.has(n.uid)) continue;
@@ -3198,7 +3237,7 @@ export class Wx {
     const d = e.kind === "enemy" && e.team !== "ally";
     if (u && d)
       t = Math.round(
-        t *
+        t * (this.party?1:1+.07*this.account.state.weapon) *
           (1 + 0.07 * this.progress.levels.edge + 0.05 * (this.legend?.tier || 0)) *
           (this.buffT > 0 ? 1.25 : 1),
       );
@@ -3222,6 +3261,8 @@ export class Wx {
       const player = this.party.players.find((p) => p.hero === source);
       if (player) player.contribution = (player.contribution || 0) + Math.min(t, e.hp);
     }
+    if(u && d && source?.job==="shadow" && source.alive && source.drainEnd>this.simClock)
+      source.hp=Math.min(source.maxHp,source.hp+Math.min(t,e.hp)*.12);
     if (d && this.training) this.practiceDamage += Math.min(e.hp, t);
     if (e === this.pilot()) this.onLocalHit?.(n.x-e.pos.x,n.z-e.pos.z);
     ((e.hp -= t), (e.flash = 1));
@@ -3331,6 +3372,7 @@ export class Wx {
         return;
       }
       if (e.shiny || this.defeated % 12 === 11) this.award(1);
+      award(this,"kill");
       ((this.defeated += 1),
         (this.kills += 1),
         e.enemyKind !== "boss" && this.maybeDropPotion(e.pos),
@@ -3940,8 +3982,9 @@ export class Wx {
         i.life -= dt;
         i.mesh.position.copy(i.pos);
         i.mesh.position.y += groundHeight(this.scene, i.pos.x);
-        i.mesh.rotation.y += e * (i.kind === "star" ? 25 : 8);
-        i.mesh.rotation.x = i.kind === "star" ? 0.35 : e * 6;
+        if(i.kind==="arrow")i.mesh.rotation.y=Math.atan2(i.vel.x,i.vel.z);
+        else i.mesh.rotation.y += e * (i.kind === "star" ? 25 : 8);
+        i.mesh.rotation.x = i.kind==="arrow"?0:i.kind === "star" ? 0.35 : e * 6;
         this.vfx.spark(i.pos, i.accent);
         if(i.kind==="shell" && (first||i.life<=0||Math.hypot(i.pos.x,i.pos.z)>this.arenaRadius()+.4)){
           const owner=this.remoteFighters?.find(p=>p.hero.uid===i.owner)?.controller??this;
@@ -4142,7 +4185,7 @@ export class Wx {
     const n = this.enemies.find((i) => i.alive && i.enemyKind === "boss" && i.team === "foe");
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
+      (this.hud.waveLabel = this.tower?(english?"Tower ":"برج ")+this.wave+"/5":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
       (this.hud.heroName = e.name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -4189,8 +4232,8 @@ export class Wx {
       (this.hud.showEnd = (this.mode === "defeat"||this.mode==="victory") && this.endDelay <= 0),
       (this.hud.win = this.mode==="victory"),
       (this.hud.time = this.fightTime),
-      (this.hud.endTitle = this.hud.win?(english?"The forge is free":"تحرّر المسبك"):"هزيمة"),
-      (this.hud.endSub = this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
+      (this.hud.endTitle = this.hud.win&&this.tower?(english?"Tower conquered":"بطل البرج"):this.hud.win?(english?"The forge is free":"تحرّر المسبك"):"هزيمة"),
+      (this.hud.endSub = this.hud.win&&this.tower?"5 / 5":this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
   }
   nearestFoe(e, t) {
     let n = null,
@@ -4251,7 +4294,7 @@ export class Wx {
       }
       return;
     }
-    if (this.mode !== "playing" || this.shotHold) return;
+    if (this.tower || this.mode !== "playing" || this.shotHold) return;
     if (this.phase === "hunt" && this.gauntlet?.kind==="rush") return this.beginBoss();
     if (this.phase === "boss") {
       if (this.wave < 2) return;
@@ -4345,6 +4388,16 @@ export class Wx {
     (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), bossVoice(false, this.wave));
   }
   recruitBoss(e) {
+    award(this,"boss");
+    if(this.tower){
+      this.cancelThreats(e.uid);
+      for(const p of this.projectiles)p.life=0;
+      e.alive=false;e.anim="dead";e.dying=0;
+      this.phase="celebrate";this.celebrateT=1.55;
+      this.vfx.finisher(e.pos,e.accent);
+      this.banner("+15",english?"Tower floor cleared":"اجتزت الطابق",this.wave+"/5",1.4);
+      bossVoice(true,this.wave);return;
+    }
     bossVoice(true, this.wave);
     if (this.party) {
       const best = this.party.players.slice().sort((a, b) => b.contribution - a.contribution)[0];
@@ -4408,6 +4461,19 @@ export class Wx {
         1.7,
       ),
       Ye.win());
+    if(this.story){
+      const lines=english?[
+        ["Gatekeeper","I hid the ember beneath the ice.","Hero — Then guide me to it."],
+        ["Frost Lord","A prisoner still feeds the forge.","Hero — I will break the gates."],
+        ["Gunner","The last chain is broken!","Hero — Fight beside us."]
+      ]:[
+        ["حارس البوابة","أخفيت الجمرة تحت الجليد.","البطل — إذًا دلّني عليها."],
+        ["سيد الصقيع","أسيرٌ يشعل المسبك رغمًا عنه.","البطل — سأحطّم البوابات."],
+        ["رامي البازوكا","انكسرت آخر قيودي!","البطل — قاتل معنا."]
+      ];
+      const line=lines[this.wave-1];
+      if(line){this.celebrateT=3.3;this.banner(...line,3.2)}
+    }
   }
   advanceRound() {
     if (this.mode !== "playing") return;
@@ -4417,6 +4483,12 @@ export class Wx {
       this.gauntlet.index++;
       this.phase="hunt";
       return this.beginBoss();
+    }
+    if(this.tower && this.phase==="celebrate"){
+      if(this.wave>=5){this.mode="victory";this.endDelay=0;this.syncHud();return}
+      this.wave++;this.phase="hunt";this.applyRound(this.wave);
+      const hero=this.active();hero.hp=Math.min(hero.maxHp,hero.hp+.32*hero.maxHp);
+      this.beginBoss();return;
     }
     if(this.story && this.phase==="celebrate" && this.wave===3){
       this.mode="victory";this.endDelay=0;
@@ -4543,8 +4615,9 @@ export class Wx {
       this.runBiomes[slot]=chapter[0];this.runBosses[slot]=chapter[1];
       this.runMods[slot]="none";rare=null;
     }
+    if(this.tower){this.runBiomes[slot]=["gold","forest","snow","volcano","cosmic"][slot];this.runBosses[slot]=[0,2,4,6,7][slot];this.runMods[slot]="none";rare=null;}
     this.realm = this.runBiomes[slot];
-    setStage(this,chapter?{shape:chapter[2],objective:chapter[3]}:undefined);
+    setStage(this,this.tower?{shape:"octagon",objective:"hunt"}:chapter?{shape:chapter[2],objective:chapter[3]}:undefined);
     this.eventT = rare ? 3 : e > 1 && $r(this.stageSeed ^ Math.imul(e,731))() < 0.3 ? 5 : 0;
     this.event = rare === "mirage" ? "نعمة السراب" : rare === "abyss" ? "مدّ الهاوية" : "زخّة الشهب";
     this.onEclipse(false);
@@ -4628,7 +4701,7 @@ export class Wx {
     }
   }
   saveCheckpoint() {
-    if(this.story)return;
+    if(this.story||this.tower)return;
     if (this.party || this.training || this.wave < 2 || this.mode !== "playing") return;
     this.saveRecord();
     const save = {
@@ -5336,7 +5409,7 @@ export class Wx {
     return t;
   }
   backToTitle() {
-    this.story=false;
+    this.story=false;this.tower=false;
     this.training = this.inspecting = false;
     ((this.paused = !1),
       (this.rageT = 0),
@@ -6185,6 +6258,12 @@ class Qx {
       (this.dusts = new eh(e, 140, wi)));
   }
   arts = [];
+  signature(kind,pos,yaw){
+    const effect=emblemFX(kind,pos,yaw);
+    this.scene.add(effect.root);
+    this.arts.push(effect);
+    if(this.arts.length>(this.limit===9?9:17))this.arts.shift().dispose();
+  }
   element(kind, position, source) {
     this.relay?.(kind, [position.x, position.z], [source.x, source.z]);
     const effect = elementalFX(kind, position, source);
@@ -6875,6 +6954,9 @@ async function ev(s) {
     M.addEventListener("input", () => {
       M.dataset.touched = "1";
     }),
+    ge("#tower").addEventListener("click",()=>{
+      Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,true);f();
+    }),
     ge("#story").addEventListener("click",()=>{
       Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true);f();
     }),
@@ -6883,7 +6965,7 @@ async function ev(s) {
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(), f());
     }),
     ge("#again").addEventListener("click", () => {
-      (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,a.story), f(), _.classList.remove("on"));
+      (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,a.story,a.tower), f(), _.classList.remove("on"));
     }));
   let autoLevel = window.devicePixelRatio > 2 ? "medium" : "high";
   let lowScale = 1;
@@ -6974,7 +7056,7 @@ async function ev(s) {
   setupSeason(a);
   const practiceClass = ge("#practice-class"),
     practiceArt = ge("#practice-art");
-  for (const [job, info] of Object.entries(classes)) if(job!=="gunner"||a.gunnerUnlocked)practiceClass.add(new Option(info.name, job));
+  // Lobby redraw keeps the practice list in sync with unlocks.
   for (const art of al) practiceArt.add(new Option(art.name, art.id));
   function train(job) {
     Mr();
@@ -7073,12 +7155,12 @@ async function ev(s) {
       a.paused = !1;
     }),
     ge("#restart").addEventListener("click", () => {
-      ((a.paused = !1), a.startRun(false,a.story), f());
+      ((a.paused = !1), a.startRun(false,a.story,a.tower), f());
     }),
     ge("#retitle").addEventListener("click", () => {
       (rooms.close(),
         a.backToTitle(),
-        a.gunnerUnlocked && !practiceClass.querySelector('[value="gunner"]') && practiceClass.add(new Option(classes.gunner.name,"gunner")),
+
         u.releaseAll(),
         ge("#pause").classList.remove("on"),
         redraw(),
@@ -7586,7 +7668,7 @@ function ov(s) {
     },
     inspecting: !!s.inspecting,
     training: s.training,
-    story:s.story,unlocked:s.gunnerUnlocked,
+    tower:s.tower,story:s.story,unlocked:s.gunnerUnlocked,
     practiceDamage: s.practiceDamage,
     ready: s.ready,
     partySlot: s.party?.slot,

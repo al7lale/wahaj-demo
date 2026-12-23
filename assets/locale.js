@@ -40,6 +40,9 @@ export function tr(value){
   return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.replace(/^الدائرة /,"Round ").replace(/^الزعيم: /,"Boss · ")).join(" · ");
 }
 const roles={
+ archer:["Archer","Arrow rain","Twin arrows. Step back and unleash a rain of arrows."],
+ dragon:["Dragon Pirate","Sea roar","Quick fists, a frontal wave and a fiery dragon."],
+ shadow:["Dark Knight","Soul vortex","Piercing pike. Spin to drain life for four seconds."],
  gunner:["Gunner","Meteor volley","Explosive shells and a three-shot barrage."],
  warrior:["Warrior","Whirlwind","A balanced sword with a wide double strike."],
  ninja:["Ninja","Shadow Step","Every third attack throws three spinning stars."],

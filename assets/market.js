@@ -1,0 +1,58 @@
+import {available,quests,prices,dailyCoins} from "./progression.js";
+import {classes} from "./embers.js";
+
+import {en} from "./locale.js";
+const txt=(ar,eng)=>en?eng:ar;
+export function setupMarket(game,redraw){
+  const get=id=>document.getElementById(id),dialog=get("market"),wallet=game.account;
+  const main=get("shelves"),message=get("receipt");
+  get("tower").textContent=txt("♜ برج الزعماء","♜ Boss tower");
+  get("open-market").textContent=txt("◈ المتجر والمهام","◈ Shop & quests");
+  get("market-close").onclick=()=>dialog.close();
+  get("market-close").textContent=txt("عودة","Back");
+  function row(name,detail,action,click){
+    const item=document.createElement("article"),left=document.createElement("div");
+    const label=document.createElement("strong"),line=document.createElement("small");
+    label.textContent=name;line.textContent=detail;left.append(label,line);item.append(left);
+    if(action){
+      const btn=document.createElement("button");btn.type="button";btn.textContent=action;btn.disabled=!click;
+      btn.onclick=click;item.append(btn);
+    }
+    main.append(item);
+  }
+  function paint(){
+    const s=wallet.refresh();
+    const saved=txt("تعذر الحفظ. لم يتم الخصم.","Save failed. No coins spent.");
+    if(wallet.blocked)message.textContent=saved;
+    get("balance").textContent=txt("رصيدك","Balance")+"  ◈ "+s.coins;
+    main.replaceChildren();
+
+    row(txt("هدية اليوم","Login rewards"),dailyCoins.join(" · ")+" ◈",txt("الهدايا","Gifts"),()=>{dialog.close();get("open-gifts").click()});
+    for(const [key,[goal,coins]] of Object.entries(quests)){
+      const progress=s.daily[key]||0;
+      const title={kill:txt("اهزم ٨ وحوش","Defeat 8 monsters"),skill:txt("استخدم مهارتك ٣ مرات","Use your skill 3 times"),boss:txt("اهزم زعيمًا","Defeat a boss")}[key];
+      row(title,progress+"/"+goal+"   ·   "+(progress>=goal?"✓ ":"+")+coins+" ◈");
+    }
+    row(txt("أعلى طابق","Best floor"),s.peak+"/5  ·  "+txt("١٥ عملة لكل زعيم برج، ٥ في المغامرة","15 coins per tower boss, 5 in adventure"));
+    const buy=(id,cost)=>()=>{
+      const ok=wallet.buy(id,cost);
+      message.textContent=ok?txt("تم الشراء","Purchased"):wallet.blocked?saved:txt("تحقق من رصيدك","Check your balance");
+      redraw();paint();
+    };
+    for(const [id,rule] of [["archer",txt("٧ أيام متتالية أو بالعملات","7 consecutive days or coins")],["dragon",txt("أكمل الجولة ١٠","Clear round 10")],["shadow",txt("أكمل الجولة ١٥ أو بالعملات","Clear round 15 or coins")]]){
+      const cost=prices[id],owned=available(game,id);
+      row(classes[id].name,rule,owned?"✓":cost?cost+" ◈":"🔒",!owned&&cost&&s.coins>=cost?buy(id,cost):null);
+    }
+    for(const id of ["weapon","skill"]){
+      const level=s[id],price=50+25*level;
+      row((id==="weapon"?txt("تقوية السلاح","Weapon power"):txt("تسريع المهارة","Skill speed"))+"  "+level+"/5",
+        id==="weapon"?txt("ضرر الفردي +٧٪ لكل رتبة","Solo damage +7% per rank"):txt("انتظار المهارة −٦٪ لكل رتبة","Cooldown −6% per rank"),
+        level===5?"✓":price+" ◈",level<5&&s.coins>=price?buy(id,price):null);
+    }
+    row(txt("حارس الشفق · قريبًا","Twilight Guardian · Coming soon"),txt("ضربتان إضافيتان · سعر مقترح ٢ د.إ · لا بيع الآن","Two extra strikes · planned AED 2 · unavailable"),txt("شراء دائم","Permanent"));
+    row("Google Play",txt("الفوترة غير مفعّلة","Billing unavailable"),txt("استعادة المشتريات","Restore purchases"));
+    row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدمك على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
+  }
+  get("open-market").onclick=()=>{message.textContent="";paint();dialog.showModal();main.scrollTop=0};
+}
+

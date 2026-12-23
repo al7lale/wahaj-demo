@@ -110,3 +110,19 @@ body.playing #banner.chapter .sub{display:block;font-size:13px}
 body:has(#end.forge-win.on) #gift-toast{display:none!important}
 body.playing #banner.chapter.on{top:auto!important;bottom:6%!important;transform:translateX(-50%)!important;text-align:center}
 #story{font-family:inherit;font-size:clamp(13px,1.9vw,18px)}
+
+#title .extras{max-height:94dvh;overflow-y:auto}
+#title .extras #tower{border-color:#ffc974;background:linear-gradient(100deg,#6c2d33,#321831)}
+#title .extras #open-market{background:#14433f;color:#abffdc}
+#title #classes .earned-class{grid-column:auto;min-height:42px;height:auto}
+#title #classes .earned-class .portrait{background:none;display:inline-grid;place-items:center;height:36px}
+#title #classes:has(.earned-class:not([hidden])){max-height:40dvh;overflow-y:auto;scrollbar-width:thin}
+#market[open]{display:flex;flex-direction:column;max-height:90dvh;width:min(540px,91vw);padding:14px;color:#ffe6ba;background:linear-gradient(145deg,#212438,#0e1422);border:1px solid #b28b53;border-radius:16px;overflow:hidden}
+#market header,#shelves article{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#market button{padding:9px 15px;border:1px solid #c9ad7c;background:#184b4d;color:#fff0ca;border-radius:9px;min-height:42px;font:inherit}
+#market button:disabled{background:#27293c;color:#b6bccc}
+#shelves{overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#shelves article{border-top:1px solid #ffffff20;padding:11px 4px;text-align:start}
+#shelves small{display:block;color:#bcd5da;font-size:14px}
+#receipt{color:#7ceac3;min-height:22px}
+@media(orientation:portrait){#title .extras{max-height:20dvh}}

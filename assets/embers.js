@@ -72,6 +72,9 @@ export const classes = {
     line: "فأس يدور ٣٦٠° مع كل ضربة وقفزة زلزالية",
     icon: "M4 20 18 6M10 3Q7 9 3 10l5 2 5-6ZM21 14q-6 3-7 7l-2-5 6-5ZM12 5l7 7M16 3l5 5",
   },
+  archer:{name:"رامي السهام",weapon:"bow",hp:98,speed:8,cd:4.2,ult:"wind",color:"#7bf6b2",skill:"مطر السهام",line:"سهمان متتابعان وتراجع سريع عند إطلاق المطر",icon:"M4 3Q22 4 21 21L4 3M2 22L21 3M15 3H21V9"},
+  dragon:{name:"قرصان التنين",weapon:"fists",hp:123,speed:8.4,cd:4,ult:"fire",color:"#ff7548",skill:"زئير البحر",line:"قبضات سريعة، موجة أمامية واستدعاء التنين الناري",icon:"M2 14L7 5L11 9L18 3L16 10L22 14L12 20L4 18Z"},
+  shadow:{name:"فارس الظلام",weapon:"pike",hp:128,speed:6.9,cd:5.8,ult:"dark",color:"#bd91ff",skill:"دوامة الأرواح",line:"رمح نافذ ودوامة تمنح امتصاص الحياة لأربع ثوانٍ",icon:"M3 21L16 8M11 7L21 2L17 13Z M4 14L10 20"},
   gunner: {
     name:"رامي البازوكا", weapon:"bazooka",hp:108,speed:6.3,cd:5.8,ult:"volcano",color:"#ff9042",
     skill:"وابل الشهب",line:"قذائف تنفجر حول الهدف ومهارة تطلق ثلاث قذائف متفرقة",

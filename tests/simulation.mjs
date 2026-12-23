@@ -253,7 +253,7 @@ import { partyAPI } from "../assets/game.js";
 import { Party, controls, validRoster } from "../assets/party.js";
 import { palette, elementalFX } from "../assets/arts.js";
 
-test("seven distinct equipped models and retained class silhouette after a relic", () => {
+test("ten distinct equipped models and retained class silhouette after a relic", () => {
   const models = new Set();
   for (const [job, info] of Object.entries(classes)) {
     const g = run(job),
@@ -263,7 +263,7 @@ test("seven distinct equipped models and retained class silhouette after a relic
     assert.ok(weapon.parent);
     models.add(weapon.name);
   }
-  assert.equal(models.size, 7);
+  assert.equal(models.size, 10);
 });
 test("stars and crystals travel before damage, collide even at low FPS, and the third volley fans out", () => {
   for (const job of ["ninja", "mage"]) {
@@ -725,4 +725,30 @@ test("forge leaves endless checkpoint untouched and gates the unlock",()=>{
  }
  assert.equal(g.mode,"victory");assert.equal(g.gunnerUnlocked,true);
  assert.equal(saved.get(key),before);assert.equal(run().gunnerUnlocked,true);
+});
+
+test("local mastery modifies damage and cooldown; shadow pierces and drains",()=>{
+ const g=run("shadow"),h=g.active();
+ g.clearCombat();h.yaw=0;h.hp=50;g.critChance=()=>0;
+ const foes=[2,3.5].map(z=>g.spawnEnemy("brute",0,z));
+ for(const f of foes)f.hp=f.maxHp=500;
+ g.account.state.weapon=2;h.drainEnd=g.simClock+4;
+ g.lineHit(h,5,.87,50,0);
+ assert.deepEqual(foes.map(f=>f.hp),[443,443]);
+ assert.ok(h.hp>50);
+ const old=h.cdMax;
+ const data=g.account.state;data.skill=3;
+ localStorage.setItem("wahaj-expedition-v1",JSON.stringify(data));
+ g.startRun();assert.ok(Math.abs(g.active().cdMax-old*.82)<.001);
+});
+test("tower gives exactly five boss encounters and respects normal checkpoint",()=>{
+ const g=run();g.startRun(false,false,true);
+ const save=saved.get("wahaj-journey-v1");
+ for(let i=1;i<=5;i++){
+   g.fillMobs();assert.equal(g.enemies.filter(x=>x.alive).length,1);
+   assert.equal(g.phase,"boss");assert.equal(g.wave,i);
+   g.debugSlay();assert.equal(g.phase,"celebrate");g.advanceRound();
+ }
+ assert.equal(g.mode,"victory");assert.equal(g.account.state.peak,5);
+ assert.equal(saved.get("wahaj-journey-v1"),save);
 });

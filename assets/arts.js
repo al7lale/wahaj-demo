@@ -65,7 +65,11 @@ export function missile(type) {
   const color = type==="shell"?"#ff7526":type === "star" ? "#c497ff" : "#55faff";
   const bright = new Flat({ color: "#f8feff", side: DoubleSide, toneMapped: false });
   const aura = new Flat({ color, side: DoubleSide, toneMapped: false });
-  if (type === "star") {
+  if(type==="arrow"){
+    add(root,shaft,bright,0,0,0,.032,.98,.032).rotation.x=Math.PI/2;
+    add(root,spike,aura,0,0,.58,.095,.26,.095).rotation.x=Math.PI/2;
+    add(root,box,aura,0,0,-.4,.12,.03,.18);
+  }else if (type === "star") {
     add(root, star, bright, 0, 0, 0, 0.44);
     add(root, star, aura, 0, 0.012, 0, 0.36).rotation.y = 0.15;
     add(root, halo, bright, 0, 0.02, 0, 0.112).rotation.x = -Math.PI / 2;
@@ -91,7 +95,24 @@ export function signatureWeapon(hero, weapon) {
   const shape = new Group();
   shape.name = weapon;
   const grip = (len, offset) => add(shape, shaft, dark, 0, offset, 0, 0.062, len, 0.062);
-  if(weapon==="bazooka"){
+  if(weapon==="bow"){
+    for(const sign of [-1,1]){
+      for(let j=0;j<5;j++){
+        const a=(j+.5)*.27;
+        add(shape,shaft,j===4?steel:dark,sign*Math.sin(a),Math.cos(a)-.8,0,.054,.31,.054).rotation.z=sign*(Math.PI/2-a);
+      }
+      add(shape,shaft,steel,sign*.48,-.55,0,.012,.97,.012).rotation.z=Math.PI/2;
+    }
+    grip(.38,0);
+  }else if(weapon==="fists"){
+    add(shape,box,dark,0,.07,0,.37,.48,.34);
+    for(const x of [-.13,0,.13])add(shape,gem,steel,x,.31,0,.09,.16,.17);
+    add(shape,shaft,steel,0,-.13,0,.246,.12,.246);
+  }else if(weapon==="pike"){
+    grip(3.25,.44);
+    add(shape,gem,steel,0,2.23,0,.19,.65,.12);
+    for(const sign of [-1,1])add(shape,spike,dark,sign*.18,2.03,0,.08,.62,.11).rotation.z=-sign*.55;
+  }else if(weapon==="bazooka"){
     grip(.52,0);
     add(shape,shaft,dark,-.23,.48,0,.24,1.82,.24);
     for(const y of [-.38,.38,1.23,1.42])add(shape,shaft,steel,-.23,y,0,.276,.115,.276);
@@ -373,4 +394,39 @@ export function elementalFX(kind, position, source) {
       glow.dispose();
     },
   };
+}
+
+// Short-lived signatures share the primitive buffers and two materials per cast.
+export function emblemFX(kind,pos,yaw){
+  const root=new Group(),color=kind==="rain"?0x68ffc2:kind==="lance"?0xc682ff:0xff7727;
+  const gold=new Flat({color:0xfff1b1,transparent:true,depthWrite:false});
+  const light=new Flat({color,transparent:true,depthWrite:false,side:DoubleSide});
+  root.name="signature-"+kind;root.position.copy(pos);root.rotation.y=yaw;
+  const life=kind==="dragon"?.86:.54;
+  let move;
+  if(kind==="rain"){
+    for(let j=0;j<12;j++){
+      const a=j*2.4,r=Math.sqrt(j)*.95;
+      add(root,spike,j%2?gold:light,Math.cos(a)*r,0,Math.sin(a)*r,.085,1.45,.085).rotation.z=Math.PI;
+    }
+    move=t=>root.children.forEach((m,j)=>m.position.y=Math.max(-1,6-10*t+j%3));
+  }else if(kind==="dragon"){
+    for(let i=0;i<8;i++)add(root,gem,i%3?light:gold,0,1,-i*.48,.52-i*.04,.43-i*.034,.72);
+    add(root,box,light,0,1,.48,.83,.55,1.18);
+    for(const s of [-1,1]){
+      add(root,spike,gold,s*.35,1.48,0,.15,.95,.15).rotation.z=-s*.47;
+      add(root,gem,gold,s*.4,1.1,.79,.07,.12,.19);
+      add(root,gem,light,s*1.09,1.12,-.94,1.36,.09,.58).rotation.z=s*.47;
+    }
+    move=t=>{root.position.copy(pos);root.translateZ(8*t);root.position.y+=.64*Math.sin(t*Math.PI);for(let j=1;j<8;j++)root.children[j].position.x=Math.sin(t*10-j*.72)*.07*j};
+  }else if(kind==="lance"){
+    add(root,shaft,light,0,1,3,.14,6,.14).rotation.x=Math.PI/2;
+    add(root,gem,gold,0,1,6.5,.52,.52,1.66);
+    move=t=>{root.scale.z=.12+Math.min(1,t*4);root.rotation.z=t*4};
+  }else{
+    add(root,arc,light,0,1,0,1.1).rotation.z=-.33;
+    add(root,halo,gold,0,1,0,.82);
+    move=t=>{root.position.copy(pos);root.translateZ(6*t);root.scale.x=1+t};
+  }
+  return {root,color,life,max:life,tick(t){move(t);light.opacity=.76*(1-t*t);gold.opacity=1-t*t},dispose(){root.removeFromParent();gold.dispose();light.dispose()}};
 }

@@ -1,3 +1,5 @@
+import {available,dailyCoins} from "./progression.js";
+import {setupMarket} from "./market.js";
 import {en,tr} from "./locale.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
 import { claim, daily, costume, icon } from "./journey.js";
@@ -12,14 +14,14 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     } catch {}
   };
   const select = (key) => {
-    if(key==="gunner"&&!game.gunnerUnlocked)return;
+    if(!available(game,key))return;
     const choice = classes[key];
     game.discipline = key;
     preferences.job = key;
     for (const b of get("classes").children) b.setAttribute("aria-pressed", String(b.dataset.key === key));
     get("skill-name").textContent = choice.skill;
     icon(get("ult-symbol"), choice.ult);
-    get("ult-name").textContent = ult(choice.ult).name;
+    get("ult-name").textContent = key==="dragon"?(en?"Dragon awakening":"استدعاء التنين"):key==="shadow"?(en?"Midnight lance":"رمح الظلام"):ult(choice.ult).name;
     get("class-line").textContent = choice.line;
     remember();
   };
@@ -30,8 +32,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     card.innerHTML = '<span class="portrait" aria-hidden="true"></span>' + info.name;
     const idx = Object.keys(classes).indexOf(key);
     card.firstChild.style.backgroundPosition = (idx % 3) * 50 + "% " + (idx < 3 ? 0 : 100) + "%";
-    if(key==="gunner"){
-      card.hidden=!game.gunnerUnlocked;
+    if(idx>=6){
+      card.hidden=!available(game,key);card.className="earned-class";
       card.firstChild.innerHTML='<svg viewBox="0 0 24 24" width="36" height="36"><path d="'+info.icon+'" stroke="#ffcc81" stroke-width="1.5" fill="#844324"/></svg>';
     }
     card.onclick = () => {
@@ -40,7 +42,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     };
     get("classes").append(card);
   }
-  select(Object.hasOwn(classes, preferences.job) && (preferences.job!=="gunner"||game.gunnerUnlocked) ? preferences.job : "warrior");
+  select(Object.hasOwn(classes, preferences.job) && available(game,preferences.job) ? preferences.job : "warrior");
   function gifts() {
     const prize = daily(state);
     get("open-gifts").textContent = tr(prize.claimed ? "الأزياء والهدايا" : "✦ هديتك اليومية");
@@ -56,6 +58,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     get("claim").textContent = en ? (prize.claimed?"Claimed today · Balance "+state.points:"Claim "+prize.amount+(prize.amount===1?" ember":" embers")) : prize.claimed
       ? "استلمت هدية اليوم · رصيدك " + state.points
       : "استلم " + prize.amount + " من الجمر";
+    if(!prize.claimed)get("claim").textContent+=" + "+dailyCoins[prize.slot]+" ◈";
     get("next-suit").textContent = en ? "Defeat the round "+(state.unlocked*3+3)+" boss to unlock "+tr(costume(state.unlocked+1).name) :
       "اهزم زعيم الدائرة " + (state.unlocked * 3 + 3) + " لفتح " + costume(state.unlocked + 1).name;
     get("suits").replaceChildren();
@@ -82,6 +85,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   }
   get("claim").onclick = () => {
     if (!claim(state)) return;
+    game.account.login(state.streak);
     get("gift-status").textContent = saveProgress(state)
       ? tr("استخدم الجمر في شجرة التطوير")
       : tr("تعذّر الحفظ على هذا الجهاز");
@@ -89,7 +93,13 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     chime();
   };
   function redraw() {
-    get("classes").querySelector('[data-key="gunner"]').hidden=!game.gunnerUnlocked;
+    game.account.refresh();
+    for(const card of get("classes").children){
+      const id=card.dataset.key;
+      card.hidden=!available(game,id);
+      const practice=get("practice-class");
+      if(!card.hidden && practice && !practice.querySelector('[value="'+id+'"]'))practice.add(new Option(classes[id].name,id));
+    }
     gifts();
     get("points").textContent = state.points;
     get("wallet").textContent = (en?"Embers · ":"رصيد الجمر · ") + state.points;
@@ -142,5 +152,6 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   get("fps").hidden = !preferences["fps-toggle"];
   get("start").textContent = tr("ابدأ القتال");
   get("start").disabled = false;
+  setupMarket(game,redraw);
   return redraw;
 }
