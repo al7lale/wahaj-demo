@@ -128,6 +128,11 @@ test("integrated solo journey, original hunt fallback and boss navigation", asyn
     for (const unit of [...game.friendlies(), ...game.enemies.filter(e=>e.alive)]) {
       assert(game.layout.contains(unit.pos),shapes[i]+" "+unit.name);
     }
+    // The dunes boss can legitimately dodge damage underground for up to 0.76s.
+    // Wait for that telegraphed attack to finish; a stuck boss must still fail.
+    const boss=game.enemies.find(e=>e.enemyKind==="boss"&&e.alive);
+    for(let f=0;f<30&&boss.buried;f++)tick();
+    assert.ok(!boss.buried,"boss must resurface");
     game.debugSlay();
     assert.equal(game.phase,"celebrate");
     game.advanceRound();

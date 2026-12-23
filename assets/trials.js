@@ -1,5 +1,5 @@
 import {collect} from "./loot.js";
-import {tiers} from "./gear.js";
+import {tierLabel} from "./gear.js";
 import {en} from "./locale.js";
 const say=(ar,eng)=>en?eng:ar;
 export const cards={
@@ -69,7 +69,7 @@ export function choose(g){
  if(t.tier!=null){
    collect(g,0,true);
    if(g.wave<3)return next(g);
-   t.grade=tiers[t.tier]+" · "+t.count+" قطع";
+   t.grade=tierLabel(t.tier,en)+" · "+t.count+say(" قطع"," drops");
    g.mode="victory";g.endDelay=.5;return;
  }
  if(t.id==="rush")return next(g);

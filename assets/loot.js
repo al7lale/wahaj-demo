@@ -1,5 +1,5 @@
 import {Qe as Group,ne as Mesh,cs as Gem,De as Basic,Dt as Box,on as Torus} from "./three-runtime.js";
-import {colors,drops,roll,generate,quality,slots,tiers,bag} from "./gear.js";
+import {colors,drops,roll,generate,quality,slots,tiers,tierLabel,bag} from "./gear.js";
 import {en} from "./locale.js";
 const stone=new Gem(.21,0),shaft=new Box(.085,2.6,.085),rim=new Torus(.33,.025,5,18);
 const materials=colors.map(color=>new Basic({color,toneMapped:false}));
@@ -35,7 +35,7 @@ export function collect(g,dt,all=false){
    }
    if(g.account.gear(g.discipline,{type:"pickup",item:d.item,boss:d.boss,tier:t.tier})){
      t.count++;
-     g.vfx.popup(h.pos.clone().addScalar(.65),"+ "+slots[d.item.slot]+" · "+quality[d.item.rank]);
+     g.vfx.popup(h.pos.clone().addScalar(.65),en?"+ "+["Crown","Armor","Gloves","Boots"][d.item.slot]+" · "+["Common","Rare","Epic","Unique","Legendary"][d.item.rank]:"+ "+slots[d.item.slot]+" · "+quality[d.item.rank]);
    }else t.saved=false;
    d.root.removeFromParent();t.loot.splice(i,1);
  }
@@ -45,12 +45,20 @@ export function bindFarm(g,launch){
  btn.textContent=en?"⚔ Power challenge":"⚔ طور القوة والتحدي";
  btn.onclick=()=>{
    const b=bag(g.account.refresh(),g.discipline);
-   const list=tiers.map((name,i)=>[(i>b.tier?"🔒 ":"")+name+" · "+drops[i][2]+"% ملحمي · "+drops[i][3]+"% فريد"+(i===3?" · 2% أسطوري":""),()=>{
-     if(i>b.tier||b.items.length>96)return btn.click();
-     launch("farm"+i);
-   }]);
-   g.narrate(btn.textContent,"موجتان ثم زعيم · اهزمه لفتح الدرجة التالية",
-   b.items.length>96?"وفّر 24 خانة في حقيبة العتاد قبل الدخول":"الغنائم تُجمع بالاقتراب أو نهاية الموجة · "+b.items.length+"/120",
-   [...list,["رجوع",()=>{}]]);
+   const list=tiers.map((_,i)=>{
+     const odds=drops[i].map((chance,j)=>chance?chance+"% "+(en?["Common","Rare","Epic","Unique","Legendary"]:quality)[j]:"").filter(Boolean).join(" · ");
+     return [(i>b.tier?"🔒 ":"")+tierLabel(i,en)+" · "+odds,()=>launch("farm"+i)];
+   });
+   g.narrate(btn.textContent,en?"Two waves and a boss · win to unlock the next tier":"موجتان ثم زعيم · اهزمه لفتح الدرجة التالية",
+     (en?"26% per monster · 100% boss · Bag ":"فرصة قطعة لكل وحش 26% وللزعيم 100% · الحقيبة ")+b.items.length+"/120",
+     [...list,[en?"Back":"رجوع",()=>{}]]);
+   document.getElementById("chron-actions").firstElementChild.classList.add("farm-option");
+   document.querySelectorAll("#chron-actions button").forEach((button,i)=>{
+     if(i>=tiers.length)return;
+     // Reserve room even if every enemy drops gear.
+     const needed=10+2*i;
+     if(i<=b.tier&&b.items.length+needed>120)button.textContent+=en?" · Need "+needed+" slots":" · وفّر "+needed+" خانة";
+     button.disabled=i>b.tier||b.items.length+needed>120;
+   });
  };
 }

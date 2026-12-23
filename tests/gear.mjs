@@ -118,3 +118,25 @@ test("all five ranks have distinct affix counts and the counter never reduces a 
  for(let i=0;i<=4;i++)assert.equal(new Set(generate(i).subs).size,Math.min(i,3));
  assert.deepEqual(nextOdds(productCatalog[2],[9,29]),[0,0,0,92,8]);
 });
+
+test("reject pre-upgraded pickups, check glow at seven after a fresh run",()=>{
+ saved.clear();const g=run(),give=p=>g.account.gear("warrior",{type:"pickup",item:p,boss:true,tier:3});
+ assert.equal(give({...item(0),level:8}),false);
+ for(let i=0;i<12;i++)assert.ok(give(item(0)));
+ g.account.gear("warrior",{type:"equip",id:1});
+ const glow=()=>{g.startPractice("warrior");return g.active().gearMeshes[0].material.emissiveIntensity};
+ const before=glow();
+ for(let i=0;i<7;i++)assert.ok(g.account.gear("warrior",{type:"upgrade",id:1}));
+ assert.ok(glow()>before);
+});
+test("equipment increases real practice damage and leaves story stats untouched",()=>{
+ saved.clear();const g=run();
+ const strike=()=>{
+   g.startPractice("warrior");g.critChance=()=>0;g.fillMobs();
+   const target=g.enemies.find(u=>u.alive&&!u.node);
+   g.damage(target,100,g.active().pos,0,0,0,0,g.active().accent,null,true,true);
+   return g.practiceDamage;
+ };
+ const base=strike();g.startRun(false,true);const hp=g.active().maxHp;
+ outfit(g,"warrior");assert.ok(strike()>base);g.startRun(false,true);assert.equal(g.active().maxHp,hp);
+});

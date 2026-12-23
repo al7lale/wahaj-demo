@@ -16,7 +16,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await enter();await snap('home');
  await p.evaluate(()=>{
    const g=gameTest,job=g.discipline;
-   for(let i=0;i<4;i++)g.account.gear(job,{type:"pickup",item:{rank:i+1,set:0,level:i*2,slot:i,locked:false,subs:[4,5]},tier:3,boss:true});
+   for(let i=0;i<4;i++)g.account.gear(job,{type:"pickup",item:{rank:i+1,set:0,level:0,slot:i,locked:false,subs:[4,5,6].slice(0,i+1)},tier:3,boss:true});
  });
  await p.tap('#open-gear');await p.tap('#kit-actions button');await p.waitForTimeout(800);await snap("kit");
  await p.tap('#kit-turn');await p.waitForTimeout(420);await snap("side");
@@ -31,10 +31,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.waitForSelector('#btn-light');await p.waitForTimeout(2200);
  assert.equal(await p.evaluate(()=>gameTest.active().gearMeshes.length),7);
  await snap("battle");
+ assert.equal(await p.evaluate(()=>gameTest.trial.tier),0);
+ await p.evaluate(()=>{gameTest.active().iFrame=30}); // isolate rendering from defeat transitions
+ await p.tap("#btn-light");
  console.log(await p.evaluate(async()=>{
    window.drawTimes=[];const start=performance.now();
-   while(drawTimes.length<151 && performance.now()-start<9000)await new Promise(requestAnimationFrame);const times=drawTimes.slice(1).map((t,i)=>t-drawTimes[i]);
-   return {frames:times.length,fps:times.length*1000/times.reduce((s,v)=>s+v,0),p95:times.sort((a,b)=>a-b)[142],tier:gameTest.trial.tier};
+   while(drawTimes.length<601 && performance.now()-start<20000)await new Promise(requestAnimationFrame);const times=drawTimes.slice(1).map((t,i)=>t-drawTimes[i]);
+   return {frames:times.length,fps:times.length*1000/times.reduce((s,v)=>s+v,0),p95:times.sort((a,b)=>a-b)[Math.floor(times.length*.95)],tier:gameTest.trial.tier};
  }));
  assert.deepEqual(errors,[]);
  }finally{await b.close();server.close()}

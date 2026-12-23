@@ -2,6 +2,7 @@
 export const colors=["#c4cbd9","#389aff","#be69ff","#ffce43","#ff5423"];
 export const drops=[[66,30,4,0,0],[0,60,36,4,0],[0,14,62,24,0],[0,0,48,50,2]];
 export const tiers=["برونزي","فضي","ذهبي","كسوف"];
+export const tierLabel=(i,en)=>en?["Bronze","Silver","Gold","Eclipse"][i]:tiers[i];
 export const quality=["عادي","نادر","ملحمي","فريد","أسطوري"];
 export const slots=["تاج","درع","قفازات","حذاء"];
 export const sets=["الفجر","الحصن","الرياح"];
@@ -33,6 +34,8 @@ export function deposit(s,job,item){
 export function operate(s,job,a){
  const b=bag(s,job),v=vault(s);
  if(a.type==="pickup"){
+   if(!a.item||!slots[a.item.slot]||!sets[a.item.set]||!quality[a.item.rank]||
+      !Array.isArray(a.item.subs)||a.item.level!==0||(a.boss&&!tiers[a.tier]))return false;
    if(!deposit(s,job,{...a.item}))return false;
    if(a.boss){
      b.tier=Math.max(b.tier,Math.min(3,a.tier+1));
