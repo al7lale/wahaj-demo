@@ -1,5 +1,6 @@
 import {bag,loadout,quality,colors,slots,tierLabel} from "./gear.js";
 import {button,node} from "./armory.js";
+import {planFor} from "./squad.js";
 import {goal,tierOf,target} from "./rounds.js";
 import {collect} from "./loot.js";
 import {applyGear} from "./regalia.js";
@@ -32,7 +33,7 @@ export function bindPower(g,launch){
    const head=node(hub,"header");
    node(head,"strong",route.textContent);
    button(head,"×",()=>hub.close());
-   node(hub,"div",say("اجمع العتاد وطوّره. اهزم زعيم كل ١٠ راوندات لفتح نقطة الرجوع التالية.","Loot, equip and upgrade. Defeat every tenth boss for a checkpoint."));
+   node(hub,"div",say("من الراوند ٦ تشتد المواجهة وتتغيّر خطط الوحوش كل ٥ راوندات. نقطة حفظ كل ١٠ حتى ٣١.","Enemies change tactics every 5 rounds from round 6. Checkpoints every 10 through 31."));
    const points=node(hub,"div","","points");
    for(const n of [1,11,21,31]){
      const locked=n>(b.checkpoint||1);
@@ -60,6 +61,12 @@ export function bindPower(g,launch){
    node(brief,"strong",(go?say("تم اجتياز الراوند ","Cleared round "):say("غنائم الراوند ","Round loot "))+g.wave+" · "+g.biomeLabel(g.wave));
    if(go&&g.wave%10===0&&g.wave<=30&&b.checkpoint>=n)
      node(brief,"div",say("✓ انفتحت نقطة الرجوع ","✓ Checkpoint ")+n,"gain");
+   if(go&&g.wave%5===0){
+     const plan=planFor(g,n);
+     const hints=en?["Change direction after the mark","Flank the shield","Keep moving off the marked lane","Watch both sides","Dodge the second rush","Break the support line"]:
+       ["غيّر اتجاهك بعد ظهور العلامة","التف حول الدرع","اترك مسار القنّاص","راقب الجهتين","تأهّب للاندفاع الثاني","اقطع دعم القائد"];
+     node(brief,"div","⚔ "+say("الراوند ","Round ")+n+" · "+plan.title[en?1:0]+" — "+hints[plan.index],"gain").id="next-plan";
+   }
    const list=node(brief,"div","","drops");
    for(const p of t.found){
      const chip=node(list,"span",(p.key?"🔑 ":"")+(en?["Head","Armor","Gloves","Boots"][p.slot]:slots[p.slot])+" · "+(en?["Common","Rare","Epic","Unique","Legendary"][p.rank]:quality[p.rank]));

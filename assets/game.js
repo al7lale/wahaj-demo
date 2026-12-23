@@ -9,7 +9,7 @@ import {bindFarm,drop,collect,clearLoot} from "./loot.js";
 import {startTrial,finishWave,choose,bindTrials,colors,grade} from "./trials.js";
 import {seal,seals as marks,strike} from "./marks.js";
 import {arm,cover,strain,bossDamage,metamorph,script,conduct,masters} from "./duels.js";
-import {enlist,tactics,charge,defend} from "./squad.js";
+import {planFor,enlist,tactics,charge,defend} from "./squad.js";
 import {spire, seals, chooseMove} from "./spire.js";
 import {dawn,dawnSkill,dawnSwing,dawnPose} from "./dawn-heroes.js";
 import {trace,recordStep,rememberTrace,replay} from "./echo.js";
@@ -2199,6 +2199,9 @@ export function partyAPI(a) {
         unit = xx(["swarmer", "brute", "caster"].includes(view.kind) ? view.kind : "swarmer", a.lib);
         Mx(unit, Object.hasOwn(M_, view.element) ? view.element : "leaf", !!view.shiny);
       }
+      if(["charger","flanker","caller","caster","vanguard"].includes(view.role)){
+        unit.role=view.role;unit.badge=a.roleBadge(unit);
+      }
       if (a.authoritative && lateIds.includes(view.origin)) mantle(unit, view.origin);
       a.scene.add(unit.root);
       return unit;
@@ -2910,6 +2913,7 @@ export class Wx {
 
       (this.flare=.3),(this.slowT = 0.30),
       (this.timeScale = 0.45),
+      !(this.trial?.power&&this.wave%5===1&&this.wave>1&&this.bannerT>0)&&
       this.banner("",e===0&&classes[pilot.job]?.ult===this.activeUlt?marks[pilot.job][english?1:0]:Bn(this.activeUlt).name,"",1.1),
       Ye.finisher(),
       artSound(this.activeUlt));
@@ -3436,7 +3440,7 @@ export class Wx {
     }
     if(u&&d&&e.weakUntil>this.simClock)t=Math.round(t*1.16);
     if(u&&d&&e.role){
-      t=defend(this,e,source,t,o>=2||source?.anim==="skill"||source?.anim==="finisher"||source?.swing?.step===2);
+      t=defend(this,e,source,t,this.counterTime>0||o>=2||source?.anim==="skill"||source?.anim==="finisher"||source?.swing?.step===2);
       if(!t)return;
     }
     // Armor prevents interruption but previously allowed stacked damage on the same frame.
@@ -4609,6 +4613,14 @@ export class Wx {
       }));
   }
   spawnEnemy(e, t, n, role) {
+    const plan=this.squadPlan;
+    const squad=plan&&role==="squad"&&e!=="boss";
+    if(squad){
+      role=plan.roles[plan.next++%plan.roles.length];
+      if(role==="caster"||role==="caller")e="caster";
+      else if(role==="vanguard")e="brute";
+      else if(e==="caster")e="swarmer";
+    }
     const i = xx(e, this.lib);
     (i.pos.set(t, 0, n), this.clampPos(i.pos, i.radius));
     const r = this.active();
@@ -4618,20 +4630,21 @@ export class Wx {
     if(Object.hasOwn(kingdoms,this.realm))o=kingdoms[this.realm][5];
     const a = e !== "boss" && this.compositionRoll() < 0.14;
     if (((i.name = `${a ? "نادر " : ""}${S_(e, o)}`), Mx(i, o, a), e !== "boss")) {
-      const l = (this.trial?.life??difficulty(this.wave).life) * (a ? 1.18 : 1);
+      const push=plan&&!this.trial;
+      const l = (this.trial?.life??difficulty(this.wave).life) * (a ? 1.18 : 1)*(push?(this.party?1.17:1.12):1);
       ((i.maxHp = Math.round(i.maxHp * l)),
         (i.hp = i.maxHp),
-        (i.speed *= (this.trial?.speed??difficulty(this.wave).speed) * (a ? 1.1 : 1)));
+        (i.speed *= (this.trial?.speed??difficulty(this.wave).speed) * (a ? 1.1 : 1)*(push?1.065:1)));
     }
     if(this.trial?.loot&&!this.trial.power&&!i.node){i.hp=i.maxHp=Math.round(i.maxHp*(1+.21*this.trial.tier));i.speed*=1+.04*this.trial.tier}
     this.party?.scaleEnemy(i);
     mantle(i,this.realm);
-    if(this.trial?.power&&role==="squad"){
+    if(this.trial?.power&&(squad||role==="squad")){
       const t=this.trial,idx=t.spawned++;
-      role=t.tier?["vanguard","caster","caller","flanker","charger"][idx%5]:["flanker","charger","caster"][idx%3];
+      if(!squad)role=["flanker","charger","caster"][idx%3];
       if(t.tier>=2&&idx%3===0){rounds.mark(i,false);i.hp=i.maxHp=Math.round(i.hp*1.34);i.speed*=1.06}
     }
-    if(e!=="boss"&&role&&(!this.party||this.trial?.power))enlist(this,i,role==="squad"?null:role);
+    if(e!=="boss"&&role&&(!this.party||this.trial?.power||squad))enlist(this,i,role==="squad"?null:role);
     return (this.scene.add(i.root), this.enemies.push(i), At(i), i);
   }
   lean(e) {
@@ -4733,6 +4746,16 @@ export class Wx {
   }
   pickTarget(e) {
     if(e.enemyKind!=="boss"){
+      if(e.zone&&!e.zone.open&&this.party&&this.squadPlan){
+        let local,closest=Infinity;
+        for(const slot of e.zone.slots){
+          const ally=this.party.players[slot]?.hero;
+          if(!ally?.alive)continue;
+          const distance=this.dist(e.pos,ally.pos);
+          if(distance<closest){closest=distance;local=ally}
+        }
+        if(local)return local.reflection?.until>this.simClock&&this.dist(e.pos,local.reflection.pos)<7?local.reflection:local;
+      }
       const hero=this.pilot(),lure=hero.reflection;
       if(hero.alive&&lure?.until>this.simClock&&this.dist(e.pos,lure.pos)<7)return lure;
       for(const p of this.remoteFighters){
@@ -5073,7 +5096,7 @@ export class Wx {
     n.alive && !e && (n.hp = n.maxHp);
     for (const r of this.allies) r.alive && (r.hp = r.maxHp);
     (Ye.heal(), this.vfx.ring(n.pos, new ie("#ffe08a"), 0.2, 3.4, 0.45), this.applyRound(this.wave));
-    const i = this.modLabel(this.wave) || "عافية كاملة";
+    const i = this.squadPlan&&this.wave%5===1?this.squadPlan.title[english?1:0]:this.modLabel(this.wave) || "عافية كاملة";
     if (
       (this.banner(`الدائرة ${this.wave}`, i, `${this.biomeLabel(this.wave)} · ${Tr[this.roundWave]}`, 1.5),
       !this.dawn && !this.party && t >= 2 && t % 2 === 0)
@@ -5166,6 +5189,7 @@ export class Wx {
   }
   applyRound(e, restoring = false) {
     this.growRun(e);
+    this.squadPlan=planFor(this,e);
     const slot = this.planIndex(e);
     const rareRoll = n=>$r(this.stageSeed ^ Math.imul(n,0x7323))();
     let rare = restoring
@@ -5410,7 +5434,7 @@ export class Wx {
     return e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3);
   }
   threat(e) {
-    return Math.max(1, Math.round(e * (this.trial?.power?this.trial.hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power)));
+    return Math.max(1, Math.round(e * (this.trial?.power?this.trial.hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?1.1:1))));
   }
   claimFoes() {
     const e = this.enemies.filter((r) => r.alive && r.team !== "ally"),

@@ -128,8 +128,9 @@ test("actual silver scaling and live phase change on round 20, with and without 
  for(const grouped of [false,true]){
    saved.clear();const g=run();
    g.account.gear("warrior",{type:"round",wave:10,cleared:true});
-   g.compositionRoll=()=>.99;
    const sample=()=>{
+     // applyRound installs a fresh roll function. Compare non-rare mobs after entry.
+     g.compositionRoll=()=>.99;
      const u=g.spawnEnemy("swarmer",1,1);return [u.maxHp,g.threat(100),g.pace(u)];
    };
    enter(g);const bronze=sample();enter(g,11);const silver=sample();

@@ -77,6 +77,8 @@ function unitView(unit) {
   return {
     id: unit.uid,
     kind: unit.enemyKind,
+    role: unit.role,
+    shieldOpen: unit.role==="vanguard"?!unit.badge?.visible:undefined,
     origin: unit.originRealm,
     kit: unit.kit,
     element: unit.element,
@@ -491,6 +493,7 @@ export class Party {
       keep.add(view.id);
       if (unit.alive && !view.alive && unit.team === "foe") g.fallEffect(unit);
       applyUnit(unit, view);
+      if(unit.badge)unit.badge.visible=!view.shieldOpen;
       (view.team === "ally" ? g.allies : g.enemies).push(unit);
     }
     for (const [key, unit] of this.owned)

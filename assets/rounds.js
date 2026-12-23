@@ -4,8 +4,22 @@ import {en} from "./locale.js";
 
 export const isRoute=id=>/^power(1|11|21|31)$/.test(id);
 export const tierOf=n=>Math.min(3,Math.floor((n-1)/10));
-export const target=n=>[100,210,340,480][tierOf(n)]+Math.max(0,n-31)*4;
-export const goal=n=>4+2*tierOf(n)+Math.floor(((n-1)%10)/3);
+export const target=n=>[100,210,340,480][tierOf(n)]+(n<=30&&(n-1)%10>=5?50:0)+Math.max(0,n-31)*4;
+export const goal=n=>4+2*tierOf(n)+Math.floor(((n-1)%10)/3)+(n>5?1:0);
+// Keep tier anchors at 1, 11, 21, 31. Insert a second step halfway through each tier.
+export function combatSpec(n,r){
+ const p=spec(n,r);
+ if(n>=6&&n<=30&&(n-1)%10>=5){
+   p.life*=[1.26,1.21,1.19][p.tier];
+   p.hit*=[1.20,1.16,1.14][p.tier];
+   p.speed*=[1.07,1.045,1.045][p.tier];
+ }
+ if(n>=36){
+   const steps=Math.min(6,Math.floor((n-31)/5));
+   p.life+=steps*.22;p.hit+=steps*.11;p.speed+=steps*.018;
+ }
+ return p;
+}
 export function entry(g){
  const b=bag(g.account.state,g.discipline),n=Number(g.trial.id.slice(5));
  return n<=(b.checkpoint||1)?n:1;
@@ -28,15 +42,15 @@ export function efficiency(g,hero){
 }
 export function configure(g,n,slot){
  const t=g.trial;
- Object.assign(t,spec(n,g.compositionRoll()),{found:[],spawned:0,treasure:n>1&&g.compositionRoll()<.16});
+ Object.assign(t,combatSpec(n,g.compositionRoll()),{found:[],spawned:0,treasure:n>1&&g.compositionRoll()<.16});
  t.master=t.mini?Math.floor((n-25)/10)%4:n>=50?Math.floor(n/10-5)%4:t.tier;
  g.runMods[slot]="none";g.runWaves[slot]=t.tier?"mages":"skirmish";
  if(!g.account.gear(g.discipline,{type:"round",wave:n}))t.saved=false;
  t.id="power"+(t.tier*10+1);
- const jump=[11,21,31].includes(n);
+ const jump=n>1&&n%5===1;
  const notice=t.mod==="double"?(en?"Double loot":"غنائم مضاعفة ×٢"):t.mod==="rush"?(en?"Rapid wave":"موجة سريعة"):t.main?(en?"Boss":"زعيم رئيسي"):t.mini?(en?"Mini boss":"زعيم مصغّر"):"";
  g.banner(tierLabel(t.tier,en)+" · "+n,jump?(en?"Difficulty jump!":"قفزة صعوبة جديدة!"):g.biomeLabel(n),
-   (t.treasure?(en?"Golden hunter · 20s ":"صائد الشظايا · ٢٠ ثانية "):"")+notice,2.4);
+   (jump&&g.squadPlan?g.squadPlan.title[en?1:0]+(notice||t.treasure?" · ":""):"")+(t.treasure?(en?"Golden hunter · 20s ":"صائد الشظايا · ٢٠ ثانية "):"")+notice,2.4);
 }
 const halo=new Torus(.68,.038,5,22);
 export function mark(u,hunter){

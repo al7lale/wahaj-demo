@@ -42,9 +42,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.tap("#kit-close");await p.tap("#route-next");
  await p.waitForFunction(()=>gameTest.wave===2);await p.waitForTimeout(580);await snap("oasis");
  await p.tap("#btn-pause");await p.tap("#route-pause");await p.tap("#route-next");await p.tap("#resume");
- for(const venue of ["black-ice","bridge"]){
-   await win();await p.tap("#route-next");await p.waitForTimeout(570);await snap(venue);
+ for(const venue of ["black-ice","bridge","round5","round6"]){
+   await win();
+   if(venue==="round6"){
+     assert.match(await p.textContent("#next-plan"),/كمين الجناحين/);
+     await snap("six-warning");
+   }
+   await p.tap("#route-next");await p.waitForTimeout(570);await snap(venue);
  }
+ assert.deepEqual(await p.evaluate(()=>[gameTest.wave,gameTest.squadPlan.step,gameTest.trial.hit]),[6,1,1.2]);
+ await p.tap("#btn-light");await p.tap("#btn-dodge");await p.waitForTimeout(850);
  await p.tap("#btn-pause");await p.tap("#retitle");await p.waitForSelector("#power-mode");
  await p.evaluate(()=>gameTest.account.gear(gameTest.discipline,{type:"round",wave:30,cleared:true}));
  await p.tap("#power-mode");await snap("eclipse-menu");await p.tap("#route-solo");

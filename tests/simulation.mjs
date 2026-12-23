@@ -407,7 +407,8 @@ test("practice allows all eight ultimate casts, locks a cast in progress, then r
 test("perfect dodge boosts exactly one strike and the window expires", () => {
   const g = run(),
     h = g.active(),
-    foe = g.enemies[0];
+    // Use a known unshielded target here. Shield timing has a separate regression test.
+    foe = g.spawnEnemy("swarmer", 2, 2);
   g.progress.levels.edge = 0;
   g.progress.secret = false;
   g.critChance = () => 0;
