@@ -98,3 +98,17 @@
  #kit-info{grid-column:1/-1}
 }
 @media(max-height:470px){#kit-view{max-width:34vh;margin:auto}#kit-slots button{padding:2px;min-height:34px}#kit-turn{display:block;margin:-39px 0 3px auto}#kit-body>div{line-height:1.35}}
+.chest-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chest-row article,.treasure{padding:10px 5px;border-radius:10px;border:1px solid var(--glow);box-shadow:inset 0 0 24px -14px var(--glow);background:#101a30}
+.chest-row strong{color:var(--glow)}
+.chest-row .payments{display:flex;gap:4px;margin-top:6px}
+.chest-row button{flex:1;padding:3px;direction:ltr}
+#chests #chest-equip{font-size:inherit}
+.treasure{margin-bottom:10px;animation:reveal-gem .7s ease-out}
+.treasure span{display:inline-block;padding:4px 10px}
+.chest-icon{width:55px;margin:15px auto 0;height:31px;color:var(--glow);background:#472927;border:3px solid;border-radius:3px;position:relative}
+.chest-icon::before{content:"";position:absolute;left:-3px;right:-3px;top:-15px;height:11px;border:3px solid;border-radius:10px 10px 0 0;background:#49281d;transform-origin:bottom;transform:rotateX(55deg);animation:lid .6s ease-out}
+@keyframes lid{from{transform:translateY(8px)}to{transform:rotateX(55deg)}}
+@keyframes reveal-gem{40%{box-shadow:inset 0 0 48px var(--glow)}}
+@media(max-width:650px){.chest-row{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.treasure,.chest-icon::before{animation:none}}

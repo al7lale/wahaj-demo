@@ -35,7 +35,7 @@ test("four consecutive farm tiers, two squad waves then boss and saved rewards",
  assert.deepEqual(g.account.state.gear.keys,[2,1,1]);
 });
 
-import {loadout,best,deposit} from "../assets/gear.js";
+import {loadout,deposit} from "../assets/gear.js";
 import {classes} from "../assets/embers.js";
 function item(slot,set=0,rank=3){
  return {...generate(rank,()=>.55),slot,set};
@@ -78,4 +78,43 @@ test("salvage protects worn and locked gear; upgrades stop at ten and persist",(
  const b=bag(run().account.state,"warrior");
  assert.equal(b.items[1].level,10);assert.equal(b.wear[1],2);assert.ok(b.items[0].locked);
  assert.equal(b.items.length,13);
+});
+
+import {profile} from "../assets/progression.js";
+import {openChests,productCatalog,nextOdds} from "../assets/store-service.js";
+test("free store handles ten at once, tenth Epic, thirtieth Unique and vault capacity",()=>{
+ const s={coins:80*30,gems:45};
+ for(let i=0;i<3;i++){
+   assert.ok(openChests(s,"mage",{productId:"knight",count:10,useKey:false},()=>0));
+   assert.equal(s.gear.heroes.mage.items.at(-1).rank,i===2?3:2);
+ }
+ assert.deepEqual(s.gear.pity,[0,0]);assert.equal(s.coins,0);
+ assert.ok(openChests(s,"mage",{productId:"eclipse",count:1,useKey:false},()=>.99));
+ assert.equal(s.gear.heroes.mage.items.at(-1).rank,4);
+ assert.equal(s.gems,0);
+ const req={productId:"elite",count:1,useKey:true};s.gear.keys[1]=1;
+ assert.ok(openChests(s,"mage",req));
+ const snapshot=JSON.stringify(s);
+ for(const x of [req,{...req,count:-2},{...req,productId:"reserve"},{...req,useKey:false}]){
+   assert.equal(openChests(s,"mage",x),false);
+   assert.equal(JSON.stringify(s),snapshot);
+ }
+ s.gear.keys[1]=10;
+ while(s.gear.heroes.mage.items.length<115)deposit(s,"mage",item(0));
+ assert.equal(openChests(s,"mage",{...req,count:10}),false);assert.equal(s.gear.keys[1],10);
+});
+test("legacy save survives offline chest transaction, quota failure and restart",()=>{
+ let raw=JSON.stringify({version:1,chapter:3,coins:800,gems:0,unlocks:{archer:true},daily:{},wear:{},floor:20}),fail=true;
+ const storage={getItem:()=>raw,setItem(k,x){if(fail)throw Error("full");raw=x}};
+ const store=profile(storage),request={productId:"knight",count:1,useKey:false};
+ assert.equal(store.openChests("mage",request),false);assert.equal(store.state.coins,800);
+ fail=false;assert.ok(store.openChests("mage",request));
+ const copy=profile(storage).state;
+ assert.equal(copy.coins,720);assert.equal(copy.floor,20);assert.equal(copy.chapter,3);
+ assert.equal(copy.gear.pity[1],1);assert.equal(copy.gear.heroes.mage.items.length,1);
+ assert.ok(copy.unlocks.archer);
+});
+test("all five ranks have distinct affix counts and the counter never reduces a natural drop",()=>{
+ for(let i=0;i<=4;i++)assert.equal(new Set(generate(i).subs).size,Math.min(i,3));
+ assert.deepEqual(nextOdds(productCatalog[2],[9,29]),[0,0,0,92,8]);
 });

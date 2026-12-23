@@ -1,3 +1,4 @@
+import {bindChests} from "./coffers.js";
 import {bindArmory} from "./armory.js";
 import {strip,applyGear,attach} from "./regalia.js";
 import {bindFarm,drop,collect,clearLoot} from "./loot.js";
@@ -7711,7 +7712,7 @@ async function ev(s) {
   }
   setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
   const launchTrial=id=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,null,id);f()});
-  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a);
+  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a);bindChests(a,xt,Mr);
   bindDawn(a,chapter=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
   ge("#trace").textContent=english?"↻ Mirror duel":"↻ تحدّي المرآة";
   ge("#trace").onclick=()=>{

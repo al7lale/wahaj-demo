@@ -27,6 +27,10 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <dialog id="chests" class="forge-panel" aria-labelledby="chest-title">
+      <header><strong id="chest-title"></strong><button id="chest-equip"></button><button id="chest-close" aria-label="Close">×</button></header>
+      <strong id="guarantee"></strong><div id="coffers"></div>
+    </dialog>
     <dialog id="armory" class="forge-panel" aria-labelledby="kit-wallet">
       <header><strong id="kit-wallet"></strong><button id="kit-close" aria-label="Close">×</button></header>
       <section id="kit-body">
@@ -196,6 +200,7 @@
         <button id="dawn" type="button">✦ شظايا الفجر</button>
         <button id="power-mode" type="button">⚔ طور القوة والتحدي</button>
         <button id="open-gear" type="button">✦ العتاد</button>
+        <button id="open-chests" type="button">✧ الصناديق</button>
         <button id="tower" type="button">♜ برج الزعماء</button>
         <button id="trials" type="button">تحديات الفجر</button>
         <button id="open-market" type="button">◈ المتجر والمهام</button>

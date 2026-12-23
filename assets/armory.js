@@ -73,7 +73,7 @@ export function bindArmory(g){
      button(detail,say("رجوع","Back"),()=>paint());
    };
    button(actions,say("تفكيك العادي والنادر","Salvage common & rare"),()=>ask("bulk",trash),!trash.length);
-   if(by("open-chests"))button(actions,say("الصناديق","Chests"),()=>{box.close();by("open-chests").click()});
+   button(actions,say("الصناديق","Chests"),()=>{box.close();by("open-chests").click()});
    button(right,say("الحقيبة ","Bag ")+b.items.length+"/120 · "+(slotNames[filter]||say("الكل","All")),()=>{filter=-1;paint()});
    if(!b.items.length)node(right,"p",say("اجمع عتاد هذا البطل في طور القوة والتحدي أو من الصناديق.","Earn this hero’s gear in Power challenge or chests."));
    for(const p of b.items.filter(p=>filter<0||filter===p.slot).sort((a,b)=>b.rank-a.rank||b.level-a.level||b.id-a.id)){
