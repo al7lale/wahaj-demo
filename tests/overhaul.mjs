@@ -147,3 +147,24 @@ test('selected companions fight in the requested slots across the roster',()=>{
    team.close();
  }
 });
+
+test('party pressure scales gently without adding kills or shortening boss tells',()=>{
+ for(const size of [1,2,3,4]){
+   const g=run(),team=size>1?new Party(g,partyAPI(g),['warrior','heavy','mage','ninja'].slice(0,size),0,true):null;
+   g.arenaSize='small';g.roundMod='none';g.fillMobs();
+   assert.equal(g.killGoal,7);
+   assert.equal(g.enemies.filter(u=>u.alive&&!u.node).length,size>=3?5:4);
+   if(!team)continue;
+   for(const boss of [false,true]){
+     const mob={enemyKind:boss?'boss':'brute',speed:3,maxHp:1000};
+     team.scaleEnemy(mob);
+     const old=1000*(1+(size-1)*(boss?.78:.43));
+     assert.ok(mob.hp>old && mob.hp<=old*1.075);
+     assert.equal(mob.maxHp,mob.hp);
+     assert.equal(mob.speed,boss?3:3*(1+.015*(size-1)));
+   }
+   g.kills=6;g.clearCombat();g.fillMobs();
+   assert.equal(g.enemies.filter(u=>u.alive&&!u.node).length,1);
+   team.close();
+ }
+});

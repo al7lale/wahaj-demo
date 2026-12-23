@@ -162,7 +162,11 @@ export class Party {
     game.syncHud();
   }
   scaleEnemy(foe) {
-    const amount = 1 + (this.players.length - 1) * (foe.enemyKind === "boss" ? 0.78 : 0.43);
+    // A small increase in pursuit and endurance. Keep windups and damage unchanged.
+    const allies = this.players.length - 1;
+    const boss = foe.enemyKind === "boss";
+    const amount = 1 + allies * (boss ? 0.86 : 0.48);
+    if (!boss) foe.speed *= 1 + 0.015 * allies;
     foe.hp = foe.maxHp = Math.round(foe.maxHp * amount);
   }
   input(index, input) {

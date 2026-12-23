@@ -4786,7 +4786,9 @@ export class Wx {
       t = this.dawn&&this.wave===1?3-this.kills:this.dawn&&this.wave===3?Math.min(6,2+Math.floor((this.challenge?.elapsed||0)/4)):this.killGoal - this.kills,
       n = this.roundMod === "assault" ? 2 : 0,
       i = this.arenaSize === "large" ? 2 : this.arenaSize === "mid" ? 1 : 0,
-      r = Math.min(7 + i, 3 + this.wave + n + i, Math.max(0, t));
+      // Larger parties face one earlier reinforcement, within the original cap and kill goal.
+      pressure = this.party?.players.length >= 3 ? 1 : 0,
+      r = Math.min(7 + i, 3 + this.wave + n + i + pressure, Math.max(0, t));
     let o = 0;
     for (; e + o < r;) (this.spawnTrash(), (o += 1));
   }
