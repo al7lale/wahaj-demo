@@ -18,3 +18,26 @@ test('missed rush stuns and other roles keep playing',()=>{
  for(let j=0;j<5;j++)g.spawnEnemy('swarmer',j,4);
  tick(g,210,{...idle,x:.6});assert.ok(g.enemies.every(x=>Number.isFinite(x.pos.x)));
 });
+import {arm,script,conduct,strain,metamorph,cover} from '../assets/duels.js';
+for(let id=0;id<4;id++)test('duel and second phase '+id,()=>{
+ saved.clear();const g=run();g.clearCombat();g.phase="hunt";g.beginBoss();
+ const b=g.enemies[0],h=g.active();arm(g,b,id);h.iFrame=90;
+ for(const evolved of [false,true]){
+  b.evolved=evolved;
+  if(evolved){
+   metamorph(g,b);
+   if(id===2){
+    assert.equal(b.shields,3);
+    for(const x of g.enemies.filter(x=>x.node))g.kill(x,h);
+    assert.equal(b.shields,0);assert.equal(b.broken,3);
+    assert.ok(cover(g,h.pos.clone().set(0,0,0),h.pos.clone().set(6,0,0)));
+   }
+  }
+  for(let j=0;j<2;j++){
+   script(g,b,h);
+   for(let f=0;f<300;f++){conduct(g,b,1/60);g.updateTelegraphs(1/60)}
+   assert.equal(b.sequence,null);assert.ok(b.rig.visible);
+  }
+ }
+ strain(g,b,100);assert.equal(b.stagger,3);g.clearCombat();assert.equal(g.stones.length,0);
+});

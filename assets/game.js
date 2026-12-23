@@ -1,3 +1,4 @@
+import {arm,cover,strain,bossDamage,metamorph,script,conduct,masters} from "./duels.js";
 import {enlist,tactics,charge,defend} from "./squad.js";
 import {spire, seals, chooseMove} from "./spire.js";
 import {dawn,dawnSkill,dawnSwing,dawnPose} from "./dawn-heroes.js";
@@ -2543,6 +2544,7 @@ export class Wx {
     const e = this.active();
     ((e.hp = e.maxHp), (e.iFrame = 0.5));
     const t = this.enemies.find((n) => n.alive);
+    if(t?.shields)for(const c of this.enemies)if(c.anchor===t)this.kill(c,e);
     !t ||
       this.mode !== "playing" ||
       ((t.hp = 1), this.damage(t, 90, e.pos, 0.4, 0.05, 3, 0, e.accent, null, !0));
@@ -3353,6 +3355,10 @@ export class Wx {
   damage(e, t, n, i, r, o, a, l, c = null, h = !0, u = !1, source = this.active()) {
     if (!e.alive || ((e.kind === "hero" || e.driven) && e.iFrame > 0)) return;
     const d = e.kind === "enemy" && e.team !== "ally";
+    if(d&&e.master!=null){
+      t=bossDamage(this,e,source,t,u&&(source?.swing?.kind==="heavy"||source?.swing?.step===2||source?.anim==="skill"));
+      if(t<=0)return;
+    }
     if(u&&d&&e.role){
       t=defend(this,e,source,t,o>=2||source?.anim==="skill"||source?.anim==="finisher"||source?.swing?.step===2);
       if(!t)return;
@@ -3475,6 +3481,16 @@ export class Wx {
   }
   kill(e, source) {
     if (!e.alive) return;
+    if(e.node){
+      e.alive=false;e.dying=1.06;e.remove=true;this.vfx.burst(e.pos,e.accent,13,4);
+      if(e.anchor&&--e.anchor.shields===0)strain(this,e.anchor,100);
+      else if(!e.anchor){
+        this.vfx.shockwave(e.pos,e.accent,3.4);
+        for(const x of this.enemies)if(!x.node&&x.alive&&this.dist(x.pos,e.pos)<3.4)
+          this.damage(x,36,e.pos,3,.25,2,0,e.accent,null,true,false,source);
+      }
+      return;
+    }
     if (this.party && e.kind === "enemy" && e.team === "foe") {
       const scorer = this.party.players.find((p) => p.hero === source);
       if (scorer) scorer.kills++;
@@ -3632,7 +3648,7 @@ export class Wx {
     const i = this.pilot();
     if (!(!i.alive || (this.mode !== "playing" && this.mode !== "wavebreak"))) {
       if (i.job === "samurai" && i.anim === "skill" && i.skillT < 0.32) {
-        i.parried = true;
+        this.pressure(25);i.parried = true;
         i.iFrame = 0.34;
         Ye.perfect();
         return;
@@ -3652,7 +3668,9 @@ export class Wx {
     this.earned += count;
     saveProgress(this.progress);
   }
+  pressure(n){strain(this,this.enemies.find(x=>x.alive&&x.master!=null),n)}
   onPerfect(e) {
+    this.pressure(28);
     this.counterTime = 1.5;
     if (!this.training && !this.progress.secret && this.perfects >= 2) {
       this.progress.secret = true;
@@ -3719,6 +3737,11 @@ export class Wx {
       if ((t.flash > 0 && (t.flash = Math.max(0, t.flash - e * 4.5)), t.enemyKind === "boss")) {
         (this.updateBoss(t, e), (t.pos.x += t.vel.x * e), (t.pos.z += t.vel.z * e));
         continue;
+      }
+      if(t.node){
+        t.vel.set(0,0,0);
+        if(t.anchor&&!(t.nextLink>this.simClock)){this.link(t.pos,t.anchor.pos);t.nextLink=this.simClock+.54}
+        continue
       }
       if(t.badge)t.badge.visible=!(t.openUntil>this.simClock);
       if(t.boundUntil>this.simClock||this.frost.get(t.uid)?.freeze>0){
@@ -3852,7 +3875,34 @@ export class Wx {
       ((e.ai = "recover"), (e.aiT = 0));
     }
   }
+  emblem(b,id){
+    for(const k of [-1,1]){
+      const part=new ne([Kt.ring,Kt.wing,Kt.gem,Kt.spike][id],Bo(b.hue,b.hue));
+      part.scale.set(...[[.53,.53,.53],[.66,2,1],[1.8,4,1.8],[4,5,4]][id]);
+      Yt(b.root,part,.53*k,1.65,-.23,[0,0,-k*.49]);
+    }
+  }
+  placeStone(pos){
+    this.clampPos(pos,.82);if(!this.stones)this.stones=[];
+    const m=pos.mesh=new ne(Kt.box,Bo(0x655471,0x17152c));m.scale.set(5.3,13,4.4);
+    Yt(this.scene,m,pos.x,1,pos.z);this.stones.push(pos);
+  }
+  clearStones(){
+    for(const p of this.stones||[]){p.mesh.removeFromParent();p.mesh.material.dispose()}
+    this.stones=[];
+  }
+  beam(p,q){
+    const ray=this.vfx.aimBeam("#57faff");ray.update(vt(p,.7),vt(q,.7));this.vfx.tether(ray,p,.1);
+  }
+  crystal(pos,owner){
+    const c=this.spawnEnemy("swarmer",pos.x,pos.z);
+    c.node=true;c.anchor=owner;c.rig.visible=false;c.speed=0;c.hp=c.maxHp=owner?29:14;
+    const m=new ne(Kt.gem,Bo(owner?0x42faff:0xffbb31,owner?0x10cfff:0xff6d11));
+    m.scale.set(4,7,4);Yt(c.root,m,0,1,0);
+    c.name=owner?"بلورة الدرع":"بلورة طاقة";return c;
+  }
   updateBoss(e, t) {
+    if(e.master!=null&&conduct(this,e,t))return;
     if(this.echo)return replay(this,e,t);
     if (e.elite && e.ai !== "intro" && (e.pulse -= t) <= 0) {
       e.pulse = (e.elite === 2 ? 5.6 : 7.2) - (e.evolved ? 1.4 : 0);
@@ -3894,6 +3944,7 @@ export class Wx {
       this.pushCircle(e, e.pos, 4, 1.16, this.threat(18), 6);
       if(e.spire){e.ai="recover";e.aiT=0;e.vel.set(0,0,0)}
       e.recoverFor=1.4;
+      if(e.master!=null)metamorph(this,e);
       Ye.roar();
     }
     const n = this.pickTarget(e);
@@ -3940,7 +3991,10 @@ export class Wx {
         (e.walk += t * r * 1.8))
       : ((e.vel.x *= Math.exp(-8 * t)), (e.vel.z *= Math.exp(-8 * t)), (e.anim = "idle"));
     const o = Math.max(0.52, 1 - (this.wave - 1) * 0.08);
-    e.aiT > 0.38 * o && i < 10 && this.startBossAttack(e, n);
+    if(e.aiT>.38*o&&i<10){
+      if(e.master!=null&&(!e.spire||!e.moves||e.moves%3!==0))script(this,e,n);
+      else this.startBossAttack(e,n);
+    }
   }
   startBossAttack(e, t) {
     const serial=(e.moves||0)+1;
@@ -4192,7 +4246,7 @@ export class Wx {
           earliest = dt;
         const speed2 = i.vel.lengthSq();
         for (const foe of this.enemies) {
-          if (!foe.alive || foe.team === "ally") continue;
+          if (!foe.alive || foe.team === "ally"||foe.shields>0||foe.buried) continue;
           const dx = foe.pos.x - i.pos.x,
             dz = foe.pos.z - i.pos.z,
             r = i.radius + foe.radius * 0.75;
@@ -4264,6 +4318,7 @@ export class Wx {
         else t.push(i);
         continue;
       }
+      if(this.stones?.some(p=>this.dist(i.pos,p)<.82)){this.dropOrb(i);continue}
       ((i.life -= e),
         i.pos.addScaledVector(i.vel, e),
         i.mesh.position.set(i.pos.x, 0.95 + groundHeight(this.scene, i.pos.x), i.pos.z),
@@ -4342,7 +4397,7 @@ export class Wx {
     ((this.enemies = e(this.enemies)), (this.allies = e(this.allies)));
   }
   clearCombat() {
-    this.rankSeed=0;this.nextStrike=0;
+    this.clearStones();this.rankSeed=0;this.nextStrike=0;
     if(this.prepared){wr(this.prepared);this.prepared=null;}
     this.gauntlet = null;
     for (const e of this.allies) (e.aim?.dispose(), wr(e));
@@ -4469,7 +4524,7 @@ export class Wx {
       (this.hud.skillCd = e.cd),
       (this.hud.skillCdMax = e.cdMax),
       (this.hud.boss = n
-        ? { name: n.name, title: n.title || "زعيم الدائرة", hp: Math.max(0, n.hp), max: n.maxHp }
+        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name: n.name, title: n.title || "زعيم الدائرة", hp: Math.max(0, n.hp), max: n.maxHp }
         : null),
       (this.hud.banner =
         this.bannerT > 0 ? { kicker: this.bannerK, big: this.bannerB, sub: this.bannerS } : null),
@@ -4486,7 +4541,7 @@ export class Wx {
     let n = null,
       i = t;
     for (const r of this.enemies) {
-      if (!r.alive || r.team === "ally") continue;
+      if (!r.alive || r.team === "ally" || r.shields>0 || r.buried) continue;
       const o = this.dist(e, r.pos);
       o < i && ((n = r), (i = o));
     }
@@ -4623,7 +4678,13 @@ export class Wx {
   beginBoss() {
     if (this.phase !== "hunt") return;
     clearLandscapeEvent(this);
-    if(this.dawn&&(this.wave===1||this.wave===3)){
+    if(this.dawn&&(this.wave===1||this.wave===3)&&!this.shard?.duel){
+      if(this.narrate&&this.shard&&!this.shard.asked){
+        this.shard.asked=true;
+        this.narrate(masters[this.wave-1],"الناس بأمان. هل تقبل اختبار الحارس؟","المبارزة اختيارية",[
+          ["واجه الحارس",()=>{this.shard.duel=true;this.beginBoss()}],["تابع القصة",()=>this.beginBoss()]]);
+        return;
+      }
       // Preserve recruited allies. Completing a rescue clears the scene without a kill reward.
       for(const foe of this.enemies){this.cancelThreats(foe.uid);foe.alive=false;foe.dying=1.06;}
       for(const shot of this.projectiles)shot.life=0;
@@ -4670,11 +4731,18 @@ export class Wx {
       i.name=english?"Hero echo":"ظلّك";i.hp=i.maxHp=310;i.accent.set("#9785ff");
       for(const mat of i.mats)mat.color.multiplyScalar(.42);
     }
+    if(!this.echo&&!this.party){
+      const id=this.tower&&this.wave===30?3:(this.wave-1)%4;
+      arm(this,i,id);
+    }
     if(this.dawn)mirror(this,i);
     const r = this.biomeLabel(this.wave);
     (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), bossVoice(false, this.wave));
   }
   recruitBoss(e) {
+    this.clearStones();
+    e.sequence=null;e.buried=false;e.rig.visible=true;e.hover=0;
+    for(const u of this.enemies)if(u.anchor===e||u.escort===e.uid){u.alive=false;u.dying=1.1;this.cancelThreats(u.uid)}
     rememberTrace(this);
     if(this.echo){
       this.cancelThreats(e.uid);e.alive=false;e.anim="dead";e.dying=0;
@@ -6574,6 +6642,18 @@ class Qx {
       }});
     if(this.arts.length>(this.limit===9?9:17))this.arts.shift().dispose();
   }
+  twister(center,a,sign){
+    const group=new Qe(),mat=Mn("#ffd17a",.72);
+    for(let i=0;i<4;i++){
+      const ring=new ne(Kt.wind,mat);ring.rotation.x=1.22;ring.scale.setScalar(.5+i*.37);ring.position.y=.24+i*.54;group.add(ring);
+    }
+    this.shimmer(group,mat,center,2.65,t=>{
+      const k=Math.max(0,Math.min(4,(t*2.65-.72)/.43)),angle=a+1.57*sign+k*.44;
+      group.position.x=center.x+Math.sin(angle)*(2.9-k*.49);
+      group.position.z=center.z+Math.cos(angle)*(2.9-k*.49);group.rotation.y=t*18;
+      mat.opacity=Math.min(.72,t*2.5);
+    });
+  }
   reflection(hero,pos,life){
     const mat=new De({color:hero.accent,opacity:.54,transparent:true,depthWrite:false});
     const root=new Qe(),rig=rx(hero.rig);
@@ -7084,8 +7164,8 @@ class Qx {
       }
     );
   }
-  tether(ray,from){
-    this.arts.push({root:{position:from,name:"squad-link"},color:"#67ffb4",life:.55,max:.55,tick(){},dispose:()=>ray.dispose()});return true;
+  tether(ray,from,duration=.55){
+    this.arts.push({root:{position:from,name:"squad-link"},color:"#67ffb4",life:duration,max:duration,tick(){},dispose:()=>ray.dispose()});return true;
   }
   aimBeam(tint="#ff5a3a") {
     const e = new De({
@@ -7879,6 +7959,7 @@ function nv(s, e) {
     t.boss &&
       (hudText(ge("#bossName"),t.boss.name),
       hudText(ge("#bossTitle"),tr(t.boss.title)),
+      (ge("#balance").style.transform="scaleX("+t.boss.gauge+")"),
       (ge("#bossHp").style.transform = `scaleX(${Math.max(0, t.boss.hp / t.boss.max)})`)));
   const a = ge("#ult-slots"),
     l = t.ults.map((f) => f.id).join("|");
