@@ -1,4 +1,5 @@
 // V2 gameplay data. The first ultimate belongs to the discipline, not to the dropped relic.
+import {dawn} from "./dawn-heroes.js";
 export const classes = {
   warrior: {
     name: "المحارب",
@@ -81,6 +82,7 @@ export const classes = {
     icon:"M2 10h15V7h4v10h-4v-3H2zM7 14v6h3v-6"
   },
 };
+Object.assign(classes,dawn);
 export const tree = {
   heart: { name: "قلب الجمرة", effect: "صحة البطل +٨٪", cost: 2 },
   edge: { name: "حدّ النصل", effect: "ضرر الهجمات +٧٪", cost: 2 },

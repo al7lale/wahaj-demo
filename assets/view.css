@@ -117,6 +117,15 @@ body.playing #banner.chapter.on{top:auto!important;bottom:6%!important;transform
 #title #classes .earned-class{grid-column:auto;min-height:42px;height:auto}
 #title #classes .earned-class .portrait{background:none;display:inline-grid;place-items:center;height:36px}
 #title #classes:has(.earned-class:not([hidden])){max-height:40dvh;overflow-y:auto;scrollbar-width:thin}
+#title .extras #dawn{color:#ffe3a1;background:linear-gradient(120deg,#10535e,#32244f);border:1px solid #dcaf74;min-height:44px}
+#chronicle{width:min(88vw,510px);max-height:86dvh;overflow:auto;background:radial-gradient(ellipse at top,#264256,#101629 76%);color:#f6ebd3;border:1px solid #dcb57b;border-radius:18px;padding:20px;text-align:center;font-family:inherit;font-size:16px;touch-action:pan-y}
+#chronicle::backdrop{background:#060921a6}
+#chronicle h2{font-size:1.4em;margin:0;color:#ffe7a5}
+#chronicle p{margin:10px 0;line-height:1.75}
+#chron-goal{color:#94e9e4}
+#chron-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+#chron-actions button{cursor:pointer;background:#173e4a;border:1px solid #b29560;color:#fff2cd;border-radius:10px;min-height:44px;padding:6px 16px;font:inherit}
+#chron-actions button:focus-visible{outline:2px solid #8ffff0}
 #market[open]{display:flex;flex-direction:column;max-height:90dvh;width:min(540px,91vw);padding:14px;color:#ffe6ba;background:linear-gradient(145deg,#212438,#0e1422);border:1px solid #b28b53;border-radius:16px;overflow:hidden}
 #market header,#shelves article{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #market button{padding:9px 15px;border:1px solid #c9ad7c;background:#184b4d;color:#fff0ca;border-radius:9px;min-height:42px;font:inherit}
@@ -132,3 +141,13 @@ body.playing #banner.chapter.on{top:auto!important;bottom:6%!important;transform
 #shelves small{display:block;color:#bcd5da;font-size:14px}
 #receipt{color:#7ceac3;min-height:22px}
 @media(orientation:portrait){#title .extras{max-height:20dvh}}
+
+/* The zoom track runs low-to-high from left to right in either language. */
+.zoom-panel .zoom-track {direction:ltr}
+.zoom-track input {min-width:0;flex:1}
+.zoom-track span {white-space:nowrap}
+#tuning label {grid-template-columns:1fr 32% 52px}
+#tuning input[type=range],.zoom-panel input {height:44px;touch-action:none}
+#tuning summary {min-height:44px}
+#tuning label,#view-fields label,#shelves small,body.playing #banner.chapter .sub {font-size:calc(14px * var(--reading-scale,1))}
+#options .setting,#tuning summary,#shelves strong,#gifts p,#tree p,#pause #run-info,#market #receipt,dialog p,.zoom-panel label {font-size:calc(16px * var(--reading-scale,1))}

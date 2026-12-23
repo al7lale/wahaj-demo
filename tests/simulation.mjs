@@ -741,14 +741,116 @@ test("local mastery modifies damage and cooldown; shadow pierces and drains",()=
  localStorage.setItem("wahaj-expedition-v1",JSON.stringify(data));
  g.startRun();assert.ok(Math.abs(g.active().cdMax-old*.82)<.001);
 });
-test("tower gives exactly five boss encounters and respects normal checkpoint",()=>{
+test("tower gives thirty individual boss encounters and respects normal checkpoint",()=>{
  const g=run();g.startRun(false,false,true);
  const save=saved.get("wahaj-journey-v1");
- for(let i=1;i<=5;i++){
+ const seen=new Set();let lastHP=0;
+ for(let i=1;i<=30;i++){
+   const foe=g.enemies.find(x=>x.alive);
+   assert.equal(foe.spire.floor,i);
+   seen.add(foe.name);assert.ok(foe.hp>lastHP);lastHP=foe.hp;
    g.fillMobs();assert.equal(g.enemies.filter(x=>x.alive).length,1);
    assert.equal(g.phase,"boss");assert.equal(g.wave,i);
    g.debugSlay();assert.equal(g.phase,"celebrate");g.advanceRound();
  }
- assert.equal(g.mode,"victory");assert.equal(g.account.state.peak,5);
+ assert.equal(g.mode,"victory");assert.equal(g.account.state.peak,30);
+ assert.equal(seen.size,30);
+ assert.equal(g.account.state.unlocks.madar,true);
+ assert.equal(g.account.state.floor,1);
  assert.equal(saved.get("wahaj-journey-v1"),save);
+});
+
+test("tower resumes after reload and fresh attempts protect the highest reached floor",()=>{
+  saved.delete("wahaj-expedition-v1");
+  const g=run();g.startRun(false,false,true);
+  g.debugSlay();g.advanceRound();assert.equal(g.wave,2);
+  const h=run();h.startRun(false,false,true);
+  assert.equal(h.wave,2);assert.equal(h.enemies[0].spire.floor,2);
+  h.freshTower=true;h.startRun(false,false,true);assert.equal(h.wave,1);
+  h.startRun(false,false,true);assert.equal(h.wave,2);
+  saved.delete("wahaj-expedition-v1");
+});
+test("tower attack warnings, damage ramps and response variety for every discipline",()=>{
+  const g=run();g.startRun(false,false,true);
+  for(let floor=1;floor<=30;floor++){
+    const foe=g.enemies.find(x=>x.alive);
+    const hero=g.active();
+    const attacks=new Set();
+    for(const job of Object.keys(classes)){
+      const prior=foe.attack;
+      hero.job=job;
+      hero.pos.set(0,0,0);
+      foe.pos.set(attacks.size%2?5:7,0,0);
+      hero.vel.set(classes[job].speed,0,0);
+      g.startBossAttack(foe,hero);
+      assert.notEqual(foe.attack,prior);
+      attacks.add(foe.attack);
+      assert.ok(foe.wind>.8);
+      assert.ok(g.telegraphs.length||foe.aim);
+      assert.ok(g.telegraphs.every(x=>x.dmg<classes[job].hp && x.dur>.8));
+      foe.aim?.dispose();foe.aim=null;
+      g.telegraphs=[];
+    }
+    assert.ok(attacks.size>=3);
+    g.debugSlay();g.advanceRound();
+  }
+  saved.delete("wahaj-expedition-v1");
+});
+
+test("Dawn guard catches only first blow and spring expires",()=>{
+ const g=run("sakhr"),h=g.active();
+ g.startSkill();h.iFrame=0;
+ const hit=()=>g.tryDamagePlayer(20,0,h.pos.clone());
+ hit();assert.equal(h.hp,h.maxHp);assert.equal(h.parried,true);
+ hit();assert.equal(h.hp,h.maxHp-20);
+ const n=run("nada"),u=n.active();
+ n.startSkill();n.updateSkill(u,.27);
+ const strike=()=>{u.iFrame=0;n.tryDamagePlayer(20,0,u.pos.clone())};
+ strike();assert.equal(u.hp,u.maxHp-11);
+ u.pos.x+=4;strike();assert.equal(u.hp,u.maxHp-31);
+ u.pos.x-=4;n.simClock+=3.1;strike();assert.equal(u.hp,u.maxHp-51);
+});
+test("Dawn ranged hits store charge, close hits cannot, rail spends it",()=>{
+ const g=run("wameed"),h=g.active(),foe=g.enemies[0];
+ for(const f of g.enemies){f.pos.set(-6,0,-6);f.stagger=24}
+ foe.hp=foe.maxHp=9999;
+ const fire=z=>{
+   foe.pos.copy(h.pos);foe.pos.z+=z;foe.vel.set(0,0,0);
+   g.throwMissile(h,{range:14,dmg:28,knock:0,power:0},0);tick(g,45)
+ };
+ fire(1);assert.equal(h.focusShots,0);
+ for(let k=0;k<4;k++)fire(5);
+ assert.equal(h.focusShots,3);
+ g.startSkill();g.updateSkill(h,.33);assert.equal(h.focusShots,0);
+});
+test("Dawn movement uses bounds, no damage on a missed dash",()=>{
+ for(const id of ["tayf","sana"]){
+  const g=run(id),h=g.active();
+  for(const f of g.enemies)f.pos.set(-6,0,-6);
+  h.pos.set(0,0,g.arenaRadius()-.8);g.startSkill();h.yaw=0;
+  for(let i=0;i<24;i++)g.updateSkill(h,1/60);
+  assert.ok(h.pos.z<=g.arenaRadius());
+  if(id==="sana"){assert.equal(h.hitSet.size,0);assert.equal(h.anim,"skill")}
+ }
+});
+test("echo survives reload, replays a mirrored path, never overwrites the campaign",async()=>{
+ const {trace}=await import("../assets/echo.js");
+ const g=run();const savedRun=saved.get("wahaj-journey-v1");
+ g.active().iFrame=100;tick(g,300,{...idle,x:.55});g.backToTitle();
+ const path=trace();assert.ok(path.length>=40);
+ g.startRun(false,false,false,0,path);assert.equal(g.phase,"boss");
+ tick(g,145);assert.ok(g.telegraphs.length>0);
+ const foe=g.enemies.find(e=>e.alive);assert.equal(foe.name,"صدى البطل");
+ assert.ok(path.some(([x])=>x*foe.pos.x<0));
+ g.debugSlay();assert.equal(g.mode,"victory");
+ assert.equal(saved.get("wahaj-journey-v1"),savedRun);assert.deepEqual(trace(),path);
+});
+test("protecting the shelter is required and the mirror zones alternate",()=>{
+ saved.delete("wahaj-expedition-v1");
+ const g=run();g.account.dawnWin(1);g.startRun(false,true,false,2);
+ const h=g.active();h.pos.set(4,0,0);h.hp-=20;const old=h.hp;
+ tick(g,2);assert.ok(h.hp>old);g.shard.elapsed=5.1;h.cd=1;tick(g,6);assert.ok(h.cd<.85);
+ g.account.dawnWin(2);g.startRun(false,true,false,3);
+ assert.equal(g.challenge.kind,"crystal");g.challenge.targets[0].progress=1;
+ tick(g,1);assert.equal(g.mode,"defeat");assert.equal(g.account.state.chapter,3);
 });

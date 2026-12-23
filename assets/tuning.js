@@ -1,6 +1,6 @@
 // Local display, audio and input options. Never included in Party frames.
 export const tuningDefaults={
-  resolution:100, shadows:true, environment:true, detail:true, effects:true, particles:100,
+  textScale:100, resolution:100, shadows:true, environment:true, detail:true, effects:true, particles:100,
   cap:0, thermal:false, master:100, musicLevel:100, effectsLevel:100, ambience:30,
   joystick:100, buttons:100, opacity:100, leftHand:false, insetX:0, insetY:0, zone:50,
   attackKey:"KeyJ", dodgeKey:"KeyK", skillKey:"KeyE", ultimateKey:"KeyQ", cameraKey:"KeyC",
@@ -33,6 +33,20 @@ const controls=[
 ];
 export function setupTuning(p,applyQuality,volume){
   const node=document.getElementById("tuning");
+  const english=document.documentElement.lang==="en";
+  const textLabel=document.createElement("label"),scale=document.createElement("input"),percent=document.createElement("output");
+  textLabel.textContent=english?"Text size":"حجم النص";
+  Object.assign(scale,{type:"range",min:100,max:125,step:5,id:"text-scale"});
+  scale.value=p.textScale;
+  textLabel.append(scale,percent);
+  node.append(textLabel);
+  function resizeText(){
+    p.textScale=Number(scale.value);
+    percent.value=p.textScale+"%";
+    document.body.style.setProperty("--reading-scale",p.textScale/100);
+  }
+  resizeText();
+  scale.oninput=()=>{resizeText();commit(-1)};
   function hints(){
     const en=document.documentElement.lang==="en";
     const [attack,dodge,skill,ultimate,camera]=["attack","dodge","skill","ultimate","camera"].map(k=>p[k+"Key"].slice(3));
@@ -56,7 +70,7 @@ export function setupTuning(p,applyQuality,volume){
     style.setProperty("--zone",p.zone+"vw");
   }
   function commit(i){
-    if(i<8)applyQuality();
+    if(i>=0&&i<8)applyQuality();
     if(i>=12)hints();
     if(i===8)volume();
     layout();
@@ -66,7 +80,7 @@ export function setupTuning(p,applyQuality,volume){
   controls.forEach(([k,ar,en,min,max],i)=>{
     if([0,8,12].includes(i)){
       const section=document.createElement("summary"),folder=document.createElement("details");
-      section.textContent=({0:"الرسوم · Graphics",8:"الصوت · Audio",12:"التحكم · Controls"})[i];
+      section.textContent=({0:english?"Graphics":"الرسوم",8:english?"Audio":"الصوت",12:english?"Controls":"التحكم"})[i];
       folder.append(section);node.append(folder);
     }
     const label=document.createElement("label"),out=document.createElement("output");
@@ -77,7 +91,7 @@ export function setupTuning(p,applyQuality,volume){
     else if(flag)field.type="checkbox";
     else Object.assign(field,{type:"range",min,max,step:5});
     field.id="opt-"+k;
-    label.textContent=ar+" · "+en;
+    label.textContent=english?en:ar;
     label.append(field,out);node.lastElementChild.append(label);
     const sync=()=>{
       if(flag)field.checked=p[k];

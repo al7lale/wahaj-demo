@@ -40,6 +40,12 @@ export function tr(value){
   return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.replace(/^الدائرة /,"Round ").replace(/^الزعيم: /,"Boss · ")).join(" · ");
 }
 const roles={
+ sana:["Sana","Light thread","Village runner • Slash through foes. A miss leaves you exposed."],
+ sakhr:["Sakhr","Bastion","Beacon smith • Block a hit in a third of a second to empower the riposte."],
+ tayf:["Tayf","Veil rift","Forest guide • Blink past your target for a stronger strike."],
+ wameed:["Wameed","Arc rail","Stargazer • Charge the beam with three hits from four paces away."],
+ nada:["Nada","Life spring","Refugee guardian • Take 45% less damage inside the spring for 3 s."],
+ madar:["Madar","Lunar pull","Tower keeper • Pull a crowd inward before a second pulse."],
  archer:["Archer","Arrow rain","Twin arrows. Step back and unleash a rain of arrows."],
  dragon:["Dragon Pirate","Sea roar","Quick fists, a frontal wave and a fiery dragon."],
  shadow:["Dark Knight","Soul vortex","Piercing pike. Spin to drain life for four seconds."],

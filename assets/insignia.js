@@ -8,6 +8,8 @@ import {
 
 const gold=0xfab44c, light=0xffedbf, steel=0x38405e, deep=0x17152c;
 const guilds={
+  sana:[0xad5834,0xfff599,7],sakhr:[0x70352b,0xee9049,4],tayf:[0x22163f,0xcd90ff,5],
+  wameed:[0x183456,0x80afff,3],nada:[0x135145,0x73ffcf,6],madar:[0x742b50,0xff8daa,9],
   archer:[0x176046,0x87ffcb,3],dragon:[0x932215,0xffc551,6],shadow:[0x291645,0xc088ff,5],
   gunner:[0x195457,0xff9841,6],
   warrior: [0xb93127,0xffe66b,8],
@@ -112,15 +114,15 @@ function armor(job){
   const {lathe,jewel,sun,quad,finish}=forge();
   const [enamel,stone,points]=guilds[job];
   const boss=job==="boss";
-  const heavy=job==="heavy"||boss;
-  const silk=job==="ninja"||job==="mage";
+  const heavy=job==="heavy"||job==="sakhr"||boss;
+  const silk=job==="ninja"||job==="mage"||job==="tayf"||job==="nada";
   // Both sides use the same chest anchor. No extra joints or animation tracks.
   for(const sign of [-1,1]){
     const x=sign*(heavy? .343:.314);
     for(const face of [-1,1]){
       for(let j=0;j<3;j++)jewel(x+sign*(j-1)*.063,.076,face*(heavy?.245:silk?.14:.192),.022,.038,.016,j===1?stone:gold);
     }
-    if(job==="samurai"){
+    if(job==="samurai"||job==="sana"){
       // Three laced scales with overhanging edges.
       for(let i=0;i<3;i++){
         const off=i*.072;
@@ -146,7 +148,7 @@ function armor(job){
         ],5);
       }
     }
-    if(job==="lancer"||job==="mage"){
+    if(job==="lancer"||job==="mage"||job==="madar"||job==="wameed"){
       for(let j=0;j<3;j++){
         const base=x+sign*j*.046;
         lathe(base,.174-j*.024,-.066,1.58,[

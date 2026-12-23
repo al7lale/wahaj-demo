@@ -127,7 +127,7 @@
         <button class="open-camera">إعدادات الكاميرا · Camera</button>
         <section class="zoom-panel">
           <label for="pause-zoom">تقريب الحلبة <output>100%</output></label>
-          <div>تبعيد<input type="range" min="23" max="433" value="100" id="pause-zoom">تقريب</div>
+          <div class="zoom-track" dir="ltr"><span dir="auto">تبعيد</span><input type="range" min="23" max="433" value="100" id="pause-zoom"><span dir="auto">تقريب</span></div>
           <div><button type="button">افتراضي</button><button type="button">حفظ</button></div>
         </section>
         <button type="button" id="layout-open">توزيع الأزرار</button>
@@ -157,14 +157,18 @@
     <progress id="model-progress" aria-label="تحميل المجسمات" value="0" max="10"></progress>
     <main id="title" class="on">
       <div class="extras">
+        <button id="dawn" type="button">✦ شظايا الفجر</button>
         <button id="tower" type="button">♜ برج الزعماء</button>
         <button id="open-market" type="button">◈ المتجر والمهام</button>
         <button id="train" type="button">✦ ساحة التجربة</button>
         <button type="button" id="open-gifts">الهدايا والأزياء</button>
-        <button type="button" id="open-league">♛ دوري وهج</button
+        <button id="trace" type="button">صدى البطل</button><button type="button" id="open-league">♛ دوري وهج</button
         ><button type="button" id="continue" hidden></button>
       </div>
-      <dialog id="market" aria-labelledby="balance">
+      <dialog id="chronicle" aria-labelledby="chron-name">
+          <h2 id="chron-name"></h2><p id="chron-speech"></p><p id="chron-goal"></p><div id="chron-actions"></div>
+        </dialog>
+        <dialog id="market" aria-labelledby="balance">
         <header><strong id="balance"></strong><button type="button" id="closet">الأزياء</button><button type="button" id="market-close">عودة</button></header>
         <div id="receipt" role="status"></div><section id="shelves"></section>
       </dialog>
@@ -326,7 +330,7 @@
         <button class="open-camera">إعدادات الكاميرا · Camera</button>
         <section class="zoom-panel">
           <label for="menu-zoom">تقريب الحلبة <output>100%</output></label>
-          <div>تبعيد<input type="range" min="23" max="433" value="100" id="menu-zoom">تقريب</div>
+          <div class="zoom-track" dir="ltr"><span dir="auto">تبعيد</span><input type="range" min="23" max="433" value="100" id="menu-zoom"><span dir="auto">تقريب</span></div>
           <div><button type="button">افتراضي</button><button type="button">حفظ</button></div>
         </section>
         <label class="setting"

@@ -63,3 +63,19 @@ test("weekly gems and wearing all outfits across classes",async()=>{
  assert.equal(p.state.gems,500-(item.gems||0));
  }
 });
+test("shards, daily gems, pacifist costume and tower unlocks are idempotent",()=>{
+ const t=make(),a=t.load();
+ assert.equal(a.dawnWin(3),false);
+ for(let n=1;n<=4;n++){
+   assert.ok(a.memory(n));assert.equal(a.memory(n),false);
+   assert.ok(a.dawnWin(n,n===4?"watch":n===2?"peace":"fight"));
+ }
+ assert.equal(a.state.gems,140);assert.ok(a.state.owned[-5]);
+ assert.ok(a.dawnWin(4,"share"));assert.equal(t.load().state.gems,140);
+ assert.equal(t.load().state.ending,"share");
+ for(const k of ["wameed","sana","sakhr","tayf"])assert.ok(a.state.unlocks[k]);
+ for(let i=0;i<10;i++){a.event("kill");a.event("skill")}
+ for(let lap=0;lap<2;lap++)for(let floor=1;floor<=30;floor++)assert.ok(a.towerWin(floor));
+ assert.ok(a.state.unlocks.nada);assert.ok(a.state.unlocks.madar);assert.equal(a.state.gems,260);
+ assert.equal(t.load().state.floor,1);assert.equal(a.towerWin(30),false);
+});

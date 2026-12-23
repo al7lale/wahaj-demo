@@ -11,9 +11,9 @@ const {chromium}=require('playwright'),assert=require('assert/strict'),server=re
  await p.tap('#open-gifts');await p.tap('#claim');await p.tap('#gifts .accept');
  await p.tap('#open-market');await snap('market');assert.match(await p.textContent('#balance'),/25/);await p.tap('#market-close');
  await p.tap('#tower');
- for(let n=1;n<=5;n++){
+ for(let n=1;n<=30;n++){
    await p.waitForFunction(n=>__WAHAJ.wave===n&&__WAHAJ.phase==='boss',n);
-   console.log('tower',n);await p.waitForTimeout(350);await snap("floor"+n);
+   console.log('tower',n);await p.waitForTimeout(350);if([1,10,20,30].includes(n))await snap("floor"+n);
    await p.evaluate(()=>__WAHAJ.slay());
  }
  await p.waitForSelector('#end.on');await snap("win");await p.tap('#home');

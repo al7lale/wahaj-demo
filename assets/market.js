@@ -64,7 +64,13 @@ export function setupMarket(game,redraw){
       const title={kill:txt("اهزم ٨ وحوش","Defeat 8 monsters"),skill:txt("استخدم مهارتك ٣ مرات","Use your skill 3 times"),boss:txt("اهزم زعيمًا","Defeat a boss")}[key];
       row(title,progress+"/"+goal+"   ·   "+(progress>=goal?"✓ ":"+")+coins+" ◈");
     }
-    row(txt("أعلى طابق","Best floor"),s.peak+"/5  ·  "+txt("١٥ عملة لكل زعيم برج، ٥ في المغامرة","15 coins per tower boss, 5 in adventure"));
+    row(txt("أعلى طابق","Best floor"),s.peak+"/30  ·  "+txt("١٥ عملة لكل زعيم برج، ٥ في المغامرة","15 coins per tower boss, 5 in adventure"));
+    row(txt("أكمل مهام اليوم","Complete today’s quests"),(s.daily.bonus?"✓ ":"")+"20 ◆ · "+txt("ندى عند أول إتمام","Nada on first clear"));
+    for(const [id,ar,eng] of [
+      ["sana","القرية الخافتة","Dim village"],["sakhr","غابة المرايا","Mirror forest"],["tayf","مدينة الرماد","Ash city"],
+      ["wameed","ذكريات الفجر الأربع","Four memories"],["nada","مهام اليوم الثلاث","All daily quests"],["madar","الطابق ٣٠","Floor 30"]]){
+      row(classes[id].name,txt(ar,eng),available(game,id)?"✓":"🔒");
+    }
     const buy=(id,cost)=>()=>{
       const ok=wallet.buy(id,cost);
       message.textContent=ok?txt("تم الشراء","Purchased"):wallet.blocked?saved:txt("تحقق من رصيدك","Check your balance");
@@ -80,9 +86,8 @@ export function setupMarket(game,redraw){
         id==="weapon"?txt("ضرر الفردي +٧٪ لكل رتبة","Solo damage +7% per rank"):txt("انتظار المهارة −٦٪ لكل رتبة","Cooldown −6% per rank"),
         level===5?"✓":price+" ◈",level<5&&s.coins>=price?buy(id,price):null);
     }
-    row(txt("حارس الشفق · قريبًا","Twilight Guardian · Coming soon"),txt("ضربتان إضافيتان · سعر مقترح ٢ د.إ · لا بيع الآن","Two extra strikes · planned AED 2 · unavailable"),txt("شراء دائم","Permanent"));
-    row("Google Play",txt("الفوترة غير مفعّلة","Billing unavailable"),txt("استعادة المشتريات","Restore purchases"));
-    row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدمك على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
+    row(txt("اللعب دون اتصال","Offline play"),txt("المكافآت من اللعب فقط. المشتريات الحقيقية غير متاحة.","Earn rewards through play. Real-money purchases are off."));
+    row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدّمك وآخر مسار حركة لصدى البطل على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress and your last echo path locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
   }
   get("open-market").onclick=()=>{closet=false;message.textContent="";paint();dialog.showModal();main.scrollTop=0};
 }

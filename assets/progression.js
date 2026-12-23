@@ -1,5 +1,6 @@
 import {classes} from "./embers.js";
 import {dayNumber,wardrobe} from "./journey.js";
+export const dawnKeys=["sana","sakhr","tayf","wameed","nada","madar"];
 export const dailyCoins=[25,30,35,40,45,50,100];
 export const quests={kill:[8,25],skill:[3,20],boss:[1,40]};
 export const prices={archer:150,shadow:350};
@@ -9,11 +10,15 @@ export function profile(storage,clock=dayNumber){
   let data,blocked=false;
   function read(){
     const raw=storage.getItem(key);
-    if(!raw)return {version:1,gems:0,owned:{},wear:{},coins:0,day:0,login:0,weapon:0,skill:0,unlocks:{},daily:{},peak:0};
+    if(!raw)return {floor:1,chapter:1,memories:0,cleared:0,version:1,gems:0,owned:{},wear:{},coins:0,day:0,login:0,weapon:0,skill:0,unlocks:{},daily:{},peak:0};
     const s=JSON.parse(raw);
     if(s.version!==1||!s.daily||!s.unlocks)throw Error("Unexpected save");
     for(const k of ["coins","login","day","weapon","skill","peak"])s[k]=integer(s[k]);
     s.gems=integer(s.gems);
+    s.floor=Math.min(30,integer(s.floor)||1);
+    s.chapter=Math.min(4,integer(s.chapter)||1);
+    s.cleared=Math.min(4,integer(s.cleared));
+    s.memories=integer(s.memories)&15;
     s.owned=Object.fromEntries(wardrobe.filter(item=>s.owned?.[item.id]===true).map(item=>[item.id,true]));
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>
       Object.hasOwn(classes,job)&&Number.isSafeInteger(id)&&(id>=0&&id<=1000000||s.owned[id])));
@@ -23,7 +28,7 @@ export function profile(storage,clock=dayNumber){
   function refresh(){
     try{data=read();blocked=false}catch{
       blocked=true;
-      data??={version:1,coins:0,day:0,login:0,weapon:0,skill:0,unlocks:{},daily:{},peak:0};
+      data??={chapter:1,floor:1,gems:0,memories:0,owned:{},wear:{},version:1,coins:0,day:0,login:0,weapon:0,skill:0,unlocks:{},daily:{},peak:0};
     }
     if(clock()>data.day){data.day=clock();data.daily={}}
     return data;
@@ -35,9 +40,54 @@ export function profile(storage,clock=dayNumber){
     try{storage.setItem(key,JSON.stringify(data));return true}
     catch{refresh();blocked=true;return false}
   }
+  function track(s,name){
+    const [goal,coins]=quests[name];
+    const n=integer(s.daily[name]);
+    if(n<goal){s.daily[name]=n+1;if(n+1===goal)s.coins+=coins}
+    if(!s.daily.bonus && Object.keys(quests).every(k=>s.daily[k]>=quests[k][0])){
+      s.gems+=20;s.daily.bonus=true;s.unlocks.nada=true;
+    }
+  }
   refresh();
   return {
     refresh,get state(){return data},get blocked(){return blocked},
+    towerWin(floor){
+      return commit(s=>{
+        if(!Number.isInteger(floor)||floor<1||floor>30||floor>s.floor)return false;
+        track(s,"boss");
+        s.coins+=15;
+        s.peak=Math.max(s.peak,floor);
+        if(floor===30){
+          if(!s.unlocks.madar)s.gems+=100;
+          s.unlocks.madar=true;s.floor=1;
+        }else s.floor=Math.max(s.floor,floor+1);
+        return true;
+      });
+    },
+    memory(chapter){
+      return commit(s=>{
+        if(![1,2,3,4].includes(chapter)||chapter>s.chapter)return false;
+        const bit=1<<(chapter-1);
+        if(s.memories&bit)return false;
+        s.memories|=bit;s.gems+=10;
+        if(s.memories===15)s.unlocks.wameed=true;
+        return true;
+      });
+    },
+    dawnWin(chapter,decision){
+      return commit(s=>{
+        if(![1,2,3,4].includes(chapter)||chapter>s.chapter)return false;
+        if(chapter===4&&!["share","watch"].includes(decision))return false;
+        if(chapter>s.cleared){
+          s.cleared=chapter;s.gems+=25;
+          if(chapter<=3)s.unlocks[dawnKeys[chapter-1]]=true;
+        }
+        if(chapter===2&&decision==="peace")s.owned[-5]=true;
+        if(chapter===4)s.ending=decision;
+        s.chapter=Math.min(4,Math.max(s.chapter,chapter+1));
+        return true;
+      });
+    },
     welcome(){
       return commit(s=>{
         if(s.welcome)return false;
@@ -78,11 +128,10 @@ export function profile(storage,clock=dayNumber){
     },
     event(name,wave=0,tower=false){
       if(!Object.hasOwn(quests,name))return false;
-      const [goal,coins]=quests[name];
+      const [goal]=quests[name];
       if(name!=="boss" && data.day===clock() && data.daily[name]>=goal)return false;
       return commit(s=>{
-        const n=integer(s.daily[name]);
-        if(n<goal){s.daily[name]=n+1;if(n+1===goal)s.coins+=coins}
+        track(s,name);
         if(name==="boss"){
           s.coins+=tower?15:5;
           if(tower)s.peak=Math.max(s.peak,wave);
@@ -107,7 +156,7 @@ export function profile(storage,clock=dayNumber){
 }
 export function available(game,id){
   if(id==="gunner")return game.gunnerUnlocked;
-  return !["archer","dragon","shadow"].includes(id)||game.account.state.unlocks[id]===true;
+  return ![...dawnKeys,"archer","dragon","shadow"].includes(id)||game.account.state.unlocks[id]===true;
 }
 export function award(game,name){
   if(!game.party&&!game.training&&!game.authoritative&&game.mode==="playing")

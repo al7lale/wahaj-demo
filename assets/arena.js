@@ -514,7 +514,7 @@ function resolveObjective(g,c,hero,dt) {
   if (c.kind==="crystal") {
     const core=c.targets[0];
     if (g.enemies.some(foe=>foe.alive && foe.pos.distanceTo(core.pos)<2.4)) core.progress+=dt/6;
-    if (core.progress>=1) g.challenge=null;
+    if (core.progress>=1) {g.challenge=null;if(g.dawn)g.defeatHero();}
     return c.elapsed>=14 && !!g.challenge;
   }
   if (c.kind==="portals" && c.elapsed>=c.next) {
