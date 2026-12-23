@@ -45,7 +45,7 @@ async function mobile(browser, width, height) {
       { timeout: 65000 },
     );
     assert.ok(!(await page.locator("#nowebgl").isVisible()), errors.join("\n"));
-    assert.equal(await page.locator("#classes button").count(), 6);
+    assert.equal(await page.locator("#classes button:not([hidden])").count(), 6);
     const start = await page.locator("#start").boundingBox();
     assert.ok(start.y + start.height <= height, "Start button below fold at " + width + "x" + height);
     if (process.env.CAPTURES)

@@ -33,7 +33,7 @@ export const classes = {
     ult: "fire",
     color: "#ff6656",
     skill: "قطع الفجر",
-    line: "كاتانا وصدّ قصير يعقبه قطع يشتدّ عند صدّ ضربة",
+    line: "اندفع مع كل قطع، وصدّ الهجوم لتقوية قطع الفجر",
     icon: "M3 7q9 6 18 0M5 9l1 9 6-3 6 3 1-9M6 13l-3 6 5 2m10-8 3 6-5 2M8 12l2 1m6-1-2 1M9 7l3-5 3 5",
   },
   mage: {
@@ -45,7 +45,7 @@ export const classes = {
     ult: "ice",
     color: "#66e6fc",
     skill: "ختم الصقيع",
-    line: "عصا بعيدة المدى تجمّد الأعداء حول الهدف",
+    line: "كرات ثلج تجمّد الوحوش لثلاثة أرباع الثانية",
     icon: "M4 21l11-11m-3-3 5-5 5 5-5 5ZM10 5q-3 10 9 9M4 4v5M2 6.5h4M17 17v5m-2.5-2.5h5",
   },
   lancer: {
@@ -69,8 +69,13 @@ export const classes = {
     ult: "gravity",
     color: "#ffd866",
     skill: "زلزال الجبل",
-    line: "فأس هائل وقفزة مدرّعة تسحق الأرض",
+    line: "فأس يدور ٣٦٠° مع كل ضربة وقفزة زلزالية",
     icon: "M4 20 18 6M10 3Q7 9 3 10l5 2 5-6ZM21 14q-6 3-7 7l-2-5 6-5ZM12 5l7 7M16 3l5 5",
+  },
+  gunner: {
+    name:"رامي البازوكا", weapon:"bazooka",hp:108,speed:6.3,cd:5.8,ult:"volcano",color:"#ff9042",
+    skill:"وابل الشهب",line:"قذائف تنفجر حول الهدف ومهارة تطلق ثلاث قذائف متفرقة",
+    icon:"M2 10h15V7h4v10h-4v-3H2zM7 14v6h3v-6"
   },
 };
 export const tree = {

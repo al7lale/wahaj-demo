@@ -40,11 +40,12 @@ export function tr(value){
   return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.replace(/^الدائرة /,"Round ").replace(/^الزعيم: /,"Boss · ")).join(" · ");
 }
 const roles={
+ gunner:["Gunner","Meteor volley","Explosive shells and a three-shot barrage."],
  warrior:["Warrior","Whirlwind","A balanced sword with a wide double strike."],
  ninja:["Ninja","Shadow Step","Every third attack throws three spinning stars."],
- mage:["Mage","Frost Seal","Freeze enemies around a distant target."],
- samurai:["Samurai","Dawn Cut","Parry just before impact to empower the next slash."],
- heavy:["Heavy","Mountain Quake","Leap in armor and slam the ground with a massive axe."],
+ mage:["Mage","Frost Seal","Ice orbs freeze ordinary enemies for 0.75s."],
+ samurai:["Samurai","Dawn Cut","Dash with each slash. Parry to empower Dawn Cut."],
+ heavy:["Heavy","Mountain Quake","Spin 360° with every axe swing and leap for a quake."],
  lancer:["Lancer","Piercing Charge","Rush through enemies with a long spear."]
 };
 const powers={

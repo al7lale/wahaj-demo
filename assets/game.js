@@ -1106,7 +1106,7 @@ function outfit(hero, job, lib, levels) {
   old?.material.dispose();
   old?.removeFromParent();
   const crest = new ne(
-    lib.regalia.getObjectByName("crown-" + job).geometry,
+    lib.regalia.getObjectByName("crown-" + (job==="gunner"?"lancer":job)).geometry,
     new We({
       vertexColors: true,
       metalness: 0.32,
@@ -1497,11 +1497,13 @@ function br(s, e) {
   (s.mixer.update(Math.max(0, e)), Ax(s));
 }
 function wx(s) {
+  if(s.anim==="attack" && s.job==="heavy")return "2H_Melee_Attack_Spin";
   if(s.anim==="attack" && s.job==="samurai")
     return s.atkStep===2?"2H_Melee_Attack_Spin":s.atkStep===1?"1H_Melee_Attack_Slice_Horizontal":"1H_Melee_Attack_Slice_Diagonal";
   if (s.anim === "run" && s.kind === "hero" && s.vel.length() < (s.clipName === "Walking_A" ? 4 : 3.2))
     return "Walking_A";
   if ((s.style === "staff" || s.style === "star") && s.anim === "attack") return "Spellcast_Shoot";
+  if(s.job==="gunner" && ["attack","skill"].includes(s.anim))return "Spellcast_Shoot";
   if (s.anim === "skill" && s.job === "mage") return "Spellcasting";
   if (s.anim === "skill" && s.job === "samurai") return "1H_Melee_Attack_Slice_Diagonal";
   if (s.anim === "finisher" && ["wind", "dark", "ice"].includes(s.art)) return "Spellcasting";
@@ -1619,7 +1621,7 @@ function accentPose(s){
   const contact=Math.min(.85,swing.wind/Math.max(.01,swing.end));
   const prep=Math.sin(Math.PI*Math.min(1,p/Math.max(.01,contact)));
   const cut=Math.sin(Math.PI*Math.max(0,(p-contact)/(1-contact)));
-  const sign=swing.step===1?-1:1;
+  const sign=swing.side??(swing.step===1?-1:1);
   const draw=cut-.68*prep;
   switch(s.job){
     case "samurai":
@@ -2298,7 +2300,21 @@ export class Wx {
         });
     return e;
   }
-  startRun(training = false) {
+  gunnerUnlocked = (()=>{try{return localStorage.getItem("wahaj-forge-v1")==="won"}catch{return false}})();
+  chapter(){
+    return this.story && [
+      ["gold",0,"circle","hunt","سرقة الجمرة","استعد أثر الحدّاد من حارس البوابة","Stolen ember","Find the smith’s trail at the gate"],
+      ["snow",4,"hexagon","crystal","قلب الجليد","احمِ البلورة لتكشف طريق المسبك","Heart of ice","Guard the crystal to reveal the foundry"],
+      ["volcano",6,"octagon","portals","المسبك الأخير","حطّم البوابات وحرّر رامي البازوكا","Last foundry","Break the portals and free the gunner"]
+    ][this.wave-1];
+  }
+  announceChapter(){
+    const c=this.chapter();
+    if(c)this.banner((english?"Chapter ":"الفصل ")+this.wave+"/3",c[english?6:4],c[english?7:5],3);
+  }
+  startRun(training = false, story=false) {
+    this.story=!!story && !training && !this.party;
+    if(this.story)this.nextRunSeed=2026;
     this.assisted = false;
     this.season = new Date().toISOString().slice(0, 7);
     this.champion = -1;
@@ -2386,6 +2402,7 @@ export class Wx {
       this.fillMobs(),
       this.banner("الدائرة 1", this.biomeLabel(1), `${e.name} · ${Tr[this.roundWave]}`, 2),
       (this.booted = !0));
+    this.announceChapter();
   }
   startPractice(job) {
     if (this.party || !Object.hasOwn(classes, job)) return;
@@ -2617,6 +2634,7 @@ export class Wx {
       (e.swing = si("light", t, e.style)),
       e.hitSet.clear());
     const swing = e.swing;
+    if(e.job==="gunner")Object.assign(swing,{range:13,wind:.21,end:.69,dmg:38,knock:3.5});
     if (e.job === "mage")
       Object.assign(swing, { range: 10, arc: 1.05, wind: 0.17, end: 0.43, dmg: [21, 24, 35][t] });
     if (e.job === "ninja") {
@@ -2633,11 +2651,13 @@ export class Wx {
         wind: t === 2 ? 0.26 : 0.15,
         end: t === 2 ? 0.62 : 0.44,
         range: 2.85,
-        arc: t === 2 ? Math.PI * 2 : 2.8,
+        arc: Math.PI * 2,
         dmg: [34, 39, 58][t],
       });
     }
     if (e.job === "samurai") {
+      swing.side=(e.lastSlash??-1)*-1;
+      e.lastSlash=swing.side;
       swing.dmg *= t === 2 ? 1.66 : 0.92;
       swing.wind *= 1.6;
       swing.range *= 1.19;
@@ -2891,17 +2911,32 @@ export class Wx {
   updateSwing(e, t) {
     const n = e.swing;
     if (n) {
+      if(e.job==="samurai" && n.kind==="light" && n.side){
+        // Integrate the same short, curved dash at every frame rate. Respect walkable space.
+        const f=x=>Math.sin(Math.min(1,x/(n.wind+.055))*Math.PI/2);
+        const step=f(n.t+t)-f(n.t);
+        if(step>0){
+          const x=Math.sin(e.yaw),z=Math.cos(e.yaw);
+          const forward=Math.min(1.15,Math.max(.1,(this.nearestFoe(e.pos,4)?.pos.distanceTo(e.pos)??4)-1.3));
+          const dx=step*(x*forward+z*n.side*.68),dz=step*(z*forward-x*n.side*.68);
+          const count=Math.ceil(Math.hypot(dx,dz)/.16);
+          for(let j=0;j<count;j++){
+            e.pos.x+=dx/count;e.pos.z+=dz/count;
+            this.clampPos(e.pos,e.radius);
+          }
+        }
+      }
       if (((n.t += t), (e.animT = n.t), !n.fx && n.t >= n.wind)) {
         ((n.fx = !0),
-          !["mage", "ninja"].includes(e.job) &&
-            this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.step),
+          !["mage", "ninja","gunner"].includes(e.job) &&
+            this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.side ? (n.side>0?0:1) : n.step),
           e.job === "mage"
             ? xt(0.28, 560, 1260, "sine", 0.095)
             : e.job === "ninja"
               ? en(0.14, 6800, 1600, 2, 0.16, "highpass")
               : Ye.swing(e.job === "heavy", n.step),
           this.forward(e.yaw, Ee));
-        const i = e.job === "mage" || e.job === "ninja" ? 0 : n.kind === "heavy" ? 1.35 : 0.7;
+        const i = e.job==="gunner"?-1.4:e.job === "mage" || e.job === "ninja" ? 0 : n.kind === "heavy" ? 1.35 : 0.7;
         ((e.vel.x += Ee.x * i),
           (e.vel.z += Ee.z * i),
           n.step === 2 &&
@@ -2930,7 +2965,7 @@ export class Wx {
   }
   updateSkill(e, t) {
     if (((e.skillT += t), (e.animT = e.skillT), e.kind === "hero" || e.driven)) {
-      if (e.job === "mage" || e.job === "ninja" || e.job === "samurai") {
+      if (e.job === "mage" || e.job === "ninja" || e.job==="gunner" || e.job === "samurai") {
         this.specialSkill(e);
         return;
       }
@@ -3024,7 +3059,9 @@ export class Wx {
       }
     } else if (!hero.skillHits && time >= 0.32) {
       hero.skillHits++;
-      if (hero.job === "mage") {
+      if(hero.job==="gunner"){
+        for(const offset of [-.28,0,.28])this.throwMissile(hero,{range:14,dmg:31,knock:3,power:2},offset);
+      }else if (hero.job === "mage") {
         const center = (this.nearestFoe(hero.pos, 11) ?? hero).pos.clone();
         this.vfx.shockwave(center, hero.accent, 4.4);
         this.vfx.element("ice", center, hero.pos);
@@ -3087,7 +3124,7 @@ export class Wx {
     e.yaw = n ? Yi(e.yaw, r, t, 14) : r;
   }
   throwMissile(hero, swing, offset) {
-    const kind = hero.job === "ninja" ? "star" : "crystal";
+    const kind = hero.job==="gunner"?"shell":hero.job === "ninja" ? "star" : "crystal";
     const target = this.nearestFoe(hero.pos, swing.range);
     const angle =
       offset + (target ? Math.atan2(target.pos.x - hero.pos.x, target.pos.z - hero.pos.z) : hero.yaw);
@@ -3112,7 +3149,7 @@ export class Wx {
     });
   }
   arcHit(e, t) {
-    if (e.job === "mage" || e.job === "ninja") {
+    if (e.job === "mage" || e.job === "ninja" || e.job==="gunner") {
       const angles = e.job === "ninja" && t.step === 2 ? [-0.245, 0, 0.245] : [0];
       for (const angle of angles) this.throwMissile(e, t, angle);
       return;
@@ -3459,6 +3496,10 @@ export class Wx {
       }
       if ((t.flash > 0 && (t.flash = Math.max(0, t.flash - e * 4.5)), t.enemyKind === "boss")) {
         (this.updateBoss(t, e), (t.pos.x += t.vel.x * e), (t.pos.z += t.vel.z * e));
+        continue;
+      }
+      if(this.frost.get(t.uid)?.freeze>0){
+        t.vel.set(0,0,0);t.anim="hit";t.stagger=Math.max(0,t.stagger-e);
         continue;
       }
       if (t.stagger > 0) {
@@ -3902,10 +3943,33 @@ export class Wx {
         i.mesh.rotation.y += e * (i.kind === "star" ? 25 : 8);
         i.mesh.rotation.x = i.kind === "star" ? 0.35 : e * 6;
         this.vfx.spark(i.pos, i.accent);
-        if (first) {
+        if(i.kind==="shell" && (first||i.life<=0||Math.hypot(i.pos.x,i.pos.z)>this.arenaRadius()+.4)){
+          const owner=this.remoteFighters?.find(p=>p.hero.uid===i.owner)?.controller??this;
+          this.vfx.shockwave(i.pos,i.accent,2.45);
+          this.vfx.burst(i.pos,i.accent,12,5);
+          xt(.23,145,38,"sine",.12);
+          for(const foe of [...this.enemies]){
+            if(!foe.alive||foe.team==="ally")continue;
+            const d=this.dist(foe.pos,i.pos);
+            if(foe!==first && d>2.45+foe.radius*.5)continue;
+            owner.damage(foe,foe===first?i.dmg:Math.round(i.dmg*.6),i.pos,i.knock,.17,i.power,0,i.accent,null,true,true);
+          }
+        }else if (first) {
           const attacker =
             this.remoteFighters?.find((player) => player.hero.uid === i.owner)?.controller ?? this;
           attacker.damage(first, i.dmg, i.pos, i.knock, 0.14, i.power, 0, i.accent, null, true, true);
+          if(i.kind==="crystal" && first.alive && first.team!=="ally"){
+            const frost=this.frost.get(first.uid)??{t:0,freeze:0,stacks:0};
+            if(!(frost.lock>0)){
+              const boss=first.enemyKind==="boss";
+              frost.freeze=Math.max(frost.freeze,boss?0:.75);
+              frost.t=Math.max(frost.t,boss?.38:.8);
+              frost.lock=1.35;
+              this.frost.set(first.uid,frost);
+              this.markStatus(first,Gt.ice);
+              this.vfx.ring(first.pos,i.accent,.22,1.1,.26);
+            }
+          }
           this.vfx.burst(i.pos, i.accent, 6, 3);
         }
         if (first || i.life <= 0 || Math.hypot(i.pos.x, i.pos.z) > this.arenaRadius() + 0.4) this.dropOrb(i);
@@ -4078,7 +4142,7 @@ export class Wx {
     const n = this.enemies.find((i) => i.alive && i.enemyKind === "boss" && i.team === "foe");
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = `الدائرة ${this.wave}`),
+      (this.hud.waveLabel = this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
       (this.hud.heroName = e.name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -4122,11 +4186,11 @@ export class Wx {
       (this.hud.hint = this.hintT > 0 ? this.hintLine() : ""),
       (this.hud.flash = this.flash),
       (this.hud.hurt = this.hurt),
-      (this.hud.showEnd = this.mode === "defeat" && this.endDelay <= 0),
-      (this.hud.win = !1),
+      (this.hud.showEnd = (this.mode === "defeat"||this.mode==="victory") && this.endDelay <= 0),
+      (this.hud.win = this.mode==="victory"),
       (this.hud.time = this.fightTime),
-      (this.hud.endTitle = "هزيمة"),
-      (this.hud.endSub = `الدائرة ${this.wave}`));
+      (this.hud.endTitle = this.hud.win?(english?"The forge is free":"تحرّر المسبك"):"هزيمة"),
+      (this.hud.endSub = this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
   }
   nearestFoe(e, t) {
     let n = null,
@@ -4354,6 +4418,13 @@ export class Wx {
       this.phase="hunt";
       return this.beginBoss();
     }
+    if(this.story && this.phase==="celebrate" && this.wave===3){
+      this.mode="victory";this.endDelay=0;
+      this.gunnerUnlocked=true;
+      try{localStorage.setItem("wahaj-forge-v1","won");this.storySaved=true}catch{this.storySaved=false}
+      this.syncHud();
+      return;
+    }
     this.party?.revive();
     const e = this.releaseSoul(),
       t = this.wave;
@@ -4379,6 +4450,7 @@ export class Wx {
         return;
       }
     }
+    this.announceChapter();
     this.saveCheckpoint();
     this.fillMobs();
   }
@@ -4466,8 +4538,13 @@ export class Wx {
       rare=null;
       this.runBiomes[slot] = shuffledBag(lateIds,this.stageSeed ^ 947,Math.floor((e-1)/10))[(e-1)%5];
     } else if (rare) this.runBiomes[slot] = rare;
+    const chapter=this.chapter();
+    if(chapter){
+      this.runBiomes[slot]=chapter[0];this.runBosses[slot]=chapter[1];
+      this.runMods[slot]="none";rare=null;
+    }
     this.realm = this.runBiomes[slot];
-    setStage(this);
+    setStage(this,chapter?{shape:chapter[2],objective:chapter[3]}:undefined);
     this.eventT = rare ? 3 : e > 1 && $r(this.stageSeed ^ Math.imul(e,731))() < 0.3 ? 5 : 0;
     this.event = rare === "mirage" ? "نعمة السراب" : rare === "abyss" ? "مدّ الهاوية" : "زخّة الشهب";
     this.onEclipse(false);
@@ -4551,6 +4628,7 @@ export class Wx {
     }
   }
   saveCheckpoint() {
+    if(this.story)return;
     if (this.party || this.training || this.wave < 2 || this.mode !== "playing") return;
     this.saveRecord();
     const save = {
@@ -5047,12 +5125,13 @@ export class Wx {
       o &&
         ((o.t = Math.max(0, o.t - e)),
         (o.freeze = Math.max(0, o.freeze - e)),
-        o.t <= 0 && o.freeze <= 0
+        (o.lock = Math.max(0,(o.lock||0)-e)),
+        o.t <= 0 && o.freeze <= 0 && !o.lock
           ? this.frost.delete(n.uid)
-          : Math.random() < 0.2 && this.vfx.spark(vt(n.pos, 1), new ie(Gt.ice)));
+          : o.t>0 && Math.random() < 0.2 && this.vfx.spark(vt(n.pos, 1), new ie(Gt.ice)));
       const a = (this.burn.get(n.uid) ?? 0) > 0,
         l = (this.shock.get(n.uid) ?? 0) > 0,
-        c = !!this.frost.get(n.uid);
+        c = o?.t>0;
       if (!a && !l && !c) {
         const h = n.root.getObjectByName("status-pip");
         h && (h.visible = !1);
@@ -5257,6 +5336,7 @@ export class Wx {
     return t;
   }
   backToTitle() {
+    this.story=false;
     this.training = this.inspecting = false;
     ((this.paused = !1),
       (this.rageT = 0),
@@ -6733,7 +6813,11 @@ async function ev(s) {
     m = (Z, Re) => {
       const Be = document.querySelector(Z);
       if (!Be) return;
+      // Android browsers dispatch a separate long-press menu even with pointer capture.
+      for(const event of ["contextmenu","selectstart","dragstart","touchstart"])
+        Be.addEventListener(event,ev=>ev.preventDefault(),{passive:false});
       Be.addEventListener("pointerdown", (te) => {
+        if(te.button!==0)return;
         (te.preventDefault(),
           te.stopPropagation(),
           Be.setPointerCapture(te.pointerId),
@@ -6791,12 +6875,15 @@ async function ev(s) {
     M.addEventListener("input", () => {
       M.dataset.touched = "1";
     }),
+    ge("#story").addEventListener("click",()=>{
+      Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true);f();
+    }),
     ge("#start").addEventListener("click", () => {
       if (Na.has("debug") && /^\d{1,10}$/.test(Na.get("seed"))) a.nextRunSeed=Number(Na.get("seed"))>>>0;
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(), f());
     }),
     ge("#again").addEventListener("click", () => {
-      (Mr(), a.setProfile(I, M.value, E, A), a.startRun(), f(), _.classList.remove("on"));
+      (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,a.story), f(), _.classList.remove("on"));
     }));
   let autoLevel = window.devicePixelRatio > 2 ? "medium" : "high";
   let lowScale = 1;
@@ -6887,7 +6974,7 @@ async function ev(s) {
   setupSeason(a);
   const practiceClass = ge("#practice-class"),
     practiceArt = ge("#practice-art");
-  for (const [job, info] of Object.entries(classes)) practiceClass.add(new Option(info.name, job));
+  for (const [job, info] of Object.entries(classes)) if(job!=="gunner"||a.gunnerUnlocked)practiceClass.add(new Option(info.name, job));
   for (const art of al) practiceArt.add(new Option(art.name, art.id));
   function train(job) {
     Mr();
@@ -6986,11 +7073,12 @@ async function ev(s) {
       a.paused = !1;
     }),
     ge("#restart").addEventListener("click", () => {
-      ((a.paused = !1), a.startRun(), f());
+      ((a.paused = !1), a.startRun(false,a.story), f());
     }),
     ge("#retitle").addEventListener("click", () => {
       (rooms.close(),
         a.backToTitle(),
+        a.gunnerUnlocked && !practiceClass.querySelector('[value="gunner"]') && practiceClass.add(new Option(classes.gunner.name,"gunner")),
         u.releaseAll(),
         ge("#pause").classList.remove("on"),
         redraw(),
@@ -7359,6 +7447,8 @@ function nv(s, e) {
   ((g.textContent = tr(t.hint)),
     g.classList.toggle("on", t.hint.length > 0 && !t.banner && t.mode === "playing"),
     ge("#banner").classList.toggle("on", !!t.banner),
+    ge("#banner").classList.toggle("chapter",!!s.story && !t.boss),
+    ge("#end").classList.toggle("forge-win",!!t.win),
     ge("#banner").classList.toggle("boss-arrival", !!t.boss),
     t.banner &&
       ((ge("#bnK").textContent = tr(t.banner.kicker)),
@@ -7496,6 +7586,7 @@ function ov(s) {
     },
     inspecting: !!s.inspecting,
     training: s.training,
+    story:s.story,unlocked:s.gunnerUnlocked,
     practiceDamage: s.practiceDamage,
     ready: s.ready,
     partySlot: s.party?.slot,

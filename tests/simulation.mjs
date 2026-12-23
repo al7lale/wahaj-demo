@@ -253,7 +253,7 @@ import { partyAPI } from "../assets/game.js";
 import { Party, controls, validRoster } from "../assets/party.js";
 import { palette, elementalFX } from "../assets/arts.js";
 
-test("six distinct equipped models and retained class silhouette after a relic", () => {
+test("seven distinct equipped models and retained class silhouette after a relic", () => {
   const models = new Set();
   for (const [job, info] of Object.entries(classes)) {
     const g = run(job),
@@ -263,7 +263,7 @@ test("six distinct equipped models and retained class silhouette after a relic",
     assert.ok(weapon.parent);
     models.add(weapon.name);
   }
-  assert.equal(models.size, 6);
+  assert.equal(models.size, 7);
 });
 test("stars and crystals travel before damage, collide even at low FPS, and the third volley fans out", () => {
   for (const job of ["ninja", "mage"]) {
@@ -676,4 +676,53 @@ test("milestone gem only once per season, spent after free rallies, assisted sco
     delete globalThis.window;
     delete globalThis.location;
   }
+});
+
+test("samurai alternates dash sides and stays inside the arena",()=>{
+  const g=run("samurai"),h=g.active();
+  g.clearCombat();h.yaw=0;
+  const sides=[];
+  for(let k=0;k<24;k++){
+    const start=h.pos.clone();
+    g.startLight();sides.push(h.swing.side);
+    g.updateSwing(h,.22);
+    assert.ok(g.layout.contains(h.pos,0));
+    if(k<2)assert.ok(start.distanceTo(h.pos)>.4);
+  }
+  assert.ok(sides.slice(1).every((x,k)=>x===-sides[k]));
+});
+test("heavy spin hits behind and in front once",()=>{
+ const g=run("heavy"),h=g.active();g.clearCombat();
+ const foes=[-2,2].map(z=>g.spawnEnemy("brute",0,z));
+ for(const f of foes)f.hp=f.maxHp=500;
+ g.startLight();g.updateSwing(h,.18);
+ const health=foes.map(f=>f.hp);
+ assert.ok(health.every(h=>h<500));g.updateSwing(h,.12);
+ assert.deepEqual(health,foes.map(f=>f.hp));
+});
+test("ice locks normal foes briefly, releases, and cannot chain immediately",()=>{
+ const g=run("mage"),h=g.active();g.clearCombat();
+ const f=g.spawnEnemy("brute",0,3);f.hp=f.maxHp=500;
+ g.startLight();g.updateSwing(h,.18);g.updateProjectiles(.27);
+ assert.equal(g.frost.get(f.uid).freeze,.75);
+ const p=f.pos.clone();g.updateEnemies(.1);assert.equal(f.pos.distanceTo(p),0);
+ g.tickStatus(.8);assert.equal(g.frost.get(f.uid).freeze,0);
+ g.throwMissile(h,{dmg:1,range:9,power:1,knock:1},0);g.updateProjectiles(.3);
+ assert.equal(g.frost.get(f.uid).freeze,0);
+});
+test("shell bursts once and splashes nearby enemies",()=>{
+ const g=run("gunner"),h=g.active();g.clearCombat();
+ const foes=[0,1.6,5].map(x=>g.spawnEnemy("brute",x,4));
+ for(const f of foes)f.hp=f.maxHp=500;
+ g.startLight();g.updateSwing(h,.25);assert.equal(g.projectiles[0].kind,"shell");g.updateProjectiles(.4);
+ assert.equal(g.projectiles.length,0);assert.ok(foes[0].hp<500&&foes[1].hp<500);assert.equal(foes[2].hp,500);
+});
+test("forge leaves endless checkpoint untouched and gates the unlock",()=>{
+ const g=run();g.startRun(false,true);const key="wahaj-journey-v1",before=saved.get(key);
+ for(let wave=1;wave<=3;wave++){
+   assert.equal(g.wave,wave);assert.equal(g.gunnerUnlocked,false);
+   g.phase="celebrate";g.advanceRound();
+ }
+ assert.equal(g.mode,"victory");assert.equal(g.gunnerUnlocked,true);
+ assert.equal(saved.get(key),before);assert.equal(run().gunnerUnlocked,true);
 });

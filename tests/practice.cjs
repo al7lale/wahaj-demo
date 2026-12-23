@@ -45,7 +45,7 @@ async function mobile(browser, width, height) {
       { timeout: 75000 },
     );
     assert.ok(!(await page.locator("#nowebgl").isVisible()), errors.join("\n"));
-    assert.equal(await page.locator("#classes button").count(), 6);
+    assert.equal(await page.locator("#classes button:not([hidden])").count(), 6);
     page.setDefaultTimeout(80000);
     await page.tap("#train");
     await page.waitForFunction(() => window.__WAHAJ.training);

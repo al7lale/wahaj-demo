@@ -62,7 +62,7 @@ function add(group, shape, material, x, y, z, w, h = w, d = w) {
 export function missile(type) {
   const root = new Group();
   root.name = type;
-  const color = type === "star" ? "#c497ff" : "#55faff";
+  const color = type==="shell"?"#ff7526":type === "star" ? "#c497ff" : "#55faff";
   const bright = new Flat({ color: "#f8feff", side: DoubleSide, toneMapped: false });
   const aura = new Flat({ color, side: DoubleSide, toneMapped: false });
   if (type === "star") {
@@ -70,7 +70,8 @@ export function missile(type) {
     add(root, star, aura, 0, 0.012, 0, 0.36).rotation.y = 0.15;
     add(root, halo, bright, 0, 0.02, 0, 0.112).rotation.x = -Math.PI / 2;
   } else {
-    add(root, gem, bright, 0, 0, 0, 0.16, 0.18, 0.25);
+    add(root, orb, aura, 0, 0, 0, .23);
+    add(root, halo, bright,0,0,0,.275);
     add(root, arc, aura, 0, 0, 0, 0.27).rotation.x = 1;
   }
   return root;
@@ -90,7 +91,14 @@ export function signatureWeapon(hero, weapon) {
   const shape = new Group();
   shape.name = weapon;
   const grip = (len, offset) => add(shape, shaft, dark, 0, offset, 0, 0.062, len, 0.062);
-  if (weapon === "star") {
+  if(weapon==="bazooka"){
+    grip(.52,0);
+    add(shape,shaft,dark,-.23,.48,0,.24,1.82,.24);
+    for(const y of [-.38,.38,1.23,1.42])add(shape,shaft,steel,-.23,y,0,.276,.115,.276);
+    add(shape,shaft,dark,-.23,1.49,0,.20,.05,.20);
+    add(shape,box,dark,-.51,.16,0,.12,.24,.09);
+    add(shape,gem,steel,-.53,.3,0,.086);
+  }else if (weapon === "star") {
     add(shape, star, steel, 0, 0.14, 0, 0.57).rotation.x = Math.PI / 4;
     add(shape, gem, dark, 0, 0.14, 0, 0.12);
   } else if (weapon === "axe") {
@@ -122,7 +130,7 @@ export function signatureWeapon(hero, weapon) {
   }
   // The imported hand socket has +Y forward, -X upward. Keep the silhouette outside the cape.
   shape.rotation.order = "ZXY";
-  shape.rotation.z = weapon === "spear" ? 0.37 : weapon === "axe" ? 0.78 : 0.64;
+  shape.rotation.z = weapon==="bazooka"?.08:weapon === "spear" ? 0.37 : weapon === "axe" ? 0.78 : 0.64;
   shape.rotation.y = weapon === "axe" || weapon === "staff" ? -0.45 : 0.79;
   shape.position.z = 0.18;
   shape.traverse((mesh) => {

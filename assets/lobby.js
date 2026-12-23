@@ -4,12 +4,15 @@ import { claim, daily, costume, icon } from "./journey.js";
 const get = (id) => document.getElementById(id);
 export function setupLobby(game, ult, preferences, applyQuality, chime) {
   const state = game.progress;
+  get("story").textContent=en?"Forge story":"قصة المسبك";
+  get("story").title=en?"Finish three chapters to unlock the Gunner":"أكمل ثلاثة فصول لفتح رامي البازوكا";
   const remember = () => {
     try {
       localStorage.setItem("wahaj-ii-options", JSON.stringify(preferences));
     } catch {}
   };
   const select = (key) => {
+    if(key==="gunner"&&!game.gunnerUnlocked)return;
     const choice = classes[key];
     game.discipline = key;
     preferences.job = key;
@@ -27,13 +30,17 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     card.innerHTML = '<span class="portrait" aria-hidden="true"></span>' + info.name;
     const idx = Object.keys(classes).indexOf(key);
     card.firstChild.style.backgroundPosition = (idx % 3) * 50 + "% " + (idx < 3 ? 0 : 100) + "%";
+    if(key==="gunner"){
+      card.hidden=!game.gunnerUnlocked;
+      card.firstChild.innerHTML='<svg viewBox="0 0 24 24" width="36" height="36"><path d="'+info.icon+'" stroke="#ffcc81" stroke-width="1.5" fill="#844324"/></svg>';
+    }
     card.onclick = () => {
       select(key);
       chime();
     };
     get("classes").append(card);
   }
-  select(Object.hasOwn(classes, preferences.job) ? preferences.job : "warrior");
+  select(Object.hasOwn(classes, preferences.job) && (preferences.job!=="gunner"||game.gunnerUnlocked) ? preferences.job : "warrior");
   function gifts() {
     const prize = daily(state);
     get("open-gifts").textContent = tr(prize.claimed ? "الأزياء والهدايا" : "✦ هديتك اليومية");
@@ -82,6 +89,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     chime();
   };
   function redraw() {
+    get("classes").querySelector('[data-key="gunner"]').hidden=!game.gunnerUnlocked;
     gifts();
     get("points").textContent = state.points;
     get("wallet").textContent = (en?"Embers · ":"رصيد الجمر · ") + state.points;

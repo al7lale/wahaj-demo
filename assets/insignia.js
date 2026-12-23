@@ -8,6 +8,7 @@ import {
 
 const gold=0xfab44c, light=0xffedbf, steel=0x38405e, deep=0x17152c;
 const guilds={
+  gunner:[0x195457,0xff9841,6],
   warrior: [0xb93127,0xffe66b,8],
   lancer: [0x14695e,0x63ffcb,3],
   samurai: [0x891226,0xff5231,6],
