@@ -194,7 +194,10 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     mastery.textContent=classes[job].name+" · "+(en?"Skill mastery ":"إتقان المهارات ")+level.rank+"/5 · "+(level.cost?level.xp+"/"+level.cost+" XP":(en?"Max":"مكتمل"));
     const note=document.createElement("small");
     note.textContent=en?"Solo · +40 XP per boss, +10 every 5 kills. Upgrade both skills: +4% damage, −3% cooldown per rank.":"فردي · ٤٠ خبرة للزعيم و١٠ لكل ٥ قتلات. طوّر المهارتين: ضرر +٤٪ وانتظار أقل ٣٪ لكل رتبة.";
-    mastery.append(note);
+    const xp=document.createElement("progress");
+    xp.max=level.cost||1;xp.value=level.cost?level.xp:1;
+    xp.setAttribute("aria-label","XP");
+    mastery.append(xp,note);
     mastery.onclick=()=>{if(game.account.train(job))chime();redraw();if(game.account.blocked)get("wallet").textContent=tr("تعذّر الحفظ الدائم")};
     get("branches").replaceChildren();
     for (const [key, node] of Object.entries(tree)) {

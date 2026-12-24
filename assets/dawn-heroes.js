@@ -225,9 +225,8 @@ export function dawnPose(h,r,cfg){
   r.position.y=Math.abs(cfg.lean)*lift;
   r.rotation.z=cfg.lean*lift;
  }else if(h.anim==="idle"||h.anim==="run"){
-  r.rotation.y=cfg.twist*.35;
-  r.rotation.x=cfg.lean*(h.anim==="idle"?.2:1);
-  if(h.anim==="run")r.rotation.z=cfg.twist*.14*Math.sin(w);
+  r.rotation.y=cfg.twist*.12;
+  r.rotation.x=cfg.lean*.18;
  }else if(h.anim==="attack"&&h.swing){
   const s=h.swing,wind=Math.min(1,s.t/s.wind),cut=Math.max(0,(s.t-s.wind)/(s.end-s.wind));
   const pulse=Math.sin(wind*Math.PI)*-.5+Math.cos(cut*Math.PI/2)*wind;

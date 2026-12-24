@@ -1,0 +1,69 @@
+const {chromium}=require("playwright"),assert=require("node:assert/strict");
+(async()=>{
+ const server=require("../lan.cjs")();await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--use-angle=d3d11"]});
+ try{
+ for(const [lang,width,height] of [["ar",844,390],["en",390,844],["en",1024,768]]){
+  const en=lang==="en";
+  const p=await b.newPage({viewport:{width,height},hasTouch:true,isMobile:true,serviceWorkers:"block"});
+  p.setDefaultTimeout(24000);
+  const errors=[];p.on("pageerror",e=>{errors.push(e.message);console.error(e.message)});
+  const tap=s=>p.tap(s),snap=name=>p.screenshot({path:"android/build/v11-"+width+"-"+name+".png"});
+  await p.addInitScript(()=>{
+    window.cues=[];
+    const ramp=AudioParam.prototype.exponentialRampToValueAtTime;
+    AudioParam.prototype.exponentialRampToValueAtTime=function(value,at){
+      if([523,659,988].includes(Math.round(value/1.01))&&Math.abs(value/1.01-Math.round(value/1.01))<.001)
+        window.cues.push([Math.round(value/1.01),at]);
+      return ramp.call(this,value,at);
+    };
+    Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copied=text}}});
+  });
+  await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&lang="+lang);
+  await p.waitForSelector("#start:enabled");
+  await tap('[data-key="ninja"]');await tap("#open-options");await tap("#account-settings");
+  await snap("guest");
+  await tap("#reset-save");await p.fill("#reset-word","no");
+  assert.equal(await p.isDisabled("#erase"),true);
+  await tap("#keep");await tap("#guest");await tap("#feedback-settings");
+  assert.equal(await p.locator("#topic option").count(),4);
+  assert.ok(await p.isDisabled("#copy-report"));
+  await p.selectOption("#topic",{index:2});await p.fill("#note","Test 1");
+  await tap("#copy-report");
+  assert.match(await p.evaluate(()=>window.copied),en?/Wahj 1\.1\.0 · Menu · Ninja\nBalance\nTest 1/:/وهج 1\.1\.0 · القائمة · النينجا\nتوازن\nTest 1/);
+  await snap("report");
+  await tap("#report header button");await tap("#options .accept");await tap("#start");
+  await p.waitForSelector("body.playing #hud-more");
+  assert.ok(!await p.isVisible("#feedback-menu"));
+  assert.ok((await p.locator("#hud-more").boundingBox()).height>=44);
+  await tap("#hud-more");await snap("menu");await tap("#feedback-menu");
+  await p.waitForFunction(()=>__WAHAJ.paused);assert.equal(await p.inputValue("#note"),"");
+  await p.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error("blocked")};document.execCommand=()=>false});
+  await p.fill("#note","<test>");await tap("#copy-report");
+  await p.waitForSelector("#manual-copy:visible");assert.match(await p.inputValue("#manual-copy"),en?/Solo/:/فردي/);
+  await tap("#report header button");await p.waitForFunction(()=>!__WAHAJ.paused);
+  if(width===844){
+    for(let i=0;i<15;i++){
+     if(await p.evaluate(()=>__WAHAJ.phase==="boss"))break;
+     await p.evaluate(()=>__WAHAJ.slay());await p.waitForTimeout(140)
+    }
+    await p.waitForFunction(()=>__WAHAJ.phase==="boss");await snap("boss");
+    await p.evaluate(()=>__WAHAJ.slay());await p.waitForSelector(".ally-join");
+    await p.waitForTimeout(360);await snap("bond");
+    const notes=await p.evaluate(()=>window.cues);
+    assert.deepEqual(notes.map(n=>n[0]),[523,659,988]);
+    assert.ok(notes[2][1]-notes[1][1]>=.22&&notes[1][1]-notes[0][1]>=.22);
+    const r=await p.locator(".ally-join").boundingBox();
+    assert.ok(r&&r.x>=0&&r.y>=0&&r.x+r.width<width&&r.y+r.height<height);
+    await p.waitForSelector(".ally-join",{state:"detached"});
+  }
+  await p.evaluate(()=>{localStorage.setItem("unrelated","test");localStorage.setItem("wahaj-best",'{"test":1}')});
+  await p.reload();await p.waitForSelector("#start:enabled");await tap("#open-options");await tap("#account-settings");
+  await tap("#reset-save");await p.fill("#reset-word",en?"DELETE":"حذف");
+  await Promise.all([p.waitForEvent("load"),tap("#erase")]);await p.waitForSelector("#start:enabled");
+  assert.deepEqual(await p.evaluate(()=>[localStorage.getItem("unrelated"),localStorage.getItem("wahaj-best")]),["test",null]);
+  assert.deepEqual(errors,[]);await p.close();
+  console.log("PASS",lang,width,height,"reports, guest, reset, combat and touch");
+ }
+ }finally{await b.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

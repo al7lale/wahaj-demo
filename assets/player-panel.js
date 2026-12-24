@@ -1,0 +1,92 @@
+import {en} from "./locale.js";
+import {accountAdapter,resetGuest,version} from "./guest-save.js";
+const label=(ar,eng)=>en?eng:ar;
+const get=id=>document.getElementById(id);
+const feedback=()=>label("الاقتراحات والشكاوى","Feedback & Report");
+function mode(g){
+  if(g.mode==="title")return label("القائمة","Menu");
+  if(g.training)return label("تجربة","Practice");
+  const type=g.trial?.power?label("القوة والتحدي","Power challenge"):
+    g.trial?.id==="rush"?label("مطاردة الزعماء","Boss rush"):g.trial?label("صمود","Survival"):
+    g.tower?label("البرج","Tower"):g.dawn||g.story?label("القصة","Story"):
+    g.echo?label("الصدى","Echo"):label("مغامرة","Adventure");
+  return type+" · "+(g.party?label("جماعي","Co-op"):label("فردي","Solo"));
+}
+function panel(id,title,html){
+  const box=document.createElement("dialog");
+  box.id=id;box.className="player-sheet";
+  box.setAttribute("aria-labelledby",id+"-heading");
+  box.innerHTML='<header><h2 id="'+id+'-heading">'+title+'</h2><button type="button" aria-label="'+label("إغلاق","Close")+'">×</button></header>'+html;
+  box.querySelector("header button").onclick=()=>box.close();
+  document.body.append(box);return box;
+}
+export function setupPanels(game,classes,release){
+  const saveTitle=label("الحساب والحفظ","Account & Save");
+  const report=panel("report",feedback(),`
+    <label>${label("التصنيف","Category")}<select id="topic">${[["خلل","Bug"],["اقتراح","Suggestion"],["توازن","Balance"],["أخرى","Other"]].map(pair=>"<option>"+label(...pair)+"</option>").join("")}</select></label>
+    <label>${label("ملاحظتك","Your note")}<textarea dir="auto" id="note" rows="3" maxlength="1200" autocomplete="off" placeholder="${label("بدون بيانات شخصية","No personal details")}"></textarea></label>
+    <p id="diagnostics"></p>
+    <button id="copy-report" class="primary" disabled>${label("نسخ التقرير للمشاركة","Copy report to share")}</button>
+    <output role="status"></output>
+    <textarea readonly hidden id="manual-copy" aria-label="${feedback()}" rows="4"></textarea>`);
+  const note=get("note"),copy=get("copy-report"),status=report.querySelector("output"),manual=get("manual-copy");
+  const invalidate=()=>{copy.disabled=!note.value.trim();status.textContent="";manual.hidden=true};
+  note.oninput=get("topic").onchange=invalidate;
+  copy.onclick=async()=>{
+    const text=[get("diagnostics").textContent,get("topic").value,note.value.trim()].join("\n");
+    copy.disabled=true;
+    let copied=false;
+    try{await navigator.clipboard.writeText(text);copied=true}catch{
+      manual.hidden=false;manual.value=text;manual.focus();manual.select();
+      try{copied=document.execCommand("copy")}catch{}
+    }
+    manual.hidden=copied;
+    status.textContent=copied?label("تم النسخ ✓ الصق التقرير لمشاركته","Copied ✓ Paste to share"):label("انسخ النص المحدد يدوياً","Copy the selected text manually");
+    copy.disabled=!note.value.trim();
+  };
+  let resume=false;
+  for(const id of ["feedback-menu","feedback-settings"]){
+    const action=get(id);action.textContent=feedback();
+    action.onclick=()=>{
+      release();
+      resume=game.mode==="playing"&&!game.party&&!game.paused;
+      if(resume)game.paused=true;
+      if(id==="feedback-menu"&&get("leftmeta").classList.contains("expanded"))get("hud-more").click();
+      get("diagnostics").textContent=[(en?"Wahj":"وهج")+" "+version,mode(game),classes[game.discipline].name].join(" · ");
+      invalidate();report.showModal();report.scrollTop=0;
+    };
+  }
+  report.onclose=()=>{if(resume)game.paused=false;resume=false;release();note.value=manual.value="";get("topic").selectedIndex=0};
+  const word=label("حذف","DELETE");
+  const guest=panel("account",saveTitle,`
+    <p id="save-state"></p>
+    <button id="guest" class="primary">${label("المتابعة كضيف","Continue as Guest")}</button>
+    <p>${label("ربط Google أو معرّف اللاعب والحفظ السحابي غير متاح حالياً.","Google sign-in, Player ID linking and cloud sync are unavailable.")}</p>
+    <button disabled>${label("حذف الحساب · لا يوجد حساب مرتبط","Delete Account · No linked account")}</button>
+    <button id="reset-save" class="danger">${label("مسح بيانات الحفظ","Reset Save Data")}</button>
+    <section hidden>
+      <label>${label("سيُمسح التقدّم والعتاد والعملات والملف المحلي نهائياً. اكتب حذف للتأكيد.","All local progress, gear, currency and profile data will be erased. Type DELETE to confirm.")}
+      <input id="reset-word" autocomplete="off"></label>
+      <button class="danger" id="erase" disabled>${label("مسح نهائي","Erase permanently")}</button>
+      <button id="keep">${label("إلغاء","Cancel")}</button>
+    </section><output role="status"></output>`);
+  const prompt=guest.querySelector("section"),field=get("reset-word"),erase=get("erase");
+  const cancel=()=>{field.value="";erase.disabled=true;prompt.hidden=true;get("reset-save").hidden=false;guest.querySelector("output").textContent=""};
+  get("guest").onclick=()=>guest.close();
+  get("account-settings").textContent=saveTitle;
+  get("account-settings").onclick=()=>{
+    if(game.mode!=="title")return;
+    let ok=false;
+    try{accountAdapter(localStorage).snapshot();ok=!game.account.blocked}catch{}
+    get("save-state").textContent=ok?label("ضيف · الحفظ على هذا الجهاز فقط","Guest · Saved on this device only"):label("تعذّر الوصول للحفظ المحلي","Local save unavailable");
+    cancel();guest.showModal();guest.scrollTop=0;
+  };
+  get("reset-save").onclick=()=>{prompt.hidden=false;get("reset-save").hidden=true;field.focus()};
+  get("keep").onclick=cancel;
+  field.oninput=()=>erase.disabled=field.value.trim()!==word;
+  erase.onclick=()=>{
+    if(game.mode!=="title"||prompt.hidden||field.value.trim()!==word)return;
+    try{resetGuest(localStorage);location.reload()}
+    catch{guest.querySelector("output").textContent=label("تعذّر المسح","Reset failed")}
+  };
+}

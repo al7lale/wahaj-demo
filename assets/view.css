@@ -291,17 +291,43 @@ svg[data-art]{display:block;width:100%;height:100%;pointer-events:none}
 #skillCd,#secondCd{z-index:2}
 
 /* Quiet combat layout; a single tap restores secondary information. */
-#hud #hud-more{display:flex;align-items:center;justify-content:center;min-width:38px;min-height:36px;color:#ffe4ae;background:#111c30e0;border:1px solid #e7bd7060;border-radius:11px;letter-spacing:1px}
+#hud #hud-more{display:flex;align-items:center;justify-content:center;min-width:46px;min-height:44px;color:#ffe4ae;background:#111c30e0;border:1px solid #e7bd7060;border-radius:11px;letter-spacing:1px}
 #hud #hud-more[aria-expanded=true]{color:#172333;background:#ffcd74}
-#hud #leftmeta:not(.expanded) :is(#mute,#helpmini,#squad,#legend,#compare-light){display:none!important}
+#hud #leftmeta:not(.expanded) :is(#feedback-menu,#mute,#helpmini,#squad,#legend,#compare-light){display:none!important}
 #hud #leftmeta:not(.expanded) #combo span{display:none}
 #hud #leftmeta:not(.expanded) #combo{font-size:13px}
 #hud #leftmeta.expanded{flex-wrap:wrap}
 #mastery{display:block;width:100%;margin:8px auto;padding:9px 12px;border-radius:12px;color:#101e2b;background:#7debd4;font-size:15px;font-weight:bold}
 #mastery:disabled{background:#152539;color:#a6f6e9;border:1px solid #40736f}
+#mastery progress{display:block;accent-color:#1db3a3;height:8px;width:100%;margin:4px auto}
 #mastery small{display:block;font-size:12px;line-height:1.6;font-weight:500}
 body.playing #banner.solo-focus{top:auto!important;bottom:6%!important;left:50%;transform:translateX(-50%)!important;width:40%;max-width:350px;border-radius:13px;background:#0d1623de;border:1px solid #ffd78668;padding:6px 10px}
 #banner.solo-focus #bnK{display:none}
 #banner.solo-focus #bnB{font-size:18px;line-height:1.35;color:#ffe2a4}
 #banner.solo-focus #bnS{font-size:13px;line-height:1.45}
 @media(orientation:portrait){body.playing #banner.solo-focus{bottom:auto!important;top:21%!important;width:72%}}
+#hud #feedback-menu,.player-links button,.player-sheet button{
+  border:1px solid #6499b6;background:#163950;color:#edfbff;font:inherit;
+  font-weight:700;line-height:1.35;border-radius:12px;min-height:44px;min-width:44px;padding:7px 10px
+}
+#hud #feedback-menu{width:auto;font-size:14px;pointer-events:auto;max-width:166px}
+.player-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.player-sheet{background:linear-gradient(135deg,#14273e,#091320);border-color:#607f96;padding:16px;border-radius:18px;text-align:start}
+.player-sheet header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.player-sheet h2{font-size:20px;margin:0;color:#ffdfa6}
+.player-sheet label,.player-sheet p{font-size:15px;line-height:1.5;margin:8px 0;display:block}
+.player-sheet :is(textarea,select,input){box-sizing:border-box;width:100%;font:inherit;font-size:16px;min-height:44px;color:#fff;border-radius:10px;background:#091523;border:1px solid #698099;padding:8px;user-select:text;-webkit-user-select:text;touch-action:auto;display:block}
+.player-sheet [hidden]{display:none!important}
+.player-sheet>button,.player-sheet section button{width:100%;margin-top:6px}
+.player-sheet .primary{background:#ffd080;color:#132338;border-color:#fcb961}
+.player-sheet .danger{color:#ffc9bc;border-color:#b6635c;background:#411e24}
+.player-sheet button:disabled{background:#233044;color:#bac3d5;border:1px solid #485771}
+.player-sheet output:not(:empty){display:block;padding:9px;border-radius:9px;text-align:center;background:#104039;color:#bcffed;margin-top:6px}
+#diagnostics,#save-state{color:#a8e1ff;font-size:14px}
+.dmg.ally-join{border:1px solid #74cdff;background:#042e75ee;border-radius:14px;padding:4px 12px;color:#fff;font-size:clamp(15px,2.2vw,21px);white-space:nowrap;text-shadow:0 1px 3px #06122c}
+@media(max-height:460px){
+ .player-sheet{padding:10px 14px;max-height:96dvh}
+ .player-sheet label,.player-sheet p{margin:4px 0}
+ .player-sheet #note{height:68px}
+ .player-sheet label:first-of-type:has(select){display:flex;align-items:center;gap:12px}
+}

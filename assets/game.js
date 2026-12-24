@@ -37,6 +37,7 @@ import { icon, milestone, costume } from "./journey.js";
 import { setupRooms } from "./rooms.js";
 import {profile,available,award} from "./progression.js";
 import { emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
+import {setupPanels} from "./player-panel.js";
 import { setupLobby } from "./lobby.js";
 const preferences = {
   ...tuningDefaults,
@@ -949,7 +950,46 @@ function qi(s, e, t) {
 }
 // Retarget once per GLB template. Mixers and their action bindings remain per unit.
 const retargeted=new WeakMap();
-function ax(s, e) {
+// Bake only the hero locomotion clips, once per rig. Never mutate the enemy tracks.
+function gaitClips(clips) {
+  const walk=clips.find(c=>c.name==="Walking_A");
+  if(!walk)return clips;
+  const arms=new Map(walk.tracks.map(t=>[t.name,t]));
+  return clips.map(source=>{
+    const run=source.name==="Running_A";
+    if(!run&&source!==walk)return source;
+    const cycle=source.clone(),q=new an(),offset=new an();
+    for(const [i,track] of cycle.tracks.entries()){
+      const name=track.name,v=track.values;
+      if(name==="hips.position"||name==="root.position"){
+        for(let j=0;j<v.length;j+=3){
+          v[j]=0;
+          v[j+1]=name==="root.position"?0:(run ? .358+.36*(v[j+1]-.36):.372+.68*(v[j+1]-.372));
+        }
+      }
+      if(/^(spine|chest|hips|head)\.quaternion$/.test(name)){
+        for(let j=0;j<v.length;j+=4){
+          q.fromArray(v,j);
+          // Dampen twist and roll. Leave a small forward inclination at speed.
+          q.set(q.x*.19,q.y*.17,0,q.w).normalize().toArray(v,j);
+        }
+      }
+      if(run && /^(upperarm|lowerarm|wrist)[lr]\./.test(name)&&arms.has(name)){
+        const a=cycle.tracks[i]=arms.get(name).clone();
+        a.scale(cycle.duration/walk.duration);
+        if(name.startsWith("upperarm")&&name.endsWith(".quaternion")){
+          for(let j=0;j<a.times.length;j++){
+            const phase=2*Math.PI*a.times[j]/cycle.duration;
+            offset.setFromAxisAngle(Oo,(name==="upperarml.quaternion"?1:-1)*.16*Math.cos(phase));
+            q.fromArray(a.values,4*j).premultiply(offset).normalize().toArray(a.values,4*j);
+          }
+        }
+      }
+    }
+    return cycle;
+  });
+}
+function ax(s, e, hero) {
   const t = rx(s),
     n = new o_(t),
     i = new Map();
@@ -958,7 +998,8 @@ function ax(s, e) {
     set={clips:e,tracks:e.map(clip=>lx(clip,t))};
     retargeted.set(s,set);
   }
-  for (const a of set.tracks) {
+  if(hero)set.gait??=gaitClips(set.tracks);
+  for (const a of hero?set.gait:set.tracks) {
     if (a.tracks.length === 0) continue;
     const l = n.clipAction(a);
     ((l.enabled = !0), i.set(a.name, l));
@@ -1050,7 +1091,7 @@ const Ua = [
       accent: "#d07bff",
     },
   ],
-  hx = new on(0.62, 0.05, 6, 16),
+  hx = new on(0.4, 0.023, 5, 16),
   ux = new ie("#ffffff"),
   impactAmber=new ie("#ff6b1c"),impactChip=new ie("#ffbe55"),impactRed=new ie("#e04427"),
   Hc = new ie();
@@ -1323,7 +1364,7 @@ const unitGeo = {
   eye: new Tn(0.04, 6, 5),
 };
 function ol(s, e, t) {
-  const { rig: n, mixer: i, actions: r, mats: o } = ax(s, e.clips),
+  const { rig: n, mixer: i, actions: r, mats: o } = ax(s, e.clips,t.kind==="hero"),
     a = new Qe();
   const pose = new Qe();
   pose.add(n);
@@ -1457,12 +1498,11 @@ function Mx(s, e, t) {
           (d.color.lerp(i, /Head|Skull|Eyes|Jaw|Face/i.test(h.name) ? 0 : t ? 0.22 : 0.12),
           h.name.includes("Eyes") && (d.emissive.set(n), (d.emissiveIntensity = t ? 1.1 : 0.7)));
     }));
-  const r = s.marker.material;
-  (r instanceof De && r.color.set(n), s.root.getObjectByName("element-aura")?.removeFromParent());
+  s.elementBand?.removeFromParent();
   const a = new De({ color: n, transparent: !0, opacity: t ? 0.95 : 0.8, toneMapped: !1, depthWrite: !1 });
   a.userData.owned = !0;
   const l = new ne(hx, a);
-  ((l.name = "element-aura"), (l.rotation.x = -Math.PI / 2), (l.position.y = 0.06), s.root.add(l), _s(s));
+  ((l.name = "element-aura"), (l.rotation.x = -Math.PI / 2), (l.position.y = 0.06), s.elementBand=l, s.root.add(l), _s(s));
 }
 function yx(s, e, t, n) {
   const i = ol(s, e, {
@@ -1498,8 +1538,7 @@ function Sx(s, e, t, n) {
           (d.emissiveIntensity = c.name.includes("Eyes") ? 0.78 : d.userData.face ? 0 : u ? 0.11 : 0.045),
           c.name.includes("Eyes") && d.color.copy(o));
     }));
-  const a = s.marker.material;
-  (a instanceof De && a.color.copy(o), _s(s));
+  _s(s);
 }
 function _s(s) {
   for (const e of s.mats)
@@ -1520,7 +1559,7 @@ function bx() {
 function Sr(s, e) {
   if(s.mantle) drift(s,e);
   const foe=s.kind==="enemy"&&s.team!=="ally";
-  const t = foe ? s.flash*.28 : s.flash;
+  const t = foe ? s.flash*(s.skillFlash&&preferences.motion ? .62 : .28) : s.flash;
   for (const n of s.mats) {
     const i = n.userData.baseEm,
       r = n.userData.baseEmI ?? 0;
@@ -1555,6 +1594,8 @@ function br(s, e) {
                   : 0.42
               : 0;
       n.setEffectiveTimeScale(Tx(t, n.getClip().duration, o));
+      const gait=k=>k==="Running_A"||k==="Walking_A";
+      if(i&&gait(t)&&gait(s.clipName))n.time=i.time/i.getClip().duration*n.getClip().duration;
       const a = s.anim === "attack" ? 0.065 : 0.12;
       i && i !== n ? n.fadeIn(a).play() : n.play();
     }
@@ -1562,7 +1603,7 @@ function br(s, e) {
   }
   if (s.anim === "run" && s.kind === "hero") {
     const speed = s.vel.length();
-    s.actions.get(t)?.setEffectiveTimeScale(Ux(speed / (t === "Walking_A" ? 2.6 : 6), 0.66, 1.42));
+    s.actions.get(t)?.setEffectiveTimeScale(Ux(speed / (t === "Walking_A" ? 2.45 : 5.35), 0.68, 1.58));
   }
   (s.mixer.update(Math.max(0, e)), Ax(s));
 }
@@ -1781,12 +1822,24 @@ function Ax(s) {
   if (i) {
     const r = Math.min(0.92, Math.hypot(s.vel.x, s.vel.z) * 0.11);
     ((i.rotation.x = 0.06 + Math.sin(s.walk * 0.92) * 0.085 + r),
-      (i.rotation.z = Math.sin(s.walk * 4.2) * 0.08 + (s.pose?.rotation.y || 0)*.32));
+      (i.rotation.z = Math.sin(s.walk * 1.1) * 0.018 + (s.pose?.rotation.y || 0)*.32));
   }
+}
+const unitColors={player:0xffffff,ally:0x2185ff,enemy:0xff8518,boss:0xff242c};
+const flatDisc=new an().setFromAxisAngle(Oo,-Math.PI/2);
+function groundUnit(s,tilt){
+  // Counter the parent dodge/sword lean, keeping the disc at floor level.
+  const roll=s.root.rotation.z;
+  if(!tilt&&!roll&&!s.marker.userData.tilted)return;
+  s.marker.userData.tilted=!!(tilt||roll);
+  const inverse=Ki.copy(s.root.quaternion).invert();
+  s.marker.quaternion.copy(inverse).multiply(flatDisc);
+  s.marker.position.set(0,(.055-s.hop-s.hover)/s.scale,0).applyQuaternion(inverse);
 }
 function At(s) {
   if(s.spirit){s.rig.visible=!!s.driven;s.spirit.visible=!s.driven;s.spirit.position.y=1.12+.09*Math.sin(s.animT*5);}
-  const e = s.hop + s.hover;
+  const rally=s.joinLeft&&preferences.motion ? .42*Math.sin(Math.PI*s.joinLeft/1.2) : 0;
+  const e = s.hop + s.hover+rally;
   s.root.position.set(s.pos.x, e + groundHeight(s.root.parent, s.pos.x), s.pos.z);
   const t = s.anim === "dodge" ? Math.sin(Math.min(1, s.animT / 0.34) * Math.PI) * 0.42 : 0;
   (s.root.rotation.set(t, s.yaw, 0), s.root.scale.setScalar(s.scale));
@@ -1801,17 +1854,21 @@ function At(s) {
   ((s.blob.position.y = n), (s.marker.position.y = n + 0.02));
   const i = s.alive && s.root.visible;
   s.marker.visible = i;
-  const r = s.marker.material,
-    o = s.enemyKind === "boss" && s.team !== "ally";
-  r.color.set(
-    s.teammate
-      ? s.accent
-      : s.driven || s.kind === "hero"
-        ? "#2ea8ff"
-        : s.team === "ally"
-          ? "#22e568"
-          : "#ff3b3b",
-  );
+  if(s.elementBand)s.elementBand.visible=i&&s.team!=="ally";
+  const friendly=s.teammate || s.team==="ally"&&s.kind!=="hero";
+  const o=s.enemyKind==="boss"&&!friendly;
+  const before=s.enemyKind==="boss"?unitColors.boss:unitColors.enemy;
+  const color=friendly?unitColors.ally:s.kind==="hero"?unitColors.player:before;
+  s.marker.material.color.setHex(color);
+  if(s.joinLeft>1.02)s.marker.material.color.lerp(Hc.setHex(before),(s.joinLeft-1.02)/.18);
+  s.marker.scale.setScalar(1+rally);
+  groundUnit(s,t);
+  if(friendly&&s.kind==="enemy"){
+    const badge=s.allyBadge??=s.root.getObjectByName("status-pip");
+    badge.visible=i&&!s.driven;
+    badge.position.y=s.spirit?1.8:2.22;
+    badge.material.color.setHex(0x4aa8ff);
+  }
   const a = s.marker.getObjectByName("boss-ring");
   a && (a.visible = i && o);
 }
@@ -3623,7 +3680,8 @@ export class Wx {
           (this.maxCombo = Math.max(this.maxCombo, this.combo)),
           this.shaveUltimates()));
       const y = t >= 30;
-      ((this.hitStop = Math.max(this.hitStop, u ? (y || g ? 0.041 : 0.012) : 0)),
+      e.skillFlash=!!(u&&technique&&y);
+      ((this.hitStop = Math.max(this.hitStop, u ? (e.skillFlash?.045:y || g ? 0.041 : 0.012) : 0)),
         g
           ? ((this.poke = 0.08), (this.pokeAmp = 0.12))
           : (this.shake = Math.min(0.27, this.shake + (y ? 0.075 : 0.028))),
@@ -3848,8 +3906,8 @@ export class Wx {
         const o = r.children[0];
         o && o.material.color.set(i);
       };
-    for (const n of this.allies) t(n, "#7dffa8");
-    for (const n of this.enemies) t(n, n.team === "ally" ? "#7dffa8" : "#ff3b3b");
+    for (const n of this.allies) t(n, "#6dcaff");
+    for (const n of this.enemies) t(n, n.team === "ally" ? "#6dcaff" : "#ff3b3b");
   }
   tryDamagePlayer(e, t, n) {
     const i = this.pilot();
@@ -4232,7 +4290,7 @@ export class Wx {
       e.scale *= 1.12;
       e.poise = 4;
       this.cancelThreats(e.uid);
-      e.marker.getObjectByName("boss-ring").material.color.set("#ffbf5c");
+      e.marker.getObjectByName("boss-ring").material.color.set("#ff3737");
       for (const mat of e.mats) {
         mat.userData.baseEm.copy(e.accent);
         mat.userData.baseEmI = mat.userData.face ? 0 : 0.16;
@@ -4406,7 +4464,7 @@ export class Wx {
           done: !1,
           hit: !1,
           band: 0,
-          delay:.46,
+          delay:.55,
           visual: this.vfx.ringTelegraph(e.pos, 7.5),
         }));
     (Ye.telegraph(), this.vfx.warn(vt(e.pos, 2.4)));
@@ -4464,11 +4522,15 @@ export class Wx {
       visual: this.vfx.circleTelegraph(t, n, e.uid),
     });
   }
+  paintWarning(t){
+    t.heavy??=t.dmg>0&&this.enemies.some(unit=>unit.uid===t.owner&&unit.enemyKind==="boss");
+    t.visual.set(Math.min(1,t.t/Math.max(.05,t.dur)),t.heavy);
+  }
   updateTelegraphs(e) {
     for (const t of this.telegraphs)
       if (!t.done)
-        if (t.delay>0) {t.delay-=e;}
-        else if (((t.t += e), t.visual.set(Math.min(1, t.t / Math.max(0.05, t.dur))), t.kind === "ring")) {
+        if (t.delay>0) {t.visual.prepare?.(1-t.delay/.55);t.delay-=e;}
+        else if (((t.t += e), this.paintWarning(t), t.kind === "ring")) {
           const i = Math.max(.35, Math.min(1, t.t / t.dur) * t.radius);
           // Each team member crosses the wave independently. A dodge also consumes that crossing.
           const crossed = this.party ? (t.crossed ??= new Set()) : null;
@@ -4806,14 +4868,17 @@ export class Wx {
       const i = n.root.getObjectByName("boss-orbit");
       i && (i.rotation.y += e * 1.35);
     };
-    for (const n of this.allies) (t(n), br(n, e), Sr(n, this.simClock), At(n));
+    for (const n of this.allies) {
+      if(n.joinLeft)n.joinLeft=Math.max(0,n.joinLeft-e);
+      t(n);br(n,e);Sr(n,this.simClock);At(n);
+    }
     for (const { hero: n } of this.remoteFighters) {
       br(n, e);
       Sr(n, this.simClock);
       At(n);
-      this.lean(n);
+      this.lean(n);groundUnit(n,n.root.rotation.x);
     }
-    for (const n of this.heroes) n.root.visible && (n.victoryTime=this.phase==="celebrate"?(n.victoryTime||0)+e:0, br(n, e), Sr(n, this.simClock), At(n), this.lean(n));
+    for (const n of this.heroes) n.root.visible && (n.victoryTime=this.phase==="celebrate"?(n.victoryTime||0)+e:0, br(n, e), Sr(n, this.simClock), At(n), this.lean(n),groundUnit(n,n.root.rotation.x));
     for (const n of this.enemies) (t(n), br(n, e), Sr(n, this.simClock), At(n));
   }
   syncHud() {
@@ -5105,6 +5170,21 @@ export class Wx {
     const r = this.biomeLabel(this.wave);
     (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), bossVoice(false, this.wave));
   }
+  showRecruit(unit){
+    if(unit.joinShown||unit.team!=="ally"||!unit.alive)return;
+    unit.joinShown=true;
+    unit.joinLeft=1.2;
+    const blue=new ie(0x429fff);
+    this.vfx.ring(unit.pos,blue,.25,2.1,.58);
+    if(preferences.motion)this.vfx.ring(unit.pos,blue,.18,3,.88);
+    this.vfx.burst(unit.pos,blue,preferences.motion?16:5,3);
+    this.drawLink(unit.pos,this.active().pos,"#338cff",.9,1.2,1.45);
+    this.vfx.spawnText(unit.pos,english?"Joined You!":"انضم لك!","dmg ally-join",1.5,unit);
+    if(nn&&!Ti&&nn.currentTime>=(this.nextBondChime??0)){
+      this.nextBondChime=nn.currentTime+1.2;
+      [523,659,988].forEach((hz,i)=>xt(.22,hz,hz*1.01,"sine",.105,.12+i*.23));
+    }
+  }
   recruitBoss(e) {
     if(!this.shard?.peace)this.earnTechnique(40);
     this.clearStones();
@@ -5132,7 +5212,7 @@ export class Wx {
       this.banner(this.towerSaved?"+15":"!",this.towerSaved?(english?"Tower floor cleared":"اجتزت الطابق"):(english?"Progress not saved":"تعذّر حفظ التقدّم"),this.wave+"/30",1.4);
       bossVoice(true,this.wave);return;
     }
-    if(!this.shard?.peace)bossVoice(true, this.wave);
+    // A retained team keeps the defeat cue. A new ally gets the bond chime instead.
     if (this.party) {
       const best = this.party.players.slice().sort((a, b) => b.contribution - a.contribution)[0];
       if (best.contribution > 0) {
@@ -5171,20 +5251,22 @@ export class Wx {
       (this.enemies = this.enemies.filter((n) => n !== e)));
     for (const n of this.enemies) n.alive && ((n.alive = !1), (n.hp = 0), (n.anim = "dead"), (n.dying = 0));
     if (retained) {
+      if(!this.shard?.peace)bossVoice(true,this.wave);
       e.alive = false;
       wr(e);
     } else {
       this.allies.push(e);
       this.recruited++;
+      this.showRecruit(e);
     }
     ((this.phase = "celebrate"),
       (this.celebrateT = this.soloAdventure()?1.05:2),
       (this.flash = this.soloAdventure()?.4:1),
       (this.hitStop = Math.max(this.hitStop, 0.08)),
-      this.shard?.peace?this.vfx.ring(e.pos,e.accent,.2,3,1):this.vfx.finisher(e.pos, e.accent),
+      retained&&this.vfx.finisher(e.pos,e.accent),
       this.banner(
         this.soloAdventure()?(english?"Boss defeated":"هُزم الزعيم"):retained ? "هُزم الزعيم" : "انضم لفريقك!",
-        this.soloAdventure()?(english?"Spirit joined":"انضمت روحه لك"):e.name,
+        this.soloAdventure()?(english?"Boss defeated":"هُزم الزعيم"):e.name,
         this.soloAdventure()?(english?"Chest · auto-opens":"صندوق الغنيمة يفتح تلقائياً"):retained
           ? "حليفك مستمر · " + roster[0].name
           : this.lastEcho
@@ -5194,7 +5276,7 @@ export class Wx {
               : "التقط السلاح المضيء",
         1.7,
       ),
-      Ye.win());
+      retained&&Ye.win());
     if(this.dawn)return finishChapter(this);
     if(this.story){
       const lines=english?[
@@ -5546,10 +5628,10 @@ export class Wx {
       e.flash=0;
       const spirit=new Qe();
       spirit.name="oath-spirit";
-      const core=new ne(Kt.gem,Bo(0xc5fffc,0x32e9bd));
+      const core=new ne(Kt.gem,Bo(0xc5eeff,0x2876ff));
       core.scale.setScalar(2.3);spirit.add(core);
       for(const side of [-1,1])for(let j=0;j<3;j++){
-        const wing=new ne(Kt.gem,Bo(j===0?0xffeca0:0x48e9d7,0x1adaa4));
+        const wing=new ne(Kt.gem,Bo(j===0?0xdefaff:0x488dff,0x1357ce));
         wing.position.set(side*(.34-.05*j),.12-j*.16,0);
         wing.rotation.z=-side*(.74+j*.23);wing.scale.set(.78,1.63-j*.24,.78);spirit.add(wing);
       }
@@ -6063,6 +6145,11 @@ export class Wx {
       this.scene.add(o),
       this.drops.push({ group: o, chest, pos: d, life: 28, element: n, tier: i }),
       this.banner($c[n], "سقط من الزعيم", "", 1.2));
+    if(chest){
+      const gold=new ie(0xffca46);
+      this.vfx.ring(d,gold,.35,2.35,.52);
+      this.vfx.burst(d,gold,preferences.motion?14:5,3.4);
+    }
   }
   updateDrops(e) {
     const t = this.pilot(),
@@ -7238,9 +7325,13 @@ class Qx {
       const l = this.nums[a];
       l.t += e;
       const c = l.t / l.dur;
-      (i.copy(l.pos), (i.y += c * 1.15 + groundHeight(this.scene, i.x)), i.project(this.camera));
-      const h = (i.x * 0.5 + 0.5) * r + l.dx * c,
-        u = (-i.y * 0.5 + 0.5) * o,
+      if(l.anchor)l.pos.copy(l.anchor.pos).setY(2.15*l.anchor.scale);
+      (i.copy(l.pos), (i.y += c * (l.anchor ? .45 : 1.15) + groundHeight(this.scene, i.x)), i.project(this.camera));
+      const x=(i.x*.5+.5)*r+l.dx*c,y=(-i.y*.5+.5)*o;
+      // At the far edge, move the label beside the ally rather than over its ring.
+      const top=Math.min(80,o*.25);
+      const h=l.anchor?Ux(x+(y<top?(x<r*.5?96:-96):0),70,r-70):x,
+        u=l.anchor?Ux(y,top,o-84):y,
         d = c < 0.12 ? 0.6 + (c / 0.12) * 0.6 : 1.15 - Math.min(0.25, c - 0.12);
       ((l.el.style.transform = `translate(${h}px, ${u}px) translate(-50%, -50%) scale(${d})`),
         (l.el.style.opacity = c > 0.65 ? String(1 - (c - 0.65) / 0.35) : "1"),
@@ -7487,7 +7578,24 @@ class Qx {
   warn(e) {
     this.spawnText(new R(e.x, e.y + 1.6, e.z), "!", "dmg warn", 0.55);
   }
+  windup(center,radius){
+    // Thin amber countdown inside the fixed outer danger boundary.
+    const mat=new De({color:0xffe797,transparent:true,depthWrite:false,side:at,toneMapped:false});
+    const cue=new ne(this.ringGeo,mat);
+    cue.rotation.x=-Math.PI/2;
+    cue.position.set(center.x,.13,center.z);
+    this.scene.add(cue);groundWarning(this.scene,cue);
+    return {
+      update(p){
+        cue.scale.setScalar(radius*(1-.89*p));
+        mat.opacity=.58+.41*p;
+        if(p>=.7)mat.color.setHex(0xfffbdb);
+      },
+      dispose(){cue.removeFromParent();mat.dispose()}
+    };
+  }
   circleTelegraph(e, t, owner) {
+    let cue;
     const n = new De({
         color: "#ff2418",
         transparent: !0,
@@ -7514,7 +7622,8 @@ class Qx {
     return (
       o.scale.setScalar(t),
       {
-        set: (a) => {
+        set: (a,heavy) => {
+          if(heavy)(cue??=this.windup(e,t)).update(a);
           const l = Math.max(0.02, Math.min(1, a));
           (r.scale.setScalar(t * l),
             (n.opacity = 0.34 + l * 0.28),
@@ -7522,6 +7631,7 @@ class Qx {
             (o.position.y = 0.09));
         },
         dispose: () => {
+          cue?.dispose();
           (this.scene.remove(r), this.scene.remove(o), n.dispose(), i.dispose());
         },
       }
@@ -7576,8 +7686,9 @@ class Qx {
     }
     for (const mesh of [c,d,p,g]) groundWarning(this.scene, mesh);
     return {
-      set: (f) => {
+      set: (f,heavy) => {
         const M = Math.max(0, Math.min(1, f));
+        if(heavy){u.color.setHex(M>.7?0xfffada:0xffbb48);d.scale.z=1+M}
         (d.position.set(e.x + t.x * n * M, 0.11, e.z + t.z * n * M),
           (l.opacity = 0.4 + M * 0.25),
           g &&
@@ -7618,7 +7729,12 @@ class Qx {
       this.scene.add(i),
       groundWarning(this.scene, i),
       {
+        prepare(p){
+          i.scale.setScalar(1.45-p);
+          n.color.setHex(0xffcb48);
+        },
         set: (r) => {
+          n.color.setHex(0xff3a22);
           const o = Math.max(0.35, r * t);
           (i.scale.set(o, o, 1), (n.opacity = 0.9 * (1 - r * 0.25)));
         },
@@ -7667,13 +7783,16 @@ class Qx {
       );
     return (i.scale.setScalar(2.1), t.add(n, i), t);
   }
-  spawnText(e, t, n, i) {
-    for (; this.nums.length > 12;) this.nums.shift()?.el.remove();
+  spawnText(e, t, n, i, anchor) {
+    if(this.nums.length>=13){
+      const index=this.nums.findIndex(n=>!n.anchor);
+      this.nums.splice(Math.max(0,index),1)[0].el.remove();
+    }
     const r = document.createElement("div");
     ((r.className = n),
       (r.textContent = t),
       this.layer.appendChild(r),
-      this.nums.push({ el: r, pos: e.clone(), t: 0, dur: i, dx: (Math.random() - 0.5) * 36 }));
+      this.nums.push({ el: r, anchor, pos: e.clone(), t: 0, dur: i, dx: anchor?0: (Math.random() - 0.5) * 36 }));
   }
 }
 const Na = new URLSearchParams(globalThis.location?.search);
@@ -8002,6 +8121,7 @@ async function ev(s) {
       frames?(english?"Dodge the marked circles.":"تفادَ الدوائر، يكرّر الصدى توقيت هجماتك."): (english?"Play solo for 4 seconds, then return here.":"العب منفردًا ٤ ثوانٍ ثم عُد إلى القائمة."),
       frames?[[english?"Face echo":"واجه صداك",()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,frames);f()}],back]:[back]);
   };
+  setupPanels(a,classes,()=>u.releaseAll());
   const redraw = setupLobby(a, Bn, preferences, applyQuality, () => {
     Mr();
     Ye.ui();

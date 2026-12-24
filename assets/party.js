@@ -544,7 +544,9 @@ export class Party {
       }
       keep.add(view.id);
       if (unit.alive && !view.alive && unit.team === "foe") g.fallEffect(unit);
+      const joined=unit.team==="foe"&&view.team==="ally"&&!!unit.goal;
       applyUnit(unit, view);
+      if(joined)g.showRecruit(unit);
       if(unit.badge)unit.badge.visible=!view.shieldOpen;
       (view.team === "ally" ? g.allies : g.enemies).push(unit);
     }
@@ -569,7 +571,7 @@ export class Party {
               : g.vfx.circleTelegraph(at, radius, owner),
         );
       }
-      this.marks.get(key).set(progress);
+      this.marks.get(key).set(progress,this.owned.get(owner)?.enemyKind==='boss');
     }
     for (const [key, mark] of this.marks)
       if (!marks.has(key)) {
