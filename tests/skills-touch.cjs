@@ -23,7 +23,7 @@ const {chromium}=require('playwright'), assert=require("node:assert/strict");
  for(const job of jobs){
   await tap("#practice-picks [data-job="+job+"]");
   await page.waitForSelector("#btn-second[data-job="+job+"]");
-  icons.add(await page.locator("#btn-second path").getAttribute("d"));
+  icons.add(await page.locator("#btn-second svg").evaluate(el=>el.innerHTML.replace(/enamel[0-9]+/g,"paint")));
   await tap("#btn-second");
   await page.waitForFunction(()=>+document.querySelector("#secondCd").textContent>0,null,{timeout:4500}).catch(e=>{throw Error(job+" cooldown missing")});
   await page.waitForTimeout(275);

@@ -1,3 +1,4 @@
+import {sigil} from "./sigils.js";
 import {secondSkills} from "./second.js";
 import {seal,seals} from "./marks.js";
 import {available,dailyCoins} from "./progression.js";
@@ -50,6 +51,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       ["button",en?"Got it":"تم"]
     ]){
       const row=document.createElement(tag);row.textContent=text;
+      if(tag==="strong")row.insertAdjacentHTML("afterbegin",sigil(key,text===choice.skill?0:1));
       if(tag==="button")row.onclick=()=>infoPanel.close();
       infoPanel.append(row);
     }
@@ -62,6 +64,11 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     preferences.job = key;
     for (const b of get("classes").children) b.setAttribute("aria-pressed", String(b.dataset.key === key));
     get("skill-name").textContent = choice.skill;
+    for(const [i,id] of ["btn-skill","btn-second"].entries()){
+      const btn=get(id);
+      delete btn.dataset.job;
+      btn.querySelector("span").innerHTML=sigil(key,i);
+    }
     extra.textContent=(en?secondSkills[key].en:secondSkills[key].ar)+" ⓘ";
     seal(get("ult-symbol"),key,choice.color);
     get("ult-name").textContent=seals[key][en?1:0];

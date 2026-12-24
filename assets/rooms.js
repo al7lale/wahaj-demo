@@ -264,7 +264,7 @@ export function setupRooms(game, api, startUi, unlock) {
     unlock();
     session = { host: true, bots: true, route:selectedRoute, links: [], size: game.arenaSize };
     play(session, team, 0, game.arenaSize);
-    if(!selectedRoute)game.banner(en?"Wahaj squad":"فرقة وهج", partyLabel(), en?"Move close to revive an ally":"اقترب من رفيقك لإنعاشه", 1.7);
+    if(!selectedRoute)game.banner(en?"Wahj squad":"فرقة وهج", partyLabel(), en?"Move close to revive an ally":"اقترب من رفيقك لإنعاشه", 1.7);
   });
   get("create-room").onclick = () => open(true);
   get("join-form").onsubmit = (e) => {

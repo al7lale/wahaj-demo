@@ -1,3 +1,4 @@
+import {sigil} from "./sigils.js";
 import {icon} from "./journey.js";
 // The class seal belongs to the hero. Optional elemental pickups retain their own glyph.
 export const seals={
@@ -27,9 +28,9 @@ export function seal(el,key,c){
   icon(el,"dark");
   return;
  }
- const path=seals[key][2];
+
  el.classList.add("element-icon");el.style.background="radial-gradient(circle,#272039,#090f20)";
- el.innerHTML='<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="'+path+'" stroke="'+c+'" stroke-width="1.85" stroke-linejoin="round" fill="none" stroke-linecap="round"/></svg>';
+ el.innerHTML=sigil(key,2);
 }
 export function strike(g,h,x,j){
  const p=x.pos,v=g.vfx,c=h.accent,a=Math.atan2(p.x-h.pos.x,p.z-h.pos.z);

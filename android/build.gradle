@@ -4,15 +4,15 @@ buildscript {
 }
 apply plugin: 'com.android.application'
 android {
-    namespace 'com.wahaj.light'
+    namespace 'com.wahjstudio.wahj'
     compileSdk 36
     buildToolsVersion '36.0.0'
     defaultConfig {
-        applicationId 'com.wahaj.light'
+        applicationId 'com.wahjstudio.wahj'
         minSdk 28
         targetSdk 36
-        versionCode 8
-        versionName '1.6-light'
+        versionCode 1
+        versionName '1.0.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

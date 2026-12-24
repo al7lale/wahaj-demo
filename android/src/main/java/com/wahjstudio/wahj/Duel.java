@@ -1,4 +1,4 @@
-package com.wahaj.light;
+package com.wahjstudio.wahj;
 
 import android.app.Activity;
 import android.net.Uri;
@@ -65,10 +65,34 @@ public final class Duel extends Activity {
         });
         setContentView(game);
         fullscreen();
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
         game.loadUrl(SITE+"index.html?lightapp=1");
     }
-    @Override public void onBackPressed(){
-        game.evaluateJavascript("(()=>{const e=document.querySelector('dialog[open]');if(e){e.close();return true}const p=document.querySelector('#btn-pause');if(p&&p.offsetWidth){p.click();return true}return false})()",result->{if(!"true".equals(result))finish();});
+    @Override public boolean onKeyUp(int keyCode, android.view.KeyEvent event) {
+        if (android.os.Build.VERSION.SDK_INT < 33 && keyCode == android.view.KeyEvent.KEYCODE_BACK
+                && event.isTracking() && !event.isCanceled()) {
+            handleBack();
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+    private void handleBack() {
+        game.evaluateJavascript("""
+                (() => {
+                  const dialogs = document.querySelectorAll('dialog[open]');
+                  const e = document.activeElement?.closest('dialog[open]') || dialogs[dialogs.length-1];
+                  if (e) {
+                    if (e.dispatchEvent(new Event('cancel', {cancelable:true}))) e.close();
+                    return true;
+                  }
+                  const p = document.querySelector('#btn-pause');
+                  if (p && p.offsetWidth) { p.click(); return true; }
+                  return false;
+                })()
+                """, result -> { if (!"true".equals(result)) finish(); });
     }
     @Override protected void onPause(){game.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();game.onResume();}

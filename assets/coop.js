@@ -356,9 +356,9 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     url.hash="";
     url.searchParams.set("room",code.textContent);
     if(session?.raidLobby)url.searchParams.set("power","1");
-    const text=t("وهج ٢ · رمز الغرفة ","WAHAJ II · Room ")+code.textContent;
+    const text=t("وهج · رمز الغرفة ","Wahj · Room ")+code.textContent;
     if(navigator.share){
-      try{await navigator.share({title:"WAHAJ II",text,url:url.href});return}
+      try{await navigator.share({title:"Wahj",text,url:url.href});return}
       catch(err){if(err.name==="AbortError")return}
     }
     await copy(text+"\n"+url.href);

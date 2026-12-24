@@ -1,3 +1,4 @@
+import {sigil} from "./sigils.js";
 import {bindChests} from "./coffers.js";
 import {bindArmory} from "./armory.js";
 import {strip,applyGear,attach} from "./regalia.js";
@@ -8487,10 +8488,10 @@ function nv(s, e) {
   }
   const skill=ge("#btn-skill");
   if(skill.dataset.job!==s.discipline && classes[s.discipline]){
-    const {icon,color,skill:title}=classes[s.discipline];
+    const {skill:title}=classes[s.discipline];
     skill.dataset.job=s.discipline;
     skill.setAttribute("aria-label",title);skill.title=title;
-    skill.querySelector("span").innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" style="display:block;margin:auto;pointer-events:none"><path fill="none" stroke="'+color+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="'+icon+'"/></svg>'+(english?"Skill":"مهارة");
+    skill.querySelector("span").innerHTML=sigil(s.discipline,0);
   }
   const extra=ge("#btn-second"), art=secondSkills[s.discipline];
   if(art && extra.dataset.job!==s.discipline){
@@ -8498,7 +8499,7 @@ function nv(s, e) {
     extra.dataset.job=s.discipline;
     extra.setAttribute("aria-label",title);
     extra.title=title+" · "+(english?art.hintEn:art.hintAr);
-    extra.querySelector("span").innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" style="display:block;margin:auto;pointer-events:none"><path fill="none" stroke="#ffe494" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="'+art.icon+'"/></svg>'+(english?"Skill 2":"مهارة ٢");
+    extra.querySelector("span").innerHTML=sigil(s.discipline,1);
   }
   const cooldown=s.active()?.secondCd||0;
   if(art){

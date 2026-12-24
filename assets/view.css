@@ -283,3 +283,9 @@ body.placing #actions #btn-second span{opacity:1}
  #camera-settings #view-panel header strong{font-size:14px}
  #camera-settings #view-close,#camera-settings #view-language{padding:4px;font-size:13px}
 }
+
+#title h1,#language-welcome b{text-transform:none}
+#actions :is(#btn-skill,#btn-second) span{position:absolute;inset:0;display:block;pointer-events:none;border-radius:inherit;overflow:hidden}
+svg[data-art]{display:block;width:100%;height:100%;pointer-events:none}
+#skill-info strong svg{display:inline-block;vertical-align:middle;width:38px;height:38px;margin-inline-end:8px}
+#skillCd,#secondCd{z-index:2}

@@ -3,3 +3,11 @@ android/.gradle/
 android/build/
 android/buildlog.txt
 android/local.properties
+
+# Keep release artifacts and signing material out of source control.
+/release-output/
+*.p12
+*.jks
+*.keystore
+*.dpapi
+*.idsig

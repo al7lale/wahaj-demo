@@ -8,7 +8,7 @@ export async function reconcile(provider,ledger,account,operation){
    if(receipt.state!=="PURCHASED")return receipt.state==="PENDING"?"pending":"declined";
    const verified=await provider.verify(receipt,account);
    if(!verified||verified.account!==account||verified.product!=="twilight_guardian"||
-      !verified.id||verified.app!=="com.wahaj.light"||verified.revoked)return "invalid";
+      !verified.id||verified.app!=="com.wahjstudio.wahj"||verified.revoked)return "invalid";
    const first=await ledger.grantOnce(account,verified.id,verified.product,500);
    await provider.acknowledge(verified.id);
    return first?"granted":"restored";
