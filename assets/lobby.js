@@ -62,8 +62,11 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     tile.classList.toggle("starter",idx<6);
     tile.style.backgroundPosition=idx<6?card.firstChild.style.backgroundPosition:(slot%5)*25+"% "+Math.floor(slot/5)*100+"%";
     if(idx>=6)card.firstChild.style.backgroundPosition=tile.style.backgroundPosition;
-    if(key==="watar")for(const el of [card.firstChild,tile]){
-      el.style.backgroundImage='url(./assets/watar.svg)';el.style.backgroundPosition="center";el.style.backgroundSize="cover";
+    const legend=["lancer","shadow","watar"].indexOf(key);
+    if(legend>=0)for(const el of [card.firstChild,tile]){
+      el.style.backgroundImage='url(./assets/legends.webp)';
+      el.style.backgroundSize="300% 100%";
+      el.style.backgroundPosition=legend*50+"% center";
     }
     if(key==="falcon")for(const el of [card.firstChild,tile]){
       el.style.backgroundImage='url(./assets/falcon.webp)';el.style.backgroundPosition="center";el.style.backgroundSize="cover";

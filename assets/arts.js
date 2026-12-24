@@ -139,6 +139,7 @@ export function signatureWeapon(hero, weapon) {
       add(shape,gem,dark,side*.493,1.06,.077,.068,.14,.063);
     }
     add(shape,box,steel,0,.93,0,.98,.073,.084);
+    for(const d of [-1,1])add(shape,halo,steel,.43*d,1.13,0,.13);
     for(let j=-2;j<=2;j++)add(shape,box,steel,j*.119,.61,.025,.021,.69,.024);
   }else if(identity==="twin-sun"){
     grip(.48,0);steel.color.set("#ffc73c");dark.color.set("#167973");
@@ -156,7 +157,8 @@ export function signatureWeapon(hero, weapon) {
     add(shape,gem,steel,0,-.86,0,.102,.23,.1);
     add(shape,box,dark,.16,1.28,0,.79,.24,.19);
     add(shape,gem,steel,0,1.32,0,.21,.34,.16);
-    add(shape,moonEdge,steel,0,1.28,0,-1,1,1);
+    add(shape,moonEdge,steel,0,1.28,0,-1.1,1.07,1);
+    add(shape,moonEdge,dark,0,1.29,.012,-1.02,.88,1);
     add(shape,moonEdge,dark,0,1.325,.014,-.8,.59,1);
   }else if(identity==="hook-dagger"){
     grip(.44,0);
@@ -249,7 +251,9 @@ export function signatureWeapon(hero, weapon) {
     add(shape, gem, steel, 0, 2.15, 0, 0.23, 0.37, 0.23);
   } else if (weapon === "spear") {
     grip(3.15, 0.74);
-    add(shape, gem, steel, 0, 2.43, 0, 0.15, 0.52, 0.15);
+    steel.color.set("#e7f4ff");dark.color.set("#153e32");
+    add(shape, gem, steel, 0, 2.43, 0, .205, .57, .095);
+    add(shape, gem, dark, 0, 2.25, 0, .115, .24, .135);
     add(shape, box, steel, 0, 2.03, 0, 0.45, 0.082, 0.085);
   } else {
     grip(0.53, 0);

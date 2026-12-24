@@ -65,9 +65,26 @@
 #bot-picker button{position:relative;flex:1;min-width:0;min-height:40px;padding:3px;border-radius:10px;background:#1a2b43;color:#fff;border:1px solid #526380;font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
 #bot-picker button:disabled{opacity:.55;cursor:default}
 #bot-picker #pick-go{background:#ffcf76;color:#191931;font-weight:bold;flex:1.5}
-#pick-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
-#pick-grid button{font-size:12px;line-height:1.35;touch-action:pan-y}
-#pick-grid .bot-face{display:block;margin:0 auto 3px;width:clamp(45px,14vh,70px);max-width:100%;aspect-ratio:1;border-radius:10px;background:url(./guild-small.webp) 0 0/500% 200%}
+#pick-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;min-height:0;gap:5px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#pick-grid button{font-size:12px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;touch-action:pan-y;min-height:calc(clamp(45px,14vh,70px) + 29px);align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+#pick-grid button .bot-face{flex:none}
+#title #classes button:hover{filter:none}
+@media(orientation:portrait){
+ #title{--extras-height:94px}
+ @media(min-height:760px){#title{--extras-height:142px}}
+ #title .extras{max-height:var(--extras-height);gap:4px;scroll-snap-type:y proximity;touch-action:pan-y}
+ #title .extras button,#title .extras #train{min-height:44px;height:44px;box-sizing:border-box;scroll-snap-align:start}
+ #title .lobby{padding-top:calc(max(9px,env(safe-area-inset-top)) + var(--extras-height) + 9px);gap:.8dvh}
+ #title .lobby h1{font-size:clamp(32px,5.5dvh,64px)}
+ #title #classes:has(.earned-class:not([hidden])){max-height:clamp(155px,calc(100dvh - 381px - var(--extras-height)),40dvh)}
+ #bot-picker #pick-grid button{font-size:clamp(10px,2.91vw,13px)}
+}
+@media(orientation:portrait) and (min-height:740px){
+ #title #classes:has(.earned-class:not([hidden])){--row:clamp(82px,11dvh,112px);gap:6px;max-height:calc(3 * var(--row) + 12px);scroll-snap-type:y proximity}
+ #title #classes button,#title #classes button.earned-class{min-height:var(--row);height:var(--row);scroll-snap-align:start;box-sizing:border-box;gap:1px;padding:2px;font-size:clamp(12px,3.3vw,16px)}
+ #title #classes .portrait{width:clamp(52px,7.1dvh,78px)}
+}
+#pick-grid .bot-face{display:block;margin:0 auto 3px;width:clamp(45px,14vh,70px);max-width:100%;aspect-ratio:1;border-radius:10px;background:url(./guild-portraits.webp) 0 0/500% 200% no-repeat}
 #pick-grid .bot-face.starter{background-image:url(./champions.webp);background-size:300% 200%}
 #pick-grid [aria-pressed=true],#pick-slots button:enabled{border-color:#6cf8d3;background:#115052}
 #pick-grid [aria-pressed=true]::after{content:attr(data-order);position:absolute;top:2px;right:2px;width:21px;line-height:21px;border-radius:50%;background:#79ffda;color:#082038;font-weight:bold}

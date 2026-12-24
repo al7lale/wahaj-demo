@@ -19,7 +19,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.waitForTimeout(250);
  await snap("watar-menu");
  await p.evaluate(async()=>{
-  const img=new Image();img.src="./assets/watar.svg";await img.decode();
+  const img=document.createElement("div");
+  img.style.cssText=document.querySelector('[data-key="watar"] .portrait').style.cssText;
+  img.style.width=img.style.height="256px";
   const pane=document.createElement("div");pane.id="compare";
   pane.style="position:fixed;inset:0;z-index:999999;background:#1a1024;display:flex;align-items:center;justify-content:center";
   document.body.appendChild(pane);pane.appendChild(img);

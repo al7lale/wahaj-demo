@@ -1114,7 +1114,9 @@ function ko(s, e, t) {
   s.grip=i;
   if (s.job==="falcon"||e === "star"||e==="fists") s.rig.getObjectByName("handslotl")?.add(i.clone(true));
 }
-function outfit(hero, job, lib, levels) {
+function outfit(hero, job, lib, levels, girl) {
+  // Preserve the original collision radius when swapping Watar's visual rig.
+  if(hero.heroId==="noura")hero.radius = job==="watar" && !girl ? .46 : .44;
   strip(hero);hero.bare=null;
   const info = classes[job];
   hero.job = job;hero.drainEnd=0;
@@ -1137,7 +1139,9 @@ function outfit(hero, job, lib, levels) {
   hero.accent.set(info.color);
   const cape = hero.root.getObjectByName("cape-sway");
   cape.visible = job !== "ninja";
-  cape.material.color.copy(hero.accent);
+  const cloth=({lancer:"#068755",shadow:"#371950",watar:"#c31c4d"})[job];
+  if(cloth)cape.material.color.set(cloth);
+  else cape.material.color.copy(hero.accent);
   const head = hero.rig.getObjectByName("head");
   const old = head.getObjectByName("crest");
   old?.material.dispose();
@@ -1168,6 +1172,7 @@ function outfit(hero, job, lib, levels) {
     if (!mesh.isMesh || !hero.mats.includes(mesh.material)) return;
     const mat = mesh.material;
     mat.color.set(job === "ninja" ? "#8874b4" : "#ffffff").lerp(hero.accent, 0.16);
+    if(cloth&&/Body|Arm|Leg/.test(mesh.name))mat.color.lerp(new ie(cloth),.64);
     mat.emissive.copy(hero.accent);
     mat.emissiveIntensity = 0.07;
     if (/Helmet|Body/.test(mesh.name)) {
@@ -2185,11 +2190,15 @@ const Gt = { fire: "#ff6a1a", bolt: "#3ad4ff", ice: "#bff6ff" },
   Hx = new Rt(0.075, 0.075, 0.08, 6),
   Vx = new _n(0.34, 0.5, 22),
   Gx = new R();
+// Previews, teammates and the player must use the same frame and hand sockets.
+function heroFrame(job,girl) {
+  return girl||job==="mage"||job==="watar"?2:job==="heavy"?1:0;
+}
 export function partyAPI(a) {
   return {
     hero(job, girl = false) {
-      const unit = gx(girl ? "noura" : job === "heavy" ? "tariq" : job === "mage" ? "noura" : "rashid", a.lib);
-      outfit(unit, job, a.lib, a.progress.levels);
+      const unit = gx(["rashid","tariq","noura"][heroFrame(job,girl)], a.lib);
+      outfit(unit, job, a.lib, a.progress.levels, girl);
       a.resetHero(unit, true);
       a.scene.add(unit.root);
       return unit;
@@ -2462,12 +2471,12 @@ export class Wx {
     this.earned = 0;
     this.buffT = 0;
     this.heroWeapon = classes[this.discipline].weapon;
-    this.heroPick = this.avatarIndex === 2 ? 2 : this.discipline === "heavy" ? 1 : this.discipline === "mage" ? 2 : this.avatarIndex;
+    this.heroPick = heroFrame(this.discipline,this.avatarIndex===2);
     for (const n of this.heroes) (this.resetHero(n, !1), (n.alive = !1), (n.root.visible = !1));
     this.activeIndex = this.heroPick >= 0 && this.heroPick < this.heroes.length ? this.heroPick : 0;
     const e = this.heroes[this.activeIndex];
     ((e.name = this.heroName),
-      outfit(e, this.discipline, this.lib, this.progress.levels),
+      outfit(e, this.discipline, this.lib, this.progress.levels, this.avatarIndex===2),
       (e.drainEnd=0),
       (e.cdMax*=this.party?1:1-.06*this.account.state.skill),
       dress(e, this.account.equipped(this.discipline,this.progress)),

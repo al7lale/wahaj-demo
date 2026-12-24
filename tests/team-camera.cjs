@@ -12,7 +12,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.tap('#open-room');await snap('room');
  assert.equal(await p.isVisible('#join-form'),false);
  await p.tap('#bots');
- assert.equal(await p.locator('#pick-grid button').count(),16);
+ assert.equal(await p.locator('#pick-grid button').count(),17);
  assert(await p.isDisabled('#pick-go'));
  await p.tap('#pick-random');assert.equal(await p.locator('#pick-grid :enabled').count(),3);
  while(await p.locator('#pick-slots :enabled').count()) await p.locator('#pick-slots :enabled').first().tap();
@@ -21,6 +21,13 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  for(const id of ['mage','archer','falcon']){
    const card=p.locator('#pick-grid [data-hero="'+id+'"]');
    names.push(await card.textContent());await card.tap();assert(await p.isEnabled("#pick-go"));
+ }
+ const cards=await p.locator('#pick-grid button').evaluateAll(nodes=>nodes.map(n=>{
+   const {top,bottom}=n.getBoundingClientRect();return {top,bottom,overflow:n.scrollHeight-n.clientHeight}
+ }));
+ for(const [i,card] of cards.entries()){
+   assert.ok(card.overflow<=1,"clipped companion "+i);
+   if(i>=8)assert.ok(card.top>cards[i-8].bottom,"companion cards overlap");
  }
  await snap('picker');await p.tap('#pick-go');await snap('guide');
  await p.tap('#welcome-back');assert(await p.isVisible('#pick-go'));

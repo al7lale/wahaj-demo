@@ -32,3 +32,7 @@ The five additional solo and server realms are described by assets/realms.js. Th
 ## Eclipse Falcon and combat pass
 
 The original Falcon portrait in assets/falcon.webp was generated using ImageGen for this project's roster. In-game clothing, weapons, boss ornaments, effects, seals and skill glyphs are implemented with local code and the existing character rigs. This pass introduced no downloaded model pack, new audio pack or paid game asset. The portable playtest embeds the offline bundle, including the inherited libraries. Keep their notices with the distribution.
+
+## Lancer, Dark Knight and Watar portraits
+
+The original three-panel illustration in assets/legends.webp was generated with the built-in ImageGen tool for this roster and encoded as a single 960 × 320 WebP atlas. The new headwear, costume and weapon details are procedural additions to the existing rigs. The older Watar vector is retained as source history and excluded from the playable bundle.
