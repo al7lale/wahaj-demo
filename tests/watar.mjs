@@ -30,7 +30,7 @@ test("four closest foes share one echo each, no recursion, then the link expires
  const {g,h,targets}=setup(6);
  cast(g);assert.equal(h.chord.targets.length,4);assert.ok(h.cd>6);
  const after=targets.map(f=>f.hp);
- assert.deepEqual(after,[976,976,976,976,999,999]);
+ assert.deepEqual(after,[971,971,971,971,999,999]);
  play(g);
  assert.deepEqual(targets.map((f,i)=>after[i]-f.hp),[17,8,8,8,0,0]);
  tick(g,250);assert.equal(h.chord,null);
@@ -38,8 +38,8 @@ test("four closest foes share one echo each, no recursion, then the link expires
 });
 test("a lone boss takes an amplified note, an empty cast only costs one second",()=>{
  const {g,targets:[boss]}=setup(1);
- boss.enemyKind="boss";cast(g);assert.equal(boss.hp,958);
- play(g);assert.equal(boss.hp,936);
+ boss.enemyKind="boss";cast(g);assert.equal(boss.hp,949);
+ play(g);assert.equal(boss.hp,927);
  const empty=setup(0);cast(empty.g);assert.ok(empty.h.cd<=1);assert.ok(!empty.h.chord);
 });
 test("allies, crystals and shielded targets excluded, links cannot survive a wave change",()=>{
@@ -75,5 +75,5 @@ test("a tap immediately after binding fires a note even during skill recovery",(
  const {g,h,targets}=setup(3);
  g.startSkill();tick(g,12);assert.equal(h.chord.targets.length,3);
  tick(g,1,{...idle,light:true});tick(g,34);
- assert.deepEqual(targets.map(f=>999-f.hp),[40,31,31]);
+ assert.deepEqual(targets.map(f=>999-f.hp),[45,36,36]);
 });

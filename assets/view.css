@@ -289,3 +289,19 @@ body.placing #actions #btn-second span{opacity:1}
 svg[data-art]{display:block;width:100%;height:100%;pointer-events:none}
 #skill-info strong svg{display:inline-block;vertical-align:middle;width:38px;height:38px;margin-inline-end:8px}
 #skillCd,#secondCd{z-index:2}
+
+/* Quiet combat layout; a single tap restores secondary information. */
+#hud #hud-more{display:flex;align-items:center;justify-content:center;min-width:38px;min-height:36px;color:#ffe4ae;background:#111c30e0;border:1px solid #e7bd7060;border-radius:11px;letter-spacing:1px}
+#hud #hud-more[aria-expanded=true]{color:#172333;background:#ffcd74}
+#hud #leftmeta:not(.expanded) :is(#mute,#helpmini,#squad,#legend,#compare-light){display:none!important}
+#hud #leftmeta:not(.expanded) #combo span{display:none}
+#hud #leftmeta:not(.expanded) #combo{font-size:13px}
+#hud #leftmeta.expanded{flex-wrap:wrap}
+#mastery{display:block;width:100%;margin:8px auto;padding:9px 12px;border-radius:12px;color:#101e2b;background:#7debd4;font-size:15px;font-weight:bold}
+#mastery:disabled{background:#152539;color:#a6f6e9;border:1px solid #40736f}
+#mastery small{display:block;font-size:12px;line-height:1.6;font-weight:500}
+body.playing #banner.solo-focus{top:auto!important;bottom:6%!important;left:50%;transform:translateX(-50%)!important;width:40%;max-width:350px;border-radius:13px;background:#0d1623de;border:1px solid #ffd78668;padding:6px 10px}
+#banner.solo-focus #bnK{display:none}
+#banner.solo-focus #bnB{font-size:18px;line-height:1.35;color:#ffe2a4}
+#banner.solo-focus #bnS{font-size:13px;line-height:1.45}
+@media(orientation:portrait){body.playing #banner.solo-focus{bottom:auto!important;top:21%!important;width:72%}}

@@ -3,7 +3,7 @@
 const art = (ar,en,cd,icon,hintAr,hintEn) => ({ar,en,cd,icon,hintAr,hintEn});
 export const secondSkills = {
  warrior: art("ترس الشمس","Sunshield",7,"M12 2L21 6V12Q20 18 12 22Q4 18 3 12V6ZM7 11H17M12 6V16",
-   "ادفع الخصوم أمامك واحتمِ لحظة","Bash a front arc and block briefly"),
+   "ادفع الخصوم وصدّ ٢٨ ضرراً خلال ٣ ثوانٍ","Bash forward and absorb 28 damage for 3s"),
  ninja: art("شباك النجوم","Star net",6,"M12 2L17 13L12 10L7 13ZM3 9L9 16L3 21ZM21 9L15 16L21 21Z",
    "تراجع وانثر خمس نجوم متباعدة","Step back and fan out five stars"),
  samurai: art("شقّ الأفق","Horizon cut",6,"M2 16Q15 15 22 3Q17 17 5 19ZM7 13L10 21",
@@ -104,6 +104,7 @@ export function castSecond(g,h){
  switch(job){
   case "warrior":
    h.iFrame=Math.max(h.iFrame,.43);
+   h.sunWard=28;h.sunUntil=g.simClock+3;
    v.ring(p,c,.25,1.75,.43);v.slash(p,h.yaw,c,2.95,3.7,1);
    for(const f of foes)if(dist(f)<3.85 && (f.pos.x-p.x)*dx+(f.pos.z-p.z)*dz>=-.08)hit(f,39,8,.42);
    break;

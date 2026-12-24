@@ -226,6 +226,25 @@ function locks(job,long){
   if(customHat.has(job))headdress(job,parts);
   // Head-socket details join the existing hair mesh, even on low quality.
   const [cloth,gem]=guilds[job], {sun,quad}=parts;
+  if(job==="warrior"){
+    // Brass cheek guards and a white swept crest around the original plume.
+    lathe(0,0,0,1.07,[[.44,.71,steel],[.52,.786,gold],[.65,.78,steel],[.84,.69,0x596484],[.96,.37,gold],[1,0,steel]],12);
+    for(const side of [-1,1]){
+      lathe(side*.69,0,0,1.6,[[.01,.062,gold],[.1,.134,steel],[.48,.135,steel],[.54,.137,gold],[.61,0,deep]],6);
+      for(let k=0;k<3;k++)jewel(side*(.72+.094*k),.57+k*.125,-.16*k,.108,.22-.035*k,.119,k===1?light:gold);
+    }
+    sun(0,.65,.81,.22,8,gem);
+  }
+  if(job==="ninja"){
+    lathe(0,0,-.06,1.04,[[.41,.746,deep],[.48,.793,0x8f47bc],[.56,.801,0x371d64],[.78,.734,0x29174b],[1,.441,0x402461],[1.13,0,deep]],10);
+    jewel(0,.58,.786,.122,.146,.063,gem);
+    for(const side of [-1,1]){
+      const end=side===1?1.3:-1.02;
+      quad([0,.54,-.74],[side*.21,.4,-.78],[end,.12,-1.24],[end*.75,.35,-1.21],0x642793);
+      quad([0,.54,-.755],[end*.75,.36,-1.22],[end,.13,-1.25],[end*.85,.43,-1.18],gem);
+    }
+    sun(0,.57,-.93,.273,4,gem);
+  }
   if(job==="mage"){
     lathe(0,0,0,1,[[.52,.74,cloth],[.56,1.29,gold],[.61,1.31,0x2555b6],[.7,.77,cloth],[.78,.71,0x4a92fe],[.83,.69,light],[1.2,.46,0x224ca3,-.11],[1.49,.26,cloth,-.36],[1.55,0,0x478aff,-.88]],14);
     sun(0,.81,.78,.295,4,gem);
@@ -295,6 +314,29 @@ function armor(job){
         lathe(.37*d,0,0,1.26,[[0,.244,deep],[.04,.248,edge],[.17,.206,enamel,.038*d],[.22,.145,edge,.096*d],[.42,0,deep,.16*d]],6);
       }
     }
+  }
+  // Broad solar mantle versus a light split scarf and a pinwheel clasp.
+  if(job==="warrior"){
+    for(const side of [-1,1]){
+      quad([0,.16,-.29],[side*.34,.13,-.18],[side*.43,-.55,-.46],[0,-.78,-.52],0x98212a);
+      quad([0,-.78,-.523],[side*.43,-.55,-.463],[side*.43,-.49,-.443],[0,-.7,-.51],gold);
+      for(let i=0;i<3;i++){
+        const x=side*(.32+i*.055),y=.19-i*.065;
+        lathe(x,y,0,1.16,[[-.06,.158,steel],[-.04,.18,gold],[.025,.164,i===0?gold:steel],[.08,0,light]],7);
+      }
+    }
+    sun(0,-.19,-.44,.223,8,stone);
+    jewel(0,-.48,-.52,.046,.119,.049,light);
+  }
+  if(job==="ninja"){
+    lathe(0,0,0,.94,[[.02,.31,deep],[.075,.36,0x7334a2],[.12,.37,0xd287ff],[.2,.32,0x562078]],10);
+    for(const side of [-1,1]){
+      const x=side*.54,z=side>0?-.68:-.82;
+      quad([0,.17,-.23],[side*.17,.12,-.21],[x,-.09,z],[x-side*.14,-.17,z],0x7423aa);
+      quad([0,.17,-.24],[side*.17,.12,-.22],[x,-.09,z-.01],[x-side*.05,-.11,z-.01],0xc07dff);
+      jewel(x,-.108,z,.055,.09,.04,stone);
+    }
+    sun(0,.024,-.37,.19,4,stone);
   }
   // Both sides use the same chest anchor. No extra joints or animation tracks.
   for(const sign of [-1,1]){
@@ -475,7 +517,7 @@ export function equipInsignia(unit,job){
   if(job!=="boss"){
     const long=unit.heroId==="noura";
     const crest=unit.rig.getObjectByName("crest");
-    if(crest)crest.visible=job!=="mage"&&!customHat.has(job);
+    if(crest)crest.visible=job!=="ninja"&&job!=="mage"&&!customHat.has(job);
     mount(unit.rig.getObjectByName("head"),"guild-locks","locks-"+job+long,()=>locks(job,long),unit.accent);
   }
   if(unit.cape)mount(unit.cape,"guild-thread","thread-"+job,()=>embroidery(job),unit.accent);

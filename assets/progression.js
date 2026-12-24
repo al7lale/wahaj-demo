@@ -58,6 +58,28 @@ export function profile(storage,clock=dayNumber){
   refresh();
   return {
     refresh,get state(){return data},get blocked(){return blocked},
+    // Personal technique XP is separate from currency, daily counters and party stats.
+    mastery(job){
+      const m=data.mastery?.[job],rank=Math.min(5,integer(m?.rank));
+      return {rank,xp:integer(m?.xp),cost:rank<5?40+20*rank:0};
+    },
+    train(job){
+      if(!Object.hasOwn(classes,job))return false;
+      return commit(s=>{
+        const {xp,cost,rank}=this.mastery(job);
+        if(!cost||xp<cost)return false;
+        s.mastery[job]={rank:rank+1,xp:xp-cost};return true;
+      });
+    },
+    grantXP(job,amount){
+      if(!Object.hasOwn(classes,job)||![10,40].includes(amount))return false;
+      return commit(s=>{
+        const {xp,rank}=this.mastery(job);
+        if(rank>=5)return false;
+        if(!s.mastery||typeof s.mastery!=="object"||Array.isArray(s.mastery))s.mastery={};
+        s.mastery[job]={rank,xp:Math.min(400,xp+amount)};return true;
+      });
+    },
     customize(job,slot,id,price){
       return Object.hasOwn(classes,job)&&commit(s=>customize(s,job,slot,id,price));
     },

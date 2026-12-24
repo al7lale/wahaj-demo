@@ -293,14 +293,19 @@ function artSound(kind) {
       en(0.38, a * 4, b * 2, 1, 0.16, "bandpass", j * 0.2);
   }
 }
+let impactAt=-1;
 const Ye = {
     swing(s, e) {
       (en(s ? 0.22 : 0.12, s ? 900 : 1800 + e * 200, s ? 220 : 420, 0.7, s ? 0.28 : 0.16),
         xt(s ? 0.18 : 0.09, s ? 240 : 520 + e * 40, s ? 90 : 180, "sawtooth", s ? 0.05 : 0.03));
     },
     hit(s, e) {
-      const t = 1 + Math.min(8, e) * 0.04;
-      (en(s ? 0.28 : 0.12, (s ? 1400 : 2400) * t, 180, 0.8, s ? 0.42 : 0.28),
+      // Limit layered hit sounds on area attacks; leave telegraphs audible.
+      if(!nn||nn.currentTime-impactAt<(s?.042:.072))return;
+      impactAt=nn.currentTime;
+      const t = 1 + Math.min(8, e) * .025 + .026*Math.sin(impactAt*54);
+      if(s)xt(.16,780*t,470,"triangle",.049,.016);
+      (en(s ? 0.28 : 0.12, (s ? 1400 : 2400) * t, 180, 0.8, s ? 0.23 : 0.13),
         xt(s ? 0.22 : 0.1, (s ? 160 : 240) * t, 50, "sine", s ? 0.28 : 0.16));
     },
     hurt() {
@@ -333,7 +338,7 @@ const Ye = {
       (xt(0.16, 660, 220, "square", 0.04), en(0.18, 2400, 600, 1.4, 0.12));
     },
     telegraph() {
-      xt(0.14, 520, 780, "square", 0.045);
+      xt(.095,430,620,"triangle",.085);xt(.11,660,840,"sine",.072,.075);
     },
     roar() {
       (xt(0.7, 140, 48, "sawtooth", 0.12), en(0.7, 500, 90, 0.6, 0.2, "lowpass"));
@@ -1780,6 +1785,7 @@ function Ax(s) {
   }
 }
 function At(s) {
+  if(s.spirit){s.rig.visible=!!s.driven;s.spirit.visible=!s.driven;s.spirit.position.y=1.12+.09*Math.sin(s.animT*5);}
   const e = s.hop + s.hover;
   s.root.position.set(s.pos.x, e + groundHeight(s.root.parent, s.pos.x), s.pos.z);
   const t = s.anim === "dodge" ? Math.sin(Math.min(1, s.animT / 0.34) * Math.PI) * 0.42 : 0;
@@ -2481,7 +2487,8 @@ export class Wx {
     ((e.name = this.heroName),
       outfit(e, this.discipline, this.lib, this.progress.levels, this.avatarIndex===2),
       (e.drainEnd=0),
-      (e.cdMax*=this.party?1:1-.06*this.account.state.skill),
+      (e.masteryRank=this.party||this.authoritative?0:this.account.mastery(e.job).rank),
+      (e.cdMax*=this.party?1:(1-.06*this.account.state.skill)*(1-.03*e.masteryRank)),
       dress(e, this.account.equipped(this.discipline,this.progress)),
       adorn(e,this.account.state),
       this.forgeGlow(e),
@@ -2732,7 +2739,7 @@ export class Wx {
       (e.iFrame = 0),
       (e.swing = null),
       (e.cd = 0),
-      (e.secondCd = 0),
+      (e.secondCd = 0), (e.sunWard=0), (e.sunUntil=0),
       (e.superArmor = !1),
       (e.skillT = 0),
       (e.skillHits = 0),
@@ -2904,7 +2911,7 @@ export class Wx {
       }
       return true;
     }
-    hero.secondCd=art.cd;
+    hero.secondCd=art.cd*(1-.03*(hero.masteryRank||0));
     award(this,"skill");
     Ye.skill(["heavy","gunner","warrior"].includes(hero.job)?"slam":["ninja","tayf","lancer","samurai","falcon"].includes(hero.job)?"dash":"spin");
     return true;
@@ -3432,6 +3439,7 @@ export class Wx {
       vel: new R(Math.sin(angle) * speed, 0, Math.cos(angle) * speed),
       radius: kind === "star" ? 0.32 : 0.4,
       life: swing.range / speed,
+      technique:hero.anim==="skill"||hero.swing?.kind==="heavy"&&!!hero.swing.second,
       dmg: swing.dmg,
       knock: swing.knock,
       power: swing.power,
@@ -3490,7 +3498,7 @@ export class Wx {
           (e.hitSet.add(l.uid),
           this.damage(l, n, e.pos, i, r, o, a, e.accent, e.element, !0, e.kind === "hero" || e.driven)));
   }
-  damage(e, t, n, i, r, o, a, l, c = null, h = !0, u = !1, source = this.active()) {
+  damage(e, t, n, i, r, o, a, l, c = null, h = !0, u = !1, source = this.active(), technique = source?.anim==="skill"||source?.swing?.kind==="heavy"&&!!source.swing.second) {
     if (!e.alive || ((e.kind === "hero" || e.driven) && e.iFrame > 0)) return;
     const d = e.kind === "enemy" && e.team !== "ally";
     if(d&&e.master!=null){
@@ -3521,17 +3529,33 @@ export class Wx {
       this.vfx.ring(e.pos,e.accent,.5,1.5,.25);
       if(!t)return;
     }
-    if (u && d)
-      t = Math.round(
-        t * rounds.efficiency(this,source) * (1+((source?.bonus??this.active().bonus)?.atk||0)) * (this.party?1:1+.07*this.account.state.weapon) *
-          (1 + 0.07 * this.progress.levels.edge + 0.05 * (this.legend?.tier || 0)) *
-          (this.buffT > 0 ? 1.25 : 1),
-      );
+    if(e.kind==="hero"&&e.soloPlate>0&&t>0)t=Math.max(1,Math.round(t*(1-e.soloPlate)));
+    if(e.kind==="hero"&&e.job==="warrior"&&e.sunWard>0&&this.simClock<e.sunUntil&&t>0){
+      const block=Math.min(t,e.sunWard);
+      e.sunWard-=block;t-=block;
+      this.vfx.ring(e.pos,e.accent,.5,1.65,.21);
+      this.vfx.popup(vt(e.pos,1.85),(english?"Blocked ":"صدّ ")+block);
+      xt(.17,620,330,"triangle",.11);xt(.12,1090,920,"sine",.04);
+      if(!t)return;
+    }
+    if(u&&d&&!this.party&&!this.authoritative){
+      if(technique)t*=1.22*(1+.04*(source?.masteryRank||0));
+      else if(this.soloAdventure()&&this.wave>=3&&source?.anim!=="finisher"&&!this.counterTime)
+        t*=.92;
+    }
+    if (u && d) {
+      const stacked=rounds.efficiency(this,source) * (1+((source?.bonus??this.active().bonus)?.atk||0)) *
+        (this.party?1:1+.07*this.account.state.weapon) *
+        (1+.07*this.progress.levels.edge+.05*(this.legend?.tier||0)) * (this.buffT>0?1.25:1);
+      // Keep all upgrades meaningful while reducing marginal damage at high stacks.
+      const scale=this.soloAdventure()&&stacked>1.55?1.55+(stacked-1.55)*.36:stacked;
+      t=Math.round(t*scale);
+    }
     let p = 1;
     c && e.element && d && ((p = b_(c, e.element)), (t = Math.max(1, Math.round(t * p))));
     let g = !1;
     if ((u && d && this.legend && this.imprintLegend(e), u && d)) {
-      this.rageT > 0 && (t = Math.max(1, Math.round(t * 1.35)));
+      this.rageT > 0 && (t = Math.max(1, Math.round(t * (this.soloAdventure()?1.18:1.35))));
       const y = this.critChance()+(this.active().bonus?.crit||0);
       !this.counterTime && (this.forceCrit || Math.random() < y) &&
         ((this.forceCrit = !1), (t = Math.max(1, Math.round(t * 1.6))), (g = !0));
@@ -3642,6 +3666,16 @@ export class Wx {
     this.vfx.ring(e.pos, e.accent, 0.15, 1.25, 0.23);
     e.fall = e.vel.clone().setY(0).normalize();
   }
+  soloAdventure(){
+    return !this.party&&!this.authoritative&&!this.training&&!this.story&&!this.dawn&&!this.trial&&!this.tower&&!this.echo;
+  }
+  earnTechnique(amount){
+    if(this.party||this.authoritative||this.training||this.echo||this.mode!=="playing")return;
+    const job=this.discipline;
+    if(this.account.mastery(job).rank>=5)return;
+    if(this.account.grantXP(job,amount))this.vfx.popup(vt(this.active().pos,amount===40?2.8:1.9),"+"+amount+" XP");
+    else if(this.account.blocked)this.notify(english?"XP not saved":"تعذّر حفظ الخبرة");
+  }
   kill(e, source) {
     if (!e.alive) return;
     if(e.prize)return prize.resolve(this,e,xt,bossVoice);
@@ -3713,6 +3747,7 @@ export class Wx {
       if (e.shiny || this.defeated % 12 === 11) this.award(1);
       if(this.trial?.perks.heal){const h=this.active();h.hp=Math.min(h.maxHp,h.hp+h.maxHp*.08)}
       award(this,"kill");
+      if((this.defeated+1)%5===0)this.earnTechnique(10);
       ((this.defeated += 1),
         (this.kills += 1),
         e.enemyKind !== "boss" && this.maybeDropPotion(e.pos),
@@ -4550,7 +4585,7 @@ export class Wx {
             if(!foe.alive||foe.team==="ally")continue;
             const d=this.dist(foe.pos,i.pos);
             if(foe!==first && d>2.45+foe.radius*.5)continue;
-            owner.damage(foe,foe===first?i.dmg:Math.round(i.dmg*.6),i.pos,i.knock,.17,i.power,0,i.accent,null,true,true);
+            owner.damage(foe,foe===first?i.dmg:Math.round(i.dmg*.6),i.pos,i.knock,.17,i.power,0,i.accent,null,true,true,owner.active(),i.technique);
           }
         }else if (first) {
           const attacker =
@@ -4570,7 +4605,7 @@ export class Wx {
           if(i.kind==="seed"&&first.boundUntil>this.simClock)i.dmg=Math.round(i.dmg*1.25);
           const linked=i.kind==="note"&&shooter.job==="watar"?resonate(attacker,shooter,first,i):null;
           const before=first.hp;
-          attacker.damage(first, i.dmg, i.pos, i.knock, 0.14, i.power, 0, i.accent, null, true, true);
+          attacker.damage(first, i.dmg, i.pos, i.knock, 0.14, i.power, 0, i.accent, null, true, true,shooter,i.technique);
           if(linked&&first.hp<before)echoNote(attacker,shooter,first,before-first.hp,linked);
           if(i.kind==="crystal" && first.alive && first.team!=="ally"){
             const frost=this.frost.get(first.uid)??{t:0,freeze:0,stacks:0};
@@ -5071,6 +5106,7 @@ export class Wx {
     (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), bossVoice(false, this.wave));
   }
   recruitBoss(e) {
+    if(!this.shard?.peace)this.earnTechnique(40);
     this.clearStones();
     e.sequence=null;e.buried=false;e.rig.visible=true;e.hover=0;
     for(const u of this.enemies)if(u.anchor===e||u.escort===e.uid){u.alive=false;u.dying=1.1;this.cancelThreats(u.uid)}
@@ -5090,7 +5126,7 @@ export class Wx {
       this.cancelThreats(e.uid);
       for(const p of this.projectiles)p.life=0;
       e.alive=false;e.anim="dead";e.dying=0;
-      this.phase="celebrate";this.celebrateT=1.55;
+      this.phase="celebrate";this.celebrateT=1.05;
       this.vfx.finisher(e.pos,e.accent);
       this.towerSaved=this.account.towerWin(this.wave);
       this.banner(this.towerSaved?"+15":"!",this.towerSaved?(english?"Tower floor cleared":"اجتزت الطابق"):(english?"Progress not saved":"تعذّر حفظ التقدّم"),this.wave+"/30",1.4);
@@ -5142,14 +5178,14 @@ export class Wx {
       this.recruited++;
     }
     ((this.phase = "celebrate"),
-      (this.celebrateT = 2),
-      (this.flash = 1),
+      (this.celebrateT = this.soloAdventure()?1.05:2),
+      (this.flash = this.soloAdventure()?.4:1),
       (this.hitStop = Math.max(this.hitStop, 0.08)),
       this.shard?.peace?this.vfx.ring(e.pos,e.accent,.2,3,1):this.vfx.finisher(e.pos, e.accent),
       this.banner(
-        retained ? "هُزم الزعيم" : "انضم لفريقك!",
-        e.name,
-        retained
+        this.soloAdventure()?(english?"Boss defeated":"هُزم الزعيم"):retained ? "هُزم الزعيم" : "انضم لفريقك!",
+        this.soloAdventure()?(english?"Spirit joined":"انضمت روحه لك"):e.name,
+        this.soloAdventure()?(english?"Chest · auto-opens":"صندوق الغنيمة يفتح تلقائياً"):retained
           ? "حليفك مستمر · " + roster[0].name
           : this.lastEcho
             ? "انتقلت روح الحليف الأقدم إلى سلاحك"
@@ -5179,6 +5215,7 @@ export class Wx {
     if (this.mode !== "playing") return;
     // Recruit and resolve each victory normally. Only the final victory
     // advances the run, refreshes health, saves or offers a new ultimate.
+    if(this.soloAdventure()&&this.drops[0]?.chest)this.openRelic(this.drops[0]);
     if (this.phase==="celebrate" && this.gauntlet && this.gauntlet.index+1<this.gauntlet.total) {
       this.gauntlet.index++;
       this.phase="hunt";
@@ -5198,20 +5235,21 @@ export class Wx {
       this.syncHud();
       return;
     }
+    const solo=this.soloAdventure(),partial=solo&&this.wave%5!==0;
     const restored = !this.party || this.party.finishRound(this.wave);
     const e = this.releaseSoul(),
       t = this.wave;
     ((this.wave += 1), (this.kills = 0), (this.killGoal = this.goalFor(this.wave)), (this.phase = "hunt"));
     const n = this.active();
     record(this);
-    !this.party && n.alive && !e && (n.hp = n.maxHp);
+    !this.party && n.alive && !e && (n.hp = partial?Math.min(n.maxHp,n.hp+Math.ceil(n.maxHp*.2)):n.maxHp);
     for (const r of this.allies) r.alive && (r.hp = r.maxHp);
     if (restored) {
       Ye.heal();
       this.vfx.ring(n.pos, new ie("#ffe08a"), 0.2, 3.4, 0.45);
     }
     this.applyRound(this.wave);
-    const i = this.squadPlan&&this.wave%5===1?this.squadPlan.title[english?1:0]:this.modLabel(this.wave) || (restored ? "عافية كاملة" :
+    const i = this.squadPlan&&this.wave%5===1?this.squadPlan.title[english?1:0]:partial?(english?"Recovery +20% · Full every 5":"تعافٍ ٢٠٪ · كامل كل ٥"):this.modLabel(this.wave) || (restored ? "عافية كاملة" :
       (english ? "Team heals after round " : "شفاء الفريق بعد الجولة ") + Math.ceil(this.wave/5)*5);
     if (
       (this.banner(`الدائرة ${this.wave}`, i, `${this.biomeLabel(this.wave)} · ${Tr[this.roundWave]}`, 1.5),
@@ -5500,6 +5538,24 @@ export class Wx {
     }
   }
   fitAlly(e) {
+    if(this.soloAdventure()){
+      // The boss entity retains its ally kit and resurrection hooks, but loses its hostile silhouette.
+      for(const part of e.root.children)if(part!==e.marker&&part!==e.blob)part.visible=false;
+      e.rig.visible=false;
+      e.vel.set(0,0,0);
+      e.flash=0;
+      const spirit=new Qe();
+      spirit.name="oath-spirit";
+      const core=new ne(Kt.gem,Bo(0xc5fffc,0x32e9bd));
+      core.scale.setScalar(2.3);spirit.add(core);
+      for(const side of [-1,1])for(let j=0;j<3;j++){
+        const wing=new ne(Kt.gem,Bo(j===0?0xffeca0:0x48e9d7,0x1adaa4));
+        wing.position.set(side*(.34-.05*j),.12-j*.16,0);
+        wing.rotation.z=-side*(.74+j*.23);wing.scale.set(.78,1.63-j*.24,.78);spirit.add(wing);
+      }
+      spirit.position.y=1.1;e.root.add(spirit);e.spirit=spirit;
+      e.scale=Math.min(1.16,e.scale);
+    }
     e.scale = Math.min(1.36, e.scale);
     e.radius = Math.min(0.79, e.radius);
     e.speed = Math.min(5.4, e.speed * 1.35);
@@ -5643,7 +5699,7 @@ export class Wx {
         if (a && p > 4.6 && p < 8.4 && i.aiT > 1.05) {
           ((i.aiT = 0), (i.anim = "attack"), (i.yaw = Math.atan2(r.pos.x - i.pos.x, r.pos.z - i.pos.z)));
           const g = new R(r.pos.x - i.pos.x, 0, r.pos.z - i.pos.z);
-          this.launch(vt(i.pos, 1.25), g.normalize(), 16, i.uid);
+          this.launch(vt(i.pos, 1.25), g.normalize(), i.spirit?13:16, i.uid);
         } else
           !a &&
             p < 2.55 &&
@@ -5652,7 +5708,7 @@ export class Wx {
             (i.anim = "attack"),
             (i.atkStep = 1),
             (i.yaw = Math.atan2(r.pos.x - i.pos.x, r.pos.z - i.pos.z)),
-            this.damage(r, 18, i.pos, 2.4, 0.14, 1, 0, i.accent, null, !1, false, null),
+            this.damage(r, i.spirit?14:18, i.pos, 2.4, 0.14, 1, 0, i.accent, null, !1, false, null),
             this.vfx.slash(i.pos, i.yaw, i.accent, 1.2, 1.6, 0));
     }
     this.spreadAllies();
@@ -5702,7 +5758,7 @@ export class Wx {
       this.spawnPotion(n, "power");
       return;
     }
-    (!(t.alive && t.hp < t.maxHp * 0.55 && this.potions.length === 0) && Math.random() >= (i ? 0.5 : 0.25)) ||
+    (!(t.alive && t.hp < t.maxHp * (this.soloAdventure()?.32:.55) && this.potions.length === 0) && Math.random() >= (i ? 0.5 : this.soloAdventure()?.14:.25)) ||
       this.spawnPotion(n, "heal");
   }
   spawnPotion(e, t = "heal") {
@@ -5908,7 +5964,7 @@ export class Wx {
           t &&
             this.damage(
               n,
-              (n.enemyKind === "boss" ? 3 : 5) * (this.legend?.tier ?? 1),
+              (n.enemyKind === "boss" ? 3 : 5) * (this.soloAdventure()?Math.min(5,this.legend?.tier??1):(this.legend?.tier??1)),
               n.pos,
               0.1,
               0,
@@ -5945,6 +6001,14 @@ export class Wx {
       }
     }
   }
+  openRelic(item){
+    if(!this.drops.includes(item))return;
+    this.equipLegend(item.element,item.tier);
+    this.vfx.burst(item.pos,new ie("#ffc854"),14,4);
+    xt(.14,520,784,"triangle",.09);xt(.27,784,1046,"sine",.08,.1);
+    this.disposeDrop(item.group);
+    this.drops=this.drops.filter(x=>x!==item);
+  }
   dropLegend(e) {
     if (this.drops.length > 0) this.clearDrops();
     const n = ["fire", "bolt", "ice"][this.legendDrops % 3],
@@ -5959,8 +6023,23 @@ export class Wx {
         mesh.material.emissiveIntensity = 0.8;
       }
     });
-    a.position.y = 0.85;
-    a.scale.setScalar(0.85);
+    const chest=this.soloAdventure();
+    a.position.y = chest?1.33:0.85;
+    a.scale.setScalar(chest?.57:.85);
+    if(chest){
+      const body=Bo(0x39182d,0x32102e),brass=Bo(0xffb437,0xff871c);
+      const plate=(x,y,z,w,h,d,mat)=>{
+        const piece=new ne(Kt.box,mat);piece.position.set(x,y,z);
+        piece.scale.set(w/.28,h/.16,d/.34);o.add(piece);
+      };
+      o.name="loot-chest";
+      plate(0,.44,0,1.42,.86,1,body);
+      plate(0,.61,0,1.48,.09,1.05,brass);
+      for(const sign of [-1,1]){
+        plate(sign*.52,.45,0,.13,.92,1.07,brass);
+        plate(0,.54,sign*.54,.24,.31,.085,brass);
+      }
+    }
     const l = new De({
         color: r,
         transparent: !0,
@@ -5975,10 +6054,14 @@ export class Wx {
       u = new ne(kx, h);
     ((u.rotation.x = -Math.PI / 2), (u.position.y = 0.08), o.add(a, c, u));
     const d = e.clone();
+    if(chest&&(this.dist(d,this.active().pos)<2.2||this.dist(d,this.active().pos)>3.6)){
+      const h=this.active().pos,angle=Math.atan2(-h.x,-h.z);
+      d.set(h.x+2.45*Math.sin(angle),0,h.z+2.45*Math.cos(angle));
+    }
     (this.clampPos(d, 0.4),
       o.position.copy(d),
       this.scene.add(o),
-      this.drops.push({ group: o, pos: d, life: 28, element: n, tier: i }),
+      this.drops.push({ group: o, chest, pos: d, life: 28, element: n, tier: i }),
       this.banner($c[n], "سقط من الزعيم", "", 1.2));
   }
   updateDrops(e) {
@@ -5994,6 +6077,9 @@ export class Wx {
           ? this.party.players.some((p) => p.hero.alive && this.dist(p.hero.pos, i.pos) <= 1.8)
           : t.alive && this.dist(t.pos, i.pos) <= 1.8)
       ) {
+        if(i.chest){
+          this.openRelic(i);continue;
+        }
         if (this.authoritative && this.party) {
           const winner=this.party.players.find(p=>p.hero.alive && this.dist(p.hero.pos,i.pos)<=1.8);
           winner.controller.equipLegend(i.element,i.tier);
@@ -8400,7 +8486,7 @@ function nv(s, e) {
   if (t.showEnd)
     ge("#earned").textContent = english ? (s.party?.slot ? "The host saves party embers" : "Embers earned · "+s.earned) : s.party?.slot ? "يُحفظ جمر الفريق لدى المضيف" : "الجمر المكتسب · " + s.earned;
   (hudText(ge("#wave"),tr(t.waveLabel)),
-    hudText(ge("#heroName"),t.heroName),
+    hudText(ge("#heroName"),t.heroName+(s.active()?.sunWard>0&&s.simClock<s.active().sunUntil?"  🛡 "+s.active().sunWard:"")),
     ge("#combo").classList.toggle("on", t.combo >= 2),
     hudText(ge("#comboN"),`×${t.combo}`),
     ge("#rage").classList.toggle("on", s.rageT > 0.05),
@@ -8504,7 +8590,7 @@ function nv(s, e) {
   const cooldown=s.active()?.secondCd||0;
   if(art){
     const cd=ge("#secondCd");
-    cd.style.setProperty("--p",Math.min(100,100*cooldown/art.cd)+"%");
+    cd.style.setProperty("--p",Math.min(100,100*cooldown/(art.cd*(1-.03*(s.active()?.masteryRank||0))))+"%");
     hudText(cd,cooldown>0?String(Math.ceil(cooldown)):"");
   }
   const h = ge("#skillCd"),
@@ -8538,6 +8624,7 @@ function nv(s, e) {
   (hudText(g,tr(t.hint)),
     g.classList.toggle("on", t.hint.length > 0 && !t.banner && t.mode === "playing"),
     ge("#banner").classList.toggle("on", !!t.banner),
+    ge("#banner").classList.toggle("solo-focus",s.soloAdventure()&&t.mode==="playing"&&!t.boss),
     ge("#banner").classList.toggle("round-title",!!s.trial?.power&&!t.boss),
     ge("#banner").classList.toggle("chapter",!!s.story && !t.boss),
     ge("#end").classList.toggle("forge-win",!!t.win),

@@ -86,7 +86,14 @@ export function attach(unit,parts){
 }
 export function applyGear(g,h,kit=loadout(bag(g.account.state,h.job))){
  attach(h,kit.parts);
- if(!g.training&&!g.tower&&!g.trial?.loot)return;
+ h.soloPlate=0;
+ if(!g.training&&!g.tower&&!g.trial?.loot){
+   // Adventure carries only the breastplate, not the farm's offensive multipliers.
+   const plate=kit.parts[1];
+   if(plate&&!g.party&&!g.authoritative&&!g.trial&&!g.story&&!g.dawn&&!g.echo)
+     h.soloPlate=Math.min(.18,.05+.02*plate.rank+.003*plate.level);
+   return;
+ }
  h.bare??={maxHp:h.maxHp,speed:h.speed,cdMax:h.cdMax};
  Object.assign(h,h.bare);
  const [hp,def,atk,speed,cool,ward,crit,evade]=kit.mods;

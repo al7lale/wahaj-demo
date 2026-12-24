@@ -47,7 +47,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     infoPanel.replaceChildren();
     for(const [tag,text] of [
       ["h3",choice.name],["strong",choice.skill],["p",choice.line],
-      ["strong",(en?art.en:art.ar)+" · "+art.cd+(en?"s":" ث")],["p",en?art.hintEn:art.hintAr],
+      ["strong",(en?art.en:art.ar)+" · "+Number((art.cd*(1-.03*game.account.mastery(key).rank)).toFixed(2))+(en?"s":" ث")],["p",en?art.hintEn:art.hintAr],
       ["button",en?"Got it":"تم"]
     ]){
       const row=document.createElement(tag);row.textContent=text;
@@ -61,6 +61,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     if(!available(game,key))return;
     const choice = classes[key];
     game.discipline = key;
+    showPoints();
     preferences.job = key;
     for (const b of get("classes").children) b.setAttribute("aria-pressed", String(b.dataset.key === key));
     get("skill-name").textContent = choice.skill;
@@ -168,6 +169,14 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     redraw();
     chime();
   };
+  const more=get("hud-more");
+  more.setAttribute("aria-label",en?"More controls":"خيارات إضافية");
+  more.onclick=()=>more.setAttribute("aria-expanded",String(get("leftmeta").classList.toggle("expanded")));
+  function showPoints(){
+    get("points").textContent = state.points;
+    const ready=game.account.mastery(game.discipline);
+    if(ready.cost&&ready.xp>=ready.cost)get("points").textContent+=" · XP ↑";
+  }
   function redraw() {
     game.account.refresh();
     for(const card of get("classes").children){
@@ -175,11 +184,18 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       card.classList.toggle("locked",!available(game,id));
     }
     gifts();
-    get("points").textContent = state.points;
+    showPoints();
     get("wallet").textContent = (en?"Embers · ":"رصيد الجمر · ") + state.points;
     get("secret").textContent = en ? (state.secret?"Perfect dodges restore your skill and boost damage.":"Hidden talent · Perfectly dodge three times in one run.") : state.secret
       ? "رجع الزمن مفتوح · التفادي المثالي يعيد المهارة ويزيد الضرر"
       : "موهبة خفية · أتقن التفادي ثلاث مرات في محاولة واحدة";
+    const mastery=get("mastery"),job=game.discipline,level=game.account.mastery(job);
+    mastery.disabled=!level.cost||level.xp<level.cost;
+    mastery.textContent=classes[job].name+" · "+(en?"Skill mastery ":"إتقان المهارات ")+level.rank+"/5 · "+(level.cost?level.xp+"/"+level.cost+" XP":(en?"Max":"مكتمل"));
+    const note=document.createElement("small");
+    note.textContent=en?"Solo · +40 XP per boss, +10 every 5 kills. Upgrade both skills: +4% damage, −3% cooldown per rank.":"فردي · ٤٠ خبرة للزعيم و١٠ لكل ٥ قتلات. طوّر المهارتين: ضرر +٤٪ وانتظار أقل ٣٪ لكل رتبة.";
+    mastery.append(note);
+    mastery.onclick=()=>{if(game.account.train(job))chime();redraw();if(game.account.blocked)get("wallet").textContent=tr("تعذّر الحفظ الدائم")};
     get("branches").replaceChildren();
     for (const [key, node] of Object.entries(tree)) {
       const choice = document.createElement("button");
