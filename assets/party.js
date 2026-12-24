@@ -130,6 +130,8 @@ function applyUnit(unit, view) {
   unit.evolved = view.evolved;
   unit.team = view.team;
 }
+// Count the current round: the refill happens after winning, never on entry.
+export const roundsToHeal = wave => 5 - ((wave - 1) % 5);
 export class Party {
   survival = 0;
   spent = false;
@@ -303,8 +305,28 @@ export class Party {
       player.input = { x: input.x, y: input.y, lightHeld: input.lightHeld, ult: -1 };
     }
   }
+  potionDrop(extra, roll = Math.random()) {
+    const count = this.game.potions.length;
+    if (count >= 2) return null;
+    // One shared roll per kill. A critically wounded team gets a small boost, never a guarantee.
+    const critical = !count && this.players.some(({hero}) => hero.alive && hero.hp <= hero.maxHp * .25);
+    if (roll < (extra ? .08 : .04)) return "power";
+    if (roll < (extra ? .28 : .14) + (critical ? .06 : 0)) return "heal";
+    return null;
+  }
+  potionRecipient(item) {
+    let best = null;
+    for (const player of this.players) {
+      const h = player.hero;
+      if (!h.alive || this.game.dist(h.pos, item.pos) > 1.8) continue;
+      if (item.kind === "power") return player.controller;
+      if (h.hp >= h.maxHp) continue;
+      if (!best || h.hp / h.maxHp < best.hero.hp / best.hero.maxHp) best = player;
+    }
+    return best?.controller;
+  }
   finishRound(cleared) {
-    const full = cleared > 0 && cleared % 5 === 0;
+    const full = cleared > 0 && roundsToHeal(cleared) === 1;
     this.revive(full);
     return full;
   }

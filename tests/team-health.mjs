@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {run,saved} from "./harness.mjs";
-import {Party} from "../assets/party.js";
+import {Party,roundsToHeal} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
 import {next} from "../assets/trials.js";
 
@@ -16,6 +16,7 @@ for(const power of [false,true]){
   const g=squad(power);
   for(let n=1;n<=16;n++){
    assert.equal(g.wave,n);
+   assert.equal(roundsToHeal(n),Math.ceil(n/5)*5-n+1);
    for(const p of g.party.players)p.hero.hp=21+p.index;
    if(power)next(g);else g.advanceRound();
    for(const p of g.party.players)assert.equal(p.hero.hp,n%5===0?p.hero.maxHp:21+p.index);
@@ -53,4 +54,48 @@ test("solo adventure and power retain their respective healing rules",()=>{
  h.hp=10;g.wave=5;next(g);
  assert.equal(h.hp,10+h.maxHp*.18);
  g.wave=10;next(g);assert.equal(h.hp,h.maxHp);
+});
+
+test("co-op potion odds, two-bottle cap and critical help are shared, not multiplied by headcount",()=>{
+ for(const count of [2,3,4]){
+  const g=squad(true,count), party=g.party;
+  const tally=extra=>{
+   const total={heal:0,power:0,none:0};
+   for(let i=0;i<1000;i++)total[party.potionDrop(extra,(i+.5)/1000)??"none"]++;
+   return total;
+  };
+  assert.deepEqual(tally(false),{power:40,heal:100,none:860});
+  assert.deepEqual(tally(true),{power:80,heal:200,none:720});
+  const guest=party.players.at(-1).hero;
+  guest.hp=guest.maxHp*.25;
+  assert.deepEqual(tally(false),{power:40,heal:160,none:800});
+  g.spawnPotion(guest.pos,"heal");
+  assert.equal(party.potionDrop(false,.17),null);
+  g.spawnPotion(guest.pos,"power");
+  assert.equal(party.potionDrop(true,0),null);
+  g.maybeDropPotion(guest.pos);
+  assert.equal(g.potions.length,2);
+  g.clearPotions();
+  guest.alive=false;
+  assert.equal(party.potionDrop(false,.17),null);
+ }
+});
+test("a full teammate cannot waste a heal; most wounded nearby gets it, boosts stay available",()=>{
+ const g=squad(false,3), [leader,guest,third]=g.party.players.map(x=>x.hero);
+ guest.pos.copy(leader.pos);third.pos.copy(leader.pos);
+ g.spawnPotion(leader.pos,"heal");
+ g.updatePotions(.1);
+ assert.equal(g.potions.length,1);
+ leader.hp=leader.maxHp*.55;guest.hp=guest.maxHp*.4;
+ third.hp=1;third.pos.x+=5;
+ g.updatePotions(.1);
+ assert.equal(g.potions.length,0);
+ assert.equal(leader.hp,leader.maxHp*.55);
+ assert.equal(guest.hp,guest.maxHp*.4+Math.round(guest.maxHp*.2));
+ assert.equal(third.hp,1);
+ leader.hp=leader.maxHp;
+ g.spawnPotion(leader.pos,"power");
+ g.updatePotions(.1);
+ assert.equal(g.rageT,6);
+ assert.equal(g.potions.length,0);
 });

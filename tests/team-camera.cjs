@@ -35,6 +35,26 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.selectOption('#view-mode','third');await p.tap('#view-close');await p.tap('#welcome-go');
  await p.waitForSelector('body.coop #switch-camera[data-mode="third"]');
  await p.waitForTimeout(2900);await snap('bots');
+ assert.equal(await p.locator('#coop-hud .team-member').count(),3);
+ for(const [width,height] of [[640,360],[390,844],[1024,768],[844,390]]){
+   await p.setViewportSize({width,height});
+   await p.waitForTimeout(450);
+   await snap('vitals-'+width);
+   const problems=await p.evaluate(()=>{
+     const hud=document.getElementById('coop-hud');
+     const b=hud.getBoundingClientRect();
+     const issues=[];
+     if(b.top<0||b.left<0||b.right>innerWidth||b.bottom>innerHeight)issues.push('offscreen');
+     if(getComputedStyle(hud).pointerEvents!=='none')issues.push('intercepts input');
+     for(const el of document.querySelectorAll('#heroplate,#wave,#boss.on,#btn-light,#btn-skill,#btn-dodge')){
+       const r=el.getBoundingClientRect();
+       if(r.width && r.height && r.left<b.right && r.right>b.left && r.bottom>b.top && r.top<b.bottom)
+         issues.push(el.id);
+     }
+     return issues;
+   });
+   assert.deepEqual(problems,[],'team panel overlaps at '+width+': '+problems);
+ }
  await p.tap('#btn-pause');await p.waitForSelector('#pause-board span');
  for(const name of names) assert((await p.textContent('#pause-board')).includes(name),name);
  await p.reload();await ready();await p.tap('#open-room');await p.tap('#bots');
@@ -47,6 +67,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    await snap('picker'+n);
    await p.tap('#pick-go');await p.tap('#welcome-go');
    await p.waitForSelector('body.coop #btn-light');await p.waitForTimeout(1900);
+   await p.waitForSelector('#coop-hud[data-remaining="5"] .team-member');
+   assert.equal(await p.locator('#coop-hud .team-member').count(),n);
+   await snap('vitals'+n);
    await p.tap('#btn-pause');await p.waitForSelector('#pause-board span');
    assert.equal(await p.locator('#pause-board span').count(),3*(n+2));
    for(const name of selected) assert((await p.textContent('#pause-board')).includes(name));
@@ -57,7 +80,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  }
  await p.reload();await ready();await p.tap('#start');await p.tap('#welcome-hide');await p.tap('#welcome-go');
  await p.waitForSelector('#btn-light');await p.reload();await ready();await p.tap('#start');
- await p.waitForSelector('#btn-light');assert(!await p.isVisible('#view-welcome'));assert.deepEqual(errors,[]);
+ await p.waitForSelector('#btn-light');assert(!await p.isVisible('#view-welcome'));assert(!await p.isVisible('#coop-hud'));assert.deepEqual(errors,[]);
  console.log('PASS bots, camera, solo, persisted opt-out');
  }finally{await b.close()}
 })().catch(e=>{console.error(e.message.slice(0,280));process.exitCode=1})

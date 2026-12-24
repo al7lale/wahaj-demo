@@ -1,3 +1,4 @@
+import {teamVitals} from "./team-vitals.js";
 import {packKit} from "./raid.js";
 import {bag} from "./gear.js";
 import {raidView} from "./raid-play.js";
@@ -38,9 +39,6 @@ function setupPanel() {
   #coop form {display:flex;gap:6px} #coop input {text-align:center;min-width:0;text-transform:uppercase}
   #coop #coop-code {letter-spacing:.2em;font-size:22px;font-weight:bold}
   #coop p {margin:8px 0;line-height:1.6;white-space:pre-line}
-  #coop-hud {position:fixed;z-index:5;pointer-events:none;left:max(5px,env(safe-area-inset-left));top:max(39%,150px);
-    font:600 12px/1.52 system-ui;background:#0b1725cc;color:#fff2ba;border-left:2px solid #68dfd2;
-    padding:4px 7px;white-space:pre;border-radius:4px;direction:ltr}
   </style>
   <strong id="coop-title"></strong><p id="coop-status" role="status"></p>
   <div id="coop-actions">
@@ -51,29 +49,18 @@ function setupPanel() {
   <div id="coop-invite" hidden><button dir="ltr" id="coop-code" hidden></button>
     <button id="coop-share"></button></div><small id="coop-note" role="status"></small><p id="coop-list"></p>
   <button id="coop-ready" hidden></button><button id="coop-close"></button>`;
-  const hud = document.createElement("div");
-  hud.id = "coop-hud";
-  hud.hidden = true;
-  document.body.append(panel, hud);
-  return { open, panel, hud };
+  document.body.append(panel);
+  return { open, panel };
 }
 
 export function setupCoop(legacy, game, api, startUi, unlock) {
+  const {hud,hint} = teamVitals(game);
   const network=document.querySelector('meta[name="wahaj-lan"]');
   if(!network)return legacy;
   const friends=network.content==="playtest";
   if(friends)document.documentElement.classList.add("friends");
-  const { open, panel, hud } = setupPanel();
+  const { open, panel } = setupPanel();
   const status = byId("coop-status"), code = byId("coop-code"), ready = byId("coop-ready");
-  // The hero plate can wrap after a relic pickup, language change or a boss
-  // transition. Follow the measured row instead of guessing a viewport fraction.
-  const meta = byId("leftmeta");
-  function positionPanel(){
-    const bottom=meta.getBoundingClientRect().bottom;
-    if (bottom>0) hud.style.setProperty("--team-top",Math.ceil(bottom+5)+"px");
-  }
-  new ResizeObserver(positionPanel).observe(meta);
-  window.addEventListener("resize",positionPanel);
   const rings = [];
   let warning=false,unsealed=false,marker;
   // Show only this client's shortcut. Teammate progress stays on the plate.
@@ -215,20 +202,16 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     const localZone=stage.zones.find(z=>z.slots.includes(game.party.slot));
     const goal=localZone?.goal;
     routeMarker(goal,frame.tick);
-    const rows = players.map(({ hp, max, p, alive, aid, rescued }, i) => {
-      const z = stage.zones.find(zone => zone.slots.includes(i));
-      const arrow = i===game.party.slot ? "◆" : direction(p[0],p[1]);
-      const health=alive ? Math.ceil(100*hp/max)+"%" : rescued ? "—" :
-        "✚ "+Math.min(100,Math.floor(50*aid))+"%";
-      const progress=z?.goal ? (z.goal.kind==="path"?" ◇":" ◆")+z.goal.count+"/2" : "";
-      return (connected[i] ? arrow : "×") + " " + (i+1) + "   " + health +
-        (z ? z.open ? " ✓" : progress || " ⚔" + z.left : "");
+    const rows = [];
+    const team = game.party;
+    team.connections = connected;
+    team.zoneLabels = players.map((_,i) => {
+      const zone = stage.zones.find(z => z.slots.includes(i));
+      if (!zone) return "";
+      if (zone.open) return " ✓";
+      return zone.goal ? (zone.goal.kind==="path"?" ◇":" ◆")+zone.goal.count+"/2" : " ⚔"+zone.left;
     });
-    if (innerHeight<=540 && rows.length>1) {
-      const pairs=[];
-      for(let i=0;i<rows.length;i+=2)pairs.push(rows.slice(i,i+2).join("    "));
-      rows.splice(0,rows.length,...pairs);
-    }
+    if(localZone && !goal && !localZone.open) rows.push(t("منطقتك","Your zone")+team.zoneLabels[team.slot]);
     if (stage.zones.length) rows.unshift(t("التقاء", "Rally") + " · " + Math.ceil(stage.remaining));
     if(goal){
       const inside=Math.hypot(goal.x-me.p[0],goal.z-me.p[1])<=goal.radius;
@@ -252,8 +235,8 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       rows.unshift(t("✚ اقترب لثانيتين","✚ Stay close 2s"));
     if(frame.preparing)rows.unshift(t("تجهيز الفريق…","Preparing party…"));
     hud.dataset.preparing=String(!!frame.preparing);
-    hud.textContent = rows.join("\n");
-    hud.hidden = game.mode !== "playing";
+    const notices = rows.join("\n");
+    if (hint.textContent !== notices) hint.textContent = notices;
     if (new URLSearchParams(location.search).has("debug")) {
       hud.dataset.stage = JSON.stringify(stage);
       hud.dataset.allies = frame.units.filter(u=>u.team==="ally" && u.alive).length;
@@ -330,7 +313,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     ws.onclose = () => {
       if (session !== s || ws !== s.socket) return;
       if (!s.playing || ++s.attempt > 25) return fail(s);
-      hud.textContent = t("إعادة الاتصال…", "Reconnecting…");
+      hint.textContent = t("إعادة الاتصال…", "Reconnecting…");
       s.timer = setTimeout(() => connect(s), Math.min(2000, s.attempt * 450));
     };
   }

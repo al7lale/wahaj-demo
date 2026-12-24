@@ -55,7 +55,13 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
   await all(p=>p.waitForSelector('body.dedicated #coop-hud[data-preparing="false"]'));
   await all(p=>p.tap("#btn-light"));
   await until(()=>frames.every(a=>a.some(f=>f.power&&f.tick>12)),"simulation");
-  console.log("joined",count,"power clients");
+  await all(async(p,i)=>{
+    await p.waitForSelector('#coop-hud[data-remaining="5"] .team-member');
+    const slots=await p.locator(".team-member").evaluateAll(rows=>rows.map(r=>Number(r.dataset.slot)));
+    assert.deepEqual(slots,pages.map((_,n)=>n).filter(n=>n!==i));
+    assert.equal(await p.locator(".team-face[data-number]").count(),count-1);
+  });
+  console.log("joined",count,"power clients with teammate bars");
   if(remote){
    if(process.argv[4]==="watar"){
     await sleep(1850);await pages[1].tap("#btn-skill");
@@ -122,6 +128,8 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
   await all(p=>p.waitForSelector("#round-loot",{state:"hidden"}));
   assert.ok(g.party.players.every(p=>p.hero.bonus.score>100));
   assert.ok(g.party.players.every(p=>Math.abs(p.hero.hp/p.hero.maxHp-.65)<.001));
+  await all(p=>p.waitForFunction(()=>document.querySelector('#coop-hud[data-remaining="4"]') &&
+    [...document.querySelectorAll('.team-member strong')].every(el=>el.textContent==="65%")));
   await sleep(400);await snap("second");
   console.log("PASS timed boss, personal awards, equip & next",g.party.players.map(p=>p.hero.bonus.score),await all(p=>p.evaluate(()=>window.filters)));
   assert.deepEqual(errors,[]);

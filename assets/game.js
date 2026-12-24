@@ -4765,6 +4765,7 @@ export class Wx {
       (this.hud.allies = [...this.remoteFighters.map((p) => p.hero), ...this.allies]
         .filter((i) => i.alive)
         .map((i) => ({
+          teammate: !!i.teammate,
           name: i.name,
           hp: Math.max(0, i.hp),
           max: i.maxHp,
@@ -5654,9 +5655,12 @@ export class Wx {
   }
   maybeDropPotion(e) {
     if (this.potions.length >= 3) return;
+    const kind = this.party?.potionDrop(this.roundMod === "potions");
+    if (this.party && !kind) return;
     const t = this.active(),
       n = e.clone();
     ((n.x += (Math.random() - 0.5) * 0.8), (n.z += (Math.random() - 0.5) * 0.8), this.clampPos(n, 0.3));
+    if (kind) return this.spawnPotion(n, kind);
     const i = this.roundMod === "potions";
     if (Math.random() < (i ? 0.16 : 0.08)) {
       this.spawnPotion(n, "power");
@@ -5706,11 +5710,12 @@ export class Wx {
       const r = 0.08 + Math.sin(this.simClock * 3.2 + i.pos.x) * 0.1;
       (i.group.position.set(i.pos.x, r + groundHeight(this.scene, i.pos.x), i.pos.z), (i.group.rotation.y += e * 1.4));
       const o = i.life > 3 || Math.sin(i.life * 22) > 0;
-      const collector = this.party?.players.find(
-        (p) => p.hero.alive && this.dist(p.hero.pos, i.pos) <= 1.8,
-      )?.controller;
-      if (((i.group.visible = o), collector || (t.alive && this.dist(t.pos, i.pos) <= 1.8))) {
-        ((collector ?? this).collectPotion(i.pos, i.kind), this.disposePotion(i.group));
+      const collector = this.party ? this.party.potionRecipient(i)
+        : t.alive && this.dist(t.pos, i.pos) <= 1.8 ? this : null;
+      i.group.visible = o;
+      if (collector) {
+        collector.collectPotion(i.pos, i.kind);
+        this.disposePotion(i.group);
         continue;
       }
       if (i.life <= 0) {
@@ -8306,6 +8311,7 @@ function aidMarkers(game, camera, point) {
 function nv(s, e) {
   s.syncBoxes?.();
   teamBoard(s);
+  s.syncTeam?.();
   const t = s.hud;
   if (s.training) {
     ge("#practice-art").disabled = s.stormT > 0;
@@ -8423,10 +8429,12 @@ function nv(s, e) {
     u = t.skillCdMax > 0 ? t.skillCd / t.skillCdMax : 0;
   h.style.setProperty("--p", `${Math.max(0, Math.min(1, u)) * 100}%`);
   const d = ge("#squad"),
-    p = t.allies.map((f) => f.name).join("|");
+    // Human and bot teammates have their own live plate. Keep recruited allies here.
+    allies = s.party ? t.allies.filter(ally => !ally.teammate) : t.allies,
+    p = allies.map((f) => f.name).join("|");
   if (d.dataset.sig !== p) {
     ((d.dataset.sig = p), d.replaceChildren());
-    for (const f of t.allies) {
+    for (const f of allies) {
       const M = document.createElement("div");
       ((M.className = "ally"),
         (M.dataset.name = f.name),
@@ -8435,7 +8443,7 @@ function nv(s, e) {
     }
   }
   d.querySelectorAll(".ally").forEach((f) => {
-    const M = t.allies.find((I) => I.name === f.dataset.name);
+    const M = allies.find((I) => I.name === f.dataset.name);
     if (!M) return;
     const y = f.querySelector("span");
     y && hudText(y,M.name);

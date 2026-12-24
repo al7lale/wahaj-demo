@@ -87,6 +87,14 @@ async function test(n, scenario = {}) {
       return;
     }
     await shot("shared");
+    const partner = g.party.players[1].hero;
+    const beforeHP = partner.hp;
+    partner.hp = partner.maxHp * .2;
+    await host.waitForSelector('#coop-hud[data-remaining="5"] [data-slot="1"][data-state="critical"] strong');
+    assert.match(await host.textContent('#coop-hud [data-slot="1"] strong'), /! 20%/);
+    await shot("low-health");
+    partner.hp = beforeHP;
+    await host.waitForSelector('#coop-hud [data-slot="1"][data-state="alive"]');
     await all(p => p.keyboard.down("j"));
     await until(()=>g.party.players.every(p=>p.input.lightHeld), "attack replication");
     console.log("all clients attacking");
@@ -168,6 +176,7 @@ async function test(n, scenario = {}) {
         medic.hero.pos.copy(fallen.hero.pos);
         medic.hero.vel.set(0,0,0);
         await until(()=>fallen.aid>.15,"revival underway");
+        await host.waitForFunction(()=>document.querySelector('#coop-hud [data-slot="1"][data-state="down"] strong')?.textContent.match(/✚ [1-9]\d?%/),null,{timeout:5000});
         await until(()=>fallen.hero.alive,"two-second revival");
         assert.equal(medic.revives,before+1);
         await all(p=>p.waitForFunction(()=>__WAHAJ.team[1].hp>0 &&
