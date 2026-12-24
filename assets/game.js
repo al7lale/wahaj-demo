@@ -24,7 +24,9 @@ import { en as english, tr, localize } from "./locale.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
-import { tuningDefaults, setupTuning } from "./tuning.js";
+import { secondSkills, castSecond } from "./second.js";
+import { adorn, flourish } from "./finery.js";
+import { tuningDefaults, setupTuning, secondKey } from "./tuning.js";
 import { enemyMark, equipInsignia, trimWeapon } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
@@ -2480,6 +2482,7 @@ export class Wx {
       (e.drainEnd=0),
       (e.cdMax*=this.party?1:1-.06*this.account.state.skill),
       dress(e, this.account.equipped(this.discipline,this.progress)),
+      adorn(e,this.account.state),
       this.forgeGlow(e),
       applyGear(this,e),
       (e.alive = !0),
@@ -2616,7 +2619,7 @@ export class Wx {
     }
     if (
       this.inspecting &&
-      (n.x || n.y || n.light || n.lightHeld || n.skill || n.dodge || n.finisher || n.ult >= 0)
+      (n.x || n.y || n.light || n.lightHeld || n.skill || n.second || n.dodge || n.finisher || n.ult >= 0)
     ) {
       this.inspecting = false;
       this.aimAssist(this.active(), 0, false);
@@ -2728,6 +2731,7 @@ export class Wx {
       (e.iFrame = 0),
       (e.swing = null),
       (e.cd = 0),
+      (e.secondCd = 0),
       (e.superArmor = !1),
       (e.skillT = 0),
       (e.skillHits = 0),
@@ -2743,6 +2747,7 @@ export class Wx {
         (i.anim === "attack" || i.anim==="idle" || i.anim==="run" || i.anim==="hit" || this.chainT > 0) &&
         this.buf !== "heavy" &&
         this.buf !== "dodge" &&
+        this.buf !== "second" &&
         this.buf !== "skill" &&
         this.buf !== "finisher" &&
         ((this.buf = "light"), (this.bufT = 0.16)),
@@ -2766,6 +2771,7 @@ export class Wx {
               t.anim === "skill" ||
               (t.swing && t.swing.t < t.swing.wind + t.swing.active * 0.58)
             ? !1
+            : e === "second" ? this.startSecond()
             : e === "light"
               ? (this.startLight(), !0)
               : e === "heavy"
@@ -2886,6 +2892,21 @@ export class Wx {
     const pitch=[392,493.88,587.33][step]??784;
     xt(.21,pitch,pitch,"triangle",.065);
     xt(.14,pitch*2,pitch*2,"sine",.025);
+  }
+  startSecond() {
+    const hero=this.pilot(), art=secondSkills[hero.job];
+    if(!art || hero.secondCd>0){Ye.deny();return true}
+    if(!castSecond(this,hero)){
+      if(!this.authoritative && !hero.teammate){
+        Ye.deny();
+        this.vfx.popup(vt(hero.pos,1.85),english?"Move closer":"اقترب من خصم");
+      }
+      return true;
+    }
+    hero.secondCd=art.cd;
+    award(this,"skill");
+    Ye.skill(["heavy","gunner","warrior"].includes(hero.job)?"slam":["ninja","tayf","lancer","samurai","falcon"].includes(hero.job)?"dash":"spin");
+    return true;
   }
   startSkill() {
     award(this,"skill");
@@ -3044,6 +3065,7 @@ export class Wx {
   updateHero(e, t) {
     const n = this.pilot();
     if (n.alive) {
+      if(n.secondCd>0)n.secondCd=Math.max(0,n.secondCd-e);
       if(n.chord)playChord(this,n);
       const lure=n.reflection;
       if(lure && (lure.wave!==this.wave || this.phase==="celebrate"))n.reflection=null;
@@ -3549,6 +3571,7 @@ export class Wx {
     }
     if (e === this.pilot()) this.onLocalHit?.(n.x-e.pos.x,n.z-e.pos.z);
     ((e.hp -= t), (e.flash = 1));
+    if(u && d && t>0 && source?.customTrail)flourish(this,source,e);
     if(this.training && this.livePractice && e===this.active() && e.hp<=0){
       e.hp=e.maxHp;e.iFrame=1.25;
       this.vfx.popup(vt(e.pos,1.9),english?"Training · restored":"تدريب · استعدت صحتك");
@@ -3835,6 +3858,7 @@ export class Wx {
     }
     if (this.progress.secret) {
       this.pilot().cd = 0;
+      this.pilot().secondCd = 0;
       this.buffT = 2.5;
     }
     ((this.perfects += 1),
@@ -4073,7 +4097,7 @@ export class Wx {
   forgeGlow(h){
     const {peak,cleared}=this.account.state;
     const level=h.forgeLevel=cleared>=4||peak>=15?3:cleared>=2||peak>=5?2:1;
-    if(colors[this.account.state.tint])h.trail=new ie(colors[this.account.state.tint]);
+    if(!h.customTrail && colors[this.account.state.tint])h.trail=new ie(colors[this.account.state.tint]);
     const glow=h.trail??h.accent;
     for(const hand of ["handslotr","handslotl"]){
       const grip=h.rig.getObjectByName(hand)?.getObjectByName("chosen-weapon");
@@ -6589,7 +6613,7 @@ export class Wx {
   }
 }
 function Xx(s) {
-  return s.dodge ? "dodge" : s.skill ? "skill" : s.light ? "light" : null;
+  return s.dodge ? "dodge" : s.second ? "second" : s.skill ? "skill" : s.light ? "light" : null;
 }
 function si(s, e, t) {
   const n = t === "spear",
@@ -6660,12 +6684,12 @@ const Kx = new R();
 function vt(s, e) {
   return Kx.set(s.x, e, s.z);
 }
-const Qc = ["light", "dodge", "skill", "finisher"];
+const Qc = ["light", "dodge", "skill", "second", "finisher"];
 class Yx {
   down = new Set();
-  sources = { light: new Set(), dodge: new Set(), skill: new Set(), finisher: new Set() };
-  held = { light: !1, dodge: !1, skill: !1, finisher: !1 };
-  edges = { light: !1, dodge: !1, skill: !1, finisher: !1 };
+  sources = { light: new Set(), dodge: new Set(), skill: new Set(), second: new Set(), finisher: new Set() };
+  held = { light: !1, dodge: !1, skill: !1, second: !1, finisher: !1 };
+  edges = { light: !1, dodge: !1, skill: !1, second: !1, finisher: !1 };
   muteEdge = !1;
   ultEdge = -1;
   stickX = 0;
@@ -6738,6 +6762,7 @@ class Yx {
         light: this.edges.light,
         dodge: this.edges.dodge,
         skill: this.edges.skill,
+        second: this.edges.second,
         finisher: this.edges.finisher,
         ult: this.ultEdge,
         mute: this.muteEdge,
@@ -6796,6 +6821,8 @@ function jx(s) {
     case "ShiftLeft":
     case "ShiftRight":
       return "dodge";
+    case secondKey(preferences):
+      return "second";
     case preferences.skillKey:
     case "KeyL":
       return "skill";
@@ -7739,7 +7766,7 @@ async function ev(s) {
         Be.addEventListener("pointercancel", X),
         Be.addEventListener("lostpointercapture", X));
     };
-  (m("#btn-light", "light"), m("#btn-dodge", "dodge"), m("#btn-skill", "skill"), m("#btn-ult", "finisher"));
+  (m("#btn-light", "light"), m("#btn-dodge", "dodge"), m("#btn-skill", "skill"), m("#btn-second", "second"), m("#btn-ult", "finisher"));
   const f = () => {
       (document.body.classList.add("playing"), p.classList.remove("on"), g.classList.remove("on"));
     },
@@ -7815,6 +7842,7 @@ async function ev(s) {
   const fixedSurface = /^Win/.test(navigator.platform) && navigator.vendor==="Apple Computer, Inc.";
   let fixedSide=0;
   function applyQuality() {
+    e.toneMappingExposure = 1.02 * Math.max(.75,Math.min(1.6,Number(preferences.exposure)/100||1));
     const ultra=preferences.quality==="ultra";
     const level = Na.get("safe")==="1" || preferences.thermal ? "low" :
       preferences.quality==="auto" ? autoLevel : ultra ? "high" : preferences.quality;
@@ -7945,6 +7973,7 @@ async function ev(s) {
     const unit=partyAPI(a).hero(job,I),cam=n.clone();
     try{
       dress(unit,id);
+      adorn(unit,a.account.state,canvas.finishing);
       unit.pos.set(0,0,0);unit.yaw=0;
       br(unit,.015);Sr(unit,0);At(unit);
       const size=Math.min(s.width,s.height);
@@ -7961,7 +7990,7 @@ async function ev(s) {
   };
   a.gearStudio=(canvas,parts,job=a.discipline)=>{
     const h=partyAPI(a).hero(job,I),cam=n.clone(),ctx=canvas.getContext("2d");
-    dress(h,a.account.equipped(job,a.progress));attach(h,parts);
+    dress(h,a.account.equipped(job,a.progress));adorn(h,a.account.state);attach(h,parts);
     h.pos.set(0,0,0);h.yaw=0;
     const size=Math.min(s.width,s.height),height=h.job==="heavy"?1.33:1.13;
     const radius=(h.job==="heavy"?4.8:4.1)*Math.max(1,s.height/s.width);
@@ -8112,6 +8141,7 @@ async function ev(s) {
       for(const h of a.heroes)h.root.visible=false;
       standIn=partyAPI(a).hero(a.discipline,I);
       dress(standIn,a.account.equipped(a.discipline,a.progress));
+      adorn(standIn,a.account.state);
       applyGear(a,standIn);
       standIn.pos.set(0,0,0);
       standIn.yaw=sn;
@@ -8462,6 +8492,20 @@ function nv(s, e) {
     skill.setAttribute("aria-label",title);skill.title=title;
     skill.querySelector("span").innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" style="display:block;margin:auto;pointer-events:none"><path fill="none" stroke="'+color+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="'+icon+'"/></svg>'+(english?"Skill":"مهارة");
   }
+  const extra=ge("#btn-second"), art=secondSkills[s.discipline];
+  if(art && extra.dataset.job!==s.discipline){
+    const title=english?art.en:art.ar;
+    extra.dataset.job=s.discipline;
+    extra.setAttribute("aria-label",title);
+    extra.title=title+" · "+(english?art.hintEn:art.hintAr);
+    extra.querySelector("span").innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" style="display:block;margin:auto;pointer-events:none"><path fill="none" stroke="#ffe494" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="'+art.icon+'"/></svg>'+(english?"Skill 2":"مهارة ٢");
+  }
+  const cooldown=s.active()?.secondCd||0;
+  if(art){
+    const cd=ge("#secondCd");
+    cd.style.setProperty("--p",Math.min(100,100*cooldown/art.cd)+"%");
+    hudText(cd,cooldown>0?String(Math.ceil(cooldown)):"");
+  }
   const h = ge("#skillCd"),
     u = t.skillCdMax > 0 ? t.skillCd / t.skillCdMax : 0;
   h.style.setProperty("--p", `${Math.max(0, Math.min(1, u)) * 100}%`);
@@ -8651,6 +8695,7 @@ function ov(s) {
     partySlot: s.party?.slot,
     team: s.party?.players.map(({ hero }) => ({
       job: hero.job,
+      secondCd:hero.secondCd||0,
       suit: hero.suit,
       x: hero.pos.x,
       z: hero.pos.z,

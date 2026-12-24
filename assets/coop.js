@@ -374,7 +374,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       const s = session;
       if (!s?.playing) return legacy.frame(dt, real, keys, now);
       const k = controls(game.paused||s.raid?.waiting ? {} : keys);
-      if (now - s.sent >= 40 || k.light || k.skill || k.dodge || k.ult === 0 || game.paused) {
+      if (now - s.sent >= 40 || k.light || k.second || k.skill || k.dodge || k.ult === 0 || game.paused) {
         input(s, k);
         s.sent = now;
       }

@@ -1,6 +1,7 @@
 import {wardrobe,costume} from "./journey.js";
 import {available,quests,prices,dailyCoins} from "./progression.js";
 import {classes} from "./embers.js";
+import {catalog,ranges,worn} from "./finery.js";
 
 import {en} from "./locale.js";
 const txt=(ar,eng)=>en?eng:ar;
@@ -10,8 +11,33 @@ export function setupMarket(game,redraw){
   get("tower").textContent=txt("♜ برج الزعماء","♜ Boss tower");
   get("open-market").textContent=txt("◈ المتجر والمهام","◈ Shop & quests");
   const tab=get("closet");
-  let closet=true,previewId=0,front=true;
+  let closet=true,previewId=0,front=true,slot="suit";
+  const groups={suit:["أزياء","Outfits"],...ranges};
+  const bar=document.createElement("nav");
+  bar.id="fashion-tabs";bar.setAttribute("aria-label",txt("قسم المظهر","Style category"));
+  get("bazaar").before(bar);
+  for(const [key,title] of Object.entries(groups)){
+    const button=document.createElement("button");
+    button.type="button";button.textContent=txt(...title);button.dataset.slot=key;
+    button.onclick=()=>{
+      slot=key;message.textContent="";front=true;
+      previewId=wallet.equipped(game.discipline,game.progress);paint();main.scrollTop=0;
+    };
+    bar.append(button);
+  }
+  let detail;
+  function inspect(id){
+    detail=id;
+    const style=catalog.find(item=>item.id===id);
+    for(const card of main.querySelectorAll(".look"))card.classList.toggle("preview",card.dataset.style===id);
+    const canvas=get("fitting");
+    canvas.finishing={slot,id};
+    get("fit").querySelector("h3").textContent=classes[game.discipline].name+" · "+(style?(en?style.en:style.ar):txt("الأصل","Original"));
+    get("turn-fit").textContent=front?txt("شاهد الظهر","Back view"):txt("شاهد الأمام","Front view");
+    game.previewOutfit(canvas,game.discipline,wallet.equipped(game.discipline,game.progress),front,slot==="lens");
+  }
   function show(id){
+    get("fitting").finishing=null;
     previewId=id;
     for(const card of main.querySelectorAll(".look"))card.classList.toggle("preview",+card.dataset.id===id);
     const item=id>0?costume(id):wardrobe.find(x=>x.id===id);
@@ -19,7 +45,7 @@ export function setupMarket(game,redraw){
     get("turn-fit").textContent=front?txt("شاهد الظهر","Back view"):txt("شاهد الأمام","Front view");
     game.previewOutfit(get("fitting"),game.discipline,id,front);
   }
-  get("turn-fit").onclick=()=>{front=!front;show(previewId)};
+  get("turn-fit").onclick=()=>{front=!front;slot==="suit"?show(previewId):inspect(detail)};
   tab.onclick=()=>{closet=!closet;message.textContent="";paint();main.scrollTop=0};
   get("market-close").onclick=()=>dialog.close();
   get("market-close").textContent=txt("عودة","Back");
@@ -40,9 +66,35 @@ export function setupMarket(game,redraw){
     get("balance").textContent=txt("عملات المراحل / الجواهر","Coins / Gems")+"  \u2066◈ "+s.coins+"   |   ◆ "+(s.gems||0)+"\u2069";
     get("fit").hidden=!closet;tab.textContent=closet?txt("مهام وترقيات","Quests & upgrades"):txt("الأزياء","Outfits");
     main.replaceChildren();
+    bar.hidden=!closet;main.dataset.slot=slot;
+    for(const button of bar.children)button.setAttribute("aria-pressed",String(slot===button.dataset.slot));
 
     if(closet){
       const job=game.discipline,legacy=game.progress;
+      if(slot!=="suit"){
+        const current=worn(s,job,slot);
+        for(const item of [{id:"",ar:"الأصل",en:"Original",coins:0,base:"#4b5666",trim:"#d6e3df"},...catalog.filter(x=>x.slot===slot)]){
+          const active=current===item.id,owned=!item.id||s.unlockStyle?.[item.id]===true;
+          const card=document.createElement("article");
+          card.className="look"+(active?" worn":"");card.dataset.style=item.id;
+          card.style.setProperty("--cloth",item.base);card.style.setProperty("--trim",item.trim);
+          const preview=document.createElement("button"),hint=document.createElement("small");
+          preview.className="try-on";preview.textContent=txt(item.ar,item.en);hint.textContent=txt("معاينة","Preview");
+          preview.append(hint);preview.onclick=()=>inspect(item.id);
+          const buy=document.createElement("button");buy.dataset.styleBuy=item.id;
+          buy.disabled=active||(!owned&&s.coins<item.coins);
+          buy.textContent=active?txt("مجهز","Equipped"):owned?txt("تجهيز","Equip"):txt("شراء ","Buy ")+item.coins+" ◈";
+          buy.onclick=()=>{
+            const ok=wallet.customize(job,slot,item.id,item.coins);
+            message.textContent=ok?txt("تم التجهيز · متاح لكل الشخصيات","Equipped · unlocked for all heroes"):saved;
+            redraw();paint();
+          };
+          card.append(preview,buy);main.append(card);
+        }
+        row(txt("للمظهر فقط","Cosmetic only"),txt("اشترِ مرة واحدة ونسّق كل شخصية على حدة. اختر الأصل لإزالة القطعة.","Buy once, mix separately per hero. Select Original to remove."));
+        inspect(current);
+        return;
+      }
       const current=wallet.equipped(job,legacy);
       const list=[{id:0,name:"الزي الأصلي",en:"Original",color:"#997a4c",trim:"#fbde9f"},...wardrobe];
       if(current>0)list.splice(1,0,{...costume(current),id:current,en:"Adventure "+current});
@@ -115,6 +167,6 @@ export function setupMarket(game,redraw){
     row(txt("اللعب دون اتصال","Offline play"),txt("المكافآت من اللعب فقط. المشتريات الحقيقية غير متاحة.","Earn rewards through play. Real-money purchases are off."));
     row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدّمك وآخر مسار حركة لتحدّي المرآة على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress and your last echo path locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
   }
-  get("open-market").onclick=()=>{closet=true;front=true;wallet.refresh();previewId=wallet.equipped(game.discipline,game.progress);message.textContent="";dialog.showModal();paint();main.scrollTop=0};
+  get("open-market").onclick=()=>{closet=true;front=true;slot="suit";wallet.refresh();previewId=wallet.equipped(game.discipline,game.progress);message.textContent="";dialog.showModal();paint();main.scrollTop=0};
 }
 

@@ -236,3 +236,50 @@ body.camera-preview.preview-wide #view-panel{display:none}
 body.coop #team-percent{display:block;float:left;color:#85f6c0;font:bold 12px/1.8 system-ui;padding:0 3px;border-radius:5px;margin-inline-end:3px}
 body.coop #team-percent.lost-hp{color:#fff;background:#b93432}
 body.coop #heroName{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:125px}
+/* Keep confirmation visible in preview and pause, even on a small tablet. */
+#camera-settings #view-close,#layout-tools #layout-save {
+ background:linear-gradient(#15714c,#07402d);border:2px solid #58fba1;
+ color:#f1fff7;font-weight:700;font-size:15px;min-height:44px;
+ box-shadow:0 0 12px #35ef8e3d,inset 0 1px #d8ffe348;white-space:nowrap;cursor:pointer
+}
+#camera-settings #view-close {display:flex;gap:5px;align-items:center;padding:4px 10px;font-weight:800}
+#view-close b{font:900 24px/1 system-ui;color:#75ffab}
+#camera-settings #view-language{padding:4px 8px}
+#view-panel header{gap:5px}
+#view-welcome .welcome-controls button{margin:0;flex:1;padding:4px;line-height:1.2}
+#view-welcome .arrange,#options .arrange{background:#11403e;border:1px solid #54cca9;color:#bbffe9}
+#options .arrange{width:100%;min-height:44px;border-radius:10px;font:inherit}
+body:not(.touch) .arrange{display:none}
+#layout-stage[open]{
+ position:fixed;inset:0;box-sizing:border-box;margin:0;padding:0;
+ width:100vw;height:100dvh;max-width:none;max-height:none;
+ border:0;overflow:hidden;touch-action:none;color:#fff;
+ background:
+   linear-gradient(#8cdafb0b 1px,transparent 1px) center/32px 32px,
+   linear-gradient(90deg,#8cdafb0b 1px,transparent 1px) center/32px 32px,
+   radial-gradient(ellipse at center,#243955,#0c1524 80%);
+}
+#layout-stage #stickzone,#layout-stage #stick{touch-action:none}
+#layout-stage #ult-slots:empty:before {
+ content:"قاضية";font-size:14px;font-weight:bold;display:grid;place-items:center;
+ width:68px;height:74px;border-radius:16px;outline:2px dashed #ffe7a7;
+ background:#1c4660;box-sizing:border-box;cursor:grab;
+}
+html[lang=en] #layout-stage #ult-slots:empty:before{content:"Ultimate"}
+#btn-second{
+ width:74px;height:74px;right:99px;bottom:123px;overflow:hidden;
+ border-color:#74e7c4;background:radial-gradient(circle at 40% 35%,#147983e6,#052033eb);
+ box-shadow:inset 0 1px 4px #ffffff45,0 5px 14px #0008;
+}
+#secondCd{
+ position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ display:grid;place-items:center;background:conic-gradient(#010811c9 var(--p,0%),transparent 0);
+ color:#fff;font:900 26px/1 system-ui;text-shadow:0 2px 4px #000,0 0 4px #000
+}
+#btn-second:has(#secondCd:not(:empty)) span{opacity:.32}
+body.placing #secondCd,body.placing #skillCd{visibility:hidden}
+body.placing #actions #btn-second span{opacity:1}
+@media(max-width:650px) and (orientation:landscape){
+ #camera-settings #view-panel header strong{font-size:14px}
+ #camera-settings #view-close,#camera-settings #view-language{padding:4px;font-size:13px}
+}

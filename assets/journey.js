@@ -18,6 +18,10 @@ export function claim(state, day = dayNumber()) {
 }
 // Shop IDs are negative so they can never collide with wave rewards.
 export const wardrobe = [
+  {id:-11,name:"رحالة الصحراء",en:"Dune wanderer",color:"#b9622d",trim:"#4cfde3",shape:1,coins:35},
+  {id:-12,name:"رداء الياقوت",en:"Ruby robes",color:"#8a1458",trim:"#fff0c2",shape:3,coins:65},
+  {id:-13,name:"رائد السديم",en:"Nebula scout",color:"#342284",trim:"#eb85ff",shape:7,coins:110,gems:90},
+  {id:-14,name:"رياح الزيتون",en:"Olive winds",color:"#234629",trim:"#caff54",shape:6,coins:145,gems:120},
   {id:-7,name:"درع الكسوف الملكي",en:"Royal eclipse",color:"#391549",trim:"#ffa02d",shape:5,coins:380,gems:180},
   {id:-8,name:"فارس السراب الذهبي",en:"Golden mirage",color:"#955917",trim:"#fff286",shape:6,coins:400,gems:200},
   {id:-9,name:"محارب البلور الليلي",en:"Midnight crystal",color:"#1c2078",trim:"#64efff",shape:7,coins:440,gems:210},

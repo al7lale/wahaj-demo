@@ -314,7 +314,7 @@ export function setupRooms(game, api, startUi, unlock) {
       if (
         now - lastSend >= 40 ||
         input.light ||
-        input.skill ||
+        input.skill || input.second ||
         input.dodge ||
         input.ult === 0 ||
         wasPaused !== game.paused

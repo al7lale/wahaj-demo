@@ -279,3 +279,24 @@ body.southpaw #coop-hud {left:auto;right:max(7px,env(safe-area-inset-right))}
   .team-member {gap:2px 4px;grid-template-rows:14px 4px;padding:2px 4px}
 }
 @media(prefers-reduced-motion:reduce) {.team-member i b {transition:none}}
+/* Fitting room. Six visible categories with a persistent, unobstructed preview. */
+#fashion-tabs:not([hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-block:7px}
+#market #fashion-tabs button{min-width:0;min-height:40px;background:#192845;color:#d7eafe;border:1px solid #547180;padding:3px;font-size:14px;line-height:1.25}
+#market #fashion-tabs button[aria-pressed=true]{color:#231d34;background:linear-gradient(#ffedbb,#efb365);font-weight:bold;border-color:#ffd580}
+#market #shelves .look{cursor:default;gap:6px}
+#market #shelves .worn{background:#1c53524d}
+#market #shelves .worn button:disabled{background:#113f3b;color:#81efd4;border-color:#36927e}
+#market #shelves .look button:enabled{touch-action:pan-y}
+#market #shelves .look:before{filter:drop-shadow(0 2px 3px #03060c)}
+#market #shelves[data-slot=hat] .look:before{clip-path:polygon(0 69%,17% 60%,27% 20%,66% 20%,84% 60%,100% 69%,94% 78%,7% 78%)}
+#market #shelves[data-slot=lens] .look:before{clip-path:polygon(0 30%,42% 30%,44% 40%,56% 40%,58% 30%,100% 30%,94% 65%,76% 74%,60% 66%,55% 49%,45% 49%,40% 66%,22% 74%,6% 65%)}
+#market #shelves[data-slot=mitt] .look:before{clip-path:polygon(14% 10%,31% 15%,67% 10%,74% 42%,96% 38%,89% 57%,74% 64%,82% 89%,26% 95%)}
+#market #shelves[data-slot=blade] .look:before{clip-path:polygon(100% 0,95% 24%,44% 68%,62% 83%,51% 89%,30% 77%,9% 97%,0 89%,19% 68%,6% 54%,16% 47%,32% 57%,77% 9%)}
+#market #shelves[data-slot=flash] .look:before{clip-path:polygon(71% 0,6% 57%,42% 53%,21% 100%,94% 37%,57% 39%)}
+@media(max-width:540px){
+ #fashion-tabs:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #market[open]{height:94dvh}
+ #market #fit{flex:0 1 50%;min-height:0}
+ #market #shelves{min-height:0}
+}
+@media(max-height:410px){#market[open]{padding:6px}#market #fashion-tabs button{font-size:13px}#market #fit h3{font-size:13px}#market #shelves .look .try-on{min-width:80px;font-size:14px}}

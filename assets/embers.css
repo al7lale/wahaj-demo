@@ -136,6 +136,11 @@
   font-size: clamp(14px, 1.06vw, 17px);
   line-height: 1.8;
 }
+#second-name{color:#8df6e3;background:#08242ac9;border:1px solid #52d5c26b;border-radius:8px;font:inherit;font-weight:700;padding:0 .5em;margin-inline-start:.45em;line-height:1.45;min-height:0}
+#skill-info{width:min(360px,92vw);padding:18px;background:#111e33;border:1px solid #dfbc72;color:#ffe4a0;border-radius:18px;max-height:88dvh;overflow:auto;text-align:start}
+#skill-info h3{margin:0 0 12px}
+#skill-info p{margin:4px 0 14px;line-height:1.55}
+#skill-info button{width:100%;padding:10px;border-radius:12px;background:#87ecd0;color:#062822;font:inherit;font-weight:bold}
 #skill-name {
   color: var(--honey);
 }

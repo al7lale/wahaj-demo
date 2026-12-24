@@ -63,6 +63,12 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
     assert.equal(await p.locator(".team-face[data-number]").count(),count-1);
   });
   console.log("joined",count,"power clients with teammate bars");
+  // Warrior and Ninja can both use their second technique without a nearby target.
+  if(!natural && !process.argv[4]){
+   await Promise.all(pages.slice(0,2).map(p=>p.tap("#btn-second")));
+   await until(()=>frames.every(a=>a.some(f=>f.players.slice(0,2).every(x=>x.secondCd>0))),"second skill shared cooldown");
+   console.log("PASS synced second skills");
+  }
   if(remote){
    if(process.argv[4]==="watar"){
     await sleep(1850);await pages[1].tap("#btn-skill");

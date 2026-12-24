@@ -1,4 +1,5 @@
 import {openChests} from "./store-service.js";
+import {customize} from "./finery.js";
 import {operate} from "./gear.js";
 import {classes} from "./embers.js";
 import {dayNumber,wardrobe} from "./journey.js";
@@ -57,6 +58,9 @@ export function profile(storage,clock=dayNumber){
   refresh();
   return {
     refresh,get state(){return data},get blocked(){return blocked},
+    customize(job,slot,id,price){
+      return Object.hasOwn(classes,job)&&commit(s=>customize(s,job,slot,id,price));
+    },
     openChests(job,request){return Object.hasOwn(classes,job)&&commit(s=>openChests(s,job,request))},
     gear(job,action){return Object.hasOwn(classes,job)&&commit(s=>operate(s,job,action))},
     bounty(key){

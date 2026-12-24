@@ -1,5 +1,7 @@
 // Local display, audio and input options. Never included in Party frames.
+export const secondKey=p=>p.attackKey==="KeyF"?"KeyJ":"KeyF";
 export const tuningDefaults={
+  exposure:100,
   textScale:100, resolution:100, shadows:true, environment:true, detail:true, effects:true, particles:100,
   cap:0, thermal:false, master:100, musicLevel:100, effectsLevel:100, ambience:30,
   joystick:100, buttons:100, opacity:100, leftHand:false, insetX:0, insetY:0, zone:50,
@@ -50,14 +52,16 @@ export function setupTuning(p,applyQuality,volume){
   function hints(){
     const en=document.documentElement.lang==="en";
     const [attack,dodge,skill,ultimate,camera]=["attack","dodge","skill","ultimate","camera"].map(k=>p[k+"Key"].slice(3));
+    const key=secondKey(p).slice(3);
+    document.querySelector("#btn-second kbd").textContent=key;
     const labels={
-      attack:attack+" / Space",dodge:dodge+" / Shift",skill:skill+" / L",ultimate:ultimate+" / U / Y"
+      attack:attack+" / Space",dodge:dodge+" / Shift",skill:skill+" / L · "+key+" (2)",ultimate:ultimate+" / U / Y"
     };
     for(const field of document.querySelectorAll("[data-hotkey]"))
       field.textContent=labels[field.dataset.hotkey];
     document.getElementById("keys").textContent=en
-      ? "WASD Move · "+attack+" Attack · "+dodge+" Dodge · "+skill+" Skill · "+labels.ultimate+" Ultimate · "+camera+" Camera"
-      : "WASD حركة · "+attack+" هجوم · "+dodge+" تفادي · "+skill+" مهارة · "+labels.ultimate+" قاضية · "+camera+" كاميرا";
+      ? "WASD Move · "+attack+" Attack · "+dodge+" Dodge · "+skill+" Skill · "+key+" Skill 2 · "+labels.ultimate+" Ultimate · "+camera+" Camera"
+      : "WASD حركة · "+attack+" هجوم · "+dodge+" تفادي · "+skill+" مهارة · "+key+" مهارة ٢ · "+labels.ultimate+" قاضية · "+camera+" كاميرا";
     document.getElementById("camera-instructions").textContent=en
       ? "Drag to rotate. Press "+camera+" to switch. Adjust distance in settings. Unlock for wheel controls."
       : "اسحب للتدوير واضغط "+camera+" لتبديل المنظور. اضبط المسافة من الإعدادات، أو افتح القفل لاستخدام العجلة.";
@@ -104,6 +108,13 @@ export function setupTuning(p,applyQuality,volume){
     };
     sync();refresh.push(sync);
   });
+  const brightness=document.createElement("label"),level=document.createElement("input"),value=document.createElement("output");
+  brightness.textContent=english?"Arena brightness":"سطوع الحلبة";
+  Object.assign(level,{id:"opt-exposure",type:"range",min:75,max:160,step:5,value:p.exposure});
+  brightness.append(level,value);
+  node.querySelector("details summary").after(brightness);
+  value.value=level.value+"%";
+  level.oninput=()=>{p.exposure=Number(level.value);value.value=level.value+"%";commit(0)};
   const reset=document.createElement("button");
   reset.type="button";reset.textContent="إعادة ضبط التحكم · Reset controls";
   reset.onclick=()=>{

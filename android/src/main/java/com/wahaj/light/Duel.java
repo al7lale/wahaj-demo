@@ -22,8 +22,12 @@ public final class Duel extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         game=new WebView(this);
+        // Prevent idle dimming while this Activity is visible. System brightness stays user controlled.
+        game.setKeepScreenOn(true);
+        if (android.os.Build.VERSION.SDK_INT >= 29) game.setForceDarkAllowed(false);
         game.setBackgroundColor(0xff101829);
         WebSettings settings=game.getSettings();
+        if (android.os.Build.VERSION.SDK_INT >= 33) settings.setAlgorithmicDarkeningAllowed(false);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);

@@ -20,6 +20,7 @@ export function controls(input) {
     light: !!input.light,
     lightHeld: !!input.lightHeld,
     skill: !!input.skill,
+    second: !!input.second,
     dodge: !!input.dodge,
     ult: input.ult === 0 || input.finisher ? 0 : -1,
   };
@@ -192,12 +193,12 @@ export class Party {
     if (
       player.hero.suit === undefined &&
       Number.isSafeInteger(input.suit) &&
-      input.suit >= -6 &&
+      input.suit >= -14 &&
       input.suit <= 1000000
     )
       this.api.dress(player.hero, input.suit);
     const next = controls(input);
-    for (const key of ["light", "dodge", "skill"]) next[key] ||= player.input[key];
+    for (const key of ["light", "dodge", "skill", "second"]) next[key] ||= player.input[key];
     if (player.input.ult === 0) next.ult = 0;
     player.input = next;
     player.silence = 0;
@@ -235,7 +236,11 @@ export class Party {
     const ready = attack && !h.swing && h.anim !== "skill" && h.anim !== "dodge";
     // Stagger companion skills instead of spending all three bursts on one target.
     const cast = ready && h.cd <= 0 && !rescue && !dodge && !(this.nextBotCast > g.simClock);
-    if (cast) this.nextBotCast = g.simClock + .9;
+    // Hold the second technique for durable enemies or a wounded squad.
+    const needAid = h.job==="roots" && this.players.some(p=>p.hero.alive && p.hero.hp<p.hero.maxHp*.7 && g.dist(h.pos,p.hero.pos)<5);
+    const second = ready && !cast && !rescue && !dodge && !(h.secondCd>0) && !(this.nextBotCast>g.simClock)
+      && (needAid || (h.job!=="roots" && (foe.enemyKind==="boss" || h.hp<h.maxHp*.48) && (h.job!=="tide"||dist<5)));
+    if (cast||second) this.nextBotCast = g.simClock + .9;
     return {
       x: (dx - dz) * Math.SQRT1_2,
       y: -(dx + dz) * Math.SQRT1_2,
@@ -243,6 +248,7 @@ export class Party {
       light: ready,
       lightHeld: attack,
       skill: cast,
+      second,
       ult: ready && c.ultCharge[0] >= 100 && !c.stormT ? 0 : -1,
     };
   }
@@ -374,6 +380,7 @@ export class Party {
       relic:g.authoritative ? c.legend?.element : undefined,
       rank:g.authoritative ? c.legend?.tier : undefined,
       cd: round(hero.cd),
+      secondCd: round(hero.secondCd||0),
       rage: round(c.rageT),
       cdMax: round(hero.cdMax),
       charge: round(c.ultCharge[0]),
@@ -495,7 +502,7 @@ export class Party {
         index !== this.slot &&
         hero.suit === undefined &&
         Number.isSafeInteger(view.suit) &&
-        view.suit >= -6 &&
+        view.suit >= -14 &&
         view.suit <= 1000000
       )
         this.api.dress(hero, view.suit);
@@ -508,6 +515,7 @@ export class Party {
     }
     if (save&&!frame.power) record(g, victory);
     g.active().cd = me.cd;
+    g.active().secondCd = me.secondCd||0;
     g.active().cdMax = me.cdMax;
     g.rageT = me.rage;
     g.ultCharge[0] = me.charge;

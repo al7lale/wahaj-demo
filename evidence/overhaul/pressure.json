@@ -39,34 +39,34 @@
     "rounds": [
       {
         "floor": 1,
-        "seconds": 10.3,
-        "hp": 82,
+        "seconds": 10.8,
+        "hp": 95,
         "cleared": true
       },
       {
         "floor": 2,
-        "seconds": 10.7,
+        "seconds": 10.8,
         "hp": 95,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 10.4,
-        "hp": 93,
+        "seconds": 10.3,
+        "hp": 95,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 11.3,
+        "seconds": 12.1,
         "hp": 95,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 42.8,
+    "seconds": 44,
     "hp": 95,
-    "damageTaken": 31,
-    "perfects": 5,
+    "damageTaken": 18,
+    "perfects": 8,
     "phase": "celebrate"
   },
   {
@@ -109,33 +109,33 @@
     "rounds": [
       {
         "floor": 1,
-        "seconds": 13,
-        "hp": 90,
+        "seconds": 12.7,
+        "hp": 59,
         "cleared": true
       },
       {
         "floor": 2,
-        "seconds": 12.8,
-        "hp": 90,
+        "seconds": 13.9,
+        "hp": 75,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 13.8,
+        "seconds": 11.5,
         "hp": 72,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 13.4,
+        "seconds": 13.8,
         "hp": 88,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 53,
+    "seconds": 51.9,
     "hp": 88,
-    "damageTaken": 18,
+    "damageTaken": 49,
     "perfects": 5,
     "phase": "celebrate"
   },
@@ -144,34 +144,34 @@
     "rounds": [
       {
         "floor": 1,
-        "seconds": 8.7,
+        "seconds": 9.4,
         "hp": 118,
         "cleared": true
       },
       {
         "floor": 2,
-        "seconds": 9.3,
+        "seconds": 8.3,
         "hp": 118,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 7.4,
+        "seconds": 9.2,
         "hp": 118,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 9.2,
+        "seconds": 9.1,
         "hp": 118,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 34.6,
+    "seconds": 35.9,
     "hp": 118,
     "damageTaken": 0,
-    "perfects": 5,
+    "perfects": 4,
     "phase": "celebrate"
   },
   {
@@ -179,33 +179,33 @@
     "rounds": [
       {
         "floor": 1,
-        "seconds": 9.9,
+        "seconds": 9.5,
         "hp": 168,
         "cleared": true
       },
       {
         "floor": 2,
-        "seconds": 10.1,
+        "seconds": 9.7,
         "hp": 168,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 14.2,
-        "hp": 150,
+        "seconds": 13.7,
+        "hp": 168,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 9.6,
-        "hp": 156,
+        "seconds": 8.2,
+        "hp": 168,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 43.8,
-    "hp": 156,
-    "damageTaken": 30,
+    "seconds": 41.1,
+    "hp": 168,
+    "damageTaken": 0,
     "perfects": 9,
     "phase": "celebrate"
   },
@@ -214,34 +214,34 @@
     "rounds": [
       {
         "floor": 1,
-        "seconds": 15.3,
-        "hp": 98,
+        "seconds": 17.4,
+        "hp": 72,
         "cleared": true
       },
       {
         "floor": 2,
-        "seconds": 15.5,
-        "hp": 98,
+        "seconds": 15.6,
+        "hp": 90,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 14.1,
-        "hp": 80,
+        "seconds": 13.6,
+        "hp": 62,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 14,
-        "hp": 98,
+        "seconds": 15.4,
+        "hp": 80,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 58.9,
-    "hp": 98,
-    "damageTaken": 18,
-    "perfects": 5,
+    "seconds": 62,
+    "hp": 80,
+    "damageTaken": 62,
+    "perfects": 9,
     "phase": "celebrate"
   },
   {
@@ -249,33 +249,33 @@
     "rounds": [
       {
         "floor": 1,
-        "seconds": 8.9,
+        "seconds": 7.9,
         "hp": 123,
         "cleared": true
       },
       {
         "floor": 2,
-        "seconds": 7.9,
-        "hp": 110,
+        "seconds": 8.7,
+        "hp": 123,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 10.2,
+        "seconds": 10.4,
         "hp": 123,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 7.8,
-        "hp": 109,
+        "seconds": 7.2,
+        "hp": 123,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 34.7,
-    "hp": 109,
-    "damageTaken": 27,
+    "seconds": 34.1,
+    "hp": 123,
+    "damageTaken": 0,
     "perfects": 6,
     "phase": "celebrate"
   },
@@ -284,34 +284,34 @@
     "rounds": [
       {
         "floor": 1,
-        "seconds": 9.7,
+        "seconds": 9.4,
         "hp": 128,
         "cleared": true
       },
       {
         "floor": 2,
-        "seconds": 10,
+        "seconds": 10.7,
         "hp": 128,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 12.3,
+        "seconds": 13.7,
         "hp": 128,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 10.4,
+        "seconds": 9.1,
         "hp": 128,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 42.5,
+    "seconds": 42.9,
     "hp": 128,
-    "damageTaken": 32,
-    "perfects": 8,
+    "damageTaken": 71,
+    "perfects": 7,
     "phase": "celebrate"
   },
   {
@@ -319,33 +319,33 @@
     "rounds": [
       {
         "floor": 1,
-        "seconds": 11.8,
-        "hp": 95,
+        "seconds": 9.8,
+        "hp": 108,
         "cleared": true
       },
       {
         "floor": 2,
-        "seconds": 10.1,
+        "seconds": 11.5,
         "hp": 108,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 11.5,
+        "seconds": 10.9,
         "hp": 90,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 11.9,
-        "hp": 93,
+        "seconds": 10.6,
+        "hp": 108,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 45.4,
-    "hp": 93,
-    "damageTaken": 46,
+    "seconds": 42.7,
+    "hp": 108,
+    "damageTaken": 18,
     "perfects": 7,
     "phase": "celebrate"
   },
@@ -395,13 +395,13 @@
       },
       {
         "floor": 2,
-        "seconds": 12.3,
+        "seconds": 13.2,
         "hp": 113,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 12.7,
+        "seconds": 11.2,
         "hp": 113,
         "cleared": true
       },
@@ -413,10 +413,10 @@
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 50.8,
+    "seconds": 50.2,
     "hp": 113,
     "damageTaken": 0,
-    "perfects": 7,
+    "perfects": 8,
     "phase": "celebrate"
   },
   {
@@ -437,7 +437,7 @@
       {
         "floor": 3,
         "seconds": 12.7,
-        "hp": 97,
+        "hp": 88,
         "cleared": true
       },
       {
@@ -450,7 +450,7 @@
     "bossDamagePct": 100,
     "seconds": 46,
     "hp": 97,
-    "damageTaken": 9,
+    "damageTaken": 18,
     "perfects": 8,
     "phase": "celebrate"
   },
@@ -459,31 +459,31 @@
     "rounds": [
       {
         "floor": 1,
-        "seconds": 10.1,
+        "seconds": 10,
         "hp": 99,
         "cleared": true
       },
       {
         "floor": 2,
-        "seconds": 8.9,
+        "seconds": 10.3,
         "hp": 99,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 11.1,
+        "seconds": 13.8,
         "hp": 99,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 9.3,
+        "seconds": 8.2,
         "hp": 99,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 39.4,
+    "seconds": 42.2,
     "hp": 99,
     "damageTaken": 18,
     "perfects": 8,
@@ -506,22 +506,22 @@
       },
       {
         "floor": 3,
-        "seconds": 13.7,
+        "seconds": 13.2,
         "hp": 88,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 10.8,
+        "seconds": 8.3,
         "hp": 88,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 43.3,
+    "seconds": 40.2,
     "hp": 88,
-    "damageTaken": 32,
-    "perfects": 7,
+    "damageTaken": 18,
+    "perfects": 6,
     "phase": "celebrate"
   },
   {
@@ -535,13 +535,13 @@
       },
       {
         "floor": 2,
-        "seconds": 10.8,
+        "seconds": 9.7,
         "hp": 91,
         "cleared": true
       },
       {
         "floor": 3,
-        "seconds": 9.7,
+        "seconds": 10.5,
         "hp": 73,
         "cleared": true
       },
@@ -553,7 +553,7 @@
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 40.3,
+    "seconds": 39.9,
     "hp": 89,
     "damageTaken": 18,
     "perfects": 8,
@@ -576,22 +576,57 @@
       },
       {
         "floor": 3,
-        "seconds": 14.5,
+        "seconds": 14.8,
         "hp": 116,
         "cleared": true
       },
       {
         "floor": 4,
-        "seconds": 11.6,
+        "seconds": 11.4,
         "hp": 116,
         "cleared": true
       }
     ],
     "bossDamagePct": 100,
-    "seconds": 48,
+    "seconds": 48.1,
     "hp": 116,
     "damageTaken": 35,
     "perfects": 7,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "watar",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 11,
+        "hp": 94,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 9.5,
+        "hp": 94,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 10.8,
+        "hp": 76,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 11.8,
+        "hp": 93,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 43.2,
+    "hp": 93,
+    "damageTaken": 18,
+    "perfects": 6,
     "phase": "celebrate"
   }
 ]

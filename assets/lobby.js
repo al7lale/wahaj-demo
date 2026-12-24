@@ -1,3 +1,4 @@
+import {secondSkills} from "./second.js";
 import {seal,seals} from "./marks.js";
 import {available,dailyCoins} from "./progression.js";
 import {setupMarket} from "./market.js";
@@ -35,6 +36,25 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     practice.value=key;
     practice.dispatchEvent(new Event("change"));
   }
+  const extra=document.createElement("button"),infoPanel=document.createElement("dialog");
+  extra.type="button";extra.id="second-name";extra.setAttribute("aria-haspopup","dialog");
+  get("skill-name").after(extra);
+  infoPanel.id="skill-info";
+  document.body.append(infoPanel);
+  extra.onclick=()=>{
+    const key=game.discipline,art=secondSkills[key],choice=classes[key];
+    infoPanel.replaceChildren();
+    for(const [tag,text] of [
+      ["h3",choice.name],["strong",choice.skill],["p",choice.line],
+      ["strong",(en?art.en:art.ar)+" · "+art.cd+(en?"s":" ث")],["p",en?art.hintEn:art.hintAr],
+      ["button",en?"Got it":"تم"]
+    ]){
+      const row=document.createElement(tag);row.textContent=text;
+      if(tag==="button")row.onclick=()=>infoPanel.close();
+      infoPanel.append(row);
+    }
+    infoPanel.showModal();
+  };
   const select = (key) => {
     if(!available(game,key))return;
     const choice = classes[key];
@@ -42,6 +62,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     preferences.job = key;
     for (const b of get("classes").children) b.setAttribute("aria-pressed", String(b.dataset.key === key));
     get("skill-name").textContent = choice.skill;
+    extra.textContent=(en?secondSkills[key].en:secondSkills[key].ar)+" ⓘ";
     seal(get("ult-symbol"),key,choice.color);
     get("ult-name").textContent=seals[key][en?1:0];
     get("class-line").textContent = choice.line;
@@ -79,7 +100,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       if(available(game,key))select(key);
       else{
         get("lock-name").textContent=info.name;
-        get("lock-info").textContent=info.skill+" · "+info.line;
+        get("lock-info").textContent=info.skill+" · "+(en?secondSkills[key].en:secondSkills[key].ar)+" · "+info.line;
         get("lock-goal").textContent=rule[key][en?1:0];
         get("lock-practice").onclick=()=>{lock.close();tryJob(key)};
         lock.showModal();
