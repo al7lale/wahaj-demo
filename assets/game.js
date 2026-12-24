@@ -5161,16 +5161,21 @@ export class Wx {
       this.syncHud();
       return;
     }
-    this.party?.revive();
+    const restored = !this.party || this.party.finishRound(this.wave);
     const e = this.releaseSoul(),
       t = this.wave;
     ((this.wave += 1), (this.kills = 0), (this.killGoal = this.goalFor(this.wave)), (this.phase = "hunt"));
     const n = this.active();
     record(this);
-    n.alive && !e && (n.hp = n.maxHp);
+    !this.party && n.alive && !e && (n.hp = n.maxHp);
     for (const r of this.allies) r.alive && (r.hp = r.maxHp);
-    (Ye.heal(), this.vfx.ring(n.pos, new ie("#ffe08a"), 0.2, 3.4, 0.45), this.applyRound(this.wave));
-    const i = this.squadPlan&&this.wave%5===1?this.squadPlan.title[english?1:0]:this.modLabel(this.wave) || "عافية كاملة";
+    if (restored) {
+      Ye.heal();
+      this.vfx.ring(n.pos, new ie("#ffe08a"), 0.2, 3.4, 0.45);
+    }
+    this.applyRound(this.wave);
+    const i = this.squadPlan&&this.wave%5===1?this.squadPlan.title[english?1:0]:this.modLabel(this.wave) || (restored ? "عافية كاملة" :
+      (english ? "Team heals after round " : "شفاء الفريق بعد الجولة ") + Math.ceil(this.wave/5)*5);
     if (
       (this.banner(`الدائرة ${this.wave}`, i, `${this.biomeLabel(this.wave)} · ${Tr[this.roundWave]}`, 1.5),
       !this.dawn && !this.party && t >= 2 && t % 2 === 0)

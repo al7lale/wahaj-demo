@@ -116,10 +116,12 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
   await all(p=>p.waitForSelector(".treasure span"));
   await all(p=>p.tap("#chest-close"));
   await all(p=>p.tap("#round-loot .play-route button:first-child"));
+  for(const p of g.party.players)p.hero.hp=p.hero.maxHp*.65;
   await all(p=>p.tap("#route-next"));
   await until(()=>g.wave===2,"advance");
   await all(p=>p.waitForSelector("#round-loot",{state:"hidden"}));
   assert.ok(g.party.players.every(p=>p.hero.bonus.score>100));
+  assert.ok(g.party.players.every(p=>Math.abs(p.hero.hp/p.hero.maxHp-.65)<.001));
   await sleep(400);await snap("second");
   console.log("PASS timed boss, personal awards, equip & next",g.party.players.map(p=>p.hero.bonus.score),await all(p=>p.evaluate(()=>window.filters)));
   assert.deepEqual(errors,[]);

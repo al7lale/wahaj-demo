@@ -72,6 +72,9 @@ export function bindPower(g,launch){
    brief.replaceChildren();
    const t=g.trial,b=load(),n=g.wave+Number(!!go);
    node(brief,"strong",(go?say("تم اجتياز الراوند ","Cleared round "):say("غنائم الراوند ","Round loot "))+g.wave+" · "+g.biomeLabel(g.wave));
+   if(go&&g.party)node(brief,"small",g.wave%5===0
+     ?say("♥ صحة كاملة للفريق عند المتابعة","♥ Full team heal on continue")
+     :say("♥ شفاء الفريق بعد الفوز بالراوند ","♥ Team heals after clearing round ")+Math.ceil(g.wave/5)*5,"gain");
    if(go&&g.wave%10===0&&g.wave<=30&&b.checkpoint>=n)
      node(brief,"div",say("✓ انفتحت نقطة الرجوع ","✓ Checkpoint ")+n,"gain");
    if(go&&g.wave%5===0){

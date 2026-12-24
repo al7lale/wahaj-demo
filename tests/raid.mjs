@@ -53,12 +53,18 @@ test("team checkpoint, real equipment modifiers and private delivery streams acr
    power.command(r,m,{type:"advance",wave:11,kit:empty});
    assert.equal(m.next,false);
   }
+  a.hero.hp=41;b.hero.hp=b.hero.maxHp*.375;
+  r.members[1].kit=r.members[0].kit;
+  const prevMax=b.hero.maxHp;
   for(const m of r.members.slice(1))advance(r,m);
   server.update(r);assert.equal(g.wave,11);
   advance(r,r.members[0]);server.update(r);
   assert.equal(g.wave,12);assert.equal(g.reading,false);
   assert.equal(r.stage.shape,"bridge");
   assert.equal(a.hero.maxHp,gearedHP);
+  assert.equal(a.hero.hp,41);
+  assert.ok(b.hero.maxHp>prevMax);
+  assert.equal(b.hero.hp,b.hero.maxHp*.375);
  }
 });
 test("boss round, timeout, all live players advance even after a disconnect",async()=>{
@@ -76,9 +82,11 @@ test("boss round, timeout, all live players advance even after a disconnect",asy
    assert.equal(m.due.some(d=>d.kind==="bonus"),false);
    assert.ok(m.due.some(d=>d.kind==="boss"));
  }
+ for(const {hero} of g.party.players)hero.hp=8;
  r.members[2].socket=null;
  for(const m of r.members.slice(0,2))advance(r,m);
  server.update(r);assert.equal(g.wave,11);
+ for(const {hero} of g.party.players)assert.equal(hero.hp,hero.maxHp);
  assert.ok(r.members[2].due.length>0);
 });
 test("delayed, duplicated and reordered loot, atomic save retry and full bag reserve",()=>{

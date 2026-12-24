@@ -347,7 +347,7 @@ for (const size of [2, 3, 4])
     sync();
     host.advanceRound();
     assert.equal(ninja.hero.alive, true);
-    assert.equal(ninja.hero.hp, ninja.hero.maxHp);
+    assert.equal(ninja.hero.hp, Math.ceil(ninja.hero.maxHp * 0.25));
     assert.equal(host.loadout.length, 1);
     sync();
     for (const { hero } of party.players) host.kill(hero);

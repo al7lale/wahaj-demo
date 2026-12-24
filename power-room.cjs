@@ -28,12 +28,14 @@ function prepare(room,g){
  };
  return "power"+Math.min(...room.members.map(m=>checkpoint(m.start)));
 }
-function equip(room){
+function equip(room,refit=false){
  const g=room.game;
  for(const p of g.party.players){
    const h=p.hero,m=room.members[p.index];
+   const previousMax=h.maxHp;
    applyGear(g,h,readKit(m.kit));
-   h.hp=h.maxHp;
+   if(!refit)h.hp=h.maxHp;
+   else if(h.alive&&previousMax!==h.maxHp)h.hp=h.hp/previousMax*h.maxHp;
  }
 }
 function command(room,m,msg){
@@ -56,7 +58,7 @@ function step(room){
        if(m.newKit)m.kit=m.newKit;
        m.newKit=null;m.next=false;
      }
-     equip(room);resume();
+     equip(room,true);resume();
      for(const p of g.party.players){
        p.input=controls({});p.controller.buf=null;p.controller.chainT=0;
        p.hero.pos.set([0,1.9,-1.9,0][p.index],0,p.index===3?2.15:0);

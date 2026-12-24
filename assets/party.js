@@ -170,7 +170,7 @@ export class Party {
       game.vfx.relay = (...args) => {
         if (this.events.length < 36) this.events.push(args);
       };
-      if(!game.trial?.power)game.banner("فريق وهج", "الدائرة ١", "تعودون معًا بعد هزيمة الزعيم", 1.7);
+      if(!game.trial?.power)game.banner("فريق وهج", "الدائرة ١", "تكتمل صحة الفريق بعد كل ٥ جولات", 1.7);
     }
     game.syncHud();
   }
@@ -303,7 +303,12 @@ export class Party {
       player.input = { x: input.x, y: input.y, lightHeld: input.lightHeld, ult: -1 };
     }
   }
-  revive() {
+  finishRound(cleared) {
+    const full = cleared > 0 && cleared % 5 === 0;
+    this.revive(full);
+    return full;
+  }
+  revive(full = true) {
     const up = this.players.filter((p) => p.hero.alive);
     if (up.length === 1 && !this.spent) up[0].revives += this.players.length - 1;
     this.spent = false;
@@ -317,13 +322,15 @@ export class Party {
       const h = player.hero;
       if (!h.alive) {
         this.game.resetHero(h, true);
+        // A downed teammate can rejoin, but field rescue still gives more health.
+        if (!full) h.hp = Math.ceil(h.maxHp * 0.25);
         player.controller.buf = null;
         player.controller.chainT = 0;
         h.iFrame = 1;
         h.pos.set(player.index * 1.6, 0, 0);
       }
       player.input = idle();
-      h.hp = h.maxHp;
+      if (full) h.hp = h.maxHp;
     }
   }
   // Clients receive only positions, combat state and transient visuals, never storage/profile data.

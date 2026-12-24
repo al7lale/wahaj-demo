@@ -37,7 +37,7 @@ export function claim(g,key){
  next(g);return true;
 }
 export function next(g,skip=0){
- const t=g.trial,h=g.active();
+ const t=g.trial,h=g.active(),cleared=g.wave;
  g.clearCombat();t.mines=[];g.wave+=1+skip;g.phase="hunt";g.kills=0;g.killGoal=g.goalFor(g.wave);
  g.burn.clear();g.chill.clear();g.frost.clear();g.shock.clear();
  h.vel.set(0,0,0);h.pos.set(0,0,0);h.reflection=null;h.yaw=-3*Math.PI/4;
@@ -45,7 +45,7 @@ export function next(g,skip=0){
  if(t.id==="rush")h.hp=Math.min(h.maxHp,h.hp+.18*h.maxHp);
  if(t.perks.crest)g.ultCharge[0]=Math.min(100,g.ultCharge[0]+20);
  if(t.power){
-   if(g.party)g.party.revive();
+   if(g.party)g.party.finishRound(cleared);
    else h.hp=Math.min(h.maxHp,h.hp+h.maxHp*(g.wave%10===1?1:.18));
    g.reading=false;
  }
