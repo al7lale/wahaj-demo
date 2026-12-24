@@ -13,8 +13,10 @@ const read = key => {try{return localStorage.getItem(key)}catch{return null}};
 const write = (key,value) => {try{localStorage.setItem(key,value)}catch{}};
 const hidden = document.getElementById("skip-language");
 const saved = read(choice);
-hidden.checked = read(skipKey) === "1" && valid(saved);
-hidden.onchange = () => write(skipKey, hidden.checked ? "1" : "0");
+// Older releases wrote "0" even when the player never chose to be prompted.
+hidden.checked = read(skipKey) !== "ask";
+document.getElementById("language-hide").checked=hidden.checked;
+hidden.onchange = () => write(skipKey, hidden.checked ? "1" : "ask");
 
 function launch(lang) {
   document.documentElement.lang=lang;
@@ -29,7 +31,7 @@ function launch(lang) {
     failure.classList.add("on");
   });
 }
-if (valid(params.get("lang")) || hidden.checked || params.has("debug")) {
+if (valid(params.get("lang")) || (valid(saved)&&hidden.checked) || params.has("debug")) {
   launch(valid(params.get("lang")) ? params.get("lang") : saved==="en"?"en":"ar");
 } else {
   const buttons=dialog.querySelectorAll("button[data-language]");

@@ -28,7 +28,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.reload();await p.waitForSelector("#start:enabled");await p.tap('#open-tree');
  assert.match(await p.textContent("#mastery"),/1\/5/);await p.tap("#tree .accept");
  await p.tap('[data-key="ninja"]');await p.tap('#open-tree');assert.match(await p.textContent("#mastery"),/0\/5/);
- await p.tap("#tree .accept");await p.tap("#start");await p.waitForSelector("body.playing #btn-skill");await p.waitForTimeout(1950);await snap("ninja");
+ await p.tap("#tree .accept");await p.tap("#start");
+ await p.getByRole("button",{name:"بدء جولة جديدة",exact:true}).tap();
+ await p.waitForSelector("body.playing #btn-skill");await p.waitForTimeout(1950);await snap("ninja");
  assert.deepEqual(errors,[]);console.log("PASS touch, shield, boss reward, XP purchase, reload and independent ranks")
  }finally{await b.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

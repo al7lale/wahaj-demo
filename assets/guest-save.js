@@ -1,6 +1,6 @@
 // Persist only existing progression records. Room state, controls, names, play traces
 // and live entities never enter sync. Treat currency, purchases and XP as one ledger.
-export const version="1.1.0";
+export const version="1.1.1";
 const keys=["wahaj-expedition-v1","wahaj-ii-embers","wahaj-best","wahaj-forge-v1","wahaj-journey-v1"];
 const localOnly=["wahaj-season-1","wahaj-trace-v1","wahaj-profile","wahaj-friendly-podium-1","wahaj-open"];
 const read=(storage,list)=>Object.fromEntries(list.map(k=>[k,storage.getItem(k)??null]));

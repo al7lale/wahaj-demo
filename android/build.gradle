@@ -3,6 +3,9 @@ buildscript {
     dependencies { classpath 'com.android.tools.build:gradle:8.13.0' }
 }
 apply plugin: 'com.android.application'
+// The same value is shown in the lobby, in combat and on local feedback reports.
+def releaseVersion = file('../assets/guest-save.js').getText('UTF-8').find(/export const version="(\d+\.\d+\.\d+)"/) { all, value -> value }
+if (!releaseVersion) throw new GradleException('Missing Wahj version')
 android {
     namespace 'com.wahjstudio.wahj'
     compileSdk 36
@@ -11,8 +14,8 @@ android {
         applicationId 'com.wahjstudio.wahj'
         minSdk 28
         targetSdk 36
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName releaseVersion
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

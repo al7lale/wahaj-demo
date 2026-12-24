@@ -19,7 +19,7 @@ async function test(n, scenario = {}) {
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const url = "http://127.0.0.1:" + server.address().port + "/?debug=1&safe=1";
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH,
-    args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"] });
+    args:["--enable-unsafe-swiftshader","--use-angle="+(process.env.TEST_ANGLE||(process.platform==="win32"?"d3d11":"swiftshader"))] });
   const errors = [];
   const pages = [];
   const all = fn => Promise.all(pages.map(fn));

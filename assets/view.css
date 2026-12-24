@@ -292,6 +292,13 @@ svg[data-art]{display:block;width:100%;height:100%;pointer-events:none}
 
 /* Quiet combat layout; a single tap restores secondary information. */
 #hud #hud-more{display:flex;align-items:center;justify-content:center;min-width:46px;min-height:44px;color:#ffe4ae;background:#111c30e0;border:1px solid #e7bd7060;border-radius:11px;letter-spacing:1px}
+/* Keep the build number inside the existing corner control, even on narrow phones. */
+.build-badge{pointer-events:none;font:600 11px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
+.lobby>header{position:relative}
+.lobby .build-badge{position:absolute;right:0;top:3px;border:1px solid #ffdc9340;background:#091324bf;color:#e1ccaa;padding:3px 7px;border-radius:8px}
+#hud #hud-more{flex-direction:column;line-height:1;padding:3px 5px;gap:2px}
+#hud-more .build-badge{color:#d3dfec;font-size:10px}
+#hud-more[aria-expanded=true] .build-badge{color:#23334a}
 #hud #hud-more[aria-expanded=true]{color:#172333;background:#ffcd74}
 #hud #leftmeta:not(.expanded) :is(#feedback-menu,#mute,#helpmini,#squad,#legend,#compare-light){display:none!important}
 #hud #leftmeta:not(.expanded) #combo span{display:none}

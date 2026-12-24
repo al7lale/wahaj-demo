@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{
   }else{
   await p.goto("http://127.0.0.1:"+server.address().port+"/");
   await p.waitForSelector("#title.on");
-  await p.tap("#language-hide");await p.tap('[data-language="ar"]');
+  assert.ok(await p.isChecked("#language-hide"));await p.tap('[data-language="ar"]');
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated");
   await context.setOffline(true);
   await p.reload({waitUntil:"domcontentloaded"});

@@ -70,7 +70,8 @@ test("boss windup visible before damage, clean disposal; skill stop capped at 45
   const before=h.hp;g.updateTelegraphs(.35);assert.equal(h.hp,before);
   assert.deepEqual(shown[0],[.5,true]);g.updateTelegraphs(.36);
   assert.ok(h.hp<before);assert.equal(shown.at(-1),"removed");
-  const x=run(),u=x.enemies[0],p=x.active();u.hp=u.maxHp=500;
+  // Use an unshielded target. A random frontline guard can legitimately block this hit.
+  const x=run(),u=x.spawnEnemy("brute",0,2),p=x.active();u.hp=u.maxHp=500;
   x.damage(u,55,p.pos,0,0,0,0,p.accent,null,true,true,p,true);
   assert.ok(u.skillFlash&&x.hitStop>0&&x.hitStop<=.045);
 });

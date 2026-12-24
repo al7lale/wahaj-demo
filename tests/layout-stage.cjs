@@ -25,7 +25,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
       }
     };
     await p.goto("http://127.0.0.1:"+server.address().port+"/");
-    await tap("language-hide");await p.tap('[data-language="ar"]');
+    assert.ok(await p.isChecked("#language-hide"));await p.tap('[data-language="ar"]');
     await p.waitForSelector("#start:enabled");await tap("start");await snap("welcome");
     await tap("welcome-adjust");await snap("confirm");
     assert.equal(await p.textContent("#view-close span"),"حفظ");

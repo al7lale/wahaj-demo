@@ -1,3 +1,4 @@
+import {R as V} from "./three-runtime.js";
 import {startTrial} from "./trials.js";
 import {attach} from "./regalia.js";
 import {tierOf} from "./rounds.js";

@@ -112,7 +112,10 @@ const server=require("../lan.cjs")();
  await page.setViewportSize({width:844,height:390});
  await page.reload();
  await wait(()=>window.__WAHAJ?.ready);
- await page.tap("#start");await wait(()=>window.__view?.mode==="first");
+ await page.tap("#start");
+ // unlockPath persisted a solo checkpoint before the practice session.
+ await page.getByRole("button",{name:"بدء جولة جديدة",exact:true}).tap();
+ await wait(()=>window.__view?.mode==="first");
  await page.keyboard.press("c");await frame();
  assert.equal((await view()).distance,14.5);
  await page.evaluate(()=>document.getElementById("camera-debug").hidden=false);await frame();await snap("diagnostics");

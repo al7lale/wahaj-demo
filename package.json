@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "lan": "node lan.cjs",
-    "test": "node --test --test-concurrency=1 tests/simulation.mjs tests/cache.mjs tests/director.mjs tests/arena.mjs tests/hazards.mjs tests/formations.cjs tests/coop-simulation.cjs && node tests/ranks.mjs",
-    "test:browser": "node tests/mobile.cjs && node tests/language.cjs && node tests/practice.cjs && node tests/camera.cjs && node tests/arena-browser.cjs && node tests/realms.cjs && node tests/objectives.cjs && node tests/hazards.cjs",
+    "test": "node --test --test-concurrency=1 tests/simulation.mjs tests/cache.mjs tests/director.mjs tests/arena.mjs tests/hazards.mjs tests/formations.cjs tests/coop-simulation.cjs tests/v11.mjs tests/v111.mjs && node tests/ranks.mjs",
+    "test:browser": "node tests/mobile.cjs && node tests/language.cjs && node tests/practice.cjs && node tests/camera.cjs && node tests/arena-browser.cjs && node tests/realms.cjs && node tests/objectives.cjs && node tests/hazards.cjs && node tests/v11-touch.cjs && node tests/v111-touch.cjs",
     "test:party": "node tests/coop-combat.cjs && node tests/coop.cjs 4 && node tests/coop-latency.cjs && node tests/rescue-latency.cjs && node tests/coop-routes.cjs",
     "test:webkit": "node tests/webkit.cjs",
     "test:soak": "node tests/endurance.cjs 1800"

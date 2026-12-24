@@ -57,7 +57,7 @@ function heal(g,u,amount){
 }
 
 export function castSecond(g,h){
- if(!h?.alive || !Object.hasOwn(secondSkills,h.job) || h.kind!=="hero" ||
+ if(!h?.alive || !Object.hasOwn(secondSkills,h.job) || (h.kind!=="hero"&&!h.driven) ||
     ["dead","dodge","finisher","hit","skill"].includes(h.anim))return false;
  const p=h.pos,c=h.accent,v=g.vfx,now=g.simClock,job=h.job;
  const range=({archer:15,shadow:8,lancer:8,mage:10,ninja:12,wameed:10,mirror:8,dragon:3.5,tayf:4.5,roots:5,tide:5,watar:5})[job]??6;

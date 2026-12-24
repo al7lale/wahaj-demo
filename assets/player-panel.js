@@ -21,6 +21,7 @@ function panel(id,title,html){
   document.body.append(box);return box;
 }
 export function setupPanels(game,classes,release){
+  for(const badge of document.querySelectorAll(".build-badge"))badge.textContent="v"+version;
   const saveTitle=label("الحساب والحفظ","Account & Save");
   const report=panel("report",feedback(),`
     <label>${label("التصنيف","Category")}<select id="topic">${[["خلل","Bug"],["اقتراح","Suggestion"],["توازن","Balance"],["أخرى","Other"]].map(pair=>"<option>"+label(...pair)+"</option>").join("")}</select></label>
@@ -49,14 +50,15 @@ export function setupPanels(game,classes,release){
     const action=get(id);action.textContent=feedback();
     action.onclick=()=>{
       release();
-      resume=game.mode==="playing"&&!game.party&&!game.paused;
+      const local=!game.party||game.party.players.every((p,i)=>i===0||p.bot);
+      resume=game.mode==="playing"&&local&&!game.paused;
       if(resume)game.paused=true;
       if(id==="feedback-menu"&&get("leftmeta").classList.contains("expanded"))get("hud-more").click();
       get("diagnostics").textContent=[(en?"Wahj":"وهج")+" "+version,mode(game),classes[game.discipline].name].join(" · ");
       invalidate();report.showModal();report.scrollTop=0;
     };
   }
-  report.onclose=()=>{if(resume)game.paused=false;resume=false;release();note.value=manual.value="";get("topic").selectedIndex=0};
+  report.onclose=()=>{if(resume)game.paused=false;resume=false;release();manual.value=""};
   const word=label("حذف","DELETE");
   const guest=panel("account",saveTitle,`
     <p id="save-state"></p>

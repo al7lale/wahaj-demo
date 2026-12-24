@@ -97,9 +97,10 @@ export function choose(g){
  if(t.id==="rush")return next(g);
  if(t.choices)return;
  t.choices=draw(t);g.reading=true;
+ const fallback=t.choices[0];
  g.narrate?.(say("بركة الفجر","Dawn blessing"),say("اختر بركة واحدة","Choose one blessing"),
-  say("للمحاولة الحالية · موجة ","This run · wave ")+(g.wave+1),
-  t.choices.map(k=>[cards[k][en?1:0],()=>claim(g,k)]));
+  say("للمحاولة الحالية · موجة ","This run · wave ")+(g.wave+1)+say(" · رجوع يختار الأولى"," · Back picks the first"),
+  t.choices.map(k=>[cards[k][en?1:0],()=>claim(g,k)]),null,()=>claim(g,fallback));
 }
 export function bindTrials(g,launch){
  const btn=document.getElementById("trials");

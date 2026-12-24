@@ -27,7 +27,7 @@ import { groundHeight, groundWarning } from "./arena.js";
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { secondSkills, castSecond } from "./second.js";
 import { adorn, flourish } from "./finery.js";
-import { tuningDefaults, setupTuning, secondKey } from "./tuning.js";
+import { tuningDefaults, setupTuning, secondKey, qualityGovernor } from "./tuning.js";
 import { enemyMark, equipInsignia, trimWeapon } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
@@ -1837,7 +1837,7 @@ function groundUnit(s,tilt){
   s.marker.position.set(0,(.055-s.hop-s.hover)/s.scale,0).applyQuaternion(inverse);
 }
 function At(s) {
-  if(s.spirit){s.rig.visible=!!s.driven;s.spirit.visible=!s.driven;s.spirit.position.y=1.12+.09*Math.sin(s.animT*5);}
+  if(s.spirit){s.pose.visible=s.rig.visible=!!s.driven;s.spirit.visible=!s.driven;s.spirit.position.y=1.12+.09*Math.sin(s.animT*5);}
   const rally=s.joinLeft&&preferences.motion ? .42*Math.sin(Math.PI*s.joinLeft/1.2) : 0;
   const e = s.hop + s.hover+rally;
   s.root.position.set(s.pos.x, e + groundHeight(s.root.parent, s.pos.x), s.pos.z);
@@ -1855,15 +1855,15 @@ function At(s) {
   const i = s.alive && s.root.visible;
   s.marker.visible = i;
   if(s.elementBand)s.elementBand.visible=i&&s.team!=="ally";
-  const friendly=s.teammate || s.team==="ally"&&s.kind!=="hero";
-  const o=s.enemyKind==="boss"&&!friendly;
+  const friendly=!s.driven&&(s.teammate || s.team==="ally"&&s.kind!=="hero");
+  const o=s.enemyKind==="boss"&&!friendly&&!s.driven;
   const before=s.enemyKind==="boss"?unitColors.boss:unitColors.enemy;
-  const color=friendly?unitColors.ally:s.kind==="hero"?unitColors.player:before;
+  const color=s.driven?unitColors.player:friendly?unitColors.ally:s.kind==="hero"?unitColors.player:before;
   s.marker.material.color.setHex(color);
-  if(s.joinLeft>1.02)s.marker.material.color.lerp(Hc.setHex(before),(s.joinLeft-1.02)/.18);
+  if(friendly&&s.joinLeft>1.02)s.marker.material.color.lerp(Hc.setHex(before),(s.joinLeft-1.02)/.18);
   s.marker.scale.setScalar(1+rally);
   groundUnit(s,t);
-  if(friendly&&s.kind==="enemy"){
+  if((friendly||s.driven)&&s.kind==="enemy"){
     const badge=s.allyBadge??=s.root.getObjectByName("status-pip");
     badge.visible=i&&!s.driven;
     badge.position.y=s.spirit?1.8:2.22;
@@ -3587,7 +3587,7 @@ export class Wx {
       if(!t)return;
     }
     if(e.kind==="hero"&&e.soloPlate>0&&t>0)t=Math.max(1,Math.round(t*(1-e.soloPlate)));
-    if(e.kind==="hero"&&e.job==="warrior"&&e.sunWard>0&&this.simClock<e.sunUntil&&t>0){
+    if((e.kind==="hero"||e.driven)&&e.job==="warrior"&&e.sunWard>0&&this.simClock<e.sunUntil&&t>0){
       const block=Math.min(t,e.sunWard);
       e.sunWard-=block;t-=block;
       this.vfx.ring(e.pos,e.accent,.5,1.65,.21);
@@ -3652,6 +3652,7 @@ export class Wx {
       }
     }
     if (e === this.pilot()) this.onLocalHit?.(n.x-e.pos.x,n.z-e.pos.z);
+    if(e.driven&&t>0)e.iFrame=Math.max(e.iFrame,.42);
     ((e.hp -= t), (e.flash = 1));
     if(u && d && t>0 && source?.customTrail)flourish(this,source,e);
     if(this.training && this.livePractice && e===this.active() && e.hp<=0){
@@ -3699,7 +3700,7 @@ export class Wx {
         for(let j=1;j<=3;j++)this.vfx.spark(vt(e.pos,.75+.16*j).addScaledVector(new R(_/f,0,m/f),.24*j),l);
       }
     } else
-      e.team === "ally"
+      e.team === "ally" && !e.driven
         ? ((e.anim = "hit"),
           (e.animT = 0),
           Ye.hit(!1, 1),
@@ -3841,6 +3842,13 @@ export class Wx {
       return;
     }
     ((this.soulUsed = !0), (this.possessed = n), (n.driven = !0));
+    // Borrow the matching weapon kit for this life only. Keep the saved hero unchanged.
+    n.job=({axe:"heavy",staff:"mage",spear:"lancer"})[n.style]||"warrior";
+    n.cdMax=classes[n.job].cd;
+    n.cd=n.secondCd=n.joinLeft=n.hop=0;
+    n.swing=null;n.anim="idle";n.animT=0;n.superArmor=false;
+    n.vel.set(0,0,0);
+    At(n);
     const i = this.active();
     ((i.alive = !1),
       (i.hp = 0),
@@ -4533,11 +4541,10 @@ export class Wx {
         else if (((t.t += e), this.paintWarning(t), t.kind === "ring")) {
           const i = Math.max(.35, Math.min(1, t.t / t.dur) * t.radius);
           // Each team member crosses the wave independently. A dodge also consumes that crossing.
-          const crossed = this.party ? (t.crossed ??= new Set()) : null;
-          if (!t.hit) for (const r of this.friendlies()) {
-            if (crossed?.has(r) || Math.abs(this.dist(r.pos, t.pos) - i) >= .74) continue;
-            if (crossed) crossed.add(r);
-            else t.hit=true;
+          const crossed = t.crossed ??= new Set();
+          for (const r of this.friendlies()) {
+            if (crossed.has(r) || Math.abs(this.dist(r.pos, t.pos) - i) >= .74) continue;
+            crossed.add(r);
             this.hurtFriend(r, t.dmg, t.knock, t.pos);
           }
           t.t >= t.dur && (t.done = !0);
@@ -5000,7 +5007,7 @@ export class Wx {
     // Raise incoming party pressure before individual guard, armour and dodge checks.
     if(this.party && e.kind==="hero" && this.phase==="hunt" && t>0) t=Math.round(t*1.12);
     e.alive &&
-      (e.kind === "hero"
+      (e.kind === "hero" || e.driven
         ? (this.remoteFighters.find((p) => p.hero === e)?.controller ?? this).tryDamagePlayer(t, n, i)
         : this.damage(e, t, i, n, 0.16, 0, 0, Er, null, !1));
   }
@@ -5096,7 +5103,7 @@ export class Wx {
     if(unit)wr(unit);
     return On(this.wave,this.lib,idx);
   }
-  beginBoss() {
+  beginBoss(skipScene=false) {
     if (this.phase !== "hunt") return;
     const q=this.trial?.encounter;
     if(q?.foe)return;
@@ -5108,7 +5115,7 @@ export class Wx {
       if(this.narrate&&this.shard&&!this.shard.asked){
         this.shard.asked=true;
         this.narrate(masters[this.wave-1],"الناس بأمان. هل تقبل اختبار الحارس؟","المبارزة اختيارية",[
-          ["واجه الحارس",()=>{this.shard.duel=true;this.beginBoss()}],["تابع القصة",()=>this.beginBoss()]]);
+          ["واجه الحارس",()=>{this.shard.duel=true;this.beginBoss()}],["تابع القصة",()=>this.beginBoss()]],null,()=>this.beginBoss(true));
         return;
       }
       // Preserve recruited allies. Completing a rescue clears the scene without a kill reward.
@@ -5116,7 +5123,7 @@ export class Wx {
       for(const shot of this.projectiles)shot.life=0;
       for(const warning of this.telegraphs)warning.done=true;
       this.phase="celebrate";this.celebrateT=1;
-      rememberTrace(this);Ye.win();finishChapter(this);return;
+      rememberTrace(this);Ye.win();finishChapter(this,skipScene);return;
     }
     this.phase = "boss";
     this.champion = -1;
@@ -6771,7 +6778,7 @@ export class Wx {
   }
   hintLine() {
     if (this.wave > 1 || this.training || this.phase !== "hunt") return "";
-    return this.hintT > 2 ? "اضغط مطوّلًا على هجوم" : "تفادَ الدوائر الحمراء";
+    return this.hintT > 2 ? "اضغط مطوّلًا على هجوم" : "تفادَ الموجة المتحركة، والحلقة الثابتة تحدد الزعيم";
   }
   banner(e, t, n, i) {
     ((this.bannerK = e), (this.bannerB = t), (this.bannerS = n), (this.bannerT = i));
@@ -8029,19 +8036,17 @@ async function ev(s) {
     ge("#story").addEventListener("click",()=>{
       a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true);f()});
     }),
-    ge("#start").addEventListener("click", () => {
+    ge("#start").addEventListener("click", () => confirmSolo(()=>{
       if (Na.has("debug") && /^\d{1,10}$/.test(Na.get("seed"))) a.nextRunSeed=Number(Na.get("seed"))>>>0;
       a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun();f()});
-    }),
-    ge("#again").addEventListener("click", () => {
+    })),
+    ge("#again").addEventListener("click", () => confirmSolo(()=>{
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,a.story,a.tower,a.dawn?a.wave:0,a.echo?.frames,a.trial?.id), f(), _.classList.remove("on"));
-    }));
+    },a.soloAdventure())));
   let autoLevel = window.devicePixelRatio > 2 ? "medium" : "high";
   let lowScale = 1;
-  let sampleStart = 0,
-    frames = 0,
-    slow = 0,
-    fast = 0;
+  let sampleStart = 0, frames = 0;
+  const governor=qualityGovernor();
   // Windows WebKit can detach a presented WebGL surface on buffer resize.
   // Use one equal-area backing square across rotations on this port only.
   // CSS fits the surface to the window. Projection still uses the live aspect.
@@ -8075,7 +8080,8 @@ async function ev(s) {
       pool.geo.setDrawRange(0,pool.capacity);
       for(let j=pool.capacity;j<pool.parts.length;j++) pool.parts[j].life=0;
     }
-    sampleStart = frames = slow = fast = 0;
+    sampleStart = frames = 0;
+    governor.reset();
   }
   function monitor(now) {
     if (!sampleStart) {
@@ -8091,20 +8097,20 @@ async function ev(s) {
     sampleStart = now;
     frames = 0;
     if (preferences.thermal || preferences.quality !== "auto" || Na.get("safe") === "1") return;
-    slow = fps < Math.min(44,(preferences.cap||60)*.86) ? slow + 1 : 0;
-    fast = fps >= Math.min(58,(preferences.cap||60)*.965) ? fast + 1 : 0;
+    const step=governor.sample(fps,preferences.cap);
+    if(!step)return;
     // Only scale the drawing buffer on sustained overload. The UI stays at CSS
     // resolution. Recover in smaller steps after a longer stable period.
-    if (autoLevel==="low" && slow>=2 && fps<24 && lowScale>.72) {
+    if (autoLevel==="low" && step<0 && lowScale>.72) {
       lowScale=Math.max(.72,lowScale-.14);
       applyQuality();
-    } else if (autoLevel==="low" && fast>=6 && lowScale<1) {
+    } else if (autoLevel==="low" && step>0 && lowScale<1) {
       lowScale=Math.min(1,lowScale+.14);
       applyQuality();
-    } else if (slow >= 2 && autoLevel !== "low") {
+    } else if (step<0 && autoLevel !== "low") {
       autoLevel = autoLevel === "high" ? "medium" : "low";
       applyQuality();
-    } else if (fast >= 8 && autoLevel !== "high") {
+    } else if (step>0 && autoLevel !== "high") {
       autoLevel = autoLevel === "low" ? "medium" : "high";
       applyQuality();
     }
@@ -8126,15 +8132,27 @@ async function ev(s) {
     Mr();
     Ye.ui();
   });
-  ge("#continue").onclick = () => {
+  function confirmSolo(start,solo=true){
+    const save=solo&&a.checkpoint();
+    if(!save)return start();
+    a.narrate(english?"Saved run":"جولة محفوظة",
+      classes[save.job].name+(english?" · Round ":" · الجولة ")+save.wave,
+      english?"New progress will replace this save from round 2.":"التقدّم الجديد سيستبدل هذا الحفظ من الجولة الثانية.",[
+        [english?"Continue Saved Run":"إكمال الجولة المحفوظة",resumeSolo],
+        [english?"Start New Run":"بدء جولة جديدة",start],
+        [english?"Cancel":"إلغاء",()=>{}]
+      ]);
+  }
+  ge("#continue").onclick = resumeSolo;
+  function resumeSolo(){
     const save = a.checkpoint();
     if (!save) return;
     ge('#classes [data-key="' + save.job + '"]').click();
     Mr();
     u.releaseAll();
     a.setProfile(I, M.value, E, A);
-    if (a.resumeRun()) f();
-  };
+    if (a.resumeRun()){f();_.classList.remove("on")}
+  }
   setupSeason(a);
   const practiceClass = ge("#practice-class"),
     practiceArt = ge("#practice-art");
@@ -8311,9 +8329,9 @@ async function ev(s) {
       Mr();
       a.paused = !1;
     }),
-    ge("#restart").addEventListener("click", () => {
+    ge("#restart").addEventListener("click", () => confirmSolo(()=>{
       ((a.paused = !1), a.startRun(false,a.story,a.tower,a.dawn?a.wave:0,a.echo?.frames,a.trial?.id), f());
-    }),
+    },a.soloAdventure())),
     ge("#retitle").addEventListener("click", () => {
       a.reading=false;
       if(a.trial?.power)a.showBoxExit?.();
@@ -8692,25 +8710,25 @@ function nv(s, e) {
           M.appendChild(E));
       }));
   }
-  const skill=ge("#btn-skill");
-  if(skill.dataset.job!==s.discipline && classes[s.discipline]){
-    const {skill:title}=classes[s.discipline];
-    skill.dataset.job=s.discipline;
+  const skill=ge("#btn-skill"),pilot=s.pilot(),job=pilot.driven?pilot.job:s.discipline;
+  if(skill.dataset.job!==job && classes[job]){
+    const {skill:title}=classes[job];
+    skill.dataset.job=job;
     skill.setAttribute("aria-label",title);skill.title=title;
-    skill.querySelector("span").innerHTML=sigil(s.discipline,0);
+    skill.querySelector("span").innerHTML=sigil(job,0);
   }
-  const extra=ge("#btn-second"), art=secondSkills[s.discipline];
-  if(art && extra.dataset.job!==s.discipline){
+  const extra=ge("#btn-second"), art=secondSkills[job];
+  if(art && extra.dataset.job!==job){
     const title=english?art.en:art.ar;
-    extra.dataset.job=s.discipline;
+    extra.dataset.job=job;
     extra.setAttribute("aria-label",title);
     extra.title=title+" · "+(english?art.hintEn:art.hintAr);
-    extra.querySelector("span").innerHTML=sigil(s.discipline,1);
+    extra.querySelector("span").innerHTML=sigil(job,1);
   }
-  const cooldown=s.active()?.secondCd||0;
+  const cooldown=pilot.secondCd||0;
   if(art){
     const cd=ge("#secondCd");
-    cd.style.setProperty("--p",Math.min(100,100*cooldown/(art.cd*(1-.03*(s.active()?.masteryRank||0))))+"%");
+    cd.style.setProperty("--p",Math.min(100,100*cooldown/(art.cd*(1-.03*(pilot.masteryRank||0))))+"%");
     hudText(cd,cooldown>0?String(Math.ceil(cooldown)):"");
   }
   const h = ge("#skillCd"),

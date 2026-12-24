@@ -73,15 +73,15 @@ function scene(g,decision,onExit){
  const next=g.wave===4?say("الخاتمة","Epilogue"):say("إلى ","To ")+chapters[g.wave][en?6:4];
  function show(i){
    const actions=i?[[next,onExit]]:[[say("تابع","Continue"),()=>show(1)],[say("تخطَّ المشهد","Skip scene"),onExit]];
-   g.narrate(lines[i][0],lines[i][1],g.storySaved?chapters[g.wave-1][en?6:4]+" · "+(i+1)+"/2":say("تعذّر الحفظ","Save failed"),actions,plate(g.wave,decision));
+   g.narrate(lines[i][0],lines[i][1],g.storySaved?chapters[g.wave-1][en?6:4]+" · "+(i+1)+"/2":say("تعذّر الحفظ","Save failed"),actions,plate(g.wave,decision),onExit);
  }
  show(0);
 }
-export function finishChapter(g){
- const done=decision=>{
+export function finishChapter(g,skipScene=false){
+ const done=(decision,skip=skipScene)=>{
    const ok=g.account.dawnWin(g.wave,decision);
    g.storySaved=ok;
-   scene(g,decision,()=>{
+   const exit=()=>{
    if(g.wave===4){
      g.ending=decision;g.phase="complete";g.mode="victory";g.endDelay=0;g.syncHud();
    }else{
@@ -89,26 +89,39 @@ export function finishChapter(g){
        [say("عاد صوت ابنتي!","I hear her voice!"),say("انفتح طريق الرماد","The ash road opens"),say("نجا أهل المدينة","The city is safe")][g.wave-1],
        memories[g.wave-1],2.8);g.celebrateT=.45;
    }
-   });
+   };
+   if(skip)exit();else scene(g,decision,exit);
  };
  if(g.wave<4)return done(g.shard?.peace?"peace":"fight");
- g.narrate?.(say("عودة التوازن","Balance returns"),say("راوي المنارات — كيف نحفظ النصفين؟","Keeper — How shall we keep both halves?"),say("اختر عهد الفجر","Choose a covenant"),[
+ g.narrate?.(say("عودة التوازن","Balance returns"),say("راوي المنارات — كيف نحفظ النصفين؟","Keeper — How shall we keep both halves?"),say("رجوع: وزّع النور","Back: share the light"),[
  [say("وزّع النور على البيوت","Share the light"),()=>done("share")],
  [say("احرس الليل مع المرآة","Guard the night"),()=>done("watch")]
- ]);
+ ],null,()=>done("share",true));
 }
 export function bindDawn(game,start){
  const by=id=>document.getElementById(id),dialog=by("chronicle");
  document.body.append(dialog);
- dialog.oncancel=e=>e.preventDefault();
- game.narrate=(title,speech,goal,options,art)=>{
+ // Button callbacks may open a second scene before the browser dispatches close.
+ let current=null;
+ function settle(action){
+   if(!current)return;
+   const dismiss=current.dismiss;
+   current=null;
+   game.reading=false;
+   if(dialog.open)dialog.close();
+   (action??dismiss)?.();
+ }
+ dialog.oncancel=e=>{e.preventDefault();settle()};
+ dialog.onclose=()=>{if(!dialog.open)settle()};
+ game.narrate=(title,speech,goal,options,art,dismiss)=>{
+   const page=current={dismiss};
    dialog.querySelector("svg")?.remove();dialog.classList.toggle("cinematic",!!art);
    if(art)dialog.insertAdjacentHTML("afterbegin",art);
    game.reading=true;
    by("chron-name").textContent=title;by("chron-speech").textContent=speech;by("chron-goal").textContent=goal;
    by("chron-actions").replaceChildren(...options.map(([label,fn])=>{
      const b=document.createElement("button");b.textContent=label;
-     b.onclick=()=>{dialog.close();game.reading=false;fn()};return b;
+     b.onclick=()=>{if(page===current)settle(fn)};return b;
    }));
    dialog.showModal();dialog.scrollTop=0;
  };

@@ -3,10 +3,36 @@ export const secondKey=p=>p.attackKey==="KeyF"?"KeyJ":"KeyF";
 export const tuningDefaults={
   exposure:100,
   textScale:100, resolution:100, shadows:true, environment:true, detail:true, effects:true, particles:100,
-  cap:0, thermal:false, master:100, musicLevel:100, effectsLevel:100, ambience:30,
+  cap:60, thermal:false, master:100, musicLevel:100, effectsLevel:100, ambience:30,
   joystick:100, buttons:100, opacity:100, leftHand:false, insetX:0, insetY:0, zone:50,
   attackKey:"KeyJ", dodgeKey:"KeyK", skillKey:"KeyE", ultimateKey:"KeyQ", cameraKey:"KeyC",
 };
+// One sample per 1.25 seconds. Fall back quickly on sustained pressure.
+// Repeated drops extend the recovery period so marginal GPUs do not hunt.
+export function qualityGovernor(){
+  let slow=0,fast=0,hold=0,penalty=0;
+  return {
+    reset(){slow=fast=0},
+    sample(fps,cap){
+      const target=Math.min(cap||60,60);
+      if(hold>0)hold--;
+      slow=fps<target*.88?slow+1:0;
+      fast=fps>=target*.98?fast+1:0;
+      if(slow>=3||slow>=2&&fps<target*.7){
+        slow=fast=0;
+        penalty=Math.min(36,penalty+12);
+        hold=penalty;
+        return -1;
+      }
+      if(!hold&&fast>=12){
+        slow=fast=0;
+        hold=12;
+        return 1;
+      }
+      return 0;
+    }
+  };
+}
 const controls=[
   ["resolution","دقة العرض","Render scale",50,120],
   ["shadows","الظلال","Shadows"],
