@@ -3558,7 +3558,11 @@ export class Wx {
       f = Math.hypot(_, m) || 1,
       M = e.enemyKind === "boss" ? (e.sequence||e.ai==="windup"?0:Math.min(.65,i*.12)) : i;
     if (((e.vel.x += (_ / f) * M), (e.vel.z += (m / f) * M), d)) {
-      (e.enemyKind!=="boss" && !e.node && o >= e.poise && !(e.flinchUntil>this.simClock) &&
+      // Multiple light attacks should not repeatedly put pursuers back into recovery.
+      // Heavy impacts, explicit freezes, roots, guard breaks and kills can still interrupt.
+      const braced = this.party && !e.zone && (e.ai==="chase" || e.ai==="windup" || e.ai==="rush")
+        && o < 2 && !g;
+      (e.enemyKind!=="boss" && !e.node && !braced && o >= e.poise && !(e.flinchUntil>this.simClock) &&
         ((e.flinchUntil=this.simClock+Math.max(.92,r+.62)),
         (e.stagger = Math.max(e.stagger, r)),
         (e.anim = "hit"),
@@ -3849,7 +3853,8 @@ export class Wx {
       t && t.t > 0 && (n *= 0.65),
       e.team !== "ally" &&
         e.enemyKind !== "boss" &&
-        (!this.trial?.power && this.roundWave === "skirmish" && (n *= 1.14), this.roundMod === "swift" && (n *= 1.2)),
+        (this.party && !e.zone && !e.hunter && (n *= 1.07),
+        !this.trial?.power && this.roundWave === "skirmish" && (n *= 1.14), this.roundMod === "swift" && (n *= 1.2)),
       e.speed * n * (e.haste>this.simClock?1.22:1)
     );
   }
@@ -4405,10 +4410,14 @@ export class Wx {
         if (t.delay>0) {t.delay-=e;}
         else if (((t.t += e), t.visual.set(Math.min(1, t.t / Math.max(0.05, t.dur))), t.kind === "ring")) {
           const i = Math.max(.35, Math.min(1, t.t / t.dur) * t.radius);
-          if (!t.hit)
-            for (const r of this.friendlies())
-              Math.abs(this.dist(r.pos, t.pos) - i) < 0.74 &&
-                ((t.hit = !0), this.hurtFriend(r, t.dmg, t.knock, t.pos));
+          // Each team member crosses the wave independently. A dodge also consumes that crossing.
+          const crossed = this.party ? (t.crossed ??= new Set()) : null;
+          if (!t.hit) for (const r of this.friendlies()) {
+            if (crossed?.has(r) || Math.abs(this.dist(r.pos, t.pos) - i) >= .74) continue;
+            if (crossed) crossed.add(r);
+            else t.hit=true;
+            this.hurtFriend(r, t.dmg, t.knock, t.pos);
+          }
           t.t >= t.dur && (t.done = !0);
         } else t.t >= t.dur && ((t.done = !0), this.resolveSnap(t));
     this.telegraphs = this.telegraphs.filter((t) => (t.done ? (t.visual.dispose(), !1) : !0));
@@ -4863,6 +4872,8 @@ export class Wx {
     return e;
   }
   hurtFriend(e, t, n, i) {
+    // Raise incoming party pressure before individual guard, armour and dodge checks.
+    if(this.party && e.kind==="hero" && this.phase==="hunt" && t>0) t=Math.round(t*1.12);
     e.alive &&
       (e.kind === "hero"
         ? (this.remoteFighters.find((p) => p.hero === e)?.controller ?? this).tryDamagePlayer(t, n, i)
@@ -5508,7 +5519,7 @@ export class Wx {
     } catch {}
   }
   goalFor(e) {
-    if(this.trial?.power)return rounds.goal(e);
+    if(this.trial?.power)return rounds.goal(e)+Math.max(0,(this.party?.players.length||1)-2);
     if(this.trial?.loot)return 3+e+this.trial.tier;
     if(this.trial)return Math.min(20,4+Math.floor(e*.7));
     return e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3);
@@ -7973,7 +7984,7 @@ async function ev(s) {
   try{seenIntro=localStorage.getItem(cameraChoice)==="1"}catch{}
   ge("#welcome-heading").textContent=english?"Find your view":"اختر زاوية اللعب";
   ge("#welcome-tip").textContent=english?"Change the angle and distance now, or tap the camera above during combat to switch views.":"اضبط الزاوية والمسافة الآن، أو اضغط أيقونة الكاميرا أعلى الشاشة أثناء القتال لتبديل المنظور.";
-  ge("#welcome-adjust").textContent=english?"Adjust camera":"تعديل الكاميرا";
+  ge("#welcome-adjust").textContent=english?"Preview & adjust camera":"معاينة الحلبة وتعديل الكاميرا";
   ge("#welcome-label").textContent=english?"Don't show again":"لا تظهر مرة أخرى";
   ge("#welcome-go").textContent=english?"Start battle":"ابدأ القتال";
   ge("#welcome-back").textContent=english?"Back":"رجوع";
@@ -8088,6 +8099,31 @@ async function ev(s) {
       (Mr(), Dc(), Vo());
     }));
   const view = cameraRig(a, n, e, u, Na.has("debug"), preferences);
+  // The preview shares the arena and camera but has no controller, AI, clock or save writes.
+  let standIn, previewTime = 0;
+  a.closePreview = () => {
+    if (!standIn) return;
+    wr(standIn);
+    standIn = null;
+    if (a.mode==="title") a.layoutTitle(0);
+  };
+  function renderPreview(dt){
+    if(!standIn){
+      for(const h of a.heroes)h.root.visible=false;
+      standIn=partyAPI(a).hero(a.discipline,I);
+      dress(standIn,a.account.equipped(a.discipline,a.progress));
+      applyGear(a,standIn);
+      standIn.pos.set(0,0,0);
+      standIn.yaw=sn;
+      standIn.root.visible=true;
+      previewTime=0;
+      i.drawArena(a);
+    }
+    previewTime+=dt;
+    br(standIn,dt);Sr(standIn,previewTime);At(standIn);
+    i.update(previewTime,"hunt");
+    view.render(dt,t,standIn);
+  }
   controlLayout(u,preferences);
   const F = Na.get("shot");
   (F === "solo" ||
@@ -8170,6 +8206,7 @@ async function ev(s) {
           a.booted = true;
           if (Na.has("debug")) ov(a);
         }
+        if(view.preview())renderPreview(Re);
         u.endFrame();
         requestAnimationFrame(de);
         return;

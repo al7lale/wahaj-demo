@@ -27,6 +27,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    console.log("client",i,response.status(),await page.title());
    page.on("response",r=>{if(r.request().resourceType()==="document")console.log("navigation",i,r.status())});
    if((await page.title()).startsWith("Caution"))await page.getByRole("button",{name:/Enter/}).tap();
+   if(await page.isVisible("#language-welcome"))await page.tap('[data-language="ar"]');
    await page.waitForSelector("#title.on #start:not([disabled])",{timeout:45000}).catch(async err=>{
     console.log("failed loading",i,await page.title(),(await page.locator("body").innerText()).slice(0,118));
     throw err;

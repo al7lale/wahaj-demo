@@ -168,6 +168,8 @@ export class Party {
     }
     game.remoteFighters = this.players.filter((player) => player.index !== slot);
     if (!slot && !replica) {
+      // startRun spawns before the party exists. Reinforcements use the same cap as later rounds.
+      if (game.trial?.power) game.killGoal = game.goalFor(game.wave);
       for (const foe of game.enemies) this.scaleEnemy(foe);
       game.vfx.relay = (...args) => {
         if (this.events.length < 36) this.events.push(args);
@@ -231,13 +233,16 @@ export class Party {
     const dx = ((target.pos.x - h.pos.x) * move) / Math.max(0.01, dist),
       dz = ((target.pos.z - h.pos.z) * move) / Math.max(0.01, dist);
     const ready = attack && !h.swing && h.anim !== "skill" && h.anim !== "dodge";
+    // Stagger companion skills instead of spending all three bursts on one target.
+    const cast = ready && h.cd <= 0 && !rescue && !dodge && !(this.nextBotCast > g.simClock);
+    if (cast) this.nextBotCast = g.simClock + .9;
     return {
       x: (dx - dz) * Math.SQRT1_2,
       y: -(dx + dz) * Math.SQRT1_2,
       dodge,
       light: ready,
       lightHeld: attack,
-      skill: ready && h.cd <= 0 && !rescue,
+      skill: cast,
       ult: ready && c.ultCharge[0] >= 100 && !c.stormT ? 0 : -1,
     };
   }

@@ -162,3 +162,77 @@ body.playing #banner.chapter.on{top:auto!important;bottom:6%!important;transform
 #tuning summary {min-height:44px}
 #tuning label,#view-fields label,#shelves small,body.playing #banner.chapter .sub {font-size:calc(14px * var(--reading-scale,1))}
 #options .setting,#tuning summary,#shelves strong,#gifts p,#tree p,#pause #run-info,#market #receipt,dialog p,.zoom-panel label {font-size:calc(16px * var(--reading-scale,1))}
+/* First visit and live camera fitting */
+#language-welcome {
+  width:min(390px,92vw);max-height:94dvh;overflow:auto;
+  color:#fff1ce;text-align:center;box-sizing:border-box;
+  background:radial-gradient(ellipse at top,#263957,#101827 68%,#080f1c);
+  border:1px solid #dbac65;border-radius:23px;padding:22px;
+  box-shadow:0 12px 60px #0009
+}
+#language-welcome::backdrop{background:radial-gradient(ellipse at center,#17173077,#060915e6)}
+#language-welcome .dawn-sigil{margin:auto auto 8px;width:52px;height:52px;font:32px/52px system-ui;color:#ffe6a8;
+ border-radius:50%;border:2px solid #efba67;box-shadow:0 0 24px #ff8f3469,inset 0 -8px 12px #b8502238;background:#101b30}
+#language-welcome b {letter-spacing:4px;color:#ffd28b;font:800 16px/1.2 system-ui}
+#language-welcome h2 {margin:12px 0 19px;font-size:24px;line-height:1.4}
+#language-welcome h2 span,#language-welcome small {display:block;font:500 14px/1.5 system-ui;color:#bfcee2}
+.language-choices{display:flex;gap:10px}
+.language-choices button{flex:1;font:800 20px/1.2 Cairo,system-ui;min-height:57px;color:#fff5de;
+ background:linear-gradient(#274761,#172d4a);border:1px solid #80a3bd;border-radius:14px}
+.language-choices button:is(:hover,:focus-visible,[aria-pressed=true]){color:#211500;background:linear-gradient(#ffe296,#ffaf4d);border-color:#fff0b2}
+#language-welcome label{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;margin-top:20px;font-weight:bold;font-size:15px}
+#language-welcome input,#skip-language{width:22px;height:22px;accent-color:#ffbe5e}
+@media(max-height:430px){
+ #language-welcome{padding:14px 22px}
+ #language-welcome .dawn-sigil{width:34px;height:34px;font:21px/34px system-ui;display:inline-block;margin:0 0 0 11px}
+ #language-welcome label{margin-top:10px}
+ #language-welcome h2{margin:6px 0 12px;font-size:20px}
+}
+body.camera-preview{
+ --dock:min(360px,40vw);
+ --stage-w:calc(100vw - var(--dock));--stage-h:100dvh;
+}
+body.camera-preview.preview-wide{--stage-w:100vw;--stage-h:100dvh}
+body.camera-preview #title,body.camera-preview dialog:not(#camera-settings),
+body.camera-preview #gift-toast{visibility:hidden!important}
+body.camera-preview dialog::backdrop{background:transparent!important;backdrop-filter:none!important}
+body.camera-preview #c{
+ position:fixed;inset:0 auto auto 0;width:var(--stage-w)!important;height:var(--stage-h)!important;display:block!important;visibility:visible
+}
+body.camera-preview #camera-settings[open] {
+ position:fixed;inset:0;box-sizing:border-box;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;
+ border:0;border-radius:0;padding:0;background:transparent;box-shadow:none;overflow:hidden;
+}
+#view-stage:not([hidden]){position:absolute;top:0;left:0;width:var(--stage-w);height:var(--stage-h);touch-action:none;cursor:grab}
+#view-stage:active{cursor:grabbing}
+#view-stage span {
+ position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ color:#fff0c8;background:#081323ce;border:1px solid #ffdc8b73;border-radius:30px;white-space:nowrap;
+ padding:6px 16px;font-size:14px;font-weight:700;pointer-events:none
+}
+#view-stage #view-expand {position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));background:#101c32eb}
+body.camera-preview #view-panel{
+ position:absolute;inset:0 0 0 auto;box-sizing:border-box;
+ width:var(--dock);padding:0 max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 12px;
+ overflow:auto;overscroll-behavior:contain;background:linear-gradient(155deg,#142134,#091429);
+ border-inline-start:1px solid #a98654
+}
+body.camera-preview #view-panel header{padding-top:max(6px,env(safe-area-inset-top))}
+body.camera-preview #view-fields input[type=range]{box-sizing:border-box;min-width:0;touch-action:pan-y}
+body.camera-preview #view-fields label{font-size:13px;grid-template-columns:1fr 40% 34px}
+body.camera-preview #view-panel footer{position:static}
+body.camera-preview #view-panel footer button{flex:1;padding:5px}
+body.camera-preview.preview-wide #view-panel{display:none}
+@media(orientation:portrait){
+ body.camera-preview:not(.preview-wide){--stage-w:100vw;--stage-h:54dvh}
+ body.camera-preview #view-panel{inset:var(--stage-h) 0 0;width:auto;border-top:1px solid #bc904b}
+}
+@media(orientation:landscape) and (max-width:715px){
+ body.camera-preview{--dock:clamp(227px,42vw,285px)}
+ body.camera-preview #view-panel button{padding:4px 9px}
+ body.camera-preview #view-panel strong{font-size:16px}
+}
+#team-percent{display:none}
+body.coop #team-percent{display:block;float:left;color:#85f6c0;font:bold 12px/1.8 system-ui;padding:0 3px;border-radius:5px;margin-inline-end:3px}
+body.coop #team-percent.lost-hp{color:#fff;background:#b93432}
+body.coop #heroName{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:125px}

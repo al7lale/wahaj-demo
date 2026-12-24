@@ -41,6 +41,7 @@ const server = require("../lan.cjs")();
         };
       }, mode);
       await page.goto("http://127.0.0.1:" + server.address().port + "/?safe=" + Number(mode === "safe"));
+      await page.click('[data-language="ar"]');
       await page.tap("#start");
       await page.waitForFunction(
         (mode) =>

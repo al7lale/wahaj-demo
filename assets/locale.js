@@ -3,7 +3,7 @@ let en=false;
 if(typeof document!=="undefined"){
   let lang;
   try{lang=localStorage.getItem("wahaj-language")}catch{}
-  en=(new URLSearchParams(location.search).get("lang")||lang)==="en";
+  en=(document.documentElement.dataset.startLanguage||new URLSearchParams(location.search).get("lang")||lang)==="en";
   document.documentElement.lang=en?"en":"ar";
   document.documentElement.dir=en?"ltr":"rtl";
 }
@@ -72,6 +72,7 @@ export function localize(classes,arts,tree) {
     const url=new URL(location.href);
     try {localStorage.setItem("wahaj-language",language.value)}catch{}
     url.searchParams.set("lang",language.value);
+    url.searchParams.set("languageChange","1");
     location.replace(url.href);
   };
   if(!en)return;

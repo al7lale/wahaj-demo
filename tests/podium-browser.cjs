@@ -12,6 +12,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
      clients.push(p);p.on("pageerror",e=>errors.push(e.message));
      await p.addInitScript(({soloBest,teamBest})=>localStorage.setItem("wahaj-expedition-v1",JSON.stringify({version:1,daily:{},unlocks:{},gear:{heroes:{},serial:0,keys:[0,0,0],dust:0,pity:[0,0],soloBest,teamBest}})),{soloBest,teamBest});
      await p.goto(url);
+     await p.tap('[data-language="ar"]');
      await p.waitForSelector("#title.on #start:not([disabled])");
      await p.tap("#highscores");await p.fill("#podium input",name);
      const post=p.waitForResponse(r=>r.url()===url+"scores"&&r.request().method()==="POST");

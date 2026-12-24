@@ -99,3 +99,37 @@ test("a full teammate cannot waste a heal; most wounded nearby gets it, boosts s
  assert.equal(g.rageT,6);
  assert.equal(g.potions.length,0);
 });
+
+test("a moving ring can reach different teammates but never repeats damage on one fighter",()=>{
+ const g=squad(false,3);
+ g.clearCombat();g.phase="boss";
+ const party=g.party.players;
+ for(const [n,p] of party.entries()){
+   p.hero.pos.set(n*2+1,0,0);p.hero.iFrame=n===1?1:0;
+ }
+ const center=party[0].hero.pos.clone().set(0,0,0);
+ g.telegraphs.push({kind:"ring",t:0,dur:1,radius:7,pos:center,dmg:10,knock:0,visual:{set(){},dispose(){}}});
+ for(let i=0;i<22;i++)g.updateTelegraphs(.05);
+ assert.deepEqual(party.map(({hero})=>hero.maxHp-hero.hp),[10,0,10]);
+});
+test("group pressure and guard windows stay separate from solo play",()=>{
+ const g=squad(true,4),h=g.active();
+ assert.equal(g.killGoal,6);
+ const position=h.pos.clone();
+ g.hurtFriend(h,17,0,position);assert.equal(h.maxHp-h.hp,19);
+ g.hurtFriend(h,17,0,position);assert.equal(h.maxHp-h.hp,19);
+ const solo=run("warrior");
+ solo.hurtFriend(solo.active(),17,0,position);
+ assert.equal(solo.active().maxHp-solo.active().hp,17);
+});
+test("co-op swarmers finish marked attacks through light pokes but heavy hits interrupt",()=>{
+ const g=squad(true,2);
+ g.clearCombat();g.critChance=()=>0;
+ const h=g.active(),u=g.spawnEnemy("swarmer",0,1.5,"squad");
+ g.beginSwarmer(u);
+ g.damage(u,1,h.pos,0,.15,1,0,h.accent,null,false,true,h);
+ assert.equal(u.ai,"windup");
+ assert.ok(g.telegraphs.some(x=>x.owner===u.uid&&!x.done));
+ g.damage(u,1,h.pos,0,.15,3,0,h.accent,null,false,true,h);
+ assert.equal(u.ai,"recover");assert.ok(u.stagger>0);
+});

@@ -109,8 +109,40 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     save();sync();
   };
   get("view-default").onclick=()=>{data[mode]=defaults(mode);select(mode)};
-  get("view-language").onclick=()=>{lang=1-lang;save();build()};
-  document.querySelectorAll(".open-camera").forEach(b=>b.onclick=()=>{input.releaseAll();build();dialog.showModal()});
+  get("view-language").onclick=()=>{lang=1-lang;save();build();if(preview)setExpanded(false)};
+  const stage=get("view-stage"), expand=get("view-expand");
+  let preview=false;
+  function setExpanded(full){
+    document.body.classList.toggle("preview-wide",full);
+    expand.textContent=full?(lang?"Controls":"التعديل"):(lang?"Full view":"عرض كامل");
+    expand.setAttribute("aria-expanded",String(full));
+  }
+  expand.onclick=()=>setExpanded(!document.body.classList.contains("preview-wide"));
+  document.querySelectorAll(".open-camera").forEach(b=>b.onclick=()=>{
+    input.releaseAll();
+    build();
+    preview=game.mode==="title";
+    if(preview){
+      document.body.classList.add("camera-preview");
+      stage.hidden=false;
+      setExpanded(false);
+      game.snapCam=true;
+    }
+    dialog.showModal();
+    dialog.scrollTop=0;
+    get("view-panel").scrollTop=0;
+  });
+  dialog.addEventListener("close",()=>{
+    if(!preview)return;
+    preview=false;
+    stage.hidden=true;
+    document.body.classList.remove("camera-preview","preview-wide");
+    cam.aspect=innerWidth/Math.max(1,innerHeight);
+    cam.updateProjectionMatrix();
+    game.snapCam=true;
+    game.closePreview?.();
+    reset();
+  });
   get("view-close").onclick=()=>dialog.close();
   game.setZoom=value=>{
     if(mode!=="first"){
@@ -133,19 +165,29 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
   window.addEventListener("keydown",e=>{
     if(!e.repeat&&active()&&!e.target?.matches?.("input,select,textarea")&&e.code===preferences.cameraKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey)cycle();
   });
-  canvas.addEventListener("pointerdown",e=>{
-    if(!active()||drag||e.button!==0)return;
+  function bindOrbit(surface, enabled){
+  surface.addEventListener("pointerdown",e=>{
+    if(!enabled()||drag||e.button!==0||e.target.closest("button"))return;
     e.preventDefault();
-    canvas.setPointerCapture(e.pointerId);
+    surface.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY};
   });
-  canvas.addEventListener("pointermove",e=>{
-    if(!active()||drag?.id!==e.pointerId)return;
+  surface.addEventListener("pointermove",e=>{
+    if(!enabled()||drag?.id!==e.pointerId)return;
     p.yaw-=(e.clientX-drag.x)*.006*p.horizontal;
     p.angle=clamp(p.angle+(e.clientY-drag.y)*.28*p.vertical*(p.invert?-1:1),angleMin(),80);
     drag.x=e.clientX;drag.y=e.clientY;
     clearTimeout(timer);timer=setTimeout(save,250);
   });
+  }
+  bindOrbit(canvas,active);
+  bindOrbit(stage,()=>preview&&dialog.open);
+  const observer=new ResizeObserver(([entry])=>{
+    if(!preview||!entry.contentRect.height)return;
+    cam.aspect=entry.contentRect.width/entry.contentRect.height;
+    cam.updateProjectionMatrix();
+  });
+  observer.observe(stage);
   canvas.addEventListener("wheel",e=>{
     if(!active())return;
     if(e.ctrlKey){e.preventDefault();return}
@@ -194,10 +236,11 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     for(const actor of game.allies)cutaway(actor,hero,length);
     for(const other of game.remoteFighters)cutaway(other.hero,hero,length);
   }
-  function render(dt,scene){
-    const pilot=game.pilot(),hero=pilot.alive?pilot:(game.remoteFighters.find(a=>a.hero.alive)?.hero||pilot);
+  function render(dt,scene,standIn=null){
+    const pilot=standIn||game.pilot(),hero=pilot.alive?pilot:(game.remoteFighters.find(a=>a.hero.alive)?.hero||pilot);
     const first=mode==="first", pos=hero.pos;
-    if(!lockTarget?.alive||lockTarget.team==="ally"||!game.enemies.includes(lockTarget)||!p.target||lockTarget.pos.distanceTo(pos)>15)
+    if(standIn)lockTarget=null;
+    else if(!lockTarget?.alive||lockTarget.team==="ally"||!game.enemies.includes(lockTarget)||!p.target||lockTarget.pos.distanceTo(pos)>15)
       lockTarget=p.target?game.nearestFoe(pos,14):null;
     if(!drag&&(lockTarget||(p.align&&!first&&hero.anim==="run"))){
       const yaw=lockTarget?Math.atan2(pos.x-lockTarget.pos.x,pos.z-lockTarget.pos.z):hero.yaw+Math.PI;
@@ -205,7 +248,7 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
       p.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-6*dt));
     }
     aim.set(pos.x,first?(hero.heroId==="noura"?1.39:1.57)*hero.scale:mode==="third"?1.22:1.1,pos.z);
-    aim.y += game.layout?.heightAt?.(pos.x) || 0;
+    if(!standIn)aim.y += game.layout?.heightAt?.(pos.x) || 0;
     if(mode==="third"){
       aim.x+=p.shoulder*Math.cos(p.yaw);aim.z-=p.shoulder*Math.sin(p.yaw);
     }
@@ -229,7 +272,7 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     if(!cue.hidden)cue.style.setProperty("--impact",Math.max(.05,danger).toFixed(2));
     const arrow=get("hit-bearing");
     hitTime-=dt;
-    const threat=mode!=="classic"&&game.nearestFoe(pos,7);
+    const threat=!standIn&&mode!=="classic"&&game.nearestFoe(pos,7);
     const bearing=threat ? p.yaw-Math.atan2(pos.x-threat.pos.x,pos.z-threat.pos.z) : 0;
     const outside=threat && Math.cos(bearing)<Math.cos(Math.atan(Math.tan(p.fov*Math.PI/360)*cam.aspect));
     arrow.hidden=mode==="classic"||(!outside&&hitTime<=0);
@@ -262,5 +305,5 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     }
   }
   if(debug&&new URLSearchParams(location.search).has("camera")) diagnostics.hidden=false;
-  return {render,relative,dirty:()=>dirty,locked:()=>p.locked};
+  return {render,relative,dirty:()=>dirty,locked:()=>p.locked,preview:()=>preview&&dialog.open};
 }

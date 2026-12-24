@@ -17,7 +17,7 @@
     <link rel="icon" href="./icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/game.js"></script>
+    <script type="module" crossorigin src="./assets/entry.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-Bvnx6QnO.css" />
     <link rel="stylesheet" href="./assets/wahaj-visual-v1.css" />
     <link rel="stylesheet" href="./assets/embers.css" />
@@ -27,6 +27,16 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <dialog id="language-welcome" aria-labelledby="pick-language-heading">
+      <div class="dawn-sigil" aria-hidden="true">✦</div>
+      <b dir="ltr">WAHAJ II</b>
+      <h2 id="pick-language-heading">اختر لغتك <span lang="en">Choose your language</span></h2>
+      <div class="language-choices">
+        <button type="button" lang="ar" data-language="ar">العربية</button>
+        <button type="button" lang="en" data-language="en">English</button>
+      </div>
+      <label><input type="checkbox" id="language-hide"><span>عدم الإظهار مرة أخرى <small lang="en">Don’t show again</small></span></label>
+    </dialog>
     <dialog id="chests" class="forge-panel" aria-labelledby="chest-title">
       <header><strong id="chest-title"></strong><button id="chest-equip"></button><button id="chest-close" aria-label="Close">×</button></header>
       <strong id="guarantee"></strong><div id="coffers"></div>
@@ -61,12 +71,18 @@
       <div><button type="button" id="welcome-go"></button><button type="button" id="welcome-back"></button></div>
     </dialog>
     <dialog id="camera-settings">
+      <section id="view-stage" hidden>
+        <span data-ar="اسحب لتدوير الكاميرا" data-en="Drag to rotate"></span>
+        <button type="button" id="view-expand"></button>
+      </section>
+      <div id="view-panel">
       <header><strong data-ar="الكاميرا" data-en="Camera"></strong>
         <button id="view-language">ع / EN</button><button id="view-close" aria-label="إغلاق">✓</button></header>
       <select id="view-mode" aria-label="Camera mode"></select>
       <div id="view-fields"></div>
       <footer><button id="view-reset" data-ar="توسيط" data-en="Recenter"></button>
         <button id="view-default" data-ar="استعادة الافتراضي" data-en="Defaults"></button></footer>
+      </div>
     </dialog>
     <div id="rescue-pins"></div>
     <div id="team-call"></div>
@@ -108,7 +124,7 @@
           <div id="rage"><b id="rageN">6</b><span>غضب</span></div>
           <div id="legend"><b id="legendN">ناري</b></div>
           <div id="heroplate">
-            <b id="heroName">راشد</b>
+            <span id="team-percent" dir="ltr"></span><b id="heroName">راشد</b>
             <div class="bar"><i id="heroHp"></i></div>
           </div>
           <div id="quota">الوحوش: 0 / 7</div>
@@ -370,6 +386,7 @@
       </dialog>
       <dialog id="options">
         <h2>إعدادات الرحلة</h2>
+        <label class="setting"><span>إخفاء اختيار اللغة عند الدخول</span><input type="checkbox" id="skip-language"></label>
         <label class="setting">اللغة · Language<select id="language"><option value="ar">العربية</option><option value="en">English</option></select></label>
         <div id="picks">
           <button id="pick-boy" class="pick on" type="button">راشد</button>

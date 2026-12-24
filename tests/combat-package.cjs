@@ -22,9 +22,11 @@ const server=http.createServer((req,res)=>{
    await context.setOffline(true);
    p.on("console",msg=>{if(msg.type()==="error")console.error(msg.text().slice(0,160))});
    await p.goto(require("node:url").pathToFileURL(process.argv[3]).href);
+   await p.tap('[data-language="ar"]');
   }else{
   await p.goto("http://127.0.0.1:"+server.address().port+"/");
   await p.waitForSelector("#title.on");
+  await p.tap("#language-hide");await p.tap('[data-language="ar"]');
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated");
   await context.setOffline(true);
   await p.reload({waitUntil:"domcontentloaded"});

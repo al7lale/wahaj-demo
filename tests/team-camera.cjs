@@ -7,6 +7,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,122))});
  const snap=id=>p.screenshot({path:'android/build/team-'+id+'.png'});
  await p.goto(require('url').pathToFileURL(process.argv[2]).href);
+ await p.tap('#language-hide');await p.tap('[data-language="ar"]');
  const ready=()=>p.waitForSelector('#title.on #start:not([disabled])');
  await ready();await snap('menu');
  await p.tap('#open-room');await snap('room');

@@ -33,6 +33,8 @@ export function teamVitals(game) {
   hud.hidden = true;
   hud.innerHTML = '<header><b>♥</b><span></span></header><div></div><footer></footer>';
   const [header, list, hint] = hud.children;
+  const percent = document.getElementById("team-percent");
+  let lastHealth, flash;
   const meta = document.getElementById("leftmeta");
   const bar = document.getElementById("topbar");
   document.body.append(hud);
@@ -62,6 +64,7 @@ export function teamVitals(game) {
     if (team !== current || en !== english) {
       en = english;
       current = team;
+      lastHealth = 1;
       lastWave = 0;
       hud.setAttribute("aria-label",en ? "Team health" : "صحة الفريق");
       rows = team.players.filter(p => p.index !== team.slot).map(p => makeRow(p,en));
@@ -80,6 +83,14 @@ export function teamVitals(game) {
         : en ? "Heal in "+left+" rounds" : left === 2 ? "الشفاء بعد جولتين" : "الشفاء بعد "+left+" جولات");
     }
     const me = team.players[team.slot].hero;
+    const health = me.alive ? Math.min(1,Math.max(0,me.hp/Math.max(1,me.maxHp))) : 0;
+    if (health < lastHealth-.001) {
+      percent.classList.add("lost-hp");
+      clearTimeout(flash);
+      flash=setTimeout(()=>percent.classList.remove("lost-hp"),620);
+    }
+    lastHealth=health;
+    setText(percent,Math.ceil(health*100)+"%");
     for (const r of rows) {
       const {hero, index, aid, rescued} = r.player;
       const offline = team.connections?.[index] === false;

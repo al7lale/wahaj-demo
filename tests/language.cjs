@@ -17,7 +17,8 @@ const server=require("../lan.cjs")();
  await p.goto(url);
  await p.waitForFunction(()=>window.__WAHAJ?.ready);
  assert.equal(await p.getAttribute("html","dir"),"ltr");
- assert.equal(await p.textContent("#start"),"Start adventure");
+ assert.equal(await p.textContent("#start"),"Solo");
+ assert.equal(await p.textContent("#open-room"),"Team");
  const overlap=await p.evaluate(()=>{
    const rect=id=>document.querySelector(id).getBoundingClientRect();
    return rect("#open-league").right>rect("#classes").left && rect("#open-league").bottom>rect("#classes").top;
@@ -99,6 +100,8 @@ const server=require("../lan.cjs")();
  await p.selectOption("#language","ar");
  await p.waitForFunction(()=>document.documentElement.lang==="ar"&&window.__WAHAJ?.ready);
  assert.equal(await p.getAttribute("html","dir"),"rtl");
+ assert.equal(await p.textContent("#start"),"لعب فردي");
+ assert.equal(await p.textContent("#open-room"),"لعب جماعي");
  assert.deepEqual(errors,[]);
  console.log("English and Arabic switch, persistence, HUD, camera, pause, back passed");
  }finally{await b.close();server.close()}

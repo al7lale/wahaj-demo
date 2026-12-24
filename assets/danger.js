@@ -25,7 +25,7 @@ export function dangerLevel(game,hero){
     }
   }else{
     for(const t of game.telegraphs){
-      if(t.done || t.hit || t.dmg<=0)continue;
+      if(t.done || t.hit || t.crossed?.has(hero) || t.dmg<=0)continue;
       level=Math.max(level,urgency(hero,t.kind,t.pos.x,t.pos.z,t.dir.x,t.dir.z,
         t.radius,t.length,t.width,t.t/Math.max(.05,t.dur)));
     }

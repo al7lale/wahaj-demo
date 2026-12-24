@@ -64,6 +64,7 @@ export function defend(g,u,h,dmg,strong){
 export function tactics(g,u,h,d,dt){
  const now=g.simClock,r=u.role,speed=g.pace(u),side=u.flank;
  const plan=g.squadPlan,step=plan?.step||0;
+ const team=!!g.party&&!u.zone;
  const dx=(h.pos.x-u.pos.x)/(d||1),dz=(h.pos.z-u.pos.z)/(d||1);
  const move=(x,z,f=1)=>{
   const m=speed*f/Math.max(1,Math.hypot(x,z));
@@ -90,10 +91,13 @@ export function tactics(g,u,h,d,dt){
     if(Math.hypot(x,z)>.65){move(x,z);return}
   }
  }
+ // An opening cast pressures grouped players. The full ground warning is still dodgeable.
+ const opening = team && !u.token && g.party.players.length >= 3;
  if(r==="caster"||r==="caller"){
   orbit(d<4?-1:d>8?1:0,d<4?.95:.5);
   if(step>=3&&d<3.6&&u.aiT<.6){orbit(-.85,1.15);return}
-  if(u.aiT>1&&d<11&&reserve(g,u)){
+  const readyAt = opening ? .1 : team ? .72 : 1;
+  if(u.aiT>readyAt&&d<(team?12:11)&&reserve(g,u)){
    u.ai="windup";u.aiT=0;u.attack="cast";
    // Lock the marked position once. Changing direction still evades the cast.
    aimAhead(g,u,h,r==="caster"&&step?(step>=3?.29:.19):0);
@@ -105,7 +109,7 @@ export function tactics(g,u,h,d,dt){
   }
   return;
  }
- if(r==="charger"&&d<7.5&&u.aiT>.7&&reserve(g,u)){
+ if(r==="charger"&&d<(team?8.5:7.5)&&u.aiT>(opening ? .24 : team ? .5 : .7)&&reserve(g,u)){
   u.connected=false;u.ai="rush";u.aiT=0;u.vel.set(0,0,0);u.yaw=Math.atan2(dx,dz);
   aimAhead(g,u,h,step>=5?.21:0);
   u.yaw=Math.atan2(u.to.x-u.pos.x,u.to.z-u.pos.z);
@@ -120,7 +124,7 @@ export function tactics(g,u,h,d,dt){
  }
  if(r==="flanker"||r==="charger"){
   if(h.anim==="heavy"||h.swing?.kind==="heavy"){if(d<3.6){orbit(-1,.45);return}}
-  if(r==="flanker"&&d<6&&d>1.6&&h.anim!=="attack"&&u.aiT<(step?1.28:2.6)){
+  if(r==="flanker"&&d<6&&d>1.6&&h.anim!=="attack"&&u.aiT<(step?1.28:team?1.45:2.6)){
    const a=h.yaw||0;
    move(h.pos.x-u.pos.x-1.5*Math.sin(a)+2*side*dz,h.pos.z-u.pos.z-1.5*Math.cos(a)-2*side*dx,1.1);return
   }

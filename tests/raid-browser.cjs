@@ -30,6 +30,7 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
   await all(async(p,i)=>{
    const response=await p.goto(url);
    assert.equal(response.status(),200);
+   if(remote)await p.tap('#language-welcome [data-language="ar"]');
    await p.waitForSelector("#title.on #start:not([disabled])");
    await p.tap('[data-key="'+(natural?"ninja":i===1&&process.argv[4]==="watar"?"watar":["warrior","ninja","mage","heavy"][i])+'"]');
    await p.tap("#power-mode");
@@ -130,6 +131,7 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
   assert.ok(g.party.players.every(p=>Math.abs(p.hero.hp/p.hero.maxHp-.65)<.001));
   await all(p=>p.waitForFunction(()=>document.querySelector('#coop-hud[data-remaining="4"]') &&
     [...document.querySelectorAll('.team-member strong')].every(el=>el.textContent==="65%")));
+  await all(p=>p.waitForFunction(()=>document.querySelector("#team-percent").textContent==="65%"));
   await sleep(400);await snap("second");
   console.log("PASS timed boss, personal awards, equip & next",g.party.players.map(p=>p.hero.bonus.score),await all(p=>p.evaluate(()=>window.filters)));
   assert.deepEqual(errors,[]);

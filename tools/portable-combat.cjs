@@ -27,7 +27,7 @@ for (const [name,b64] of Object.entries(${JSON.stringify(media)})) {
  globalThis.wahajFile[name]=URL.createObjectURL(new Blob([Uint8Array.from(atob(b64),x=>x.charCodeAt(0))],{type}));
 }
 </script><script type="importmap">${JSON.stringify({imports})}</script>
-<script type="module">import "wahaj/game.js";</script>`;
+<script type="module">import "wahaj/entry.js";</script>`;
 const portable=read("index.html")
  .replace(/<link rel="(icon|apple-touch-icon|manifest)"[^>]+>/g,"")
  .replace(/<script type="module"[^>]+><\/script>/,()=>bootstrap)
