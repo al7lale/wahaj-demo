@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
    const frame=x=>[x.backgroundImage,x.backgroundSize,x.backgroundPosition].join('|');
    return {key:card.dataset.key,src:frame(img),match:frame(img)===frame(tile),width:parseFloat(img.width),height:parseFloat(img.height),overflow:card.scrollWidth-card.clientWidth}
   }));
-  assert.equal(new Set(entries.map(x=>x.src)).size,17);
+  assert.equal(new Set(entries.map(x=>x.src)).size,18);
   console.log(width,entries.filter(x=>!x.match||x.overflow>1||Math.abs(x.width-x.height)>1));
   assert.ok(entries.every(x=>x.match&&Math.abs(x.width-x.height)<1));
   for(const [name,y] of [['first',0],['middle',.55],['last',1]]){
@@ -33,6 +33,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  }
  await snap('practice');
  assert.deepEqual(errors,[]);
- console.log('PASS 17 selections');
+ console.log('PASS 18 selections');
  }finally{await b.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -8,6 +8,7 @@ import {
 
 const gold=0xfab44c, light=0xffedbf, steel=0x38405e, deep=0x17152c;
 const guilds={
+  watar:[0x96254a,0xff99b6,5],
   falcon:[0x13726f,0xffcf4d,7],
   roots:[0x385b28,0xa9ff84,6],tide:[0x123e76,0x50dfff,8],mirror:[0x48255c,0xef9fff,4],
   tayf:[0x22163f,0xcd90ff,5],
@@ -92,9 +93,20 @@ export function forge(){
 }
 
 // Tapered locks sit below the circlet. Keep the face and the weapon side clear.
-const customHat=new Set(["falcon","dragon","shadow","tayf","wameed","roots","tide","mirror","madar","archer","gunner"]);
+const customHat=new Set(["watar","falcon","dragon","shadow","tayf","wameed","roots","tide","mirror","madar","archer","gunner"]);
 function headdress(job,{lathe,jewel,quad,sun}){
   const [base,tint,n]=guilds[job];
+  if(job==="watar"){
+    lathe(0,0,0,1.09,[[.51,.73,deep],[.59,.81,gold],[.72,.78,base],[.86,.83,0xc83860],[1.04,.71,base],[1.19,.41,deep],[1.19,0,base]],14);
+    for(const d of [-1,1]){
+      for(let k=0;k<3;k++){
+        const x=d*(.56+k*.09),y=.74-k*.103;
+        lathe(x,y,.36,1.35,[[0,.095,gold],[.18,.107,k===1?tint:light,.14*d],[.62-k*.09,0,light,.36*d]],5);
+      }
+      jewel(.77*d,.35,.24,.093,.264,.12,gold);
+    }
+    sun(0,.72,.9,.246,5,tint);return;
+  }
   if(job==="falcon"){
     lathe(0,0,0,1.04,[[.54,.72,gold],[.61,.78,light],[.74,.79,0xfff3db],[.76,.72,0xb7986b],[.92,.76,light],[1.09,.63,0xfff8e4],[1.18,0,light]],12);
     for(const d of [-1,1])for(let i=0;i<3;i++)jewel(d*(.22+.114*i),.8+i*.087,.824-.047*i,.154,.086,.041,gold);
@@ -194,7 +206,7 @@ function locks(job,long){
   if(job==="gunner"||job==="heavy"){
     for(let i=-2;i<=2;i++)jewel(i*.179,-.087,.619-.05*Math.abs(i),.16,.31-.067*Math.abs(i),.127,i%2?0xa44312:0xdc6422);
   }
-  const [dark,glint]=({mage:[0xabb8f7,0xfffaff],mirror:[0xc5a2ff,light],wameed:[0xa1c0ee,light],dragon:[0xa62014,0xff6841],tide:[0x195dc7,0x48dfff],madar:[0x5e1030,0xa72d56]})[job]??(long?[0x351929,0x9c4e3d]:[0x20172a,0x604056]);
+  const [dark,glint]=({watar:[0x361427,0xa1284a],mage:[0xabb8f7,0xfffaff],mirror:[0xc5a2ff,light],wameed:[0xa1c0ee,light],dragon:[0xa62014,0xff6841],tide:[0x195dc7,0x48dfff],madar:[0x5e1030,0xa72d56]})[job]??(long?[0x351929,0x9c4e3d]:[0x20172a,0x604056]);
   for(let i=-5;i<=5;i++){
     const a=i*.33,x=.54*Math.sin(a),z=-.54*Math.cos(a);
     const tip=(long?.49:.17)*Math.cos(a)+.05*(i%2);
@@ -217,7 +229,7 @@ function armor(job){
   const [enamel,stone,points]=guilds[job];
   const boss=job==="boss";
   const heavy=job==="heavy"||boss;
-  const silk=job==="ninja"||job==="mage"||job==="tayf";
+  const silk=job==="watar"||job==="ninja"||job==="mage"||job==="tayf";
   // Both sides use the same chest anchor. No extra joints or animation tracks.
   for(const sign of [-1,1]){
     const x=sign*(heavy? .343:.314);
@@ -250,7 +262,7 @@ function armor(job){
         ],5);
       }
     }
-    if(job==="roots"||job==="lancer"||job==="mage"||job==="madar"||job==="wameed"){
+    if(job==="watar"||job==="roots"||job==="lancer"||job==="mage"||job==="madar"||job==="wameed"){
       for(let j=0;j<3;j++){
         const base=x+sign*j*.046;
         lathe(base,.174-j*.024,-.066,1.58,[
@@ -265,10 +277,10 @@ function armor(job){
       quad([end,-.44,-.45],[end-sign*.1,-.42,-.46],[end-sign*.12,-.454,-.46],[end,-.48,-.45],gold);
       jewel(end-sign*.05,-.535,-.453,.033,.086,.023,stone);
     }
-    if(job==="samurai"||job==="mage"){
+    if(job==="samurai"||job==="mage"||job==="watar"){
       for(let i=0;i<3;i++){
         const y=.02-i*.114;
-        const tint=job==="mage"?0x2850ae:i%2?0x781321:0xb42321;
+        const tint=job==="watar"?(i%2?0xba1746:0x6f0a35):job==="mage"?0x2850ae:i%2?0x781321:0xb42321;
         quad([0,y,.316],[sign*.307,y+.06,.211],[sign*.28,y-.035,.212],[0,y-.098,.312],tint);
         quad([0,y-.098,.312],[sign*.28,y-.035,.212],[sign*.28,y-.05,.212],[0,y-.114,.317],gold);
       }

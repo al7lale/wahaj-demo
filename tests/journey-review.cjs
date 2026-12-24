@@ -20,8 +20,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&lightapp=1");
  const ready=()=>p.waitForFunction(()=>window.__WAHAJ?.ready);
  await ready();
- assert.equal(await p.locator("#classes button").count(),17);
- assert.equal(await p.locator("#practice-picks button").count(),17);
+ assert.equal(await p.locator("#classes button").count(),18);
+ assert.equal(await p.locator("#practice-picks button").count(),18);
  assert.equal(await p.locator("#classes button[aria-pressed=true]").getAttribute("data-key"),"warrior");
  for(const job of ["sana","sakhr","nada"])assert.equal(await p.locator('[data-key="'+job+'"],[data-job="'+job+'"],#practice-class option[value="'+job+'"]').count(),0);
  await p.evaluate(()=>document.querySelector("#classes").scrollTo(0,160));await snap("cast");

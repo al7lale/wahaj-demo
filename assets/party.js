@@ -213,7 +213,7 @@ export class Party {
     const target = rescue ? down.hero : foe;
     if (!target) return idle();
     const dist = g.dist(h.pos, target.pos);
-    const ranged = ["mage", "ninja", "archer", "gunner", "wameed", "roots"].includes(h.job);
+    const ranged = ["mage", "ninja", "archer", "gunner", "wameed", "roots", "watar"].includes(h.job);
     const reach = ranged ? 8.4 : h.job === "lancer" ? 2.7 : 2.15;
     let move = dist > (rescue ? 1.25 : ranged ? 6.3 : 1.85) ? 1 : !rescue && ranged && dist < 3.4 ? -0.8 : 0;
     const attack = !!foe && g.dist(h.pos, foe.pos) < reach;
@@ -546,7 +546,7 @@ export class Party {
           power: "#fff46b",
           orb: friendly ? "#65dbff" : "#edff69",
         }[type];
-        const mesh = ["star","crystal","pulse","seed","arrow","shell"].includes(type) ? missile(type) : g.vfx.makeOrb(new Color(color));
+        const mesh = ["star","crystal","pulse","seed","note","arrow","shell"].includes(type) ? missile(type) : g.vfx.makeOrb(new Color(color));
         if (type === "legend") mesh.scale.set(1.3, 3, 1.3);
         g.scene.add(mesh);
         shot = g.projectiles[index] = { kind: type, mesh };
@@ -558,6 +558,7 @@ export class Party {
       if(type==="laugh"||type==="cry")this.api.bossVoice?.(type==="cry",frame.wave);
       else if (Object.hasOwn(palette, type)) g.vfx.element(type, at, pos(detail));
       else if (type === "slash") g.vfx.slash(at, yaw, new Color(detail), arc, range, step);
+      else if(type==="chord")g.stringBeam(at,pos(detail));
       else if(type==="beam")g.beam(at,pos(detail));
       else if(type==="impact")g.vfx.impact(at,detail,yaw);
       else if (type === "burst") g.vfx.burst(at, new Color(detail), 7, 4);

@@ -40,6 +40,7 @@ export function tr(value){
   return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.replace(/^الدائرة /,"Round ").replace(/^الزعيم: /,"Boss · ")).join(" · ");
 }
 const roles={
+ watar:["Watar","Resonance bond","Lyre • Link up to four foes for 4s. Notes echo to the others or hit a lone foe 30% harder."],
  falcon:["Eclipse Falcon","Falcon flash","Leap between three foes. They take more damage for two seconds."],
  tayf:["Tayf","Veil rift","Outlaw • Blink behind your foe and strike with a dagger."],
  wameed:["Wameed","Arc rail","Pulse cannon • Hit from four paces away three times to amplify the beam."],

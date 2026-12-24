@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
   await p.tap("#train");
   await p.waitForSelector("#leave-practice",{state:"visible"});
   const jobs=await p.locator("#practice-picks [data-job]").evaluateAll(nodes=>nodes.map(x=>x.dataset.job));
-  assert.equal(jobs.length,17);
+  assert.equal(jobs.length,18);
   const skills=new Set(),finishers=new Set(),titles=new Set();
   for(const job of jobs){
     const btn=p.locator('#practice-picks [data-job="'+job+'"]');
@@ -51,7 +51,7 @@ const server=http.createServer((req,res)=>{
     if(job==="shadow")assert.match(seal,/^M3 22L15/);
     skills.add(skill);finishers.add(seal);titles.add(title);
   }
-  assert.equal(skills.size,17);assert.equal(finishers.size,17);assert.equal(titles.size,17);
+  assert.equal(skills.size,18);assert.equal(finishers.size,18);assert.equal(titles.size,18);
   await p.tap("#leave-practice");await p.tap("#start");await p.tap("#welcome-go");
   await p.waitForSelector("#btn-skill",{state:"visible"});
   for(const mode of ["third","first","classic"]){
@@ -61,6 +61,6 @@ const server=http.createServer((req,res)=>{
   await p.tap("#btn-light");await p.tap("#btn-skill");await p.tap("#btn-dodge");
   await p.waitForTimeout(1000);
   assert.deepEqual(errors,[]);
-  console.log("PASS offline reload, 17 skill glyphs, 17 ultimate glyphs and names, touch attack/skill/dodge");
+  console.log("PASS offline reload, 18 skill glyphs, 18 ultimate glyphs and names, touch attack/skill/dodge");
  }finally{await b.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -216,18 +216,18 @@ import { partyAPI } from "../assets/game.js";
 import { Party, controls, validRoster } from "../assets/party.js";
 import { palette, elementalFX } from "../assets/arts.js";
 
-test("seventeen distinct equipped models and retained class silhouette after a relic", () => {
+test("eighteen distinct equipped models and retained class silhouette after a relic", () => {
   const models = new Set();
   for (const [job, info] of Object.entries(classes)) {
     const g = run(job),
       weapon = g.active().rig.getObjectByName("chosen-weapon").children[0];
-    const special={falcon:"twin-sun",dragon:"dragon-claws",shadow:"eclipse-scythe",tayf:"hook-dagger",wameed:"pulse-cannon",roots:"living-branch",tide:"wave-lash",mirror:"mirror-fan",madar:"orbit-wheel"};
+    const special={watar:"sunset-lyre",falcon:"twin-sun",dragon:"dragon-claws",shadow:"eclipse-scythe",tayf:"hook-dagger",wameed:"pulse-cannon",roots:"living-branch",tide:"wave-lash",mirror:"mirror-fan",madar:"orbit-wheel"};
     assert.equal(weapon.name, special[job]??info.weapon);
     g.equipLegend("bolt", 2);
     assert.ok(weapon.parent);
     models.add(weapon.name);
   }
-  assert.equal(models.size, 17);
+  assert.equal(models.size, 18);
 });
 test("stars and crystals travel before damage, collide even at low FPS, and the third volley fans out", () => {
   for (const job of ["ninja", "mage"]) {

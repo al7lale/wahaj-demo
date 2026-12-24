@@ -77,10 +77,15 @@ const lash=contour(t=>{
 export function missile(type) {
   const root = new Group();
   root.name = type;
-  const color = type==="seed"?"#95f540":type==="shell"?"#ff7526":type === "star" ? "#c497ff" : "#55faff";
+  const color = type==="note"?"#ff6896":type==="seed"?"#95f540":type==="shell"?"#ff7526":type === "star" ? "#c497ff" : "#55faff";
   const bright = new Flat({ color: "#f8feff", side: DoubleSide, toneMapped: false });
   const aura = new Flat({ color, side: DoubleSide, toneMapped: false });
-  if(type==="seed"){
+  if(type==="note"){
+    add(root,halo,aura,0,0,0,.395).rotation.x=Math.PI/2;
+    add(root,orb,bright,-.08,-.12,0,.15,.11,.145);
+    add(root,box,aura,.035,.09,0,.055,.44,.063);
+    add(root,gem,bright,.115,.27,0,.152,.08,.082).rotation.z=-.45;
+  }else if(type==="seed"){
     add(root,gem,bright,0,0,0,.14,.22,.14);
     for(const side of [-1,1])add(root,gem,aura,side*.14,0,-.11,.12,.36,.1).rotation.set(1.2,0,side*.62);
   }else if(type==="pulse"){
@@ -121,10 +126,21 @@ export function signatureWeapon(hero, weapon) {
   const shape = new Group();
   shape.name = weapon;
   dark.userData.enamel=true;
-  const identity={falcon:"twin-sun",dragon:"dragon-claws",shadow:"eclipse-scythe",tayf:"hook-dagger",wameed:"pulse-cannon",roots:"living-branch",tide:"wave-lash",mirror:"mirror-fan",madar:"orbit-wheel"}[hero.job];
+  const identity={watar:"sunset-lyre",falcon:"twin-sun",dragon:"dragon-claws",shadow:"eclipse-scythe",tayf:"hook-dagger",wameed:"pulse-cannon",roots:"living-branch",tide:"wave-lash",mirror:"mirror-fan",madar:"orbit-wheel"}[hero.job];
   if(identity)shape.name=identity;
   const grip = (len, offset) => add(shape, shaft, dark, 0, offset, 0, 0.062, len, 0.062);
-  if(identity==="twin-sun"){
+  if(identity==="sunset-lyre"){
+    steel.color.set("#ffcf66");dark.color.set("#912346");grip(.34,0);
+    add(shape,gem,dark,0,.24,0,.46,.32,.145);
+    add(shape,halo,steel,0,.24,.119,.15);
+    for(const side of [-1,1]){
+      add(shape,shaft,steel,side*.381,.61,0,.07,.83,.073).rotation.z=-side*.29;
+      add(shape,gem,steel,side*.496,1.06,0,.135,.241,.105);
+      add(shape,gem,dark,side*.493,1.06,.077,.068,.14,.063);
+    }
+    add(shape,box,steel,0,.93,0,.98,.073,.084);
+    for(let j=-2;j<=2;j++)add(shape,box,steel,j*.119,.61,.025,.021,.69,.024);
+  }else if(identity==="twin-sun"){
     grip(.48,0);steel.color.set("#ffc73c");dark.color.set("#167973");
     add(shape,crescent,steel,0,0,0,1,1,1);add(shape,box,steel,0,.19,0,.52,.088,.096);
     add(shape,gem,dark,0,.19,0,.117,.13,.11);add(shape,halo,steel,0,-.245,0,.108);
@@ -250,6 +266,7 @@ export function signatureWeapon(hero, weapon) {
   if(identity==="eclipse-scythe")shape.rotation.y=-.51;
   if(identity==="orbit-wheel"||identity==="wave-lash")shape.rotation.y=-.68;
   if(identity==="pulse-cannon")shape.rotation.z=.22;
+  if(identity==="sunset-lyre")shape.rotation.set(.12,-.36,1.08);
   shape.position.z = 0.18;
   shape.traverse((mesh) => {
     if (!mesh.isMesh) return;

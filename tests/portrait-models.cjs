@@ -15,7 +15,7 @@ const {chromium}=require("playwright"),server=require("../lan.cjs")(),fs=require
  const sheet=document.createElement('canvas'),tile=document.createElement('canvas');
  sheet.width=864;sheet.height=1080;tile.width=tile.height=216;
  const ctx=sheet.getContext('2d');
- ["warrior","ninja","samurai","mage","lancer","heavy","archer","dragon","shadow","gunner","roots","tide","mirror","tayf","wameed","madar","falcon"].forEach((key,i)=>{
+ ["warrior","ninja","samurai","mage","lancer","heavy","archer","dragon","shadow","gunner","roots","tide","mirror","tayf","wameed","madar","falcon","watar"].forEach((key,i)=>{
  studioGame.previewOutfit(tile,key,0,true,false);
  ctx.drawImage(tile,(i%4)*216,Math.floor(i/4)*216);
  ctx.fillStyle="white";ctx.fillText(key,(i%4)*216+3,Math.floor(i/4)*216+14);

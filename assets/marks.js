@@ -1,6 +1,7 @@
 import {icon} from "./journey.js";
 // The class seal belongs to the hero. Optional elemental pickups retain their own glyph.
 export const seals={
+ watar:["نشيد الشفق","Twilight anthem","M9 17V5L20 2V15M9 9L20 6M9 17A3.5 3 0 1 1 2 17A3.5 3 0 1 1 9 17M20 15A3.5 3 0 1 1 13 15A3.5 3 0 1 1 20 15"],
  warrior:["تاج الرعد","Thunder crown","M2 6L8 11L12 3L16 11L22 6L19 18H5ZM7 21H17M13 11L10 14H14L11 18"],
  ninja:["غربان الليل","Night ravens","M12 10Q6 3 1 5L5 12L3 11L8 16L12 14L16 16L21 11L19 12L23 5Q18 3 12 10ZM10 17L12 21L14 17"],
  samurai:["ألف نصل","Thousand blades","M3 19Q13 16 21 2Q18 17 3 19ZM7 14L11 21M3 9L11 5M2 13L7 11"],
@@ -33,6 +34,7 @@ export function seal(el,key,c){
 export function strike(g,h,x,j){
  const p=x.pos,v=g.vfx,c=h.accent,a=Math.atan2(p.x-h.pos.x,p.z-h.pos.z);
  switch(h.job){
+ case "watar":g.stringBeam(h.pos,p);v.ring(p,c,.12,1.5+j*.38,.31);v.ring(p,c,.1,.78,.22);break;
  case "shadow":v.slash(p,a+j*.72,c,4.7,2.8,2);if(j===0)v.ring(p,c,2.6,.1,.4);break;
  case "tayf":v.slash(p,a+.86,c,1.6,2,1);v.slash(p,a-.86,c,1.6,2,0);if(j===0)v.reflection(h,p,.22);break;
  case "mirror":v.reflection(h,p,.32);v.spark(p.clone().setY(1.5),c);break;

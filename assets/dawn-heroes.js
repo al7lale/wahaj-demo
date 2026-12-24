@@ -14,8 +14,52 @@ export const dawn={
  wameed:{name:"وميض",weapon:"bow",hp:91,speed:7.3,cd:4.6,ult:"bolt",color:"#80afff",skill:"خطّ البرق",line:"مدفع نبضي • أصب من مسافة ٤ فأكثر ثم أطلق شعاع المهارة عند اكتمال الجواهر",icon:"M5 4H19V18H5ZM12 1V8M12 14V22M1 11H8M16 11H23",
  crest:"lancer",range:14,wind:.19,end:.47,arc:.45,damage:[28,30,38],knock:.5,lean:-.08,twist:.51},
  madar:{name:"مدار",weapon:"pike",hp:116,speed:7.25,cd:5.6,ult:"gravity",color:"#ff8daa",skill:"جذب القمر",line:"أمين البرج • يجذب الحشود ثم يطلق نبضة ثانية",icon:"M12 3A9 9 0 1 0 21 12M3 21L21 3M15 3H21V9",
- crest:"lancer",range:3.6,wind:.155,end:.42,arc:1.5,damage:[24,26,37],knock:.75,lean:.12,twist:.66}
+ crest:"lancer",range:3.6,wind:.155,end:.42,arc:1.5,damage:[24,26,37],knock:.75,lean:.12,twist:.66},
+ watar:{name:"وَتَر",weapon:"staff",hp:94,speed:7.55,cd:7.5,ult:"wind",color:"#ff97b4",skill:"عقد الرنين",
+ line:"قيثارة • اربط ٤ خصوم لأربع ثوانٍ واضرب واحداً ليصيب الصدى البقية، أو قوِّ نغماتك ضد خصم وحيد",
+ icon:"M3 3Q1 16 12 19Q23 16 21 3M3 6H21M8 7V16M12 7V22M16 7V16",
+ crest:"mage",range:10,wind:.125,end:.395,arc:.64,damage:[17,20,26],knock:.5,lean:-.09,twist:.4}
 };
+
+// A chord belongs to the musician who struck it, even if two play in one party.
+const validVoice=f=>f.alive&&f.team!=="ally"&&!f.node&&!f.shields;
+export function voices(g,h){
+ const chord=h.chord;
+ if(!chord)return null;
+ if(!h.alive||g.simClock>=chord.until||g.wave!==chord.wave||g.phase==="celebrate")return h.chord=null;
+ for(let i=chord.targets.length-1;i>=0;i--){
+  const {unit,id}=chord.targets[i];
+  if(unit.uid!==id||!validVoice(unit)||!g.enemies.includes(unit))chord.targets.splice(i,1);
+ }
+ if(!chord.targets.length)return h.chord=null;
+ return chord;
+}
+export function playChord(g,h){
+ const chord=voices(g,h);
+ if(!chord||g.simClock<chord.nextBeat)return;
+ chord.nextBeat=g.simClock+.48;
+ const first=chord.targets[0].unit;
+ for(const {unit} of chord.targets){
+  g.vfx.ring(unit.pos,h.accent,.48,1.05,.38);
+  if(unit!==first)g.stringBeam(first.pos,unit.pos);
+ }
+ if(chord.targets.length===1)g.stringBeam(h.pos,first.pos);
+}
+// Echo only actual note impacts. Echo damage cannot echo again or charge the combo.
+export function resonate(g,h,target,shot){
+ const chord=voices(g,h);
+ if(!chord?.targets.some(t=>t.unit===target))return;
+ if(chord.targets.length===1){shot.dmg=Math.round(shot.dmg*1.3);return}
+ return chord.targets;
+}
+export function echoNote(g,h,target,damage,targets){
+ for(const {unit,id} of targets){
+  if(unit===target||unit.uid!==id||!validVoice(unit)||!g.enemies.includes(unit))continue;
+  g.stringBeam(target.pos,unit.pos);
+  g.vfx.spark(unit.pos.clone().setY(1.25),h.accent);
+  g.damage(unit,Math.max(1,Math.round(damage*.45)),target.pos,0,0,0,0,h.accent,null,false,false,h);
+ }
+}
 export function dawnSwing(h,s,step){
  const cfg=dawn[h.job];
  if(!cfg)return;
@@ -39,6 +83,22 @@ export function dawnSkill(g,h,dt){
  };
  h.vel.set(0,0,0);
  switch(h.job){
+ case "watar":
+  if(!h.skillHits&&t>=.18){
+   h.skillHits++;
+   const targets=g.enemies.filter(f=>validVoice(f)&&g.dist(p,f.pos)<=10)
+    .sort((a,b)=>g.dist(p,a.pos)-g.dist(p,b.pos)).slice(0,4)
+    .map(unit=>({unit,id:unit.uid}));
+   v.ring(p,c,.25,5,.32);
+   if(!targets.length){h.cd=Math.min(h.cd,1);break}
+   h.chord={wave:g.wave,until:g.simClock+4,nextBeat:0,targets};
+   for(const {unit} of targets){
+    g.stringBeam(p,unit.pos);
+    g.damage(unit,targets.length===1?41:23,p,.45,.1,1,0,c,null,true,true,h);
+   }
+   playChord(g,h);
+  }
+  break;
  case "falcon":
   if(h.skillHits<3&&t>=.065+.16*h.skillHits){
    h.skillHits++;
@@ -151,7 +211,7 @@ export function dawnSkill(g,h,dt){
    h.skillHits++;v.shockwave(p,c,3.9);pulse(3.9,48,3);
   }
  }
- if(t>(h.job==="madar"?.69:h.job==="mirror"?.29:.54))g.endSkill(h);
+ if(t>(h.job==="madar"?.69:h.job==="mirror"||h.job==="watar"?.29:.54))g.endSkill(h);
 }
 export function dawnPose(h,r,cfg){
  const w=h.walk||0;
@@ -177,6 +237,10 @@ export function dawnPose(h,r,cfg){
   if(h.job==="wameed")r.rotation.z=-.09*(h.focusShots||0)*pulse;
  }else if(h.anim==="skill"){
   const t=h.skillT;
+  if(h.job==="watar"){
+   const strum=Math.sin(Math.min(t/.29,1)*Math.PI);
+   r.rotation.z=-.24*strum;r.rotation.y=.78*strum;r.position.y=.21*strum;
+  }
   if(h.job==="falcon"){r.rotation.y=.94*Math.sin(t*38);r.position.y=.17*Math.abs(Math.sin(t*19))}
   if(h.job==="roots")r.position.y=-.19*Math.sin(Math.min(1,t/.5)*Math.PI);
   if(h.job==="mirror")r.rotation.y=2*Math.PI*Math.min(1,t/.47);

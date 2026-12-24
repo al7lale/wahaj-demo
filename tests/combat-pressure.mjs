@@ -18,7 +18,7 @@ for(const hero of Object.keys(classes)){
   const b=g.enemies.find(x=>x.enemyKind==="boss"&&x.alive);
   const m=g.nearestFoe(h.pos,18)||b;
   const d=Math.max(.01,h.pos.distanceTo(m.pos)),dx=(m.pos.x-h.pos.x)/d,dz=(m.pos.z-h.pos.z)/d;
-  const ranged=["wameed","roots","gunner","archer","ninja","mage"].includes(hero);
+  const ranged=["watar","wameed","roots","gunner","archer","ninja","mage"].includes(hero);
   const target=ranged?4.2:1.45;
   const push=Math.min(.95,Math.max(-.65,(d-target)*.82));
   const orbit=(steps%245<125?.34:-.34);
@@ -38,7 +38,7 @@ for(const hero of Object.keys(classes)){
  results.push({hero,rounds,bossDamagePct:Math.min(100,Math.round(max*100)),seconds:+(steps/60).toFixed(1),
   hp:Math.round(h.hp),damageTaken:g.trial.damage,perfects:g.perfects,phase:g.phase});
 }
-assert.equal(results.length,17);
+assert.equal(results.length,18);
 for(const x of results){
  assert.equal(x.rounds.length,4,x.hero);
  assert(x.rounds.every(r=>r.cleared),x.hero);

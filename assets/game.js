@@ -13,7 +13,7 @@ import {seal,seals as marks,strike} from "./marks.js";
 import {arm,cover,strain,bossDamage,metamorph,script,conduct,masters} from "./duels.js";
 import {planFor,enlist,tactics,charge,defend} from "./squad.js";
 import {spire, seals, chooseMove} from "./spire.js";
-import {dawn,dawnSkill,dawnSwing,dawnPose} from "./dawn-heroes.js";
+import {dawn,dawnSkill,dawnSwing,dawnPose,playChord,resonate,echoNote} from "./dawn-heroes.js";
 import {trace,recordStep,rememberTrace,replay} from "./echo.js";
 import {endTrail} from "./trail.js";
 import {chapters,beginChapter,finishChapter,mirror,dawnTick,bindDawn} from "./dawn.js";
@@ -1128,7 +1128,7 @@ function outfit(hero, job, lib, levels) {
     }
     cells.visible=false;hero.root.add(cells);
   }
-  hero.deflectReady=0;hero.guardReady=0;hero.bark=0;hero.reflection=null;hero.whirl=0;hero.focusShots=0;hero.garden=null;hero.victoryTime=0;
+  hero.deflectReady=0;hero.guardReady=0;hero.bark=0;hero.reflection=null;hero.whirl=0;hero.focusShots=0;hero.chord=null;hero.garden=null;hero.victoryTime=0;
   hero.pose.scale.setScalar(1);
   hero.maxHp = Math.round(info.hp * (1 + 0.08 * levels.heart));
   hero.speed = info.speed;
@@ -1554,8 +1554,8 @@ function br(s, e) {
   (s.mixer.update(Math.max(0, e)), Ax(s));
 }
 function wx(s) {
-  if(s.anim==="skill"&&dawn[s.job])return ({falcon:"1H_Melee_Attack_Slice_Diagonal",roots:"Spellcasting",mirror:"1H_Melee_Attack_Slice_Diagonal",tide:"2H_Melee_Attack_Spin",tayf:"1H_Melee_Attack_Slice_Diagonal",wameed:"Spellcast_Shoot",madar:"2H_Melee_Attack_Spin"})[s.job];
-  if(s.anim==="attack"&&s.job==="wameed")return "Spellcast_Shoot";
+  if(s.anim==="skill"&&dawn[s.job])return ({watar:"Spellcasting",falcon:"1H_Melee_Attack_Slice_Diagonal",roots:"Spellcasting",mirror:"1H_Melee_Attack_Slice_Diagonal",tide:"2H_Melee_Attack_Spin",tayf:"1H_Melee_Attack_Slice_Diagonal",wameed:"Spellcast_Shoot",madar:"2H_Melee_Attack_Spin"})[s.job];
+  if(s.anim==="attack"&&(s.job==="wameed"||s.job==="watar"))return "Spellcast_Shoot";
   if(s.anim==="attack" && s.job==="heavy")return "2H_Melee_Attack_Spin";
   if(s.anim==="attack" && s.job==="samurai")
     return s.atkStep===2?"2H_Melee_Attack_Spin":s.atkStep===1?"1H_Melee_Attack_Slice_Horizontal":"1H_Melee_Attack_Slice_Diagonal";
@@ -2702,6 +2702,7 @@ export class Wx {
     }
   }
   resetHero(e, t) {
+    e.chord=null;
     e.mixer.stopAllAction();
     e.clipName = "";
     e.parried = false;
@@ -2872,6 +2873,11 @@ export class Wx {
       }
     }
   }
+  pluck(step) {
+    const pitch=[392,493.88,587.33][step]??784;
+    xt(.21,pitch,pitch,"triangle",.065);
+    xt(.14,pitch*2,pitch*2,"sine",.025);
+  }
   startSkill() {
     award(this,"skill");
     const e = this.pilot();
@@ -2896,7 +2902,7 @@ export class Wx {
           Ye.skill("dash"))
         : e.style === "axe"
           ? (e.vel.multiplyScalar(0.15), Ye.skill("slam"))
-          : (e.vel.multiplyScalar(0.2), Ye.skill("spin")));
+          : (e.vel.multiplyScalar(0.2), e.job==="watar"?this.pluck(3):Ye.skill("spin")));
   }
   tryUlt(e) {
     if (this.offerId || this.stormT > 0 || e < 0 || e >= this.loadout.length) return;
@@ -3029,6 +3035,7 @@ export class Wx {
   updateHero(e, t) {
     const n = this.pilot();
     if (n.alive) {
+      if(n.chord)playChord(this,n);
       const lure=n.reflection;
       if(lure && (lure.wave!==this.wave || this.phase==="celebrate"))n.reflection=null;
       else if(lure && this.simClock>=lure.until){
@@ -3140,15 +3147,17 @@ export class Wx {
           e.job==="samurai"&&this.vfx.slash(e.pos,e.yaw+.15*n.side,new ie("#fff1c7"),n.arc*.92,n.range*.93,n.side>0?0:1),
           e.job==="tide"&&this.vfx.whip(e.pos,e.yaw,e.accent,n.range,n.step),
           e.job==="samurai"&&n.kind==="light"&&n.step===2&&this.vfx.slash(e.pos,e.yaw+Math.PI,e.accent,4.6,n.range,1),
-          !["mage", "ninja","gunner","archer","wameed","roots","tide"].includes(e.job) &&
+          !["mage", "ninja","gunner","archer","wameed","roots","tide","watar"].includes(e.job) &&
             this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.side ? (n.side>0?0:1) : n.step),
-          e.job === "mage"
+          e.job==="watar"
+            ? this.pluck(n.step)
+            : e.job === "mage"
             ? xt(0.28, 560, 1260, "sine", 0.095)
             : e.job === "ninja"
               ? en(0.14, 6800, 1600, 2, 0.16, "highpass")
               : Ye.swing(e.job === "heavy", n.step),
           this.forward(e.yaw, Ee));
-        const i = e.job==="archer"?0:e.job==="gunner"?-1.4:e.job === "mage" || e.job === "ninja" ? 0 : n.kind === "heavy" ? 1.35 : 0.7;
+        const i = e.job==="archer"||e.job==="watar"?0:e.job==="gunner"?-1.4:e.job === "mage" || e.job === "ninja" ? 0 : n.kind === "heavy" ? 1.35 : 0.7;
         ((e.vel.x += Ee.x * i),
           (e.vel.z += Ee.z * i),
           n.step === 2 &&
@@ -3372,12 +3381,12 @@ export class Wx {
     e.yaw = n ? Yi(e.yaw, r, t, 14) : r;
   }
   throwMissile(hero, swing, offset) {
-    const kind = hero.job==="wameed"?"pulse":hero.job==="roots"?"seed":hero.job==="archer"?"arrow":hero.job==="gunner"?"shell":hero.job === "ninja" ? "star" : "crystal";
+    const kind = hero.job==="watar"?"note":hero.job==="wameed"?"pulse":hero.job==="roots"?"seed":hero.job==="archer"?"arrow":hero.job==="gunner"?"shell":hero.job === "ninja" ? "star" : "crystal";
     const target = this.nearestFoe(hero.pos, swing.range);
     const angle =
       offset + (target ? Math.atan2(target.pos.x - hero.pos.x, target.pos.z - hero.pos.z) : hero.yaw);
     const mesh = missile(kind),
-      speed = kind==="pulse"?22:kind==="seed"?19:kind === "star" ? 19 : kind==="crystal"?16:14;
+      speed = kind==="note"?20:kind==="pulse"?22:kind==="seed"?19:kind === "star" ? 19 : kind==="crystal"?16:14;
     const pos = hero.pos.clone().setY(kind==="crystal"?1.35:1);
     if(kind==="crystal")this.vfx.ring(pos,hero.accent,.08,.57,.16);
     mesh.position.copy(pos);
@@ -3398,7 +3407,7 @@ export class Wx {
     });
   }
   arcHit(e, t) {
-    if (e.job==="roots" || e.job==="wameed" || e.job === "mage" || e.job === "ninja" || e.job==="gunner" || e.job==="archer") {
+    if (e.job==="watar" || e.job==="roots" || e.job==="wameed" || e.job === "mage" || e.job === "ninja" || e.job==="gunner" || e.job==="archer") {
       const angles = e.job === "ninja" && t.step === 2 ? [-0.245, 0, 0.245] : [0];
       for (const angle of angles) this.throwMissile(e, t, angle);
       return;
@@ -3848,9 +3857,15 @@ export class Wx {
     badge.scale.set(w,h,1.4);Yt(u.root,badge,0,u.role==="vanguard"?.88:1.99,z,[0,0,u.role==="flanker"?.76:0]);
     u.blocks=0;return badge;
   }
+  drawLink(from,to,color,height,duration,width=1){
+    // vt() shares a scratch vector. Beams need two independent, moving endpoints.
+    const ray=this.vfx.aimBeam(color,width),a=new R(),b=new R();
+    const follow=()=>ray.update(a.copy(from).setY(height),b.copy(to).setY(height));
+    follow();
+    this.vfx.tether(ray,from,duration,follow);
+  }
   link(from,to){
-    const ray=this.vfx.aimBeam("#67ffb4");ray.update(vt(from,1),vt(to,1));
-    this.vfx.tether(ray,from);
+    this.drawLink(from,to,"#67ffb4",1,.55);
   }
   warnArea(u,p,r,dur,dmg){
     this.pushCircle(u,p,r,dur,this.threat(dmg),3);Ye.telegraph();
@@ -4087,9 +4102,13 @@ export class Wx {
     for(const p of this.stones||[]){p.mesh.removeFromParent();p.mesh.material.dispose()}
     this.stones=[];
   }
+  stringBeam(p,q){
+    this.vfx.relay?.("chord",[p.x,p.z],[q.x,q.z]);
+    this.drawLink(p,q,"#ff689e",1.2,.49,1.7);
+  }
   beam(p,q){
     this.vfx.relay?.("beam",[p.x,p.z],[q.x,q.z]);
-    const ray=this.vfx.aimBeam("#57faff");ray.update(vt(p,.7),vt(q,.7));this.vfx.tether(ray,p,.1);
+    this.drawLink(p,q,"#57faff",.7,.1);
   }
   crystal(pos,owner){
     const c=this.spawnEnemy("swarmer",pos.x,pos.z);
@@ -4506,7 +4525,10 @@ export class Wx {
             }else i.dmg=Math.round(i.dmg*.65);
           }
           if(i.kind==="seed"&&first.boundUntil>this.simClock)i.dmg=Math.round(i.dmg*1.25);
+          const linked=i.kind==="note"&&shooter.job==="watar"?resonate(attacker,shooter,first,i):null;
+          const before=first.hp;
           attacker.damage(first, i.dmg, i.pos, i.knock, 0.14, i.power, 0, i.accent, null, true, true);
+          if(linked&&first.hp<before)echoNote(attacker,shooter,first,before-first.hp,linked);
           if(i.kind==="crystal" && first.alive && first.team!=="ally"){
             const frost=this.frost.get(first.uid)??{t:0,freeze:0,stacks:0};
             if(!(frost.lock>0)){
@@ -7462,10 +7484,10 @@ class Qx {
       }
     );
   }
-  tether(ray,from,duration=.55){
-    this.arts.push({root:{position:from,name:"squad-link"},color:"#67ffb4",life:duration,max:duration,tick(){},dispose:()=>ray.dispose()});return true;
+  tether(ray,from,duration=.55,tick=()=>{}){
+    this.arts.push({root:{position:from,name:"squad-link"},color:"#67ffb4",life:duration,max:duration,tick,dispose:()=>ray.dispose()});return true;
   }
-  aimBeam(tint="#ff5a3a") {
+  aimBeam(tint="#ff5a3a",width=1) {
     const e = new De({
         color: tint,
         transparent: !0,
@@ -7483,7 +7505,7 @@ class Qx {
           (th.copy(n).add(i).multiplyScalar(0.5), Ho.copy(i).sub(n));
           const r = Math.max(0.05, Ho.length());
           (t.position.copy(th),
-            t.scale.set(1, r, 1),
+            t.scale.set(width, r, width),
             t.quaternion.setFromUnitVectors(Jx, Ho.multiplyScalar(1 / r)));
         },
         dispose: () => {

@@ -31,7 +31,7 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
    const response=await p.goto(url);
    assert.equal(response.status(),200);
    await p.waitForSelector("#title.on #start:not([disabled])");
-   await p.tap('[data-key="'+(natural?"ninja":["warrior","ninja","mage","heavy"][i])+'"]');
+   await p.tap('[data-key="'+(natural?"ninja":i===1&&process.argv[4]==="watar"?"watar":["warrior","ninja","mage","heavy"][i])+'"]');
    await p.tap("#power-mode");
    if(i===0)await snap("menu");
    await p.tap("#route-online");
@@ -57,7 +57,12 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
   await until(()=>frames.every(a=>a.some(f=>f.power&&f.tick>12)),"simulation");
   console.log("joined",count,"power clients");
   if(remote){
-    await all(p=>p.tap("#btn-dodge"));await sleep(1200);await snap("external");
+   if(process.argv[4]==="watar"){
+    await sleep(1850);await pages[1].tap("#btn-skill");
+    await until(()=>frames.every(a=>a.some(f=>f.events.some(e=>e[0]==="chord"))),"shared chord");
+    console.log("PASS Watar chord on both clients");
+   }
+   await all(p=>p.tap("#btn-dodge"));await sleep(1200);await snap("external");
     assert.ok(frames[0].some(f=>f.tick>0&&frames[1].some(x=>x.tick===f.tick&&x.wave===f.wave)));
     assert.deepEqual(errors,[]);console.log("PASS public tunnel, private power room, movement",frames.map(a=>a.length));return;
   }
