@@ -1,0 +1,194 @@
+/* Combat HUD. Loaded last: owns the vitals, objective, boss frame and action buttons. */
+:root{--onyx:linear-gradient(180deg,#18223af0,#0a101df2);--brass:#ffd18a5e;--ink:#070b16}
+.trail{position:absolute;inset:0;transform-origin:inherit;background:#ffe9c4;transition:transform .55s .22s cubic-bezier(.3,0,.3,1)}
+
+/* Row one: vitals and controls. Row two: objective and momentum. */
+#topbar #leftmeta{gap:3px 6px;align-items:center}
+#topbar #leftmeta>*{order:6}
+#topbar #leftmeta::after{content:"";order:3;flex:0 0 100%;height:0}
+#topbar #leftmeta #heroplate{order:0}
+#topbar #leftmeta #viewbar{order:1}
+#topbar #leftmeta #hud-more{order:2}
+#topbar #leftmeta :is(#wave,#quota){order:4}
+#topbar #leftmeta :is(#combo,#rage,#legend){order:5}
+#topbar :is(#heroplate,#wave,#quota,#viewbar button,#hud-more,#mute,#helpmini){
+  background:var(--onyx);border:1px solid var(--brass);clip-path:none;
+  box-shadow:0 2px 8px #0007,inset 0 1px 0 #ffffff1f
+}
+#hud #viewbar button{width:44px;min-width:44px;height:44px;border-radius:11px}
+#hud #viewbar{flex-wrap:nowrap;max-width:none}
+#hud #leftmeta.expanded #viewbar{flex-wrap:wrap}
+#hud #hud-more{height:44px;box-sizing:border-box}
+
+#topbar #leftmeta #heroplate{
+  display:grid;grid-template:auto auto/40px minmax(0,1fr) auto auto;align-items:center;column-gap:7px;row-gap:3px;
+  box-sizing:border-box;width:188px;min-width:0;max-width:none;height:48px;padding:3px 9px 4px 4px;border-radius:12px;direction:ltr
+}
+html[lang=ar] #topbar #leftmeta #heroplate{direction:rtl;padding:3px 4px 4px 9px}
+#hero-face{grid-row:1/3;width:40px;height:40px;box-sizing:border-box;border-radius:9px;border:1.5px solid #ffcf80;background:#111b30 url(./guild-portraits.webp) 0 0/500% 200% no-repeat;box-shadow:0 0 0 1px var(--ink),inset 0 0 6px #000a}
+#hero-face.starter{background-image:url(./champions.webp);background-size:300% 200%}
+#heroplate #heroName,body.coop #heroplate #heroName{min-width:0;max-width:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;line-height:1.35;color:#fff6e2;text-align:start}
+#hp-text{font:800 12px/1.3 Cairo,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#dff9e6;white-space:nowrap}
+#ward{font:800 12px/1.3 Cairo,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#241300;background:#ffcf5c;border-radius:5px 5px 8px 8px;padding:0 6px}
+#hp-text,#team-percent{grid-row:1;grid-column:3/5;justify-self:end}
+#ward{grid-row:2;grid-column:4;line-height:1.2}
+#heroplate:has(#ward:not([hidden])) .bar{grid-column:2/4}
+#ward[hidden]{display:none}
+body.coop #hp-text{display:none}
+body.coop #topbar #team-percent{float:none;margin:0;line-height:1.35}
+#heroplate .bar{grid-column:2/-1;position:relative;height:11px;margin:0;border-radius:6px;border:1px solid #000;background:#2b1116;box-shadow:0 0 0 1px #ffffff24}
+#topbar .bar i{position:relative;transform-origin:right center}
+html[lang=en] #topbar .bar i,html[lang=en] .ally .bar i{transform-origin:left center}
+#topbar .bar .trail{transform-origin:right center}
+html[lang=en] #topbar .bar .trail{transform-origin:left center}
+#heroHp{background:linear-gradient(180deg,#c9ffb8 0 18%,#46d977 42%,#128a4c);transition:transform .12s linear}
+#heroplate.low{border-color:#ff7564!important}
+#heroplate.low #heroHp{background:linear-gradient(180deg,#ffc7b0 0 18%,#ff5340 42%,#a8121b)}
+#heroplate.low #hp-text{color:#ffb3a6}
+#heroplate.low #hero-face{border-color:#ff6a58;animation:hud-alarm .7s ease-in-out infinite alternate}
+@keyframes hud-alarm{to{box-shadow:0 0 0 1px var(--ink),0 0 12px 2px #ff4a3a}}
+
+#topbar :is(#wave,#quota,#combo,#rage,#legend){box-sizing:border-box;height:30px;display:none;align-items:center;font-size:13px;line-height:1;font-weight:800;border-radius:9px;padding:0 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#topbar :is(#wave,#quota),#topbar :is(#combo,#rage,#legend).on{display:flex}
+#topbar #wave{color:#ffdc96}
+/* The objective fills like a meter as the round is cleared. */
+#topbar #quota{position:relative;overflow:hidden;color:#fff5e0}
+#topbar #quota::before{content:"";position:absolute;inset:auto 0 0;height:4px;background:linear-gradient(90deg,#ff9a3d,#ffe08a) no-repeat right/var(--fill,0%) 100%,#ffffff1f}
+html[lang=en] #topbar #quota::before{background-position:left,0 0}
+html[lang=en] #topbar :is(#wave,#quota,#combo,#rage,#legend){direction:ltr}
+#comboN,#rageN{direction:ltr;unicode-bidi:isolate}
+#topbar #combo{gap:5px;background:linear-gradient(180deg,#7c3a0eeb,#2a1208f0);border:1px solid #ffc56b}
+#topbar #combo b,#hud #leftmeta:not(.expanded) #combo b{font-size:20px;color:#ffe49a}
+#topbar #rage{gap:6px;background:linear-gradient(180deg,#8f1c12eb,#2c0709f0);border:1px solid #ff8a5c}
+#topbar #rage b{color:#ffd9b0;font-size:18px}#topbar #rage span{color:#ffb08a}
+@media(max-height:540px),(max-width:640px){body.coop #topbar:has(#boss.on) #quota{display:none}}
+
+/* Boss frame: crest, name, exact share left, damage trail and quarter marks. */
+#topbar #boss{
+  position:relative;box-sizing:border-box;max-width:470px;margin:0;padding:5px 12px 7px 52px;border-radius:12px;
+  clip-path:none;background:linear-gradient(180deg,#331019f2,#0e0a14f5);border:1px solid #ff8a5c8f;box-shadow:0 3px 12px #0008,inset 0 1px 0 #ffffff24;direction:ltr
+}
+html[lang=ar] #topbar #boss{padding:5px 52px 7px 12px;direction:rtl}
+.boss-crest{position:absolute;inset-inline-start:7px;top:50%;width:40px;height:40px;transform:translateY(-50%)}
+#topbar #boss .nm{display:flex;justify-content:flex-start;align-items:baseline;gap:8px;font-size:15px;line-height:1.35;white-space:nowrap}
+#bossName{min-width:0;overflow:hidden;text-overflow:ellipsis;color:#fff3e2}
+#topbar #boss #bossTitle{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;color:#ffb99a;font-size:12px}
+#bossTitle:empty{display:none}
+html[lang=ar] #boss-percent{margin:0 auto 0 0}
+#boss-percent{margin-left:auto;font-size:14px;font-variant-numeric:tabular-nums;color:#ffd9a0}
+#topbar .bossbar{position:relative;height:14px;margin:2px 0 0;border:1px solid #000;border-radius:7px;background:#2b0d14;box-shadow:0 0 0 1px #ffffff2b}
+#topbar .bossbar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 calc(25% - 1px),#1a0508cc 0 25%,#0000 0 calc(50% - 1px),#1a0508cc 0 50%,#0000 0 calc(75% - 1px),#1a0508cc 0 75%,#0000 0)}
+#topbar #boss #bossHp{background:linear-gradient(180deg,#ffd2a8 0 16%,#ff5a3c 40%,#a30f26);transition:transform .12s linear}
+#topbar #boss.prize #bossHp{background:linear-gradient(180deg,#fff6cf 0 16%,#ffc93a 40%,#c4630e)}
+.gauge{height:5px;margin-top:3px;border-radius:3px;overflow:hidden;background:#05070ecc}
+.gauge i{display:block;height:100%;background:linear-gradient(90deg,#ffe9a0,#ffb52e);transform-origin:right}
+html[lang=en] .gauge i{transform-origin:left}
+
+/* Action buttons: the drawing is the button. */
+#actions .act,#actions .ult-btn{
+  --ring:var(--tint,#ffc56b);position:absolute;overflow:visible;padding:0;border:0;border-radius:50%;background:#0b1120;
+  box-shadow:0 0 0 2px var(--ink),0 0 0 3.5px #ffffff38,0 6px 14px #000a;transition:transform .09s ease-out
+}
+#actions .ult-btn{--ring:var(--c,#ffc56b);position:relative;width:74px;height:74px;flex:none}
+#actions :is(.act,.ult-btn) span,#actions .ult-btn .element-icon{position:absolute;inset:0;display:block;width:auto;height:auto;margin:0;border-radius:50%;overflow:hidden;background:none;pointer-events:none;opacity:1}
+#actions .act:active,#actions .ult-btn:active{transform:scale(.91)}
+#actions .act:active span{filter:brightness(1.25)}
+#btn-light{box-shadow:0 0 0 2px var(--ink),0 0 0 4.5px var(--tint,#ffc56b),0 8px 20px #000b!important}
+.act em{
+  position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);z-index:3;pointer-events:none;
+  padding:1px 9px 2px;border-radius:8px;border:1px solid #ffffff3d;background:#080d19eb;color:#fff4dc;
+  font:800 14px/1.35 Cairo,system-ui,sans-serif;white-space:nowrap
+}
+#btn-dodge em{font-size:13px;padding:0 7px 1px}
+#actions .act kbd{position:absolute;top:-4px;left:-4px;z-index:4;min-width:20px;padding:2px 4px;box-sizing:border-box;border-radius:6px;background:#080d19;border:1px solid #ffffff40;color:#ffe2a4;font:800 12px/1.2 system-ui;text-align:center}
+body.touch #actions .act kbd{display:none}
+
+#ult-slots{bottom:222px}
+
+/* Clockwise reveal with a bright leading edge, rim progress and a large count. */
+#actions :is(#skillCd,#secondCd){display:none;position:absolute;inset:0;z-index:2;border-radius:50%;place-items:center;pointer-events:none;
+  background:conic-gradient(#0000 calc(100% - var(--p,0%) - 1.2%),#fffbe6 0 calc(100% - var(--p,0%)),#050914a8 0);
+  color:#fff;font:900 34px/1 Cairo,system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  text-shadow:-2px 0 var(--ink),2px 0 var(--ink),0 -2px var(--ink),0 2px var(--ink),0 3px 8px #000}
+#actions .cooling :is(#skillCd,#secondCd){display:grid}
+#actions .act.cooling span,#btn-second:has(#secondCd:not(:empty)) span{opacity:.82}
+#actions .cooling :is(#skillCd,#secondCd)::before,#actions .ult-btn i{
+  content:"";position:absolute;inset:-5px;height:auto;width:auto;margin:0;border-radius:50%;pointer-events:none;overflow:visible;
+  background:conic-gradient(var(--ring) calc(100% - var(--p,0%)),#0a0f1ce0 0);
+  -webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4.500px));mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4.500px))
+}
+#actions .ult-btn i{inset:-6px;background:conic-gradient(var(--c) var(--charge,0%),#0a0f1ce0 0)}
+#actions .ult-btn.cooling span{opacity:.7}
+#actions .ult-btn b{
+  position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);z-index:3;min-width:30px;box-sizing:border-box;padding:1px 7px;
+  border-radius:8px;border:1px solid #ffffff3d;background:#080d19f0;color:#fff;font:900 14px/1.35 Cairo,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:center
+}
+#actions .ult-btn b:empty{display:none}
+#actions .ult-btn.ready{animation:none;box-shadow:0 0 0 2px var(--ink),0 6px 14px #000a}
+
+/* Ready: one shockwave and a pop. A full ultimate keeps breathing until used. */
+#actions :is(.act,.ult-btn)::after{content:"";position:absolute;inset:-3px;border-radius:50%;opacity:0;pointer-events:none;box-shadow:0 0 0 3px var(--ring),0 0 20px 6px var(--ring),inset 0 0 14px 2px #fff}
+#actions .ready-pop::after{animation:ready-wave .62s ease-out}
+#actions .ready-pop span{animation:ready-bounce .42s cubic-bezier(.2,1.6,.4,1)}
+#actions .ult-btn.ready::after{animation:ready-wave .62s ease-out,ult-breathe .85s .62s ease-in-out infinite alternate}
+@keyframes ready-wave{0%{opacity:1;transform:scale(.86)}100%{opacity:0;transform:scale(1.42)}}
+@keyframes ready-bounce{0%{transform:scale(.8)}55%{transform:scale(1.14)}100%{transform:none}}
+@keyframes ult-breathe{from{opacity:.25;transform:none}to{opacity:.8;transform:scale(1.05)}}
+body.calm #actions *,body.calm #actions :is(.act,.ult-btn)::after,body.calm #hero-face{animation:none!important}
+body.calm #actions .ult-btn.ready::after{opacity:.6}
+@media(prefers-reduced-motion:reduce){#actions *,#actions :is(.act,.ult-btn)::after,#hero-face{animation:none!important}#actions .ult-btn.ready::after{opacity:.6}.trail{transition:none}}
+/* Dragging measures the button, so nothing may scale it while arranging. */
+body.placing #actions :is(.act,.ult-btn){transition:none;transform:none}
+body.placing #actions :is(.act,.ult-btn) span{opacity:1}
+body.placing #actions :is(#skillCd,#secondCd){display:none}
+#layout-stage #ult-slots:empty:before{width:74px;height:74px;border-radius:50%}
+#stick{border-color:#ffd18a80;background:radial-gradient(circle,#ffb45a1f 0 42%,#060a1466 70%);box-shadow:0 0 0 1px #0006,inset 0 0 18px #0006}
+
+/* New ultimate: every choice stays on screen, side by side on a short display. */
+#ultpick .card{box-sizing:border-box;max-height:96dvh;overflow:auto;touch-action:pan-y}
+#ultpick .card :is(h3,p){margin:4px 0}
+#ultpick #replace-row{display:grid;gap:8px;margin:8px 0}
+html[lang=en] #ultpick .card{direction:ltr}
+@media(orientation:landscape) and (max-height:540px){
+  #ultpick .card{width:min(640px,94vw);padding:12px 16px}
+  #ultpick #replace-row{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  #replace-row button{flex-direction:column;padding:8px 4px;line-height:1.3}
+}
+
+/* Every place a skill is previewed uses the same drawings. */
+.element-icon,#offer-badge.element-icon{background:none;border-radius:50%;overflow:hidden}
+.element-icon svg{width:100%;height:100%}
+#offer-badge.element-icon{width:84px;height:84px}
+#replace-row .element-icon{width:44px;height:44px}
+#replace-row button{display:flex;align-items:center;justify-content:center;gap:6px}
+#details>i,#details #second-name svg{display:inline-block;vertical-align:middle;width:34px;height:34px;margin:0;margin-inline-end:6px}
+#details>i svg{width:100%;height:100%}
+#details #ult-symbol{margin-inline-start:9px}
+#details #second-name{display:inline-flex;align-items:center;padding:1px .55em 1px 2px;border-radius:19px 9px 9px 19px;vertical-align:middle}
+html[dir=rtl] #details #second-name{padding:1px 2px 1px .55em;border-radius:9px 19px 19px 9px}
+#skill-info strong{display:flex;align-items:center;gap:10px;margin-top:10px}
+#skill-info strong svg{width:52px;height:52px;flex:none;margin:0}
+#skill-info p{margin:2px 0 6px;margin-inline-start:62px}
+#skill-info{padding-bottom:0}
+#skill-info button{position:sticky;bottom:12px;margin:16px 0 14px;box-shadow:0 0 0 14px #111e33}
+#lock-icons{display:flex;justify-content:center;gap:12px;margin:8px 0}
+#lock-icons svg{width:58px;height:58px}
+
+@media(orientation:landscape) and (max-height:540px){
+  body.playing #topbar #leftmeta,body.playing:not(.dedicated) #topbar #leftmeta{width:auto;max-width:55vw;flex:0 1 auto;align-content:flex-start}
+  body.playing #topbar #boss,body.playing:not(.dedicated) #topbar #boss{width:40vw;max-width:400px}
+  #banner{top:96px}
+}
+@media(orientation:landscape) and (max-width:700px){
+  #topbar #leftmeta #heroplate{width:150px}#hp-text{font-size:11px}
+  .boss-crest{width:30px;height:30px;inset-inline-start:5px}
+  #topbar #boss,html[lang=ar] #topbar #boss{padding:4px 9px 6px;padding-inline-start:40px}
+}
+@media(orientation:portrait){#topbar #boss{max-width:none}#topbar #leftmeta{max-width:100%}}
+@media(orientation:portrait) and (max-width:380px){#topbar #leftmeta #heroplate{width:164px}}
+@media(min-width:760px) and (min-height:700px){
+  #topbar #leftmeta #heroplate{width:232px;height:56px;grid-template-columns:48px minmax(0,1fr) auto auto}
+  #hero-face{width:48px;height:48px}#heroplate #heroName{font-size:16px}#hp-text{font-size:14px}
+  #topbar :is(#wave,#quota,#combo,#rage,#legend){height:34px;font-size:15px}
+  #topbar #boss .nm{font-size:18px}#topbar .bossbar{height:17px}
+}

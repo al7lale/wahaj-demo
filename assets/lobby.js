@@ -1,4 +1,5 @@
 import {sigil} from "./sigils.js";
+import {dressActions} from "./action-hud.js";
 import {secondSkills} from "./second.js";
 import {seal,seals} from "./marks.js";
 import {available,dailyCoins} from "./progression.js";
@@ -45,17 +46,21 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   extra.onclick=()=>{
     const key=game.discipline,art=secondSkills[key],choice=classes[key];
     infoPanel.replaceChildren();
-    for(const [tag,text] of [
-      ["h3",choice.name],["strong",choice.skill],["p",choice.line],
-      ["strong",(en?art.en:art.ar)+" · "+Number((art.cd*(1-.03*game.account.mastery(key).rank)).toFixed(2))+(en?"s":" ث")],["p",en?art.hintEn:art.hintAr],
+    const wait=n=>" · "+Number(n.toFixed(2))+(en?"s":" ث"),trim=1-.03*game.account.mastery(key).rank;
+    for(const [tag,text,slot] of [
+      ["h3",choice.name],["strong",choice.skill+wait(choice.cd*(1-.08*state.levels.echo)*(1-.06*(game.account.state.skill||0))*trim),0],["p",choice.line],
+      ["strong",(en?art.en:art.ar)+wait(art.cd*trim),1],["p",en?art.hintEn:art.hintAr],
+      ["strong",seals[key][en?1:0],2],["p",tr(ult(choice.ult).line)],
+      ["strong",en?"Attack":"هجوم","attack"],["strong",en?"Dodge":"تفادي","dodge"],
       ["button",en?"Got it":"تم"]
     ]){
       const row=document.createElement(tag);row.textContent=text;
-      if(tag==="strong")row.insertAdjacentHTML("afterbegin",sigil(key,text===choice.skill?0:1));
+      if(tag==="strong")row.insertAdjacentHTML("afterbegin",sigil(key,slot));
       if(tag==="button")row.onclick=()=>infoPanel.close();
       infoPanel.append(row);
     }
     infoPanel.showModal();
+    infoPanel.scrollTop=0;
   };
   const select = (key) => {
     if(!available(game,key))return;
@@ -65,13 +70,11 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     preferences.job = key;
     for (const b of get("classes").children) b.setAttribute("aria-pressed", String(b.dataset.key === key));
     get("skill-name").textContent = choice.skill;
-    for(const [i,id] of ["btn-skill","btn-second"].entries()){
-      const btn=get(id);
-      delete btn.dataset.job;
-      btn.querySelector("span").innerHTML=sigil(key,i);
-    }
-    extra.textContent=(en?secondSkills[key].en:secondSkills[key].ar)+" ⓘ";
-    seal(get("ult-symbol"),key,choice.color);
+    dressActions(key);
+    get("skill-symbol").innerHTML=sigil(key,0);
+    extra.innerHTML=sigil(key,1);
+    extra.append((en?secondSkills[key].en:secondSkills[key].ar)+" ⓘ");
+    seal(get("ult-symbol"),key);
     get("ult-name").textContent=seals[key][en?1:0];
     get("class-line").textContent = choice.line;
     remember();
@@ -108,6 +111,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       if(available(game,key))select(key);
       else{
         get("lock-name").textContent=info.name;
+        get("lock-icons").innerHTML=[0,1,2].map(slot=>sigil(key,slot)).join("");
         get("lock-info").textContent=info.skill+" · "+(en?secondSkills[key].en:secondSkills[key].ar)+" · "+info.line;
         get("lock-goal").textContent=rule[key][en?1:0];
         get("lock-practice").onclick=()=>{lock.close();tryJob(key)};

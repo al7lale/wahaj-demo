@@ -1,3 +1,4 @@
+import { elementSigil } from "./sigils.js";
 // Local calendar days avoid resetting a streak around UTC midnight or daylight saving.
 export function dayNumber(now = new Date()) {
   return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
@@ -53,10 +54,8 @@ export function milestone(state, wave) {
   state.unlocked = index;
   return costume(index);
 }
-export const elements = ["bolt", "wind", "fire", "ice", "gravity", "dark", "quake", "volcano"];
 export function icon(el, id) {
-  const index = elements.indexOf(id);
   el.classList.add("element-icon");
   el.setAttribute("aria-hidden", "true");
-  el.style.backgroundPosition = ((index % 4) * 100) / 3 + "% " + (index < 4 ? 0 : 100) + "%";
+  el.innerHTML = elementSigil(id);
 }

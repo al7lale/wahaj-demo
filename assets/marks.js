@@ -1,5 +1,4 @@
 import {sigil} from "./sigils.js";
-import {icon} from "./journey.js";
 // The class seal belongs to the hero. Optional elemental pickups retain their own glyph.
 export const seals={
  watar:["نشيد الشفق","Twilight anthem","M9 17V5L20 2V15M9 9L20 6M9 17A3.5 3 0 1 1 2 17A3.5 3 0 1 1 9 17M20 15A3.5 3 0 1 1 13 15A3.5 3 0 1 1 20 15"],
@@ -21,15 +20,8 @@ export const seals={
  madar:["مدار الخسوف","Lunar orbit","M17 4A9 9 0 1 0 20 17A9 9 0 0 1 17 4ZM3 19L22 7M20 2V6M18 4H22"],
  falcon:["مخالب الكسوف","Eclipse talons","M1 4L12 10L23 4L19 12L14 14L12 21L10 14L5 12ZM9 9L12 4L15 9"]
 };
-export function seal(el,key,c){
- if(key==="ninja"){
-  el.replaceChildren();
-  el.style.removeProperty("background");
-  icon(el,"dark");
-  return;
- }
-
- el.classList.add("element-icon");el.style.background="radial-gradient(circle,#272039,#090f20)";
+export function seal(el,key){
+ el.classList.add("element-icon");
  el.innerHTML=sigil(key,2);
 }
 export function strike(g,h,x,j){

@@ -91,7 +91,6 @@ export function controlLayout(input,preferences) {
     }
     redraw();
   }
-  if(en&&!$("btn-second").querySelector("svg"))$("btn-second").querySelector("span").textContent="Skill 2";
   if(document.body.classList.contains("touch")){
     $("welcome-heading").textContent=en?"Before battle":"قبل القتال";
     $("welcome-tip").textContent=en?"Set your view and move your combat buttons.":"اضبط زاوية الكاميرا ورتّب أزرار القتال.";

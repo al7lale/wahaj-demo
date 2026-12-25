@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="./assets/view.css" />
     <link rel="stylesheet" href="./assets/dawn-scenes.css" />
     <link rel="stylesheet" href="./assets/bazaar.css" />
+    <link rel="stylesheet" href="./assets/hud.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -129,15 +130,20 @@
           <div id="rage"><b id="rageN">6</b><span>غضب</span></div>
           <div id="legend"><b id="legendN">ناري</b></div>
           <div id="heroplate">
-            <span id="team-percent" dir="ltr"></span><b id="heroName">راشد</b>
-            <div class="bar"><i id="heroHp"></i></div>
+            <i id="hero-face" aria-hidden="true"></i>
+            <b id="heroName">راشد</b>
+            <em id="ward" dir="ltr" hidden></em>
+            <span id="team-percent" dir="ltr"></span><output id="hp-text" dir="ltr"></output>
+            <div class="bar"><span id="heroHp-trail" class="trail"></span><i id="heroHp"></i></div>
           </div>
           <div id="quota">الوحوش: 0 / 7</div>
           <div id="squad"></div>
         </div>
         <div id="boss">
-          <div class="nm"><span id="bossName">جلمود</span><small id="bossTitle">الدرع القرمزي</small></div>
-          <div class="bar bossbar"><i id="bossHp"></i></div><div style="height:4px;background:#120e21"><i id="boss-balance" style="display:block;height:100%;background:#ffd167;transform-origin:left"></i></div>
+          <svg class="boss-crest" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 38 20 20 38 2 20Z" fill="#4a0a14" stroke="#ffb45e" stroke-width="2"/><path d="M10 12 14 19 20 11 26 19 30 12 29 25H11Z" fill="#ffd36b" stroke="#1b0508" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 27H28V31H12Z" fill="#ff5a3c" stroke="#1b0508" stroke-width="1.4"/></svg>
+          <div class="nm"><span id="bossName">جلمود</span><small id="bossTitle">الدرع القرمزي</small><b id="boss-percent" dir="ltr"></b></div>
+          <div class="bar bossbar"><span id="bossHp-trail" class="trail"></span><i id="bossHp"></i></div>
+          <div class="gauge"><i id="boss-balance"></i></div>
         </div>
       </div>
 
@@ -154,22 +160,24 @@
       <div id="actions">
         <button id="btn-skill" class="act" type="button" data-act="skill">
           <kbd>E</kbd>
-          <span>مهارة</span>
+          <span></span>
           <i id="skillCd"></i>
         </button>
         <button id="btn-second" class="act" type="button" data-act="second">
           <kbd>F</kbd>
-          <span>مهارة ٢</span>
+          <span></span>
           <i id="secondCd"></i>
         </button>
         <div id="ult-slots"></div>
         <button id="btn-dodge" class="act" type="button" data-act="dodge">
           <kbd>K</kbd>
-          <span>تفادي</span>
+          <span></span>
+          <em>تفادي</em>
         </button>
         <button id="btn-light" class="act" type="button" data-act="light">
           <kbd>J</kbd>
-          <span>هجوم</span>
+          <span></span>
+          <em>هجوم</em>
         </button>
       </div>
     </div>
@@ -245,7 +253,7 @@
           <h2 id="chron-name"></h2><p id="chron-speech"></p><p id="chron-goal"></p><div id="chron-actions"></div>
         </dialog>
         <dialog id="unlock-card" aria-labelledby="lock-name"><h2 id="lock-name"></h2>
-        <p id="lock-info"></p><p id="lock-goal"></p><button id="lock-practice"></button><button id="lock-close"></button></dialog>
+        <div id="lock-icons" aria-hidden="true"></div><p id="lock-info"></p><p id="lock-goal"></p><button id="lock-practice"></button><button id="lock-close"></button></dialog>
         <dialog id="market" aria-labelledby="balance">
         <header><strong id="balance"></strong><button type="button" id="closet">الأزياء</button><button type="button" id="market-close">عودة</button></header>
         <div id="receipt" role="status"></div>
@@ -325,7 +333,7 @@
         <div class="choose">اختر فئتك</div>
         <div id="classes"></div>
         <div id="details" aria-live="polite">
-          <strong id="skill-name"></strong>
+          <i id="skill-symbol" aria-hidden="true"></i><strong id="skill-name"></strong>
           <i id="ult-symbol"></i><span id="ult-name"></span>
           <div id="class-line"></div>
         </div>

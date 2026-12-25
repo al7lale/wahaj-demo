@@ -1,4 +1,4 @@
-import {sigil} from "./sigils.js";
+import {dressActions,cooldown as cool,charge as chargeRing,meter,setFill} from "./action-hud.js";
 import {bindChests} from "./coffers.js";
 import {bindArmory} from "./armory.js";
 import {strip,applyGear,attach} from "./regalia.js";
@@ -21,7 +21,7 @@ import {chapters,beginChapter,finishChapter,mirror,dawnTick,bindDawn} from "./da
 import {radiance,edgeLight,edgeTone,shadowPool} from "./radiance.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
-import { en as english, tr, localize } from "./locale.js";
+import { en as english, tr, localize, heroLabel } from "./locale.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
@@ -8701,7 +8701,10 @@ function nv(s, e) {
   if (t.showEnd)
     ge("#earned").textContent = english ? (s.party?.slot ? "The host saves party embers" : "Embers earned · "+s.earned) : s.party?.slot ? "يُحفظ جمر الفريق لدى المضيف" : "الجمر المكتسب · " + s.earned;
   (hudText(ge("#wave"),tr(t.waveLabel)),
-    hudText(ge("#heroName"),t.heroName+(s.active()?.sunWard>0&&s.simClock<s.active().sunUntil?"  🛡 "+s.active().sunWard:"")),
+    hudText(ge("#heroName"),heroLabel(t.heroName)),
+    hudText(ge("#ward"),s.active()?.sunWard>0&&s.simClock<s.active().sunUntil?Math.ceil(s.active().sunWard):""),
+    (ge("#ward").hidden=!ge("#ward").textContent),
+    hudText(ge("#hp-text"),Math.ceil(t.heroHp)+" / "+Math.round(t.heroMax)),
     ge("#combo").classList.toggle("on", t.combo >= 2),
     hudText(ge("#comboN"),`×${t.combo}`),
     ge("#rage").classList.toggle("on", s.rageT > 0.05),
@@ -8710,7 +8713,8 @@ function nv(s, e) {
     hudText(ge("#legendN"),s.legendLabel),
     ge("#pause").classList.toggle("on", s.paused),
     rv(s),
-    (ge("#heroHp").style.transform = `scaleX(${Math.max(0, t.heroHp / Math.max(1, t.heroMax))})`),
+    ge("#heroplate").classList.toggle("low",meter("heroHp",t.heroHp,t.heroMax)<=.3),
+    setFill("quota",t.boss?1:t.kills/Math.max(1,t.killGoal)),
     hudText(ge("#quota"),t.boss
       ? challengeLabel(s) || tr("الزعيم في الحلبة")
       : s.shard?.road?s.shard.label:challengeLabel(s) || `${english?"Enemies":"الوحوش"}: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
@@ -8718,9 +8722,9 @@ function nv(s, e) {
     ge("#boss").classList.toggle("on", !!t.boss && t.mode === "playing"),
     t.boss &&
       (hudText(ge("#bossName"),t.boss.name),
-      hudText(ge("#bossTitle"),tr(t.boss.title)),
-      (ge("#boss-balance").style.transform="scaleX("+t.boss.gauge+")"),
-      (ge("#bossHp").style.transform = `scaleX(${Math.max(0, t.boss.hp / t.boss.max)})`)));
+      hudText(ge("#bossTitle"),tr(t.boss.title)===t.boss.name?"":tr(t.boss.title)),
+      hudText(ge("#boss-percent"),Math.ceil(100*meter("bossHp",t.boss.hp,t.boss.max))+"%"),
+      meter("boss-balance",t.boss.gauge,1)));
   const a = ge("#ult-slots"),
     l = s.discipline+"|"+t.ults.map((f) => f.id).join("|");
   if (
@@ -8731,21 +8735,18 @@ function nv(s, e) {
         const y = document.createElement("button");
         ((y.type = "button"),
           (y.className = "ult-btn"),
-          y.style.setProperty("--c", f.color),
-          (y.style.borderColor = f.color));
+          y.style.setProperty("--c", f.color));
         const x = f.storm
           ? t.storm.toFixed(1)
           : f.charge >= 100
             ? f.short
             : `${Math.max(0, Math.ceil((100 - f.charge) / 10))}`;
-        y.innerHTML = "<span></span><b></b><i><em></em></i>";
+        y.innerHTML = "<span></span><i></i><b></b>";
         const I = y.querySelector("span"),
-          E = y.querySelector("b"),
-          A = y.querySelector("em");
-        (I && (M===0&&f.id===classes[s.discipline]?.ult?seal(I,s.discipline,classes[s.discipline].color):icon(I,f.id)),
+          E = y.querySelector("b");
+        (I && (M===0&&f.id===classes[s.discipline]?.ult?seal(I,s.discipline):icon(I,f.id)),
           y.setAttribute("aria-label", M===0&&f.id===classes[s.discipline]?.ult ? marks[s.discipline][english?1:0] : f.name),
-          E && (E.textContent = f.storm || f.charge < 100 ? `${x}ث` : ""),
-          A && (A.style.transform = `scaleX(${Math.max(0, Math.min(1, f.charge / 100))})`),
+          E && (E.textContent = f.storm || f.charge < 100 ? `${x}${english?"s":"ث"}` : ""),
           y.classList.toggle("ready", f.charge >= 100 || f.storm),
           y.classList.toggle("storm", f.storm),
           y.addEventListener("pointerdown", (C) => {
@@ -8757,12 +8758,11 @@ function nv(s, e) {
       const y = t.ults[M];
       if (!y) return;
       const x = f.querySelector("b"),
-        I = f.querySelector("em"),
         E = y.storm
           ? t.storm.toFixed(1)
           : `${Math.max(0, Math.ceil((100 - y.charge) / (s.roundMod === "assault" ? 16 : 10)))}`;
       (x && hudText(x,y.storm || y.charge < 100 ? `${E}${english?"s":"ث"}` : ""),
-        I && (I.style.transform = `scaleX(${Math.max(0, Math.min(1, y.charge / 100))})`),
+        chargeRing(f, y.charge, y.charge >= 100 || y.storm),
         f.classList.toggle("ready", y.charge >= 100 || y.storm),
         f.classList.toggle("storm", y.storm));
     }),
@@ -8788,29 +8788,22 @@ function nv(s, e) {
       }));
   }
   const skill=ge("#btn-skill"),pilot=s.pilot(),job=pilot.driven?pilot.job:s.discipline;
-  if(skill.dataset.job!==job && classes[job]){
+  if(skill.dataset.title!==job && classes[job]){
+    skill.dataset.title=job;
     const {skill:title}=classes[job];
-    skill.dataset.job=job;
+    dressActions(job);
     skill.setAttribute("aria-label",title);skill.title=title;
-    skill.querySelector("span").innerHTML=sigil(job,0);
   }
   const extra=ge("#btn-second"), art=secondSkills[job];
-  if(art && extra.dataset.job!==job){
+  if(art && extra.dataset.title!==job){
     const title=english?art.en:art.ar;
-    extra.dataset.job=job;
+    extra.dataset.title=job;
     extra.setAttribute("aria-label",title);
     extra.title=title+" · "+(english?art.hintEn:art.hintAr);
-    extra.querySelector("span").innerHTML=sigil(job,1);
   }
-  const cooldown=pilot.secondCd||0;
-  if(art){
-    const cd=ge("#secondCd");
-    cd.style.setProperty("--p",Math.min(100,100*cooldown/(art.cd*(1-.03*(pilot.masteryRank||0))))+"%");
-    hudText(cd,cooldown>0?String(Math.ceil(cooldown)):"");
-  }
-  const h = ge("#skillCd"),
-    u = t.skillCdMax > 0 ? t.skillCd / t.skillCdMax : 0;
-  h.style.setProperty("--p", `${Math.max(0, Math.min(1, u)) * 100}%`);
+  document.body.classList.toggle("calm",!preferences.motion);
+  if(art)cool("btn-second","secondCd",pilot.secondCd||0,art.cd*(1-.03*(pilot.masteryRank||0)));
+  cool("btn-skill","skillCd",t.skillCd,t.skillCdMax);
   const d = ge("#squad"),
     // Human and bot teammates have their own live plate. Keep recruited allies here.
     allies = s.party ? t.allies.filter(ally => !ally.teammate) : t.allies,

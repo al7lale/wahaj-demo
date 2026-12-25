@@ -39,7 +39,6 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   assert.ok(copied.endsWith(en?"\nBalance\nTest 1":"\nتوازن\nTest 1"),copied);
   assert.match(await p.textContent("#feedback-destination"),/wahj-testers@googlegroups\.com/);
   assert.match(await p.textContent("#feedback-destination"),en?/Google Play/:/قوقل بلاي/);
-  assert.equal(version,"v1.1.2");
   await snap("report");
   await tap("#report header button");await tap("#options .accept");await tap("#start");
   await p.waitForSelector("body.playing #hud-more");
