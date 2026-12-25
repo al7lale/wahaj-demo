@@ -27,6 +27,9 @@ import { groundHeight, groundWarning } from "./arena.js";
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { secondSkills, castSecond } from "./second.js";
 import { adorn, flourish } from "./finery.js";
+import * as boons from "./boons.js";
+import { soften, wearOf } from "./wares.js";
+import { potionBelt } from "./belt.js";
 import { tuningDefaults, setupTuning, secondKey, qualityGovernor } from "./tuning.js";
 import { enemyMark, equipInsignia, trimWeapon } from "./insignia.js";
 import { cameraRig } from "./camera.js";
@@ -2614,6 +2617,7 @@ export class Wx {
       (e.cdMax*=this.party?1:(1-.06*this.account.state.skill)*(1-.03*e.masteryRank)),
       dress(e, this.account.equipped(this.discipline,this.progress)),
       adorn(e,this.account.state),
+      boons.equipWares(this,e),
       this.forgeGlow(e),
       applyGear(this,e),rimLight(e),
       (e.alive = !0),
@@ -2807,7 +2811,7 @@ export class Wx {
           this.updateEnemies(e),
           this.updateTelegraphs(e),
           this.companion(this.active()),
-          this.bootSparks(this.active()),
+          this.bootSparks(this.active()),boons.tickWares(this),
           this.remoteFighters.forEach(p=>this.bootSparks(p.hero)),
           this.updateProjectiles(e),
           this.updateAllies(e),
@@ -3248,7 +3252,7 @@ export class Wx {
         ? Math.atan2(target.pos.x - e.pos.x, target.pos.z - e.pos.z)
         : Math.atan2(jt.x, jt.z);
       e.yaw = Yi(e.yaw, facing, t, target ? 24 : 17);
-      const a = e.speed * (this.rageT > 0 ? 1.18 : 1) * i * Math.min(1, o);
+      const a = e.speed * boons.brewSpeed(this) * (this.rageT > 0 ? 1.18 : 1) * i * Math.min(1, o);
       ((e.vel.x = yn(e.vel.x, (jt.x / o) * a, t, r ? 11 : 14)),
         (e.vel.z = yn(e.vel.z, (jt.z / o) * a, t, r ? 11 : 14)),
         r || (e.anim = "run"),
@@ -3667,19 +3671,19 @@ export class Wx {
         t*=.92;
     }
     if (u && d) {
-      const stacked=rounds.efficiency(this,source) * (1+((source?.bonus??this.active().bonus)?.atk||0)) *
+      const stacked=rounds.efficiency(this,source) * boons.boonAttack(this) * (1+((source?.bonus??this.active().bonus)?.atk||0)) *
         (this.party?1:1+.07*this.account.state.weapon) *
         (1+.07*this.progress.levels.edge+.05*(this.legend?.tier||0)) * (this.buffT>0?1.25:1);
       // Keep all upgrades meaningful while reducing marginal damage at high stacks.
-      const scale=this.soloAdventure()&&stacked>1.55?1.55+(stacked-1.55)*.36:stacked;
-      t=Math.round(t*scale);
+      const scale=this.soloAdventure()?soften(stacked):stacked;
+      t=Math.round(t*scale*boons.brewAttack(this));
     }
     let p = 1;
     c && e.element && d && ((p = b_(c, e.element)), (t = Math.max(1, Math.round(t * p))));
     let g = !1;
     if ((u && d && this.legend && this.imprintLegend(e), u && d)) {
       this.rageT > 0 && (t = Math.max(1, Math.round(t * (this.soloAdventure()?1.18:1.35))));
-      const y = this.critChance()+(this.active().bonus?.crit||0);
+      const y = this.critChance()+(this.active().bonus?.crit||0)+boons.boonCrit(this);
       !this.counterTime && (this.forceCrit || Math.random() < y) &&
         ((this.forceCrit = !1), (t = Math.max(1, Math.round(t * 1.6))), (g = !0));
     }
@@ -3706,6 +3710,7 @@ export class Wx {
       }
     if (d && this.training) this.practiceDamage += Math.min(e.hp, t);
     if(e.bonus&&t>0)t=Math.max(1,Math.round(t*e.bonus.taken));
+    t=boons.boonGuard(this,e,t);
     if(this.trial&&e===this.active()){
       if(this.trial.perks.ward)t=Math.max(1,Math.round(t*.85));
       this.trial.damage+=Math.min(e.hp,t);
@@ -3804,6 +3809,7 @@ export class Wx {
   }
   kill(e, source) {
     if (!e.alive) return;
+    if(boons.rise(this,e))return;
     if(e.prize)return prize.resolve(this,e,xt,bossVoice);
     if(e.node){
       e.alive=false;e.dying=1.06;e.remove=true;this.vfx.burst(e.pos,e.accent,13,4);
@@ -3871,6 +3877,7 @@ export class Wx {
         return;
       }
       if (e.shiny || this.defeated % 12 === 11) this.award(1);
+      boons.boonKill(this);
       if(this.trial?.perks.heal){const h=this.active();h.hp=Math.min(h.maxHp,h.hp+h.maxHp*.08)}
       award(this,"kill");
       if((this.defeated+1)%5===0)this.earnTechnique(10);
@@ -4953,7 +4960,7 @@ export class Wx {
       At(n);
       this.lean(n);groundUnit(n,n.root.rotation.x);
     }
-    for (const n of this.heroes) n.root.visible && (n.victoryTime=this.phase==="celebrate"?(n.victoryTime||0)+e:0, br(n, e), Sr(n, this.simClock), At(n), this.lean(n),groundUnit(n,n.root.rotation.x));
+    for (const n of this.heroes) n.root.visible && (n.victoryTime=this.phase==="celebrate"?(n.victoryTime||0)+e:0, br(n, e), Sr(n, this.simClock), At(n), this.lean(n),groundUnit(n,n.root.rotation.x),boons.tendWares(n,this.simClock,!preferences.motion));
     for (const n of this.enemies) (t(n), br(n, e), Sr(n, this.simClock), At(n));
   }
   syncHud() {
@@ -8205,6 +8212,8 @@ async function ev(s) {
       frames?[[english?"Face echo":"واجه صداك",()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,frames);f()}],back]:[back]);
   };
   setupPanels(a,classes,()=>u.releaseAll());
+  a.tone=(...args)=>{Mr();xt(...args)};
+  potionBelt(a);
   const redraw = setupLobby(a, Bn, preferences, applyQuality, () => {
     Mr();
     Ye.ui();
@@ -8275,9 +8284,9 @@ async function ev(s) {
     const unit=partyAPI(a).hero(job,I),cam=n.clone();
     try{
       dress(unit,id);
-      adorn(unit,a.account.state,canvas.finishing);
+      adorn(unit,a.account.state,canvas.finishing);boons.dressWares(unit,wearOf(a.account.state));
       unit.pos.set(0,0,0);unit.yaw=0;
-      br(unit,.015);Sr(unit,0);At(unit);
+      br(unit,.015);Sr(unit,0);At(unit);boons.tendWares(unit,2.4);
       const size=Math.min(s.width,s.height);
       const tall=job==="heavy",eye=unit.heroId==="noura"?1.33:tall?1.95:1.62;
       cam.aspect=s.width/s.height;cam.fov=39;
@@ -8290,16 +8299,17 @@ async function ev(s) {
       ctx.drawImage(s,(s.width-size)/2,(s.height-size)/2,size,size,0,0,canvas.width,canvas.height);
     }finally{wr(unit)}
   };
-  a.gearStudio=(canvas,parts,job=a.discipline)=>{
+  a.gearStudio=(canvas,parts,job=a.discipline,wear=wearOf(a.account.state))=>{
     const h=partyAPI(a).hero(job,I),cam=n.clone(),ctx=canvas.getContext("2d");
-    dress(h,a.account.equipped(job,a.progress));adorn(h,a.account.state);attach(h,parts);
+    dress(h,a.account.equipped(job,a.progress));adorn(h,a.account.state);boons.dressWares(h,wear);attach(h,parts);
+    let studioTime=0;
     h.pos.set(0,0,0);h.yaw=0;
     const size=Math.min(s.width,s.height),height=h.job==="heavy"?1.33:1.13;
     const radius=(h.job==="heavy"?4.8:4.1)*Math.max(1,s.height/s.width);
     cam.aspect=s.width/s.height;cam.fov=39;cam.updateProjectionMatrix();
     return {
       render(angle,dt){
-        br(h,dt);Sr(h,0);At(h);
+        br(h,dt);Sr(h,0);At(h);boons.tendWares(h,studioTime+=dt,!preferences.motion);
         cam.position.set(Math.sin(angle)*radius,height+.28,Math.cos(angle)*radius);
         cam.lookAt(0,height,0);
         (studio??=portraitStudio())(e,cam,h,0);
@@ -8444,6 +8454,7 @@ async function ev(s) {
       standIn=partyAPI(a).hero(a.discipline,I);
       dress(standIn,a.account.equipped(a.discipline,a.progress));
       adorn(standIn,a.account.state);
+      boons.dressWares(standIn,wearOf(a.account.state));
       applyGear(a,standIn);
       standIn.pos.set(0,0,0);
       standIn.yaw=sn;
@@ -8452,7 +8463,7 @@ async function ev(s) {
       i.drawArena(a);
     }
     previewTime+=dt;
-    br(standIn,dt);Sr(standIn,previewTime);At(standIn);
+    br(standIn,dt);Sr(standIn,previewTime);At(standIn);boons.tendWares(standIn,previewTime,!preferences.motion);
     i.update(previewTime,"hunt");
     view.render(dt,t,standIn);
   }
@@ -8679,6 +8690,7 @@ function aidMarkers(game, camera, point) {
 }
 function nv(s, e) {
   s.syncBoxes?.();
+  s.syncBelt?.();
   teamBoard(s);
   s.syncTeam?.();
   const t = s.hud;

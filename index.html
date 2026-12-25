@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="./assets/dawn-scenes.css" />
     <link rel="stylesheet" href="./assets/bazaar.css" />
     <link rel="stylesheet" href="./assets/hud.css" />
+    <link rel="stylesheet" href="./assets/market.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -243,7 +244,7 @@
         <button id="open-chests" type="button">✧ الصناديق</button>
         <button id="tower" type="button">♜ برج الزعماء</button>
         <button id="trials" type="button">تحديات الفجر</button>
-        <button id="open-market" type="button">◈ المتجر والمهام</button>
+        <button id="open-market" type="button">◈ سوق اللعبة</button>
         <button id="train" type="button">✦ ساحة التجربة</button>
 
         <button id="trace" type="button">تحدّي المرآة</button><button type="button" id="open-league">♛ دوري وهج</button
@@ -254,15 +255,17 @@
         </dialog>
         <dialog id="unlock-card" aria-labelledby="lock-name"><h2 id="lock-name"></h2>
         <div id="lock-icons" aria-hidden="true"></div><p id="lock-info"></p><p id="lock-goal"></p><button id="lock-practice"></button><button id="lock-close"></button></dialog>
-        <dialog id="market" aria-labelledby="balance">
-        <header><strong id="balance"></strong><button type="button" id="closet">الأزياء</button><button type="button" id="market-close">عودة</button></header>
-        <div id="receipt" role="status"></div>
+        <dialog id="market" aria-labelledby="market-title">
+        <header><h2 id="market-title">سوق اللعبة</h2><small id="market-free"></small><strong id="balance"></strong><button type="button" id="closet">المهام</button><button type="button" id="market-close">✕</button></header>
+        <nav id="market-tabs"></nav>
         <div id="bazaar">
-          <aside id="fit"><h3></h3><canvas id="fitting" width="360" height="360"></canvas>
-            <button type="button" id="turn-fit">تدوير</button>
+          <aside id="fit"><h3></h3><div id="fit-stage"><canvas id="fitting" width="360" height="360"></canvas>
+            <button type="button" id="turn-fit">تدوير</button></div>
+            <dl id="fit-stats" hidden></dl>
           </aside>
-          <section id="shelves"></section>
+          <div id="stall"><nav id="fashion-tabs"></nav><section id="shelves"></section></div>
         </div>
+        <div id="receipt" role="status"></div>
       </dialog>
       <dialog id="league">
         <h2>دوري وهج</h2>

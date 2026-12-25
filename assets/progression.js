@@ -1,6 +1,7 @@
 import {openChests} from "./store-service.js";
 import {customize} from "./finery.js";
 import {operate} from "./gear.js";
+import {trade,tidy} from "./wares.js";
 import {classes} from "./embers.js";
 import {dayNumber,wardrobe} from "./journey.js";
 export const dawnKeys=["falcon","tayf","wameed","madar"];
@@ -29,6 +30,7 @@ export function profile(storage,clock=dayNumber){
     s.owned=Object.fromEntries(wardrobe.filter(item=>s.owned?.[item.id]===true).map(item=>[item.id,true]));
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>
       (Object.hasOwn(classes,job)||["sana","sakhr","nada"].includes(job))&&Number.isSafeInteger(id)&&(id>=0&&id<=1000000||s.owned[id])));
+    if(s.market!==undefined)s.market=tidy(s.market);
     s.weapon=Math.min(5,s.weapon);s.skill=Math.min(5,s.skill);
     return s;
   }
@@ -85,6 +87,7 @@ export function profile(storage,clock=dayNumber){
     },
     openChests(job,request){return Object.hasOwn(classes,job)&&commit(s=>openChests(s,job,request))},
     gear(job,action){return Object.hasOwn(classes,job)&&commit(s=>operate(s,job,action))},
+    market(action){return commit(s=>trade(s,action))},
     bounty(key){
       const goal=({dodge:5,break:3,rank:1})[key];if(!goal)return false;
       return commit(s=>{

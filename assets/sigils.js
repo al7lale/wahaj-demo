@@ -16,15 +16,15 @@ const palettes={
  dark:["#efd6ff","#b767ff","#5316b0","#4c1f94","#0d0322"],quake:["#ffeab4","#ffb840","#a8590c","#83501a","#201005"],
  volcano:["#ffe0a0","#ff6f22","#b01c08","#8c2a10","#240705"],gravity:["#ead6ff","#9d6cff","#3f1cb4","#38238c","#090420"]
 };
-const paints={
+export const paints={
  m:["#ffffff","#dfeaf6","#93a7c4","#eef5ff"],y:["#fff9cf","#ffd84e","#ef9a16","#ffd45a"],f:["#fff6a8","#ffc02e","#ff5a14","#c21a08"],
  i:["#f4ffff","#9cf0ff","#38aaff","#1a58d8"],b:["#ffffff","#fff58a","#ffb91e"],n:["#ffffff","#f3ead8","#c9b3a4"],
  e:["#e6ff9c","#6fe04a","#1a8a34"],w:["#f0c48a","#a8683a","#5f3418"],t:["#f3cf9c","#b87a48","#5c331f"],
  g:["#c6d4ea","#5f7396","#232c48"],r:["#ff7a5c","#b52438","#54102c"],k:["#2d2b7a","#160d3a"],v:["#4a2c8c","#150a30"]
 };
-const stops=list=>list.map((c,i)=>'<stop offset="'+Math.round(100*i/(list.length-1))+'%" stop-color="'+c+'"/>').join("");
-const linear=(k,list)=>'<linearGradient id="PAINT_'+k+'" x1=".15" y1="0" x2=".7" y2="1">'+stops(list)+"</linearGradient>";
-const halo=(k,c)=>'<radialGradient id="PAINT_'+k+'"><stop offset="0" stop-color="'+c+'" stop-opacity=".95"/><stop offset=".45" stop-color="'+c+'" stop-opacity=".45"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>';
+export const stops=list=>list.map((c,i)=>'<stop offset="'+Math.round(100*i/(list.length-1))+'%" stop-color="'+c+'"/>').join("");
+export const linear=(k,list)=>'<linearGradient id="PAINT_'+k+'" x1=".15" y1="0" x2=".7" y2="1">'+stops(list)+"</linearGradient>";
+export const halo=(k,c)=>'<radialGradient id="PAINT_'+k+'"><stop offset="0" stop-color="'+c+'" stop-opacity=".95"/><stop offset=".45" stop-color="'+c+'" stop-opacity=".45"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>';
 const rays="M32 32L26-4H38ZM32 32L60 5 67 16ZM32 32L68 38 64 50ZM32 32L44 68H31ZM32 32L8 62 0 52ZM32 32L-4 25 0 13Z";
 
 function illustrate(key,slot){

@@ -207,6 +207,7 @@ export const art={
   2:()=>g(wing,46,27,0,.58)+g(wing,18,27,0,.58,-1)+g(lyre,32,35,0,.8)+spark(32,8,8)
  }
 };
+export const kit={INK,W,at,poly,p,h,s,tube,o,glow,g,rep,spin,swing,burst,spark,crystal,rock,bolt,flame,feather,leaf,crescentMoon,crown,wing,wave,eye,sword};
 // Elemental ultimates can be collected by any hero.
 export const elementArt={
  bolt:()=>g(bolt,18,30,8,.62)+g(bolt,48,30,-6,.58)+g(bolt,33,32,2,.98),

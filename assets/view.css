@@ -137,20 +137,6 @@ body.playing #banner.chapter.on{top:auto!important;bottom:6%!important;transform
 #chron-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
 #chron-actions button{cursor:pointer;background:#173e4a;border:1px solid #b29560;color:#fff2cd;border-radius:10px;min-height:44px;padding:6px 16px;font:inherit}
 #chron-actions button:focus-visible{outline:2px solid #8ffff0}
-#market[open]{display:flex;flex-direction:column;max-height:90dvh;width:min(540px,91vw);padding:14px;color:#ffe6ba;background:linear-gradient(145deg,#212438,#0e1422);border:1px solid #b28b53;border-radius:16px;overflow:hidden}
-#market header,#shelves article{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#market button{padding:9px 15px;border:1px solid #c9ad7c;background:#184b4d;color:#fff0ca;border-radius:9px;min-height:42px;font:inherit}
-#market button:disabled{background:#27293c;color:#b6bccc}
-#shelves{overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
-#shelves article{border-top:1px solid #ffffff20;padding:11px 4px;text-align:start}
-#market header{flex-wrap:wrap}
-#market #balance{flex:1;color:#ffe2a1}
-#market #closet{background:#48345e;color:#f4ddff}
-#shelves .look:before{content:"";width:38px;height:44px;background:linear-gradient(125deg,var(--trim) 20%,var(--cloth) 21% 53%,var(--trim) 54% 59%,var(--cloth) 60%);clip-path:polygon(0 15%,30% 0,50% 22%,70% 0,100% 15%,89% 84%,50% 100%,11% 84%)}
-#shelves .look div{flex:1}
-#shelves .worn{background:#28584b55}
-#shelves small{display:block;color:#bcd5da;font-size:14px}
-#receipt{color:#7ceac3;min-height:22px}
 @media(orientation:portrait){#title .extras{max-height:20dvh}}
 
 /* The zoom track runs low-to-high from left to right in either language. */
