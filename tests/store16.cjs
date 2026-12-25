@@ -24,7 +24,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
  }).length);
  assert.equal(overlaps,0);
  await p.tap('[data-key="ninja"]');await p.tap('#open-market');await p.tap('[data-id="-4"] .try-on');await snap('wardrobe');await p.tap('#market-close');
- await p.tap('[data-key="samurai"]');await p.tap('#dawn'); await p.locator('#chron-actions button').first().tap(); await snap('chapter');await p.locator('#chron-actions button').first().tap();
+ await p.tap('[data-key="samurai"]');await p.tap('#dawn');await snap('chapters');await p.tap('[data-chapter="1"]');await snap('chapter');await p.locator('#chron-actions button').first().tap();
  await p.waitForSelector("#btn-light");
  await p.waitForTimeout(650);await snap("story");
  await p.keyboard.down("Space");await p.waitForTimeout(2600);await snap("battle");

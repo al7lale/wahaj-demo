@@ -24,7 +24,7 @@ const phrases={
 "تعذّر تحديث الترتيب":"Unable to update standings","تحقق من رمز صديقك":"Check the friend code",
 "حذف كل نتائج هذا المعرّف من الترتيب العام؟":"Remove all scores for this ID from the public standings?",
 "الزي الأصلي":"Original outfit","أجنحة الفجر":"Dawn wings","تاج الجليد":"Ice crown","درع العقيق":"Garnet armour","هالة الليل":"Night halo",
-"تم التجهيز · شاهد الزي في ساحة التجربة":"Equipped · View in training","تعذّر الحفظ على هذا الجهاز":"Unable to save on this device",
+"تم التجهيز · شاهد الزي في ساحة التدريب":"Equipped · View in training","تعذّر الحفظ على هذا الجهاز":"Unable to save on this device",
 "استخدم الجمر في شجرة التطوير":"Spend your embers on upgrades","تعذّر الحفظ الدائم":"Could not save changes",
 "عودة الأبطال":"Heroes return","حماية ٣ ثوانٍ":"3 seconds of protection","خارج التصنيف":"Unranked",
 "انضم لفريقك!":"Joined the party!","فعّال!":"Effective!","ضعيف":"Resisted","ردّ الوهج":"Radiant counter","ردّ الفجر":"Dawn counter","صدع البرج":"Tower rift","تفادٍ مثالي":"Perfect dodge","اضرب الآن!":"Strike now!","صدّ":"Block","كسر الدرع":"Guard broken","صدّ الصدى":"Echo blocked","انهيار +50%":"Stagger +50%","ذهول":"Stunned","شرارة":"Spark","ضعف":"Weakened","تعذّر الحفظ":"Save failed","هُزم الزعيم":"Boss defeated","التقط السلاح المضيء":"Collect the glowing weapon",

@@ -45,10 +45,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    }
    g.kill(g.enemies.find(u=>u.alive&&u.enemyKind==="boss"));
  });
- await p.waitForSelector("#route-boxes");
- await snap("box-checkpoint");
- await p.tap("#route-next");
- await p.waitForFunction(()=>gameTest.wave===11);
+ // Ten rounds are done: tap three of the six chests, then go back to the tier cards.
+ await p.waitForSelector("#tier-chests[open]");await snap("box-checkpoint");
+ assert.equal(await p.locator(".pick-chest").count(),6);
+ for(const n of [1,3,5]){await p.locator(".pick-chest").nth(n).tap();await p.waitForTimeout(900)}
+ assert.equal(await p.locator(".pick-chest.open").count(),3);await snap("box-picked");
+ await p.tap("#pick-done");await p.waitForSelector("#power-hub[open]");
+ assert.equal(await p.locator("#power-hub .tier-cards button:not(:disabled)").count(),2);await snap("box-tiers");
+ await p.tap("#route-solo");await p.waitForFunction(()=>gameTest.wave===11&&gameTest.mode==="playing");
  await p.evaluate(()=>gameTest.defeatHero());
  await p.waitForSelector("#open-batch");
  await snap("box-defeat");
@@ -57,8 +61,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.reload();await p.waitForFunction(()=>window.__WAHAJ?.ready);
  assert.deepEqual(await p.evaluate(()=>{
    const b=gameTest.account.state.gear.heroes[gameTest.discipline];
-   return [b.checkpoint,b.boxes.length,b.items.map(i=>i.rank)];
- }),[11,0,[5,2,2]]);
+   return [b.checkpoint,b.boxes.length,b.items.length>=3,b.picks.every(set=>!set.left)];
+ }),[11,0,true,true]);
  await p.tap("#power-mode");await p.tap("#route-solo");
  if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");
  await p.waitForSelector("#btn-light");

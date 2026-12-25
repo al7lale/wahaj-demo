@@ -791,7 +791,7 @@ test("protecting the shelter is required and the mirror zones alternate",()=>{
  const h=g.active();h.pos.set(4,0,0);h.hp-=20;const old=h.hp;
  tick(g,2);assert.ok(h.hp>old);g.shard.elapsed=5.1;h.cd=1;tick(g,6);assert.ok(h.cd<.85);
  g.account.dawnWin(2);g.startRun(false,true,false,3);
- if(g.shard.steps){g.shard.index=g.shard.steps.length-1;g.active().pos.copy(g.shard.steps.at(-1).p);tick(g,1)}
+ if(g.shard.steps){g.shard.index=g.shard.steps.length-1;g.active().pos.copy(g.shard.steps.at(-1).p);tick(g,1);assert.ok(g.shard.road);tick(g,150)}
  assert.equal(g.challenge.kind,"crystal");g.challenge.targets[0].progress=1;
  tick(g,1);assert.equal(g.mode,"defeat");assert.equal(g.account.state.chapter,3);
 });

@@ -2,6 +2,7 @@ import {R as V,ie as Color} from "./three-runtime.js";
 import {en} from "./locale.js";
 export const masters=["سلطان الكثبان","سيد الصدى","حارس الشظية","ملك الكسوف"];
 const titles=["Dune Sultan","Echo Lord","Shard Warden","Eclipse King"];
+export const masterName=(id,english)=>(english?titles:masters)[id];
 const hues=["#ffbd54","#c786ff","#56f5ff","#ff5030"];
 const point=(p,a,r)=>new V(p.x+Math.sin(a)*r,0,p.z+Math.cos(a)*r);
 // The name, colour and crest of a master. A recruited master keeps them, also after a restored save.
@@ -64,7 +65,7 @@ export function metamorph(g,b){
    const pos=point(new V(),i*2.094,4.7);
    g.crystal(pos,b);
   }
-  g.banner("◆ ◆ ◆","حارس الشظية","حطّم البلورات الثلاث لفكّ الدرع",2);
+  g.banner("","حارس الشظية","حطّم البلورات الثلاث لفكّ الدرع",2,"shards");
  }
 }
 export function script(g,b,h){

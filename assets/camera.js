@@ -206,7 +206,7 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
   game.onLocalHit=(dx,dz)=>{hitTime=.6;hitAngle=Math.atan2(-dx,-dz)};
   const cue=get("danger-cue");
   cue.textContent=document.documentElement.lang==="en"?"Dodge":"تفادَ";
-  let metrics={},last=0;
+  let metrics={},last=0,tale=0,vista=0;
   const blocked=[];
   const sight=new Vec(), offset=new Vec();
   // Cut away only meshes on the camera-to-hero segment. Preserve warning
@@ -259,8 +259,13 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     game.viewYaw=p.yaw;
     game.viewFirst=first;
     const impact=!p.locked&&!first&&game.flare?Math.sin(game.flare*Math.PI/.3)*.055:0;
-    const pitch=p.angle*Math.PI/180, radial=p.distance*(1-impact)*Math.cos(pitch);
-    cam.position.set(target.x+radial*Math.sin(p.yaw),target.y+p.distance*(1-impact)*Math.sin(pitch),target.z+radial*Math.cos(p.yaw));
+    // On the story road the classic view leans back to show the way ahead, then looks up at the last light.
+    const road=mode==="classic"&&!standIn&&game.shard?.road?1:0, rise=road&&game.shard.index>=game.shard.steps.length?1:0;
+    const ease=preferences.motion===false||!dt?1:1-Math.exp(-3.2*dt);
+    tale=road?tale+(1-tale)*(snap?1:ease):0;vista=road?vista+(rise-vista)*ease:0;
+    const lean=p.angle*(1-.3*tale), reach=p.distance*(1+.1*tale)*(1-impact);
+    const pitch=(lean+(Math.min(lean,-4)-lean)*vista)*Math.PI/180, radial=reach*Math.cos(pitch);
+    cam.position.set(target.x+radial*Math.sin(p.yaw),target.y+vista*1.6+reach*Math.sin(pitch),target.z+radial*Math.cos(p.yaw));
     // Rotation only: impacts never change the chosen distance or field of view.
     // Real time drives it, so the jolt stays alive through hit-stop.
     jolt=(jolt+dt)%60;

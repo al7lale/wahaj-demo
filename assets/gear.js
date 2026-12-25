@@ -45,8 +45,19 @@ function seal(b,v,wave,source){
  v.boxSerial=(v.boxSerial||0)+1;
  b.boxes.push({id:v.boxSerial,rank:boxRank(wave),wave,source});
 }
+// Three picks after Bronze, Silver and Gold, two of the richest after Eclipse.
+export const pickCount=tier=>tier===3?2:3;
+function shuffled(list){
+ const out=list.slice();
+ for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
+ return out;
+}
 function milestone(b,v,wave){
  if(wave%10)return;
+ // The set is saved before the reward screen opens, so closing the game never loses it.
+ const tier=Math.min(3,wave/10-1),left=pickCount(tier);
+ v.pickSerial=(v.pickSerial||0)+1;
+ b.picks=[...(b.picks||[]).filter(set=>set.left>0),{id:v.pickSerial,wave,tier,left,deck:shuffled(tier===3?["gear","look"]:["gear","look","money"]),won:[]}];
  b.checkpoint=Math.max(b.checkpoint||1,Math.min(31,wave+1));
  seal(b,v,wave,"checkpoint");
 }
@@ -87,7 +98,7 @@ export function operate(s,job,a){
    if(seq!==(book[run]||0)+1)return false;
    if(kind==="clear"||!item){
      if(!event(s,b,v,kind,wave,tier,a.double))return false;
-     if(kind==="clear")v.onlineBest=Math.max(v.onlineBest||0,wave);
+     if(kind==="clear"){v.onlineBest=Math.max(v.onlineBest||0,wave);b.team=Math.max(b.team||0,wave)}
    }else{
      if(!["bonus","hunter","boss","drop"].includes(kind)||!item||item.level!==0||
         !slots[item.slot]||!quality[item.rank]||!sets[item.set]||!Array.isArray(item.subs))return false;
@@ -110,6 +121,7 @@ export function operate(s,job,a){
      event(s,b,v,"clear",a.wave,Math.min(3,Math.floor((a.wave-1)/10)),a.double);
      const key=a.squad?"teamBest":"soloBest";
      v[key]=Math.max(v[key]||0,a.wave);
+     const lane=a.squad?"team":"solo";b[lane]=Math.max(b[lane]||0,a.wave);
    }
 
    return true;

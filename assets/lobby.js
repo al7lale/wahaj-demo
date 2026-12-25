@@ -7,6 +7,9 @@ import {setupMarket} from "./market.js";
 import {sheet} from "./wares.js";
 import {en,tr} from "./locale.js";
 import {boost,dressCard,chip} from "./boost-art.js";
+import {rich} from "./chest-art.js";
+import {dressMenu,tile,bindUnlock} from "./menu.js";
+import {heroFace} from "./portraits.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
 import { dayNumber, claim, daily, costume, icon } from "./journey.js";
 const get = (id) => document.getElementById(id);
@@ -16,30 +19,13 @@ const gains={heart:["health","+8%","صحة البطل","Hero health"],edge:["att
 export function setupLobby(game, ult, preferences, applyQuality, chime) {
   const state = game.progress;
   for(const row of document.querySelectorAll("#stats [data-pic]"))row.insertAdjacentHTML("afterbegin",boost(row.dataset.pic));
-  get("story").textContent=en?"Forge story":"قصة المسبك";
-  get("story").title=en?"Finish three chapters to unlock the Gunner":"أكمل ثلاثة فصول لفتح رامي البازوكا";
+  dressMenu();
   const remember = () => {
     try {
       localStorage.setItem("wahaj-ii-options", JSON.stringify(preferences));
     } catch {}
   };
-  const lock=get("unlock-card"), picks=get("practice-picks"),practice=get("practice-class");
-  const rule={
-    falcon:["اهزم زعيم الطابق العاشر في البرج.","Beat floor ten of the tower."],
-    archer:["احضر ٧ أيام متتالية أو اشترِه بـ١٥٠ عملة.","Log in 7 consecutive days or spend 150 coins."],
-    dragon:["اهزم زعيم الجولة ١٠ في المغامرة.","Defeat the round 10 boss in adventure."],
-    shadow:["اهزم زعيم الجولة ١٥ أو ادفع ٣٥٠ عملة.","Beat round 15 or spend 350 coins."],
-    gunner:["أكمل فصول قصة المسبك الثلاثة.","Finish all three Forge chapters."],
-    tayf:["أنقذ مدينة الرماد في شظايا الفجر.","Rescue Ash City."],
-    wameed:["اجمع ذكرى من كل فصل في شظايا الفجر.","Collect all four Dawn memories."],
-    madar:["تغلّب على زعيم الطابق ٣٠.","Beat tower floor 30."],
-    roots:["أعد التوازن في نهاية شظايا الفجر.","Restore balance at the end of Dawn Shards."],
-    tide:["تغلّب على زعيم الطابق الخامس.","Beat tower floor 5."],
-    mirror:["أنقذ غابة المرايا في شظايا الفجر.","Rescue the Mirror forest in Dawn Shards."]
-  };
-  get("lock-close").textContent=en?"Back":"عودة";
-  get("lock-close").onclick=()=>lock.close();
-  get("lock-practice").textContent=en?"Try now":"جرّب الآن";
+  const picks=get("practice-picks"),practice=get("practice-class");
   function tryJob(key){
     practice.value=key;
     practice.dispatchEvent(new Event("change"));
@@ -68,6 +54,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     infoPanel.showModal();
     infoPanel.scrollTop=0;
   };
+  const showLock=bindUnlock(game,{classes,sigil,face:heroFace,practice:tryJob,bought:key=>{redraw();select(key);chime()}});
   const select = (key) => {
     if(!available(game,key))return;
     const choice = classes[key];
@@ -116,12 +103,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       game.account.refresh();
       if(available(game,key))select(key);
       else{
-        get("lock-name").textContent=info.name;
-        get("lock-icons").innerHTML=[0,1,2].map(slot=>sigil(key,slot)).join("");
-        get("lock-info").textContent=info.skill+" · "+(en?secondSkills[key].en:secondSkills[key].ar)+" · "+info.line;
-        get("lock-goal").textContent=rule[key][en?1:0];
-        get("lock-practice").onclick=()=>{lock.close();tryJob(key)};
-        lock.showModal();
+        showLock(key);
       }
       chime();
     };
@@ -132,7 +114,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     const prize = daily(state);
     const star=get("open-gifts");
     star.classList.toggle("unclaimed",!prize.claimed);
-    star.textContent="★ Day "+(prize.slot+1)+" · "+(prize.claimed?(en?"Claimed":"تم الاستلام"):(en?"Claim gift":"استلم هديتك"));
+    tile("open-gifts",(en?"Day ":"اليوم ")+(prize.slot+1)+(prize.claimed?" ✓":""));
     get("streak").textContent = en ? "Day "+prize.streak+" · Return tomorrow to keep your streak" : "اليوم " + prize.streak + " · ارجع بكرة لتحافظ على السلسلة";
     get("days").replaceChildren();
     [1, 1, 2, 1, 2, 2, 4].forEach((amount, i) => {
@@ -150,7 +132,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     get("claim").textContent = en ? (prize.claimed?"Claimed today · Balance "+state.points:"Claim "+prize.amount+(prize.amount===1?" ember":" embers")) : prize.claimed
       ? "استلمت هدية اليوم · رصيدك " + state.points
       : "استلم " + prize.amount + " من الجمر";
-    if(!prize.claimed)get("claim").textContent+=" + "+dailyCoins[prize.slot]+" ◈"+(prize.slot===6?" + 50 ◆":"");
+    if(!prize.claimed)rich(get("claim"),get("claim").textContent+" + "+dailyCoins[prize.slot]+" :coin:"+(prize.slot===6?" + 50 :gem:":""));
     get("next-suit").textContent = en ? "Defeat the round "+(state.unlocked*3+3)+" boss to unlock "+tr(costume(state.unlocked+1).name) :
       "اهزم زعيم الدائرة " + (state.unlocked * 3 + 3) + " لفتح " + costume(state.unlocked + 1).name;
     get("suits").replaceChildren();
@@ -164,7 +146,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       button.onclick = () => {
         const ok = game.account.wear(game.discipline,i,state.unlocked);
         get("gift-status").textContent = ok
-          ? tr("تم التجهيز · شاهد الزي في ساحة التجربة")
+          ? tr("تم التجهيز · شاهد الزي في ساحة التدريب")
           : tr("تعذّر الحفظ على هذا الجهاز");
         gifts();
         chime();
@@ -173,7 +155,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     }
     const save = game.checkpoint();
     get("continue").hidden = !save;
-    if (save) get("continue").textContent = (en?"Continue ":"تابع ") + classes[save.job].name + (en?" · Round ":" · الدائرة ") + save.wave;
+    if (save) tile("continue",classes[save.job].name + " · " + save.wave).setAttribute("aria-label",(en?"Continue ":"تابع ") + classes[save.job].name + (en?" · Round ":" · الجولة ") + save.wave);
   }
   get("claim").onclick = () => {
     if (!claim(state)) return;
@@ -275,8 +257,6 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     };
   }
   get("fps").hidden = !preferences["fps-toggle"];
-  get("start").textContent = en?"Solo":"لعب فردي";
-  get("open-room").textContent=en?"Team":"لعب جماعي";
   get("start").disabled = false;
   let today=dayNumber();
   function checkDate(){

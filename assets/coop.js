@@ -209,7 +209,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       const zone = stage.zones.find(z => z.slots.includes(i));
       if (!zone) return "";
       if (zone.open) return " ✓";
-      return zone.goal ? (zone.goal.kind==="path"?" ◇":" ◆")+zone.goal.count+"/2" : " ⚔"+zone.left;
+      return zone.goal ? (zone.goal.kind==="path"?" ◎":" ●")+zone.goal.count+"/2" : " ⚔"+zone.left;
     });
     if(localZone && !goal && !localZone.open) rows.push(t("منطقتك","Your zone")+team.zoneLabels[team.slot]);
     if (stage.zones.length) rows.unshift(t("التقاء", "Rally") + " · " + Math.ceil(stage.remaining));
@@ -217,7 +217,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       const inside=Math.hypot(goal.x-me.p[0],goal.z-me.p[1])<=goal.radius;
       const hint=goal.kind==="path"?t("اعبر الحلقة","Cross ring"):
         inside?t("هاجم هنا","Attack here"):t("بلورة الجزيرة","Island crystal");
-      rows.unshift((inside?"◆":direction(goal.x,goal.z))+" "+hint+" · "+goal.count+"/2");
+      rows.unshift((inside?"●":direction(goal.x,goal.z))+" "+hint+" · "+goal.count+"/2");
     }
     if(localZone?.open)rows.unshift(t("الطريق مفتوح · ساعد فريقك","Open · assist allies"));
     if(stage.seal){

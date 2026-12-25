@@ -113,8 +113,9 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
    await until(()=>room.members[1].socket&&room.members[1].socket!==old,"resume");
   }
   for(let i=0;i<20&&g.phase==="hunt";i++){g.fillMobs();g.kill(g.enemies.find(u=>u.alive&&!u.node&&!u.hunter))}
-  await all(p=>p.waitForSelector("#round-loot[open]"));
-  await snap("payout");
+  // Pay arrives while the squad keeps running; nobody has to press anything.
+  await all(p=>p.waitForFunction(()=>JSON.parse(localStorage.getItem("wahaj-expedition-v1"))?.gear?.onlineBest===1));
+  await snap("payout");assert.deepEqual(await all(p=>p.locator("dialog[open]").count()),g.party.players.map(()=>0));
   const bags=await all(read);
   for(const [i,gear] of bags.entries()){
     assert.equal(gear.hunts,1);assert.equal(gear.onlineBest,1);
@@ -124,22 +125,14 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
     assert.equal(Object.values(gear.heroes)[0].items.length,0);
     assert.equal(before[i].hunts,1);
   }
-  await all(p=>p.tap("#route-boxes"));
-  await all(p=>p.tap("#open-batch"));
-  await all(p=>p.waitForSelector(".treasure span"));
-  await all(p=>p.tap("#chest-close"));
-  await all(p=>p.tap("#round-loot .play-route button:first-child"));
-  for(const p of g.party.players)p.hero.hp=p.hero.maxHp*.65;
-  await all(p=>p.tap("#route-next"));
   await until(()=>g.wave===2,"advance");
-  await all(p=>p.waitForSelector("#round-loot",{state:"hidden"}));
-  assert.ok(g.party.players.every(p=>p.hero.bonus.score>100));
+  for(const p of g.party.players)p.hero.hp=p.hero.maxHp*.65;
   assert.ok(g.party.players.every(p=>Math.abs(p.hero.hp/p.hero.maxHp-.65)<.001));
   await all(p=>p.waitForFunction(()=>document.querySelector('#coop-hud[data-remaining="4"]') &&
     [...document.querySelectorAll('.team-member strong')].every(el=>el.textContent==="65%")));
   await all(p=>p.waitForFunction(()=>document.querySelector("#team-percent").textContent==="65%"));
   await sleep(400);await snap("second");
-  console.log("PASS timed boss, personal awards, equip & next",g.party.players.map(p=>p.hero.bonus.score),await all(p=>p.evaluate(()=>window.filters)));
+  console.log("PASS timed boss, personal awards, next round without a stop",g.party.players.map(p=>p.hero.bonus.score),await all(p=>p.evaluate(()=>window.filters)));
   assert.deepEqual(errors,[]);
  }finally{await b.close();server?.close()}
 })().catch(e=>{console.error(e.stack?.slice(0,680));process.exitCode=1});

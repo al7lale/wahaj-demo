@@ -1,4 +1,5 @@
 import {en,tr} from "./locale.js";
+import {rich} from "./chest-art.js";
 const get = (id) => document.getElementById(id);
 const month = () => new Date().toISOString().slice(0, 7);
 const day = () => new Date().toISOString().slice(0, 10);
@@ -96,7 +97,7 @@ export function record(g, winner = false) {
   if (level > d.reward) {
     d.gems += level - d.reward;
     d.reward = level;
-    g.notify("◆ مكافأة الموسم · جوهرة");
+    g.notify(en?"Season reward +1 :gem:":"مكافأة الموسم +١ :gem:");
   }
   if (v.saves >= 3 && !d.titles.includes("منقذ الفريق")) d.titles.push("منقذ الفريق");
   if (winner && g.wave % 5 === 0 && (!p || p.index === g.champion) && !d.titles.includes("صائد الزعماء"))
@@ -148,15 +149,15 @@ export function setupSeason(g) {
   function paint() {
     const d = ledger(),
       best = d[mode()] || { wave: 0, kills: 0, saves: 0 };
-    get("rank-me").textContent = [
+    rich(get("rank-me"), [
       tr(tier(best.wave)),
       (en?"Round ":"دائرة ") + best.wave,
       (en?"Kills ":"قتل ") + best.kills,
       (en?"Revives ":"إنقاذ ") + best.saves,
-      "◆ " + d.gems,
+      d.gems + " :gem:",
       ...d.titles.map(tr),
       ...(g.account?.state.gear?.hunts?[(en?"✦ Eclipse hunter":"✦ صيّاد الكسوف")+" ×"+g.account.state.gear.hunts]:[]),
-    ].join(" · ");
+    ].join(" · "));
     get("rank-me").dataset.tier = tier(best.wave);
     get("season-label").textContent = en ? "Season "+d.month+" · Free continues today "+d.free : "موسم " + d.month + " · " + d.free + " استكمال مجاني اليوم";
     get("unpublish").disabled=local;
@@ -248,7 +249,6 @@ export function setupSeason(g) {
     }
   }
   const title=local?(en?"My scores":"نتائجي"):(en?"Leaderboard":"الترتيب");
-  get("open-league").textContent="♛ "+title;
   dialog.querySelector("h2").textContent=title;
   if(local){
     for(const id of ["friend","publish-score","pin"])get(id).parentElement.hidden=true;

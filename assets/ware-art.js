@@ -133,11 +133,6 @@ export const styleRarity=coins=>coins>=300?3:coins>=125?2:coins>=70?1:0;
 export const garmentIcon=(slot,item,rarity)=>slot==="suit"
   ?icon("suit"+item.id,()=>robe+suitTops[item.shape?1+(item.shape-1)%4:0](),{tint:item.trim,cloth:item.color,rarity})
   :icon(slot+"-"+(item.id||"none"),item.id?garments[slot][item.style]:()=>s("M16 16L48 48M48 16L16 48",INK,10)+s("M16 16L48 48M48 16L16 48","#8fa2c0",5),{tint:item.trim,cloth:item.base,rarity});
-export const chestIcon=(rank,color,rarity)=>icon("chest"+rank,
-  ()=>glow(32,20,24)+p("M6 28C6 12 16 8 32 8C48 8 58 12 58 28Z","#241c40",2.6)+h("M9 27C10 15 18 11 30 11C20 15 16 20 15 27Z",W,.22)+p("M5 28H59V56Q32 62 5 56Z","#1a1532",2.6)+
-    p("M12 10H20V59L12 57.500ZM44 10H52V57.500L44 59Z","y",2)+h("M22 24Q32 10 42 24L38 29H26Z","a",.95)+p("M4 26H60V33H4Z","y",2.2)+p("M32 23L41 34L32 46L23 34Z","a",2.4)+h("M32 26V42L26 34Z",W,.65),
-  {tint:color,rarity});
-
 const line=body=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+body+"</svg>";
 const glyphs={
   atk:'<path d="M20 3l-9.500 9.500M20 3h-5l-7 7 6 6 7-7ZM9 15l-5 5M6 12l6 6"/>',hp:'<path d="M12 20C4 14 3 10 4 7c1.500-4 6-4 8 0 2-4 6.500-4 8 0 1 3 0 7-8 13Z"/>',
@@ -149,5 +144,4 @@ const glyphs={
   style:'<path d="M8 4c2 2 6 2 8 0l6 5-3 4-2-1v9H7v-9l-2 1-3-4Z"/>',deals:'<path d="M3 11h18v10H3ZM2 7h20v4H2ZM12 7v14M12 7C6 7 6 2 9 2c2 0 3 3 3 5 0-2 1-5 3-5 3 0 3 5-3 5Z"/>'
 };
 export const glyph=key=>line(glyphs[key]);
-export const coin='<svg class="coin" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.500" fill="#f6a821" stroke="#6b3a06" stroke-width="1.800"/><circle cx="12" cy="12" r="7.400" fill="#ffd75c" stroke="#c97a10" stroke-width="1.200"/><path d="M12 6.500l4 5.500-4 5.500-4-5.500Z" fill="#fff6c8" stroke="#b8690c" stroke-width="1.200"/></svg>';
-export const gem='<svg class="coin" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h10l5 7-10 12L2 10Z" fill="#8a5cff" stroke="#24104f" stroke-width="1.800"/><path d="M7 3l5 7 5-7ZM2 10h20L12 22Z" fill="#c9b0ff" opacity=".75"/><path d="M8 10l4 12 4-12Z" fill="#fff" opacity=".45"/></svg>';
+export {coin,gemIcon as gem} from "./chest-art.js";

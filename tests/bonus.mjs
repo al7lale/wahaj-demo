@@ -58,14 +58,17 @@ test("opt in after round 7 skips 8–10 exactly once; loot, checkpoint, leaderbo
  for(const bots of [0,1,2,3]){
    const g=play(bots,7);tick(g,159);
    const b=g.trial.encounter.foe;assert.ok(b.alive);g.kill(b);clearHunt(g);
-   let advance;g.roundSummary=fn=>advance=fn;g.advanceRound();
-   const s=g.account.state,v=s.gear,items=bag(s,"warrior").items.length;
+   // The card is armed from the HUD; the tenth round then opens the reward chests.
+   let advance;g.tierReward=fn=>advance=fn;g.trial.skip=true;
+   const before=structuredClone(g.account.state),v=before.gear;
    assert.equal(g.wave,7);assert.equal(skipCount(v),1);
-   assert.equal(advance(0),true);assert.equal(g.wave,11);assert.equal(advance(0),false);
+   g.advanceRound();const s=g.account.state,items=bag(s,"warrior").items.length;
+   assert.ok(g.reading);assert.equal(advance(),true);assert.equal(g.wave,11);assert.equal(advance(),false);
+   assert.equal(bag(s,"warrior").picks[0].left,3);
    const a=run().account.state;
    assert.equal(a.gear[bots?"teamBest":"soloBest"],7);
    assert.equal(skipCount(a.gear),0);assert.equal(a.gear.keys[0],v.keys[0]+1);
-   assert.equal(a.coins,s.coins+30);assert.equal(bag(a,"warrior").checkpoint,11);
+   assert.equal(a.coins,s.coins);assert.equal(bag(a,"warrior").checkpoint,11);
    assert.equal(bag(a,"warrior").items.length,items);assert.deepEqual(bag(a,"warrior").boxes.map(p=>p.rank),[2]);
    g.party?.close();
  }

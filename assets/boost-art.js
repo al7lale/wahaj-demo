@@ -3,6 +3,7 @@
 // Drawn on the same 64-unit canvas and with the same inked line as the skill buttons.
 import {kit,art} from "./skill-art.js";
 import {paints,linear,halo} from "./sigils.js";
+import {rich} from "./chest-art.js";
 const {INK,W,p,h,s,tube,o,glow,g,rep,spin,swing,burst,spark,crystal,rock,bolt,flame,crescentMoon,crown,wing,wave,eye,sword}=kit;
 
 const heart=(f="r")=>p("M32 59C10 43 4 31 6 20C8 8 24 4 32 17C40 4 56 8 58 20C60 31 54 43 32 59Z",f,3)+h("M12 25C11 15 20 11 26 17C18 17 15 22 16 31Z",W,.85);
@@ -10,7 +11,7 @@ const shield=(f="i")=>p("M32 4C40 10 49 12 58 12C60 36 50 52 32 61C14 52 4 36 6 
 // The two badges that turn any subject into "more of it" or "less of it".
 const up=(x=49,y=47,z=.44)=>g(p("M32 2L60 32H45V62H19V32H4Z","U",6)+h("M32 9L14 28H24V56H30V12Z",W,.5),x,y,0,z);
 const down=(x=49,y=47,z=.44)=>g(p("M32 62L4 32H19V2H45V32H60Z","U",6)+h("M23 6H30V36H12Z",W,.45),x,y,0,z);
-const coinAt=(x,y,r)=>o(x,y,r,"y",2.6)+'<circle cx="'+x+'" cy="'+y+'" r="'+r*.68+'" fill="none" stroke="#b8690c" stroke-width="1.6"/>'+h("M"+x+" "+(y-r*.5)+"L"+(x+r*.36)+" "+y+"L"+x+" "+(y+r*.5)+"L"+(x-r*.36)+" "+y+"Z",W,.9);
+const coinAt=(x,y,r)=>o(x,y,r,"y",2.6)+'<circle cx="'+x+'" cy="'+y+'" r="'+r*.68+'" fill="none" stroke="#b8690c" stroke-width="1.6"/>'+p(burst(x,y,5,r*.56,r*.25),"#f08a12",1.4);
 const clock=p("M26 2H38V10H26Z","y",2.2)+o(32,35,25,"y",3)+o(32,35,18.500,"n",2)+s("M32 22V35L41 41",INK,4.4)+o(32,35,3,"r",1.4);
 const skull=p("M32 6C49 6 57 18 55 31C54 38 48 39 47 45V54H17V45C16 39 10 38 9 31C7 18 15 6 32 6Z","n",3)+h("M15 29Q26 24 30 33Q27 43 18 40ZM49 29Q38 24 34 33Q37 43 46 40Z",INK)+h("M32 38L36 45H28Z",INK)+s("M26 48V53M32 48V53M38 48V53",INK,2)+h("M15 20C18 13 24 10 30 10C22 13 18 18 17 25Z",W,.8);
 const cup=p("M16 6H48C48 24 44 36 36 39V47H45V57H19V47H28V39C20 36 16 24 16 6Z","y",3)+s("M16 11C4 9 5 27 20 28M48 11C60 9 59 27 44 28",INK,6)+s("M16 11C4 9 5 27 20 28M48 11C60 9 59 27 44 28","y",2.800)+h("M21 9H28C27 22 29 30 32 35C23 32 21 20 21 9Z",W,.6)+p(burst(33,20,5,8,3.600),"r",1.6);
@@ -23,6 +24,14 @@ const blast=p(burst(32,34,11,29,15),"f",3)+p(burst(32,34,9,18,9,12),"b",1.600)+o
 const box=(inner,f="v")=>glow(32,22,25)+p("M6 28C6 12 16 8 32 8C48 8 58 12 58 28Z",f,2.8)+p("M5 28H59V56Q32 62 5 56Z",f,2.8)+p("M11 10H20V59L11 57.500ZM44 10H53V57.500L44 59Z","y",2)+p("M4 26H60V33H4Z","y",2.2)+inner;
 const paw=p("M32 30C43 30 52 43 47 53C43 60 37 54 32 54C27 54 21 60 17 53C12 43 21 30 32 30Z","a",3)+[[12,27,-22],[24,14,-7],[40,14,7],[52,27,22]].map(q=>g(p("M32 14C42 14 46 28 43 38C40 48 24 48 21 38C18 28 22 14 32 14Z","a",6),q[0],q[1],q[2],.4)).join("")+h("M22 44C24 37 28 34 32 34C27 38 25 42 25 49Z",W,.8);
 const shards=crystal(32,30,26,10,0,"a")+crystal(14,41,16,6.500,-24,"a")+crystal(50,41,16,6.500,24,"a");
+
+// People, places and signs of the story road and the main menu.
+const head=(x,y,r,hair,skin="#ffd2a8")=>o(x,y,r,skin,2.600)+p("M"+(x-r)+" "+(y-r*.1)+"C"+(x-r*1.1)+" "+(y-r*1.500)+" "+(x+r*1.1)+" "+(y-r*1.500)+" "+(x+r)+" "+(y-r*.1)+"Q"+(x+r*.4)+" "+(y-r*.55)+" "+x+" "+(y-r*.55)+"Q"+(x-r*.4)+" "+(y-r*.55)+" "+(x-r)+" "+(y-r*.1)+"Z",hair,2.200)+o(x-r*.38,y+r*.18,r*.13,INK,0)+o(x+r*.38,y+r*.18,r*.13,INK,0)+s("M"+(x-r*.3)+" "+(y+r*.52)+"Q"+x+" "+(y+r*.8)+" "+(x+r*.3)+" "+(y+r*.52),INK,2);
+const bust=(x,y,z,hair,shirt)=>g(p("M10 64C10 46 20 41 32 41C44 41 54 46 54 64Z",shirt,3)+head(32,25,15,hair),x,y,0,z);
+const child=o(12,24,7,"#8a4a22",2.200)+o(52,24,7,"#8a4a22",2.200)+p("M14 62C14 46 22 42 32 42C42 42 50 46 50 62Z","#ff6f9c",2.800)+h("M28 43H36L34 50H30Z",W,.9)+head(32,26,17,"#8a4a22")+p("M32 8L22 3V13ZM32 8L42 3V13Z","#ff4a7a",1.800);
+const lamp=s("M32 2V10",INK,6)+s("M32 2V10","#d8a24c",3)+p("M20 14Q32 4 44 14Z","y",2.600)+p("M17 15H47L43 50H21Z","#ffe9a0",3)+g(flame,32,33,0,.5)+s("M24 16L27 49M40 16L37 49",INK,2)+p("M15 49H49V58H15Z","y",2.600);
+const book=p("M4 12Q18 6 32 14Q46 6 60 12V54Q46 48 32 56Q18 48 4 54Z","r",3)+p("M9 13Q21 9 32 17V51Q21 44 9 48Z","n",1.800)+p("M55 13Q43 9 32 17V51Q43 44 55 48Z","n",1.800)+s("M14 21Q21 19 27 23M14 29Q21 27 27 31M14 37Q21 35 27 39","#a8683a",2.200)+p(burst(44,31,5,9,4),"y",1.600);
+const keep=p("M14 60V24H50V60Z","g",3)+p("M9 26V8H18V14H27V8H37V14H46V8H55V26Q32 32 9 26Z","m",3)+p("M25 60V46Q32 36 39 46V60Z","#2a1636",2.400)+h("M20 32H25V41H20ZM39 32H44V41H39Z","#ffd24a")+h("M17 28H22V58H17Z",W,.35);
 
 // name: [colour behind the drawing, drawing]
 const drawings={
@@ -59,6 +68,23 @@ const drawings={
  shards:["#5fe9ff",()=>shards],
  ember:["#ff7a2a",()=>glow(32,34,30,"H",.8)+g(flame,32,32,0,1)],
  key:["#ffd24a",()=>key],
+ talk:["#5fe9ff",()=>p("M6 10Q32 0 58 10V40Q46 46 32 45L18 60L19 43Q12 43 6 40Z",W,3)+o(19,26,4.500,"#2f86e0",0)+o(32,26,4.500,"#2f86e0",0)+o(45,26,4.500,"#2f86e0",0)],
+ candle:["#ffb13d",()=>glow(32,18,20,"H")+g(flame,32,15,0,.44)+p("M22 28Q32 24 42 28V54H22Z","n",3)+p("M22 28Q25 40 28 32Q31 44 35 32Q39 38 42 28Q32 24 22 28Z",W,1.800)+p("M10 53H54Q52 62 32 62Q12 62 10 53Z","y",2.800)],
+ lantern:["#ffd24a",()=>glow(32,32,30,"H",.8)+lamp],
+ child:["#ff7fd0",()=>child],
+ mirror:["#8feaff",()=>p("M32 1C46 1 53 14 53 27C53 41 45 51 32 51C19 51 11 41 11 27C11 14 18 1 32 1Z","y",3)+p("M32 7C42 7 47 17 47 27C47 38 41 45 32 45C23 45 17 38 17 27C17 17 22 7 32 7Z","i",2)+h("M21 28C21 18 27 12 34 11L24 40Q21 35 21 28Z",W,.8)+p("M27 50H37V63H27Z","y",2.400)],
+ lighthouse:["#ffd24a",()=>h("M32 14L-2 2V26ZM32 14L66 2V26Z","#ffe98a",.75)+p("M23 22H41L46 61H18Z",W,3)+h("M22 31H42L43 40H21ZM20 49H44L45 58H19Z","#e0384a")+p("M22 9H42V22H22Z","#ffd24a",2.600)+p("M19 10L32 -1L45 10Z","r",2.400)],
+ steps:["#8feaff",()=>[[18,46,-14],[36,26,12],[50,8,-8]].map(([x,y,a],i)=>g(p("M32 14C42 14 45 28 42 38C40 46 24 46 22 38C19 28 22 14 32 14Z",i===2?"y":"i",4)+p("M25 50H39Q39 60 32 60Q25 60 25 50Z",i===2?"y":"i",4),x,y,a,.46)).join("")],
+ book:["#ff8a3c",()=>book],
+ tower:["#ff6a4a",()=>g(keep,32,36,0,.86)+tube("M32 14V-1","#a8683a",2.800)+p("M32 -2L48 4L32 10Z","r",2)],
+ swords:["#ffd24a",()=>g(sword,32,32,42,.98)+g(sword,32,32,-42,.98)],
+ shop:["#54e6b0",()=>p("M9 28H55V60H9Z","n",3)+p("M37 38H49V60H37Z","w",2.200)+p("M14 37H31V50H14Z","i",2.200)+p("M8 6H56L62 26Q58 34 51.500 27Q46 34 40 27Q32 35 24 27Q18 34 12.500 27Q6 34 2 26Z","r",3)+h("M20 8H28L25 29Q19 33 13 27ZM36 8H44L51 27Q46 32 39 28Z",W,.9)],
+ target:["#ff6a4a",()=>o(32,33,29,"r",3)+o(32,33,20,W,2)+o(32,33,11.500,"r",2)+o(32,33,4,W,1.400)+g(sword,45,20,-136,.62)],
+ gift:["#ff7fd0",()=>p("M8 30H56V60H8Z","r",3)+p("M4 18H60V32H4Z","#ff5a7c",3)+p("M26 18H38V60H26Z","y",2.200)+p("M32 18C14 20 10 2 22 3C30 4 32 12 32 18C32 12 34 4 42 3C54 2 50 20 32 18Z","y",2.800)+h("M11 34H17V56H11Z",W,.35)],
+ solo:["#ffd24a",()=>bust(32,32,1,"#5a3018","r")],
+ team:["#58efb0",()=>bust(13,33,.72,"#2c1650","v")+bust(51,33,.72,"#a8683a","e")+bust(32,36,.9,"#5a3018","r")],
+ hammer:["#ff8a3c",()=>hammer],
+ map:["#54e6b0",()=>p("M3 12L22 5L42 12L61 5V52L42 59L22 52L3 59Z","n",3)+h("M22 5L42 12V59L22 52Z","#d8c094",.7)+s("M10 46Q20 30 30 38T50 20","#e0384a",3.400)+g(p("M32 2C44 2 50 12 48 22C46 34 36 46 32 60C28 46 18 34 16 22C14 12 20 2 32 2Z","r",4)+o(32,21,8,W,2),48,17,0,.42)],
  chest:["#ffb93a",()=>chest],
  box:["#c274ff",()=>box(p("M32 20L42 34L32 48L22 34Z","a",2.600)+h("M32 24V44L25 34Z",W,.65))],
  ticket:["#ff8a3c",()=>ticket],
@@ -104,7 +130,7 @@ export function boost(name,tint=boostTint(name)){
 export function chip(name,value="",label="",cls=""){
  const el=document.createElement("span");el.className="chip"+(cls?" "+cls:"");
  el.style.setProperty("--tint",boostTint(name));el.innerHTML=boost(name);
- if(value!==""){const b=document.createElement("b");b.dir="ltr";b.textContent=value;el.append(b)}
+ if(value!==""){const b=document.createElement("b");b.dir="ltr";rich(b,value);el.append(b)}
  if(label){const small=document.createElement("small");small.textContent=label;el.append(small)}
  return el;
 }
@@ -112,7 +138,7 @@ export function chip(name,value="",label="",cls=""){
 export function dressCard(el,{icon,number="",note="",tint=boostTint(icon)},label){
  el.classList.add("boost-card");el.style.setProperty("--tint",tint);
  el.innerHTML=boost(icon,tint);
- if(number!==""){const b=document.createElement("b");b.dir="ltr";b.textContent=number;el.append(b)}
+ if(number!==""){const b=document.createElement("b");b.dir="ltr";rich(b,number);el.append(b)}
  const name=document.createElement("span");name.textContent=label;el.append(name);
  if(note){const small=document.createElement("small");small.textContent=note;el.append(small)}
  return el;

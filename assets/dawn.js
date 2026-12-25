@@ -1,20 +1,21 @@
-import {openTrail,walk} from "./trail.js";
+import {openTrail,walk,guideOf} from "./trail.js";
 import {ie as Color,R as Vec} from "./three-runtime.js";
 import {en} from "./locale.js";
 import {plate} from "./dawn-scenes.js";
-import {chip,dressCard} from "./boost-art.js";
+import {boost,chip,dressCard} from "./boost-art.js";
+import {rich} from "./chest-art.js";
 const say=(ar,eng)=>en?eng:ar;
 export const chapters=[
- ["gold",0,"rectangle","escort","القرية الخافتة","اتبع الماسة الذهبية بين الديار. افتح الطريق وأعد الطفلة إلى المنارة.","Dim village","Follow the diamond and guide the child to the beacon."],
- ["forest",2,"bridge","seals","غابة المرايا","اعبر الجسر واجمع ذكرى الطفلة لتهدّئ الحارس. الذهب يشفي والبنفسجي يسرّع المهارة.","Mirror forest","Cross the bridge and reclaim the memory to soothe the warden."],
- ["volcano",6,"square","crystal","مدينة الرماد","أنقذ العالقين ثم احمِ الملجأ ١٤ ثانية. تفادَ الجمر الساقط.","Ash city","Rescue the stranded. Avoid falling fire. Guard the shelter for 14 seconds."],
- ["cosmic",7,"cross","portals","قلب الشفق","وحّد شظايا الطريق وتفادَ مدارات الكسوف ثم واجه قيده.","Heart of dusk","Reunite the shards and dodge the orbits. Face the eclipse."]
+ ["gold",0,"rectangle","escort","القرية الخافتة","أعد النور والطفلة إلى القرية.","Dim village","Bring back the light and the girl."],
+ ["forest",2,"bridge","seals","غابة المرايا","احمل ضوء المرآة إلى الحارس.","Mirror forest","Carry the mirror light to the warden."],
+ ["volcano",6,"square","crystal","مدينة الرماد","أنقذ الناس من النار.","Ash city","Save everyone from the fire."],
+ ["cosmic",7,"cross","portals","قلب الشفق","اجمع النور والظل واكسر الكسوف.","Heart of dusk","Join light and shadow. Break the eclipse."]
 ];
 const stories=[
- say("راوي المنارات — يا حارس الشفق، نسيت ابنتي وجهي حين خمدت المنارة. أتسمع صوتها في الظل؟","Keeper — My daughter forgot my face when the beacon died. Can you hear her in the shade?"),
- say("حارس المرآة — سأختبر يدك. لو محوتَ الظل، محوتَ آخر ما بقي من أهل الغابة.","Mirror warden — I will test your hand. Erase the shadow and you erase the forest folk."),
- say("راوي المنارات — وهب الحراس نصف نورهم لصدّ الحريق. سكن النصف الآخر ذكريات الناجين.","Keeper — We gave half our light to stop the fire. The rest lives in our memories."),
- say("حارس المرآة — اجتمع نورنا المفقود هنا. اكسر قيد الكسوف، ودع للّيل مكانًا.","Mirror warden — Our lost light converges here. Break the eclipse, leave room for night.")
+ say("انطفأ نور القرية! هل تساعدني؟","Our village went dark! Will you help me?"),
+ say("ظلّ الطفلة ضاع في الغابة. لنتبع أثره!","The girl's shadow is lost in the woods. Follow it!"),
+ say("النار تقترب! أنقذ كل من تراه.","The fire is close! Save everyone you see."),
+ say("آخر خطوة: أعد الشمس إلى السماء!","One last step: bring back the sun!")
 ];
 export const memories=[
  say("كانت الطفلة تضيء نوافذ القرية بخطواتها.","The child once lit the windows with her steps."),
@@ -28,7 +29,7 @@ export function beginChapter(g){
  g.layout.clamp(v,1);
  g.shard={v,elapsed:0,pulse:0,peace:false,found:!!(g.account.state.memories&(1<<(g.wave-1)))};
  openTrail(g,g.shard);g.eventT=0;
- g.narrate?.(c[en?6:4],stories[g.wave-1],c[en?7:5]+" "+say("اتبع النبض الفيروزي للذكرى.","Find the turquoise memory."),[[say("انطلق","Begin"),()=>{}]]);
+ g.narrate?.(c[en?6:4],stories[g.wave-1],guideOf(g.wave).map(([icon,label])=>[icon,"",label]),[[say("انطلق","Begin"),()=>{}]],plate(g.wave));
 }
 export function dawnTick(g,dt){
  const s=g.shard,h=g.pilot();
@@ -47,7 +48,7 @@ export function dawnTick(g,dt){
  if(s.road&&!s.found&&h.pos.distanceTo(s.v)<1.4){
    s.found=true;
    const ok=g.account.memory(g.wave);
-   g.banner(ok?"+10 ◆":say("تعذر الحفظ","Save failed"),say("راوي المنارات","Keeper"),memories[g.wave-1],3);
+   g.banner(ok?"+10 :gem:":say("تعذر الحفظ","Save failed"),say("راوي المنارات","Keeper"),memories[g.wave-1],3);
  }
  if(s.road)walk(g,s,h,dt);
 }
@@ -56,24 +57,24 @@ export function mirror(g,boss){
  if(g.wave!==2)return;
  boss.name=say("حارس المرآة","Mirror warden");
  if(!g.shard?.found)return;
- g.narrate?.(boss.name,say("أحرس آخر ذكرى لأختي. هل تعيدها إليّ؟","I guard my sister’s last memory. Will you return it?"),memories[1],[
- [say("هدّئه · درع الزمرد","Soothe · Emerald plate"),()=>{g.shard.peace=true;g.recruitBoss(boss)},{icon:"ally"}],
- [say("اقبل المبارزة","Duel"),()=>{},{icon:"attack"}]
+ g.narrate?.(boss.name,say("هذه ذكرى أختي! هل نصبح أصدقاء؟","That is my sister’s memory! Shall we be friends?"),null,[
+ [say("نعم، أصدقاء","Yes, friends"),()=>{g.shard.peace=true;g.recruitBoss(boss)},{icon:"ally"}],
+ [say("مبارزة","Duel"),()=>{},{icon:"attack"}]
  ]);
 }
 function scene(g,decision,onExit){
  if(!g.narrate)return onExit();
  const keeper=say("راوي المنارات","Keeper"),guardian=say("حارس المرآة","Mirror warden"),hero=say("حارس الشفق","Dusk guardian");
  const lines=[
-  [[keeper,say("نادتني ابنتي باسمي! لكن ظلها سار وحده نحو الغابة.","My daughter knew my name! But her shadow walked into the forest alone.")],[hero,say("أرى أثرها على الجسر. سأعبر قبل أن تبرد الشعلة.","Her trail crosses the bridge. I will follow while the flame still burns.")]],
-  [[guardian,decision==="peace"?say("أعدت إليّ ضحكة أختي. خذ درع الزمرد واحمِ من بقي.","You gave me her laughter back. Take the emerald plate and guard the others."):say("كسرتَ مرآتي. هل ترى الآن من كان يختبئ داخلها؟","You broke my mirror. Can you see who hid there?")],[hero,say("هذه وجوه أهل المدينة! الغبار يبتلع الملجأ. افتح الطريق.","These are the townspeople! Ash is swallowing their shelter. Open the road.")]],
-  [[keeper,say("نجوا جميعًا. أترى أثر السواد على كفّي؟ دفعتُ نصف نوري ثمنًا لنجاتهم.","They survived. See this mark? I gave half my light to save them.")],[hero,say("لهذا يحمل الظل ذكرياتنا. سأفكّ قيد الكسوف كي يعود النصفان.","So our memories live in shadow. I will break the bond and reunite both halves.")]],
-  decision==="watch"?[[guardian,say("سأحرس المرآة. هل تبقى لحراسة الليل؟","I will watch the mirror. Will you guard the night?")],[hero,say("حتى آخر نجمة. ما دام الليل آمنًا، سيعرف الفجر طريقه.","Until the last star. With the night safe, dawn will find its way.")]]:
-  [[hero,say("أعطيت كل بيت شعلة صغيرة. لن ينطفئ العالم بسقوط منارة واحدة.","Each home has a spark now. No single beacon can take the world dark.")],[keeper,say("عادت ابنتي، وعاد ظلّها يركض خلفها. أخيرًا تذكّرتُ وجه أمّها.","My daughter is home, her shadow at her heels. At last I remember her mother’s face.")]]
+  [[keeper,say("ابنتي عادت! لكن ظلّها ركض إلى الغابة.","My girl is back! But her shadow ran to the woods.")],[hero,say("أرى أثره. سأعيده!","I see its trail. I will bring it back!")]],
+  [[guardian,decision==="peace"?say("أعدت إليّ ضحكة أختي. خذ درع الزمرد!","You brought back my sister's laugh. Take the emerald plate!"):say("كسرتَ المرآة… والناس كانوا خلفها!","The mirror broke… and people were behind it!")],[hero,say("مدينتهم تحترق. سأنقذهم!","Their city is burning. I will save them!")]],
+  [[keeper,say("نجا الجميع! شكرًا يا بطل.","Everyone is safe! Thank you, hero.")],[hero,say("بقي الكسوف. سأعيد الشمس!","Only the eclipse is left. I will free the sun!")]],
+  decision==="watch"?[[guardian,say("سأحرس المرآة. هل تحرس الليل معي؟","I guard the mirror. Will you guard the night?")],[hero,say("نعم! الليل آمن، والفجر قادم.","Yes! The night is safe, and dawn is coming.")]]:
+  [[hero,say("أعطيت كل بيت شعلة صغيرة.","Every home has its own little flame now.")],[keeper,say("لن تنطفئ قريتنا أبدًا!","Our village will never go dark again!")]]
  ][g.wave-1];
- const next=g.wave===4?say("الخاتمة","Epilogue"):say("إلى ","To ")+chapters[g.wave][en?6:4];
+ const next=g.wave===4?say("النهاية","The end"):say("التالي: ","Next: ")+chapters[g.wave][en?6:4];
  function show(i){
-   const actions=i?[[next,onExit]]:[[say("تابع","Continue"),()=>show(1)],[say("تخطَّ المشهد","Skip scene"),onExit]];
+   const actions=i?[[next,onExit]]:[[say("تابع","Continue"),()=>show(1)],[say("تخطي","Skip"),onExit]];
    g.narrate(lines[i][0],lines[i][1],g.storySaved?chapters[g.wave-1][en?6:4]+" · "+(i+1)+"/2":say("تعذّر الحفظ","Save failed"),actions,plate(g.wave,decision),onExit);
  }
  show(0);
@@ -94,9 +95,9 @@ export function finishChapter(g,skipScene=false){
    if(skip)exit();else scene(g,decision,exit);
  };
  if(g.wave<4)return done(g.shard?.peace?"peace":"fight");
- g.narrate?.(say("عودة التوازن","Balance returns"),say("راوي المنارات — كيف نحفظ النصفين؟","Keeper — How shall we keep both halves?"),say("رجوع: وزّع النور","Back: share the light"),[
- [say("وزّع النور على البيوت","Share the light"),()=>done("share"),{icon:"sun"}],
- [say("احرس الليل مع المرآة","Guard the night"),()=>done("watch"),{icon:"night"}]
+ g.narrate?.(say("عودة التوازن","Balance returns"),say("عادت الشمس! ماذا تفعل بنورها؟","The sun is back! What will you do with its light?"),null,[
+ [say("أعطه للبيوت","Give it to every home"),()=>done("share"),{icon:"sun"}],
+ [say("احرس به الليل","Guard the night"),()=>done("watch"),{icon:"night"}]
  ],null,()=>done("share",true));
 }
 export function bindDawn(game,start){
@@ -132,12 +133,35 @@ export function bindDawn(game,start){
    }));
    dialog.showModal();dialog.scrollTop=0;
  };
- by("dawn").textContent=say("✦ شظايا الفجر","✦ Dawn shards");
+ const title=say("طور القصّة","Story Mode"),lead=make("h2");
+ lead.id="tale-title";lead.innerHTML=boost("book");lead.append(title);
+ const menu=document.createElement("dialog"),list=make("div","tale-list"),foot=make("div","tale-foot"),close=make("button","tale-close","×");
+ menu.id="tales";menu.className="forge-panel";menu.setAttribute("aria-labelledby","tale-title");
+ close.type="button";close.setAttribute("aria-label",say("إغلاق","Close"));close.onclick=()=>menu.close();
+ menu.append(close,lead,list,foot);document.body.append(menu);
+ function make(tag,cls="",label=""){const e=document.createElement(tag);e.className=cls;e.textContent=label;return e}
  by("dawn").onclick=()=>{
    const s=game.account.refresh();
-   const options=chapters.slice(0,s.chapter).map((c,i)=>[(i+1)+" · "+c[en?6:4]+(s.cleared>i?" ✓":""),()=>start(i+1)]);
-   options.push([say("عودة","Back"),()=>{}]);
-   game.narrate(by("dawn").textContent,say("ابدأ بالقرية. افتح كل فصل بإنهاء السابق أو أعد فصلًا مكتملًا لجمع الذكريات.","Start at the village. Complete each chapter to open the next or replay one for memories."),
-    memories.filter((_,i)=>s.memories&(1<<i)).join(" ")||say("٤ ذكريات تفتح وميض · ٢٥ جوهرة لأول إتمام لكل فصل","4 memories unlock Wameed · 25 gems per first clear"),options);
+   list.replaceChildren(...chapters.map((c,i)=>{
+     const card=make("button","tale-card"),n=i+1,open=n<=s.chapter,done=s.cleared>=n,name=c[en?6:4];
+     card.type="button";card.disabled=!open;card.dataset.chapter=n;
+     card.classList.toggle("next",open&&!done);card.classList.toggle("done",done);
+     card.innerHTML=plate(n)+'<b class="tale-number" dir="ltr">'+n+"</b>";
+     card.append(make("strong","",name));
+     const row=make("span","tale-steps");
+     // Five pictures tell the chapter: no reading needed.
+     row.innerHTML=guideOf(n).map(([icon])=>boost(icon)).join("");card.append(row);
+     const state=make("span","tale-state");
+     if(!open){state.innerHTML=boost("lock");card.setAttribute("aria-label",name+" · "+say("أنهِ الفصل ","Finish chapter ")+i)}
+     else if(done){state.innerHTML=boost("done");card.setAttribute("aria-label",name+" ✓")}
+     else{state.innerHTML=boost("play");card.setAttribute("aria-label",say("العب ","Play ")+name)}
+     card.append(state);
+     card.onclick=()=>{menu.close();start(n)};
+     return card;
+   }));
+   const found=memories.filter((_,i)=>s.memories&(1<<i)).length,gift=make("span","tale-gift");
+   rich(gift,":gem: 25");foot.replaceChildren(chip("shards",found+"/4",say("ذكريات","Memories")),chip("done",Math.min(4,s.cleared)+"/4",say("فصول","Chapters")),gift);
+   gift.title=say("لأول إنهاء لكل فصل","First time you finish a chapter");
+   menu.showModal();menu.scrollTop=0;list.querySelector(".next")?.scrollIntoView({block:"nearest",inline:"nearest"});
  };
 }

@@ -33,13 +33,15 @@ export function entry(g){
  const b=bag(g.account.state,g.discipline),n=Number(g.trial.id.slice(5));
  return g.authoritative||n<=(b.checkpoint||1)?n:1;
 }
+// A squad brings more swords, so the arena answers: tougher foes, harder hits and a longer hunt.
+export const teamSpec=allies=>allies>0?{mob:1+.7*allies,boss:1+1.05*allies,hit:1.18+.13*allies,quota:2*allies}:{mob:1,boss:1,hit:1,quota:0};
 export function spec(n,r){
  const tier=tierOf(n),extra=Math.min(2,Math.max(0,n-40)*.028);
  const main=n%10===0,mini=n>=21&&n%10===5;
  const mod=n<=10?"":r<.18?"rush":r<.35?"double":"";
- return {tier,main,mini,mod,life:[1,1.65,2.55,4.05][tier]+extra,
-   hit:[1,1.45,2,2.95][tier]+extra*.45,speed:[1,1.11,1.19,1.29][tier]*(mod==="rush"?1.14:1),
-   bossLife:Math.round(([1020,1730,2670,3900][tier]+extra*800)*(mini?.55:1))};
+ return {tier,main,mini,mod,life:[1,1.75,2.95,4.9][tier]+extra,
+   hit:[1,1.5,2.2,3.35][tier]+extra*.45,speed:[1,1.11,1.2,1.32][tier]*(mod==="rush"?1.14:1),
+   bossLife:Math.round(([1020,1850,3050,4900][tier]+extra*800)*(mini?.55:1))};
 }
 // An under-equipped hero can still play, but cannot erase eclipse enemies with starter gear.
 export function efficiency(g,hero){

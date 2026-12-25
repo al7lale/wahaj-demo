@@ -1,5 +1,5 @@
 // Market rules: goods, prices, equipping, daily deals and the stat sheet.
-// Every price here is stage gold (◈), which is only ever earned by playing.
+// Every price here is stage gold, which is only ever earned by playing.
 // No DOM and no renderer, so the shop, the combat code and the tests share one source of truth.
 import {classes} from "./embers.js";
 import {loadout,plateGuard} from "./gear.js";

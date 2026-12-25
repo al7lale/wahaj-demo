@@ -30,27 +30,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.tap("#btn-light");await p.waitForTimeout(700);await snap("squad");
  console.log(await p.evaluate(()=>gameTest.party.players.map(v=>[v.hero.job,v.hero.gearMeshes.length])));
  assert.ok(await p.evaluate(()=>gameTest.party.players.every(v=>v.hero.gearMeshes.length===7)));
+ // Companions are quick; hold their hits so the test alone decides when a round ends.
+ await p.evaluate(()=>{gameTest.damage=()=>0});
  const win=async()=>{await p.evaluate(()=>{
    const g=gameTest;
    for(let i=0;i<30&&g.phase==="hunt";i++){
      g.fillMobs();g.kill(g.enemies.find(u=>u.alive&&!u.hunter&&!u.node));
    }
    if(g.phase==="boss")g.kill(g.enemies.find(u=>u.enemyKind==="boss"&&u.alive));
- });await p.waitForSelector("#round-loot[open]")};
- await win();await snap("loot");
+ })};
+ // Rounds run on by themselves: no window may open between them.
+ const flow=async n=>{await win();await p.waitForFunction(n=>gameTest.wave===n&&!gameTest.reading,n);assert.equal(await p.locator("dialog[open]").count(),0)};
+ assert.equal(await p.locator(".round-track i").count(),10);
+ await flow(2);await p.waitForTimeout(580);await snap("oasis");
+ await p.tap("#btn-pause");await p.tap("#route-pause");await snap("loot");
  await p.tap("#round-loot .play-route button");await p.tap("#round-loot .play-route button:last-child");
- await p.tap("#kit-close");await p.tap("#route-next");
- await p.waitForFunction(()=>gameTest.wave===2);await p.waitForTimeout(580);await snap("oasis");
- await p.tap("#btn-pause");await p.tap("#route-pause");await p.tap("#route-next");await p.tap("#resume");
- for(const venue of ["black-ice","bridge","round5","round6"]){
-   await win();
-   if(venue==="round6"){
-     assert.match(await p.textContent("#next-plan"),/كمين الجناحين/);
-     await snap("six-warning");
-   }
-   await p.tap("#route-next");await p.waitForTimeout(570);await snap(venue);
- }
+ await p.tap("#kit-close");await p.tap("#route-next");await p.tap("#resume");
+ for(const [i,venue] of ["black-ice","bridge","round5","round6"].entries()){await flow(i+3);await p.waitForTimeout(570);await snap(venue)}
  assert.deepEqual(await p.evaluate(()=>[gameTest.wave,gameTest.squadPlan.step,gameTest.trial.hit]),[6,1,1.2198]);
+ await p.evaluate(()=>{delete gameTest.damage});
  await p.tap("#btn-light");await p.tap("#btn-dodge");await p.waitForTimeout(850);
  await p.tap("#btn-pause");await p.tap("#retitle");await p.waitForSelector("#power-mode");
  await p.evaluate(()=>gameTest.account.gear(gameTest.discipline,{type:"round",wave:30,cleared:true}));

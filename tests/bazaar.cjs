@@ -10,7 +10,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const ready=()=>p.waitForFunction(()=>window.__WAHAJ?.ready);
  await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&lightapp=1");
  await ready();await snap("title");
- assert.match(await p.textContent("#open-gifts"),/Day 1.*استلم هديتك/);
+ assert.match(await p.textContent("#open-gifts"),/هدية اليوم.*اليوم 1$/);
  await p.tap("#open-gifts");await p.tap("#claim");await p.tap("#gifts .accept");
  await p.tap('[data-key="roots"]');await snap("goal");
  await p.tap('#lock-practice');await p.waitForFunction(()=>__WAHAJ.training);
@@ -27,7 +27,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  await p.tap("#market-close");await p.reload();await ready();
  const state=await p.evaluate(()=>JSON.parse(localStorage["wahaj-expedition-v1"]));
  assert.equal(state.coins,140);assert.equal(state.wear.ninja,-4);
- assert.match(await p.textContent("#open-gifts"),/تم الاستلام/);
+ assert.match(await p.textContent("#open-gifts"),/✓/);
  await p.tap("#open-league");await snap("scores");await p.tap("#close-league");
  await p.setViewportSize({width:390,height:844});await p.tap('#open-market');await snap("portrait");
  assert.deepEqual(errors,[]);console.log("PASS");

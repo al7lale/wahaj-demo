@@ -115,7 +115,7 @@ test("a moving ring can reach different teammates but never repeats damage on on
 });
 test("group pressure and guard windows stay separate from solo play",()=>{
  const g=squad(true,4),h=g.active();
- assert.equal(g.killGoal,6);
+ assert.equal(g.killGoal,10);
  const position=h.pos.clone();
  g.hurtFriend(h,17,0,position);assert.equal(h.maxHp-h.hp,19);
  g.hurtFriend(h,17,0,position);assert.equal(h.maxHp-h.hp,19);

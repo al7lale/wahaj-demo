@@ -14,7 +14,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  const ready=()=>p.waitForFunction(()=>window.__WAHAJ?.ready);
  const snap=id=>p.screenshot({path:(process.env.DAWN_DIR||'evidence/trail')+'/'+id+'.png'});
  const choose=i=>p.locator('#chron-actions button').nth(i).tap();
- await ready();await p.tap('#dawn');await choose(0);
+ const chapter=async n=>{await p.tap('#dawn');await p.waitForSelector('#tales[open]');await snap('menu'+n);await p.tap('[data-chapter="'+n+'"]')};
+ await ready();assert.equal(await p.locator('#dawn').textContent(),'طور القصّة');await chapter(1);
  for(let w=1;w<=4;w++){
    await p.waitForFunction(w=>inspectRun().wave===w&&inspectRun().reading,w);
    await snap('intro'+w);await choose(0);
@@ -23,6 +24,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
      return [g.realm,g.shard.label,g.layout.shape]
    }));
    await p.waitForTimeout(300);await snap('field'+w);
+   assert.ok(await p.isVisible('#quest b')&&await p.isVisible('#quest-pin span'));
    await p.evaluate(async()=>{
      const g=inspectRun(),h=g.pilot(),s=g.shard;
      for(const step of s.steps){
@@ -30,6 +32,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
        h.pos.copy(step.p);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
      }
      if(!s.found)throw Error("missed memory");
+     // The tower light has its short moment before the scene changes.
+     s.outro=.01;for(let n=0;n<4&&s.road;n++)await new Promise(requestAnimationFrame);
+     if(s.road)throw Error("finale stuck");
      if(g.wave===3){g.challenge.elapsed=13.999;await new Promise(requestAnimationFrame)}
      if(g.wave%2===0 && g.phase!=="boss")throw Error(g.phase);
    });
@@ -46,7 +51,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
    if(w===4){await snap('choice');await choose(0)}
    await p.waitForSelector('#chronicle.cinematic svg');await snap('scene'+w);
    await choose(0);await choose(0);
-   if(w===1){await p.reload();await ready();await p.tap('#dawn');await choose(1)}
+   if(w===1){await p.reload();await ready();await chapter(2)}
  }
  await p.waitForSelector('#end.on');await snap('win');
  const state=await p.evaluate(()=>inspectRun().account.refresh());

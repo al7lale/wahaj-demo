@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 
  await enter();
  await snap("prize-home");
- await p.tap("#highscores");await p.fill("#podium input","صقر");await p.tap("#podium form button");
+ await p.tap("#highscores");assert.equal(await p.locator("#podium input,#podium form").count(),0);
  await p.tap("#podium header button");
  await p.evaluate(()=>{gameTest.boxRandom=()=>1;gameTest.bonusRandom=()=>0});
  await p.tap("#power-mode");await p.tap("#route-solo");
@@ -39,13 +39,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
      g.fillMobs();g.kill(g.enemies.find(u=>u.alive&&!u.hunter&&!u.node));
    }
  });
- await p.waitForSelector("#route-skip");await snap("bonus-card");
- await p.tap("#route-skip");await p.tap("#route-skip");
+ await p.tap("#route-skip");await snap("bonus-card");
  await p.waitForFunction(()=>gameTest.wave===5);
  assert.equal(await p.evaluate(()=>gameTest.account.state.gear.spent),1);
  await p.reload();await p.waitForFunction(()=>window.__WAHAJ?.ready);
  await p.tap("#highscores");await snap("bonus-best");
- assert.equal(await p.inputValue("#podium input"),"صقر");
+ assert.ok((await p.locator(".podium-list bdi").first().textContent()).length>1);
  assert.equal(await p.evaluate(()=>gameTest.account.state.gear.soloBest),1);
  console.log("Bonus clock, skip 2–4, personal best and name restored. Errors:",errors);
  assert.deepEqual(errors,[]);

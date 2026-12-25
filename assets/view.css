@@ -123,12 +123,9 @@ body.playing #banner.chapter.on{top:auto!important;bottom:6%!important;transform
 #story{font-family:inherit;font-size:clamp(13px,1.9vw,18px)}
 
 #title .extras{max-height:94dvh;overflow-y:auto}
-#title .extras #tower{border-color:#ffc974;background:linear-gradient(100deg,#6c2d33,#321831)}
-#title .extras #open-market{background:#14433f;color:#abffdc}
 #title #classes .earned-class{grid-column:auto;min-height:42px;height:auto}
 #title #classes .earned-class .portrait{background:none;display:inline-grid;place-items:center;height:36px}
 #title #classes:has(.earned-class:not([hidden])){max-height:40dvh;overflow-y:auto;scrollbar-width:thin}
-#title .extras #dawn{color:#ffe3a1;background:linear-gradient(120deg,#10535e,#32244f);border:1px solid #dcaf74;min-height:44px}
 #chronicle{width:min(88vw,510px);max-height:86dvh;overflow:auto;background:radial-gradient(ellipse at top,#264256,#101629 76%);color:#f6ebd3;border:1px solid #dcb57b;border-radius:18px;padding:20px;text-align:center;font-family:inherit;font-size:16px;touch-action:pan-y}
 #chronicle::backdrop{background:#060921a6}
 #chronicle h2{font-size:1.4em;margin:0;color:#ffe7a5}
@@ -137,7 +134,6 @@ body.playing #banner.chapter.on{top:auto!important;bottom:6%!important;transform
 #chron-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
 #chron-actions button{cursor:pointer;background:#173e4a;border:1px solid #b29560;color:#fff2cd;border-radius:10px;min-height:44px;padding:6px 16px;font:inherit}
 #chron-actions button:focus-visible{outline:2px solid #8ffff0}
-@media(orientation:portrait){#title .extras{max-height:20dvh}}
 
 /* The zoom track runs low-to-high from left to right in either language. */
 .zoom-panel .zoom-track {direction:ltr}

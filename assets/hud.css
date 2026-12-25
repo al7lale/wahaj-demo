@@ -171,8 +171,6 @@ html[dir=rtl] #details #second-name{padding:1px 2px 1px .55em;border-radius:9px 
 #skill-info p{margin:2px 0 6px;margin-inline-start:62px}
 #skill-info{padding-bottom:0}
 #skill-info button{position:sticky;bottom:12px;margin:16px 0 14px;box-shadow:0 0 0 14px #111e33}
-#lock-icons{display:flex;justify-content:center;gap:12px;margin:8px 0}
-#lock-icons svg{width:58px;height:58px}
 
 @media(orientation:landscape) and (max-height:540px){
   body.playing #topbar #leftmeta,body.playing:not(.dedicated) #topbar #leftmeta{width:auto;max-width:55vw;flex:0 1 auto;align-content:flex-start}

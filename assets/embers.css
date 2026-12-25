@@ -145,7 +145,7 @@
   color: var(--honey);
 }
 #ult-name:before {
-  content: "◆";
+  content: "•";
   color: #d48640;
   font-size: 10px;
   margin: 0 0.9rem;
@@ -559,19 +559,6 @@ body.coop #restart {
   width: 100%;
   margin-top: 6px;
 }
-#train {
-  position: absolute;
-  left: max(14px, env(safe-area-inset-left));
-  top: max(14px, env(safe-area-inset-top));
-  padding: 7px 16px;
-  color: #ffe6ac;
-  background: #140e11e6;
-  border: 1px solid #ffbf65a8;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 700;
-  box-shadow: 0 4px 20px #08070566;
-}
 #practice,
 .training #topbar,
 .training #restart {
@@ -617,12 +604,6 @@ body.coop #restart {
   font-size: 14px;
 }
 @media (max-height: 480px) {
-  #train {
-    font-size: 13px;
-    top: 6px;
-    left: 6px;
-    padding: 5px 10px;
-  }
 }
 
 /* Portraits, readable combat icons, and the journey controls */
@@ -706,8 +687,6 @@ body.coop #restart {
   gap: 7px;
   z-index: 2;
 }
-.extras #train,
-.extras button,
 #suits button,
 #claim {
   position: static;
@@ -720,7 +699,6 @@ body.coop #restart {
   color: #ffe6ac;
   padding: 4px 12px;
 }
-.extras #continue,
 #claim:not(:disabled) {
   background: #11403c;
   color: #afffdd;
@@ -832,21 +810,6 @@ body.coop #restart {
   background: radial-gradient(ellipse, transparent 55%, #ba344b72);
 }
 @media (orientation: portrait) {
-  .extras {
-    grid-template-columns: 1fr 1fr;
-    left: 5%;
-    width: 90%;
-    top: max(9px, env(safe-area-inset-top));
-  }
-  .extras #continue {
-    grid-column: span 2;
-    justify-self: center;
-  }
-  .extras #train,
-  .extras button {
-    font-size: 14px;
-    padding: 4px;
-  }
   .lobby {
     padding-top: 13vh;
     gap: 1vh;
@@ -871,15 +834,6 @@ body.coop #restart {
   .lobby {
     width: 55%;
     gap: 1.1vh;
-  }
-  .extras {
-    left: max(7px, env(safe-area-inset-left));
-    top: 7px;
-  }
-  .extras #train,
-  .extras button {
-    padding: 3px 10px;
-    font-size: 14px;
   }
   #ult-symbol {
     width: 20px;
@@ -1263,23 +1217,6 @@ body:not(.playing) #gift-toast {
 #pin {
   color: #ffcf77;
   user-select: text;
-}
-.extras #open-league {
-  color: #ffdd97;
-  border-color: #ffcb85;
-  background: linear-gradient(120deg, #50341e, #201728);
-}
-@media (orientation: portrait) {
-  .extras #continue {
-    grid-column: auto;
-    justify-self: stretch;
-  }
-  .extras {
-    gap: 4px;
-  }
-  .extras button {
-    font-size: 13px;
-  }
 }
 .zoom-panel{display:grid;gap:3px;background:#101c28ef;color:#ffe1a1;padding:8px 12px;border:1px solid #977343;border-radius:14px;margin:6px auto;width:min(100%,340px);box-sizing:border-box;font-size:14px;text-align:center;grid-column:1/-1}
 .zoom-panel label,.zoom-panel div{display:flex;align-items:center;justify-content:space-between;gap:10px}

@@ -67,7 +67,6 @@ export function bindArmory(g,sound=()=>{}){
  select.setAttribute("aria-label",say("البطل","Hero"));
  function hero(key){job=key;select.value=key;reset();fresh.clear();tried.clear();by("kit-items").scrollTop=0;scan();paint()}
  select.onchange=()=>hero(select.value);
- home.textContent=say("✦ العتاد","✦ Gear");
  home.onclick=()=>g.openKit(g.discipline);
  g.openKit=key=>{box.showModal();hero(key)};
  badge();

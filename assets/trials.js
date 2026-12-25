@@ -1,4 +1,4 @@
-import {tierLabel} from "./gear.js";
+import {tierLabel,skipCount,roundGold} from "./gear.js";
 import {en} from "./locale.js";
 const say=(ar,eng)=>en?eng:ar;
 export const cards={
@@ -41,8 +41,9 @@ export function next(g,skip=0){
  const t=g.trial,h=g.active(),cleared=g.wave;
  g.clearCombat();t.mines=[];g.wave+=1+skip;g.phase="hunt";g.kills=0;g.killGoal=g.goalFor(g.wave);
  g.burn.clear();g.chill.clear();g.frost.clear();g.shock.clear();
- h.vel.set(0,0,0);h.pos.set(0,0,0);h.reflection=null;h.yaw=-3*Math.PI/4;
- h.iFrame=.8;
+ h.reflection=null;h.iFrame=.8;
+ // Challenge rounds flow into each other: the hero keeps running from the same spot.
+ if(!t.power||g.authoritative){h.vel.set(0,0,0);h.pos.set(0,0,0);h.yaw=-3*Math.PI/4}
  if(t.id==="rush")h.hp=Math.min(h.maxHp,h.hp+.18*h.maxHp);
  if(t.perks.crest)g.ultCharge[0]=Math.min(100,g.ultCharge[0]+20);
  if(t.power){
@@ -51,6 +52,7 @@ export function next(g,skip=0){
    g.reading=false;
  }
  g.applyRound(g.wave);
+ if(t.power&&!g.authoritative)g.clampPos(h.pos,h.radius);
  if(t.id==="rush"||(!t.power&&g.wave%3===0))g.beginBoss();
  else g.fillMobs();
 }
@@ -66,6 +68,8 @@ export function finishWave(g){
  for(const a of g.telegraphs)a.done=true;
  for(const p of g.projectiles)p.life=0;
  for(const u of g.enemies){u.alive=false;u.dying=1.1;g.cancelThreats(u.uid)}
+ if(t.power&&g.wave%10)g.banner("✦",say("راوند ","Round ")+g.wave+" ✓",t.paid?"+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" :coin:":"",.95,"done");
+ else if(t.power)g.banner("✦",say("أنهيت ","You cleared ")+tierLabel(t.tier,en)+"!","",1.05,"cup");
  if(t.id==="survival"){
   if(!g.account.survived(g.wave))g.feedback(g.active(),"تعذّر الحفظ",155);
   g.banner("✦",say("نجوت!","Survived!"),String(g.wave),.84,"survive");
@@ -75,21 +79,40 @@ export function finishWave(g){
   if(["A","S"].includes(t.grade))g.bounty("rank");
  }
 }
+export const skipFits=wave=>wave%10>0&&wave%10<=7;
+// The tenth round is down: open the reward chests, then hand control back to the menu.
+function finishTier(g){
+ const t=g.trial,cleared=g.wave;
+ if(!g.tierReward)return next(g);
+ g.reading=true;
+ g.tierReward(()=>{
+   if(g.trial!==t||!g.reading||g.wave!==cleared)return false;
+   next(g);return true;
+ });
+}
 export function choose(g){
  const t=g.trial;
  if(t.tier!=null){
 
    if(t.power){
-
-     g.reading=true;
      const cleared=g.wave;
-     g.roundSummary?.(receipt=>{
-       if(g.trial!==t||!g.reading||g.wave!==cleared)return false;
-       if(receipt!=null&&!g.account.gear(g.discipline,{type:"skip",wave:cleared,receipt}))return false;
-       next(g,receipt==null?0:3);
-       return true;
-     });
-     return;
+     if(g.authoritative){
+       g.reading=true;
+       g.roundSummary?.(()=>{
+         if(g.trial!==t||!g.reading||g.wave!==cleared)return false;
+         next(g);return true;
+       });
+       return;
+     }
+     // Ten rounds run without a stop. An armed skip card jumps three of them.
+     if(cleared%10){
+       const v=g.account.state.gear;
+       const jump=t.skip&&skipFits(cleared)&&skipCount(v)&&g.account.gear(g.discipline,{type:"skip",wave:cleared,receipt:v.spent||0});
+       if(jump)t.skip=false;
+       if(!jump||(cleared+3)%10)return next(g,jump?3:0);
+       g.wave=cleared+3;
+     }
+     return finishTier(g);
    }
    if(g.wave<3)return next(g);
    t.grade=tierLabel(t.tier,en)+" · "+say("مفتاح","Key");
@@ -107,12 +130,12 @@ export function choose(g){
 }
 export function bindTrials(g,launch){
  const btn=document.getElementById("trials");
- btn.textContent=say("✧ تحديات الفجر","✧ Dawn trials");
+ const title=say("تحديات اليوم","Daily trials");
  btn.onclick=()=>{
   const s=g.account.refresh();
   // Today's three tasks: picture, progress, short name. Each one pays gems and a blade colour.
   const task=(icon,key,goal,name)=>{const n=Math.min(goal,s.daily[key]||0);return [icon,n+"/"+goal,name,n>=goal?"done":""]};
-  g.narrate(btn.textContent,"",[
+  g.narrate(title,"",[
     task("dodge","dodge",5,say("تفادٍ مثالي","Perfect dodge")),
     task("breaker","break",3,say("كسر درع","Guard break")),
     task("medal","rank",1,say("تقييم A","Rank A")),

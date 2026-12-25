@@ -1,6 +1,7 @@
 import {openChests} from "./store-service.js";
 import {customize} from "./finery.js";
 import {operate} from "./gear.js";
+import {openPick} from "./prizes.js";
 import {trade,tidy} from "./wares.js";
 import {classes} from "./embers.js";
 import {dayNumber,wardrobe} from "./journey.js";
@@ -88,6 +89,7 @@ export function profile(storage,clock=dayNumber){
     },
     openChests(job,request){return Object.hasOwn(classes,job)&&commit(s=>openChests(s,job,request))},
     gear(job,action){return Object.hasOwn(classes,job)&&commit(s=>operate(s,job,action))},
+    pickChest(job,id){return Object.hasOwn(classes,job)&&commit(s=>openPick(s,job,id))},
     market(action){return commit(s=>trade(s,action))},
     bounty(key){
       const goal=({dodge:5,break:3,rank:1})[key];if(!goal)return false;

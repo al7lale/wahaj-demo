@@ -1,18 +1,9 @@
-#title #open-gifts{font-size:clamp(12px,1.6vw,17px);min-height:44px;white-space:nowrap}
-#title #open-gifts.unclaimed{background:linear-gradient(130deg,#8b501b,#65252a);color:#fff2bb;border:1px solid #ffd47d}
 #title #classes button.locked{position:relative;color:#e2d6bd;background:#161d30;border-color:#5a5361}
-#title #classes .locked::after{content:"🔒";font-size:11px;position:absolute;top:1px;left:2px}
 #title #classes .earned-class .portrait,#practice-picks button{background-image:url(./guild-small.webp);background-image:image-set(url(./guild-small.webp) 1x,url(./guild-portraits.webp) 2x);background-size:500% 200%;background-repeat:no-repeat;aspect-ratio:1}
 #title #classes{grid-auto-rows:max-content;touch-action:pan-y;overscroll-behavior:contain}
 #title #classes .earned-class{font-size:clamp(12px,1.45vw,15px);padding:4px}
 @media(min-height:611px),(orientation:portrait){#title #classes .earned-class{min-height:78px} #title #classes button:not(.earned-class){min-height:clamp(84px,12.5vh,119px)}}
-#unlock-card{color:#fceccd;background:linear-gradient(135deg,#1f2841,#0b1120);border:1px solid #b49367;border-radius:18px}
-#unlock-card{width:min(440px,88vw);text-align:center;padding:16px;line-height:1.7}
-#unlock-card h2{color:#ffda87;margin:0}
-#lock-goal{color:#95f6e0}
-#unlock-card button{font:inherit;min-height:44px;background:#1b5358;border:1px solid #ac9d7c;border-radius:12px;padding:5px 18px;color:white;margin:4px}
 #league [hidden]{display:none!important}
-#unlock-card::backdrop{background:#05091ccc}
 #practice{width:min(96vw,950px);justify-content:center;align-items:center}
 #practice #practice-class{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;clip-path:inset(50%)}
 #practice-picks{display:flex;gap:5px;overflow-x:auto;direction:ltr;touch-action:pan-x;position:relative;padding:2px;scrollbar-width:thin;max-width:70vw}
@@ -30,8 +21,6 @@
 @media(max-height:480px){
  #practice-picks button{width:43px;height:43px}
  #title #classes .earned-class{font-size:12px}
- #title .extras{gap:4px}
- #title #open-gifts{font-size:12px}
 }
 
 #bot-picker[open]{display:flex;flex-direction:column;gap:8px;box-sizing:border-box;width:min(740px,96vw);max-height:95vh;max-height:95dvh;padding:12px;color:#fff2c9;background:linear-gradient(155deg,#182a46,#091023);border:1px solid #e5b663;border-radius:18px;margin:auto;overflow:hidden}
@@ -46,10 +35,8 @@
 #pick-grid button .bot-face{flex:none}
 #title #classes button:hover{filter:none}
 @media(orientation:portrait){
- #title{--extras-height:94px}
- @media(min-height:760px){#title{--extras-height:142px}}
- #title .extras{max-height:var(--extras-height);gap:4px;scroll-snap-type:y proximity;touch-action:pan-y}
- #title .extras button,#title .extras #train{min-height:44px;height:44px;box-sizing:border-box;scroll-snap-align:start}
+ #title{--extras-height:142px}
+ @media(min-height:760px){#title{--extras-height:215px}}
  #title .lobby{padding-top:calc(max(9px,env(safe-area-inset-top)) + var(--extras-height) + 9px);gap:.8dvh}
  #title .lobby h1{font-size:clamp(32px,5.5dvh,64px)}
  #title #classes:has(.earned-class:not([hidden])){max-height:clamp(155px,calc(100dvh - 381px - var(--extras-height)),40dvh)}
@@ -74,7 +61,6 @@
  #chron-actions:has(.farm-option) button:last-child{grid-column:1/-1}
 }
 #chron-actions button:disabled{opacity:.57;cursor:default}
-#title .extras #power-mode{background:linear-gradient(120deg,#784528,#391a37);border:1px solid #ffc675;color:#ffe7a7}
 .forge-panel[open]{display:flex;flex-direction:column;gap:7px;width:min(960px,97vw);max-width:none;height:min(670px,95dvh);max-height:none;padding:10px;box-sizing:border-box;border:1px solid #eab770;border-radius:18px;background:radial-gradient(ellipse at top,#233659,#091429 78%);color:#ffedc4;font:inherit;font-size:clamp(13px,1.6vw,17px);text-align:center;overflow:hidden;touch-action:pan-y}
 .forge-panel::backdrop{background:#02091ae8}
 .forge-panel header,.forge-panel footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none}
@@ -156,7 +142,7 @@ body.playing #banner.round-title.on{top:max(56px,14%)!important;left:50%;transfo
 #boss.prize .nm,#boss.prize #bossTitle,#boss.prize #bossName{color:#ffe791;text-shadow:0 1px 3px #12050c}
 #boss.prize #bossHp{background:linear-gradient(90deg,#f05821,#ffd255,#fff4c1)}
 #boss.prize{filter:drop-shadow(0 0 5px #ff862d88)}
-#title .extras #highscores,.forge-panel button.skip-card{background:linear-gradient(125deg,#3a2832,#212039);border:1px solid #f2bd66;color:#ffe19b}
+.forge-panel button.skip-card{background:linear-gradient(125deg,#3a2832,#212039);border:1px solid #f2bd66;color:#ffe19b}
 #highscores small{display:block;max-width:100%;font-size:12px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:#ffefcc}
 #podium[open]{width:min(430px,94vw);text-align:start}
 #podium form{display:flex;gap:6px}

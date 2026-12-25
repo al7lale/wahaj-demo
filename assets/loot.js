@@ -28,14 +28,14 @@ export function chime(rank,sound){
 }
 export function bindFarm(g,launch){
  const btn=document.getElementById("power-mode");
- btn.textContent=en?"⚔ Power challenge":"⚔ طور القوة والتحدي";
+ const title=en?"Power challenge":"طور القوة والتحدي";
  btn.onclick=()=>{
    const b=bag(g.account.refresh(),g.discipline);
    const metals=["#d98a4a","#c9dcf2","#ffce43","#ff5a3c"];
    const list=tiers.map((_,i)=>[tierLabel(i,en),()=>launch("farm"+i),i>b.tier
      ?{icon:"lock",number:"",tint:metals[i],disabled:true,note:en?"Beat "+tierLabel(i-1,en):"اهزم الـ"+tierLabel(i-1,en)}
-     :{icon:"boss",number:"+"+20*(i+1)+" ◈",tint:metals[i],note:en?"+ key and shards":"+ مفتاح وشظايا"}]);
-   g.narrate(btn.textContent,"",[["skull","×2",en?"Waves":"موجات"],["boss","×1",en?"Boss":"زعيم"],["key","+1",en?"Box key":"مفتاح صندوق"]],
+     :{icon:"boss",number:"+"+20*(i+1)+" :coin:",tint:metals[i],note:en?"+ key and shards":"+ مفتاح وشظايا"}]);
+   g.narrate(title,"",[["skull","×2",en?"Waves":"موجات"],["boss","×1",en?"Boss":"زعيم"],["key","+1",en?"Box key":"مفتاح صندوق"]],
      [...list,[en?"Back":"رجوع",()=>{},{icon:"back",small:true}]]);
  };
 }

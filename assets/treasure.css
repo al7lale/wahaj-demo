@@ -1,0 +1,208 @@
+/* Chests, keys, money, the leaderboard and the ten-round road. Pictures first, short words after. */
+.coin{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.27em;flex:none;margin-inline:.12em}
+.money{display:inline-flex!important;align-items:center;justify-content:center;gap:6px}
+.money b{font-size:1.15em;font-weight:900;font-variant-numeric:tabular-nums}
+.money .coin{width:1.6em;height:1.6em;margin:0}
+.chest-art,.key-art{display:block;width:100%;height:100%;overflow:visible}
+.chest-pic{width:var(--chest,96px);height:var(--chest,96px);margin:0 auto;flex:none;filter:drop-shadow(0 6px 6px #0009)}
+.chest-art .rays,.key-art .rays{transform-origin:48px 46px;animation:chest-rays 14s linear infinite}
+.chest-art .orbit{transform-origin:48px 40px;animation:chest-breathe 2.4s ease-in-out infinite}
+.chest-art .aura{animation:chest-breathe 2.6s ease-in-out infinite;transform-origin:48px 48px}
+@keyframes chest-rays{to{transform:rotate(360deg)}}
+@keyframes chest-breathe{50%{opacity:.72;transform:scale(1.04)}}
+
+/* ------------------------------------------------------------ chest market */
+#chests #chest-title{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+#guarantee button{display:flex;align-items:center;justify-content:center;gap:6px;position:relative;min-height:46px;font-size:15px}
+#guarantee svg{width:34px;height:34px;flex:none;margin-block:-4px}
+#guarantee .count{background:#ff3f5e;color:#fff;border-radius:99px;min-width:20px;padding:0 5px;line-height:20px;font-size:12px}
+.ladder{align-items:end;padding-top:8px}
+.ladder article{position:relative;justify-items:center;align-content:end;gap:3px;border-width:2px;border-radius:18px;padding:8px 8px 12px;
+  background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--glow) 42%,#14213c),#0b1428 74%)}
+.ladder .tier-1{--chest:104px}
+.ladder .tier-2{--chest:122px;box-shadow:0 0 22px -8px var(--glow),inset 0 0 26px -12px var(--glow)}
+.ladder .tier-3{--chest:140px;box-shadow:0 0 34px -4px var(--glow),inset 0 0 36px -8px var(--glow);border-color:#ffe9a0}
+.ladder strong{font-size:18px;line-height:1.2;color:color-mix(in srgb,var(--glow) 70%,#fff)}
+.ladder .stars{color:#ffd24a;letter-spacing:3px;line-height:1;font-size:15px;text-shadow:0 2px 0 #0008}
+.ladder button{width:min(100%,190px);min-height:46px;font-size:17px;border-radius:14px}
+.chest-inside{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;font-weight:700;color:#d5e2f7}
+.chest-inside b{font-size:18px}
+.slot-row{display:inline-flex;gap:7px;color:#ffd99a}
+.slot-row svg{width:22px;height:22px}
+.pity-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.pity{--chest:58px;display:flex;align-items:center;gap:8px;text-align:start;padding:5px 10px;border-radius:14px;border:1px solid color-mix(in srgb,var(--glow) 60%,#33415f);background:#0e1930}
+.pity .chest-pic{margin:0}
+.pity-side{flex:1;min-width:0}
+.pity-top{display:flex;justify-content:space-between;gap:6px;align-items:baseline;line-height:1.4}
+.pity-top strong{color:color-mix(in srgb,var(--glow) 70%,#fff)}
+.pity-top b{font-weight:900;color:#fff}
+.pity-track{height:15px;border-radius:99px;background:#060c1a;border:2px solid #000a;overflow:hidden;box-shadow:inset 0 2px 4px #000}
+.pity-track i{display:block;height:100%;min-width:4px;border-radius:99px;background:linear-gradient(#ffffffa0,transparent 45%),var(--glow);box-shadow:0 0 10px var(--glow)}
+.pity.ready{border-color:#ffe27a;animation:pity-ready 1.4s ease-in-out infinite}
+@keyframes pity-ready{50%{box-shadow:0 0 18px -2px var(--glow)}}
+#chests .key-row{gap:8px}
+.key-card{display:grid;gap:5px;justify-items:stretch;border-radius:16px!important;background:radial-gradient(circle at 50% 20%,color-mix(in srgb,var(--glow) 30%,#14213c),#0b1428 72%)!important;padding:6px 8px 9px!important}
+.key-card strong{font-size:16px;line-height:1.2}
+.key-pair{position:relative;display:flex;justify-content:center;align-items:center;gap:2px}
+.key-pair .key-art{width:74px;height:74px}
+.key-pair .chest-art{width:78px;height:78px}
+.key-count{position:absolute;top:2px;inset-inline-start:0;min-width:28px;padding:0 6px;border-radius:99px;background:#0b1428;border:2px solid var(--glow);font-size:16px;line-height:24px}
+.odds-bar{display:flex;gap:2px;height:20px;border-radius:99px;overflow:hidden}
+.odds-bar i{font-style:normal;font-size:12px;font-weight:900;line-height:20px;color:#140a22;background:linear-gradient(#ffffff70,transparent 55%),var(--tint);text-align:center;min-width:0}
+.key-card .payments{margin:0}
+.key-card .payments button{position:relative;min-height:42px;border-radius:12px;padding:3px 6px}
+.key-card .payments .key-art{width:28px;height:28px;margin:-3px}
+.key-card .payments small{position:absolute;top:-6px;inset-inline-end:-3px;padding:0 5px;border-radius:99px;background:#ff3f5e;color:#fff;font-size:11px;font-weight:900;line-height:17px}
+.treasure>.chest-pic{--chest:118px}
+.chest-pic.opened{animation:chest-pop .55s cubic-bezier(.2,1.700,.4,1) both}
+@keyframes chest-pop{from{transform:scale(.6) rotate(-6deg)}}
+#hud .box-meter .chest-pic{--chest:30px;margin:-3px 0}
+.black-list:not(.ladder) article{--chest:84px;justify-items:center;border-radius:16px}
+@media(max-width:650px){
+ #chests .chest-row.ladder{grid-template-columns:repeat(3,1fr);gap:6px}
+ .ladder article{padding:6px 4px 9px}.ladder .tier-1{--chest:78px}.ladder .tier-2{--chest:92px}.ladder .tier-3{--chest:104px}
+ .ladder strong{font-size:15px}.ladder button{font-size:15px;padding:3px}
+ .pity-row{grid-template-columns:1fr}
+ #guarantee button{font-size:13px;padding:3px 4px}#guarantee svg{width:28px;height:28px}
+ #chests .black-list:not(.ladder){grid-template-columns:repeat(2,1fr)}
+}
+@media(max-height:470px){
+ .ladder{padding-top:0;margin-block:0!important}
+ .ladder article{gap:1px;padding:3px 8px 8px}
+ .ladder .tier-1{--chest:80px}.ladder .tier-2{--chest:94px}.ladder .tier-3{--chest:106px}
+ .ladder button{min-height:42px}
+ .pity{--chest:44px;padding-block:2px}
+ .key-pair{margin-block:-4px}.key-pair .key-art{width:52px;height:52px}.key-pair .chest-art{width:58px;height:58px}
+ .key-card{gap:3px;padding:3px 8px 7px!important}.key-card .payments button{min-height:38px}
+ #guarantee button{min-height:42px}
+}
+
+/* ------------------------------------------------------------ leaderboard */
+#podium[open]{width:min(520px,95vw);gap:10px}
+#podium-heading,.route-panel header>strong,#tier-chests header>strong{display:flex;align-items:center;gap:8px;font-size:clamp(18px,3vw,24px);color:#ffe39c}
+#podium-heading .boost,.route-panel header>strong .boost,#tier-chests header>strong .boost{width:40px;height:40px}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lanes button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:16px;font-size:18px;font-weight:900}
+.lanes .boost{width:38px;height:38px}
+.lanes b{min-width:26px;padding:0 7px;border-radius:99px;background:#0b1428;color:#ffe39c;font-size:15px;line-height:24px}
+#podium .podium-list{display:grid;gap:6px;min-height:0;overflow:auto;touch-action:pan-y}
+#podium .podium-list .podium-row{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 8px;border:1px solid #42557a;border-radius:14px;background:linear-gradient(90deg,#1b2a48,#101a30);color:#eef4ff}
+[dir=rtl] #podium .podium-list .podium-row{padding:5px 8px 5px 12px}
+#podium .podium-list .p1{border-color:#ffce43;background:linear-gradient(90deg,#5b3d12,#2a1d1a);box-shadow:0 0 14px -5px #ffce43}
+#podium .podium-list .p2{border-color:#dbe8f8}#podium .podium-list .p3{border-color:#e09a5a}
+#podium .podium-list .self{outline:2px solid #6cf8d3}
+.podium-row .place{width:36px;height:40px;flex:none;display:grid;place-items:center;font-size:18px;font-weight:900;color:#c2d7ff}
+.podium-row>.boost{width:44px;height:44px}
+.podium-row .who{flex:1;min-width:0;display:grid;line-height:1.3}
+.podium-row .who bdi{font-size:17px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podium-row .who small{color:#a9bddc;font-size:13px}
+.podium-row>strong{display:flex;align-items:center;gap:4px;font-size:22px;color:#fff}
+.podium-row>strong .boost{width:26px;height:26px}
+.podium-empty{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px}
+.podium-empty .boost{width:70px;height:70px}.podium-empty .boost+.boost{width:40px;height:40px;margin-inline-start:-34px;align-self:end}
+.podium-empty button{min-height:50px;padding:6px 24px;border-radius:14px;font-size:18px}
+#podium small:empty{display:none}
+.hero-face{display:block;width:46px;aspect-ratio:1;flex:none;border-radius:12px;border:2px solid #0b0718;background:url(./guild-portraits.webp) 0 0/500% 200% no-repeat}
+.hero-face.starter{background-image:url(./champions.webp);background-size:300% 200%}
+
+/* ------------------------------------------------------------ challenge tiers */
+#power-hub[open]{width:min(760px,96vw);gap:10px}
+.route-panel .tier-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.route-panel .tier-cards button{position:relative;display:grid;justify-items:center;align-content:start;gap:0;padding:4px 4px 8px;border:2px solid var(--tint)!important;border-radius:18px;color:#fff;
+  background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--tint) 40%,#14213c),#0b1428 76%);line-height:1.3;white-space:normal}
+.route-panel .tier-cards button.primary{box-shadow:0 0 0 3px #fff3c4,0 0 24px -2px var(--tint);transform:translateY(-2px)}
+.route-panel .tier-cards button:disabled{opacity:1}
+.route-panel .tier-cards button:disabled .tier-chest{filter:saturate(.35) brightness(.62)}
+.tier-chest{position:relative;width:min(100%,104px);aspect-ratio:1}
+.tier-chest b{position:absolute;bottom:4px;inset-inline-end:-4px;padding:0 8px;border-radius:99px;background:#0b0718;border:2px solid var(--tint);font-size:15px;line-height:22px}
+.route-panel .tier-cards strong{font-size:18px;color:#fff6da}
+.tier-rounds{font-weight:900;font-size:15px;color:color-mix(in srgb,var(--tint) 55%,#fff)}
+.danger{display:flex;justify-content:center;gap:1px}
+.danger .boost{width:19px;height:19px}
+.tier-lock,.tier-done{position:absolute;top:4px;inset-inline-start:4px}
+.route-panel .tier-lock .boost{width:36px;height:36px}.route-panel .tier-done .boost{width:28px;height:28px}
+#power-hub .play-route button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:58px;border-radius:16px;padding:4px 8px;text-align:start;line-height:1.25}
+#power-hub .play-route .boost{width:40px;height:40px}
+#power-hub .play-route span{display:grid;min-width:0}
+#power-hub .play-route strong{color:inherit;font-size:18px}
+#power-hub .play-route small{font-size:12px;opacity:.9}
+.picks-ready{display:flex!important;align-items:center;justify-content:center;gap:10px;min-height:56px;border:2px solid #ffe27a!important;border-radius:16px!important;background:linear-gradient(#7a4a14,#3a1f3f)!important;font-size:17px;font-weight:900;animation:pity-ready 1.4s infinite;--glow:#ffe27a}
+.picks-ready .chest-art{width:52px;height:52px}
+.route-panel footer button{min-height:44px;font-size:14px}
+@media(max-width:560px){
+ .route-panel .tier-cards{grid-template-columns:1fr 1fr}
+ #power-hub .play-route{flex-wrap:wrap}#power-hub .play-route button{flex:1 1 44%}
+ #power-hub footer{flex-wrap:wrap}#power-hub footer button{flex:1 1 40%}
+}
+@media(max-height:470px){
+ #power-hub[open]{gap:6px}
+ .tier-chest{width:72px}
+ .route-panel .tier-cards button{padding:0 4px 4px}
+ .route-panel .tier-cards strong{font-size:15px;line-height:1.2}.tier-rounds{font-size:13px;line-height:1.2}
+ #power-hub .play-route button{min-height:46px}#power-hub .play-route .boost{width:32px;height:32px}
+ .route-panel header>strong .boost{width:30px;height:30px}
+ .route-panel footer button{min-height:40px}
+}
+
+/* ------------------------------------------------------------ ten-round road in the HUD */
+.round-track:not([hidden]){display:flex;align-items:center;gap:3px;align-self:center;padding:3px 7px;border-radius:99px;background:#060d1acf;border:1px solid color-mix(in srgb,var(--tint) 60%,#000)}
+.round-track[hidden],#route-skip[hidden]{display:none}
+.round-track i{width:8px;height:8px;border-radius:50%;background:#33415f;border:1px solid #0009;box-sizing:border-box}
+.round-track .done{background:var(--tint)}
+.round-track .now{background:#fff;box-shadow:0 0 7px 1px var(--tint);transform:scale(1.25)}
+.round-track .chest-art{width:28px;height:28px;margin:-4px -3px -4px 1px}
+#route-skip{display:inline-flex;align-items:center;gap:3px;min-height:36px;padding:1px 9px;border-radius:12px;border:2px solid #ff8a3c;background:#3a1f16;color:#ffe3b0;font:inherit;font-weight:900;pointer-events:auto;cursor:pointer}
+#route-skip .boost{width:28px;height:28px}
+#route-skip[aria-pressed=true]{background:#ff8a3c;color:#1c0a02;box-shadow:0 0 14px #ff8a3c}
+
+/* ------------------------------------------------------------ pick your chests */
+#tier-chests[open]{--tint:#ffce43;justify-content:center;gap:clamp(6px,1.6vh,14px);width:min(920px,98vw);height:min(640px,97dvh);border:2px solid var(--tint);
+  background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--tint) 34%,#1a2547),#070d1e 74%)}
+#tier-chests::backdrop{background:#03060fdd}
+#tier-chests header{justify-content:center;gap:16px;flex-wrap:wrap}
+.pick-tokens{display:flex;gap:4px}
+.pick-tokens i{width:42px;height:42px;transition:transform .3s,opacity .3s}
+.pick-tokens .used{opacity:.22;transform:scale(.7) rotate(30deg)}
+.pick-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:center;justify-content:center}
+.pick-grid.n4{grid-template-columns:repeat(4,minmax(0,170px))}
+#tier-chests .pick-chest{position:relative;padding:0;border:0;background:none;border-radius:20px;aspect-ratio:3/4;min-height:0;perspective:700px;opacity:1;animation:pick-in .5s cubic-bezier(.2,1.500,.4,1) calc(var(--i)*70ms) both}
+@keyframes pick-in{from{opacity:0;transform:translateY(40px) scale(.6)}}
+.pick-chest .turn{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.300,.5,1)}
+.pick-chest .front,.pick-chest .back{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;align-content:center}
+.pick-chest .front{border:2px solid color-mix(in srgb,var(--tint) 70%,#000);background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--tint) 46%,#14213c),#0b1428 78%);box-shadow:0 7px 0 #04081a}
+.pick-chest .front .chest-art{width:94%;height:auto}
+.pick-chest:not(.open):not(:disabled) .front{animation:pick-bob 1.9s ease-in-out calc(var(--i)*180ms) infinite}
+@keyframes pick-bob{50%{transform:translateY(-6px)}}
+.pick-chest.shake .turn{animation:pick-shake .48s linear}
+@keyframes pick-shake{0%,100%{transform:none}15%{transform:rotate(-7deg) scale(1.05)}35%{transform:rotate(7deg) scale(1.1)}55%{transform:rotate(-9deg) scale(1.14)}78%{transform:rotate(9deg) scale(1.2)}}
+.pick-chest.open .turn{transform:rotateY(180deg)}
+.pick-chest .back{transform:rotateY(180deg);overflow:hidden;padding:6px 4px;line-height:1.25;color:#fff;border:3px solid var(--prize);background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--prize) 52%,#14213c),#0b1428 82%);box-shadow:0 0 26px -2px var(--prize)}
+.pick-chest .back>svg{position:relative;width:min(78%,96px);height:auto;filter:drop-shadow(0 4px 6px #000a)}
+.pick-chest .back>b{position:relative;font-size:clamp(20px,3vw,28px);font-weight:900;color:#fff6cf;text-shadow:0 2px 0 #0009;line-height:1.1}
+.pick-chest .back>strong{position:relative;font-size:clamp(13px,1.700vw,17px);overflow-wrap:anywhere}
+.pick-chest .back>small{position:relative;font-size:12px;font-weight:800;color:color-mix(in srgb,var(--prize) 60%,#fff)}
+.pick-chest .chip{position:relative;min-height:26px;font-size:13px;padding:0 7px}
+.glint{position:absolute;inset:-40%;background:repeating-conic-gradient(color-mix(in srgb,var(--prize) 55%,transparent) 0 12deg,transparent 12deg 30deg);animation:chest-rays 9s linear infinite;opacity:.45}
+#tier-chests.done .pick-chest:not(.open){animation:none;opacity:.3;filter:saturate(.3);transform:scale(.86)}
+#tier-chests footer{justify-content:center;flex-wrap:wrap;gap:10px;min-height:56px}
+#tier-chests footer button{flex:0 1 210px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:16px;font-size:17px;font-weight:900}
+#tier-chests footer .boost{width:34px;height:34px}
+.tier-news{display:inline-flex;align-items:center;gap:6px;color:#fff3c4;font-size:17px;animation:chest-pop .6s cubic-bezier(.2,1.700,.4,1) both}
+.tier-news .chest-art{width:58px;height:58px}
+@media(max-width:620px){
+ .pick-grid,.pick-grid.n4{grid-template-columns:repeat(3,minmax(0,1fr))}.pick-grid.n4{grid-template-columns:repeat(2,minmax(0,150px))}
+ #tier-chests[open]{height:auto;min-height:70dvh}
+}
+@media(max-height:470px){
+ .pick-grid.n4{grid-template-columns:repeat(4,minmax(0,150px))}
+ #tier-chests .pick-chest{aspect-ratio:auto;height:min(178px,50dvh)}
+ .pick-chest .back>svg{width:auto;height:74px}
+ .pick-chest .front .chest-art{width:auto;height:min(118px,34dvh)}
+ .tier-news .chest-art{width:44px;height:44px;margin-block:-6px}
+ .pick-tokens i{width:34px;height:34px}
+ #tier-chests footer{min-height:50px}#tier-chests footer button{min-height:46px}
+}
+@media(prefers-reduced-motion:reduce){
+ .chest-art *,.key-art *,.pick-chest,.pick-chest *,.glint,.picks-ready,.pity,.chest-pic{animation:none!important}
+ .pick-chest .turn{transition:none}
+}

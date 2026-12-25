@@ -27,7 +27,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  await p.evaluate(()=>document.querySelector("#classes").scrollTo(0,160));await snap("cast");
  for(let day=1;day<=7;day++){
   await p.evaluate(n=>{sessionStorage.shift=n-1;document.dispatchEvent(new Event("visibilitychange"))},day);
-  assert.match(await p.textContent("#open-gifts"),new RegExp("Day "+day+".*استلم هديتك"));
+  assert.match(await p.textContent("#open-gifts"),new RegExp("هدية اليوم.*اليوم "+day+"$"));
   await p.tap("#open-gifts");await p.tap("#claim");
   assert.ok(await p.isDisabled("#claim"));await p.tap("#gifts .accept");
  }

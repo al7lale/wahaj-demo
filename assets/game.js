@@ -8,15 +8,17 @@ import {decorate,venues} from "./sanctums.js";
 import {bindPodium} from "./podium.js";
 import * as prize from "./bonus.js";
 import {bindPower} from "./power-menu.js";
+import {bindChestPick} from "./chest-pick.js";
 import {bindFarm,drop,clearLoot} from "./loot.js";
 import {startTrial,finishWave,choose,bindTrials,colors,grade} from "./trials.js";
 import {seal,seals as marks,strike} from "./marks.js";
-import {arm,crown,cover,strain,bossDamage,metamorph,script,conduct,masters} from "./duels.js";
+import {arm,crown,cover,strain,bossDamage,metamorph,script,conduct,masters,masterName} from "./duels.js";
 import {planFor,enlist,tactics,charge,defend} from "./squad.js";
 import {spire, seals, chooseMove} from "./spire.js";
 import {dawn,dawnSkill,dawnSwing,dawnPose,playChord,resonate,echoNote} from "./dawn-heroes.js";
 import {endTrail} from "./trail.js";
 import {chapters,beginChapter,finishChapter,mirror,dawnTick,bindDawn} from "./dawn.js";
+import {bindQuest} from "./quest.js";
 import {radiance,edgeLight,edgeTone,shadowPool} from "./radiance.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
@@ -40,6 +42,7 @@ import { setupCoop } from "./coop.js";
 import { record, setupSeason, showContinue } from "./season.js";
 import { icon, iconOnce, milestone, costume } from "./journey.js";
 import { boost, boosts, chip } from "./boost-art.js";
+import { rich } from "./chest-art.js";
 import { setupRooms } from "./rooms.js";
 import {profile,available,award} from "./progression.js";
 import { emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
@@ -791,7 +794,7 @@ function v_(s, stone) {
       if (p) dim(true);
     };
   // The comparison button restores the plain floor and the original light angles.
-  let finished = true;
+  let finished = true, trailing = false;
   function pose(on = finished) {
     finished = on;
     paving.floorFinish.value = kerb.kerbFinish.value = on ? 1 : 0;
@@ -827,7 +830,16 @@ function v_(s, stone) {
           M.material.needsUpdate = true;
         }
       },
-      drawArena: ((draw)=>game=>{m.visible=!game.shard?.road;if(m.visible)draw(game)})(arenaView(M, I, x, seal)),
+      drawArena: ((draw)=>game=>{
+        const road=!!game.shard?.road;
+        m.visible=!road;_.visible=!road;if(m.visible)draw(game);
+        // On the story road the sun walks with the hero, so houses and people keep their shadows.
+        if(road||trailing){
+          const p=road?game.pilot().pos:null,x=p?Math.round(p.x/2)*2:0,z=p?Math.round(p.z/2)*2:0;
+          a.target.position.set(x,0,z);a.position.set(rig.key[2][0]+x,rig.key[2][1],rig.key[2][2]+z);
+          trailing=road;
+        }
+      })(arenaView(M, I, x, seal)),
       setScale(G) {
         const se = Math.max(1, Math.min(1.75, G));
         m.scale.set(se, 1, se);
@@ -4029,7 +4041,7 @@ export class Wx {
   bounty(id){
     if(!this.training&&!this.party&&!this.authoritative){
       const before=this.account.state.gems;
-      if(this.account.bounty(id)&&this.account.state.gems>before)this.feedback(this.active(),"+10 ◆",1130);
+      if(this.account.bounty(id)&&this.account.state.gems>before)this.feedback(this.active(),"+10 :gem:",1130);
     }
   }
   pressure(n){strain(this,this.enemies.find(x=>x.alive&&x.master!=null),n)}
@@ -4980,7 +4992,7 @@ export class Wx {
     const n = this.enemies.find((i) => i.alive && i.enemyKind === "boss" && i.team === "foe");
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.trial?.power?(english?"Round ":"راوند ")+this.wave:this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+Math.floor(this.trial.time)+"s":(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Dawn ":"الفجر ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?.power?(english?"Round ":"راوند ")+this.wave:this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+Math.floor(this.trial.time)+"s":(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Chapter ":"الفصل ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
       (this.hud.heroName = e.name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -5029,7 +5041,7 @@ export class Wx {
       (this.hud.win = this.mode==="victory"),
       (this.hud.time = this.fightTime),
       (this.hud.endTitle = this.trial&&this.hud.win?"✦ "+this.trial.grade:this.hud.win&&this.dawn?(english?"Balance restored":"عاد التوازن"):this.hud.win&&this.tower?(english?"Tower conquered":"بطل البرج"):this.hud.win?(english?"The forge is free":"تحرّر المسبك"):"هزيمة"),
-      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?(english?"Loot save failed":"تعذّر حفظ بعض الغنائم"):(english?"Key · ":"مفتاح · ")+[2,4,8,14][this.trial.tier]+(english?" shards · ":" شظايا · ")+(this.trial.tier+1)*20+" ◈"):this.trial?this.wave+" · "+Math.floor(this.trial.time)+"s · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?(english?"Save failed":"تعذّر الحفظ"):this.ending==="share"?(english?"Every home carries a spark.":"في كل بيت شعلة، وفي ظلها ذكرى."):(english?"Two wardens watch over the night.":"صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?(english?"30 / 30 · Madar unlocked":"٣٠ / ٣٠ · انفتح مدار"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
+      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?(english?"Loot save failed":"تعذّر حفظ بعض الغنائم"):(english?"Key · ":"مفتاح · ")+[2,4,8,14][this.trial.tier]+(english?" shards · ":" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?this.wave+" · "+Math.floor(this.trial.time)+"s · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?(english?"Save failed":"تعذّر الحفظ"):this.ending==="share"?(english?"Every home carries a spark.":"في كل بيت شعلة، وفي ظلها ذكرى."):(english?"Two wardens watch over the night.":"صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?(english?"30 / 30 · Madar unlocked":"٣٠ / ٣٠ · انفتح مدار"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
   }
   nearestFoe(e, t) {
     let n = null,
@@ -5199,8 +5211,8 @@ export class Wx {
     if(this.dawn&&(this.wave===1||this.wave===3)&&!this.shard?.duel){
       if(this.narrate&&this.shard&&!this.shard.asked){
         this.shard.asked=true;
-        this.narrate(masters[this.wave-1],"الناس بأمان. هل تقبل اختبار الحارس؟","المبارزة اختيارية",[
-          ["واجه الحارس",()=>{this.shard.duel=true;this.beginBoss()},{icon:"attack"}],["تابع القصة",()=>this.beginBoss(),{icon:"play"}]],null,()=>this.beginBoss(true));
+        this.narrate(masterName(this.wave-1,english),english?"Everyone is safe! Fight the guardian for fun?":"الجميع بأمان! هل تبارز الحارس للمرح؟",null,[
+          [english?"Fight":"بارزه",()=>{this.shard.duel=true;this.beginBoss()},{icon:"attack"}],[english?"Next chapter":"تابع القصة",()=>this.beginBoss(),{icon:"play"}]],null,()=>this.beginBoss(true));
         return;
       }
       // Preserve recruited allies. Completing a rescue clears the scene without a kill reward.
@@ -5719,7 +5731,7 @@ export class Wx {
     if (typeof document === "undefined") return;
     const toast = ge("#gift-toast");
     clearTimeout(this.notice);
-    toast.textContent = message;
+    rich(toast, message);
     toast.hidden = false;
     this.notice = setTimeout(() => (toast.hidden = true), 3200);
   }
@@ -5752,13 +5764,13 @@ export class Wx {
     } catch {}
   }
   goalFor(e) {
-    if(this.trial?.power)return rounds.goal(e)+Math.max(0,(this.party?.players.length||1)-2);
+    if(this.trial?.power)return rounds.goal(e)+rounds.teamSpec((this.party?.players.length||1)-1).quota;
     if(this.trial?.loot)return 3+e+this.trial.tier;
     if(this.trial)return Math.min(20,4+Math.floor(e*.7));
     return e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3);
   }
   threat(e) {
-    return Math.max(1, Math.round(e * (this.trial?.power?this.trial.hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?1.1:1))));
+    return Math.max(1, Math.round(e * (this.trial?.power?this.trial.hit*rounds.teamSpec((this.party?.players.length||1)-1).hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?1.1:1))));
   }
   claimFoes() {
     const e = this.enemies.filter((r) => r.alive && r.team !== "ally"),
@@ -7864,7 +7876,7 @@ class Qx {
     }
     const r = document.createElement("div");
     ((r.className = n),
-      (r.textContent = t),
+      rich(r, t),
       this.layer.appendChild(r),
       this.nums.push({ el: r, anchor, pos: e.clone(), t: 0, dur: i, dx: anchor?0: (Math.random() - 0.5) * 44 }));
     return this.nums.at(-1);
@@ -8188,7 +8200,9 @@ async function ev(s) {
   }
   setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
   const launchTrial=id=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,id);f()});
-  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a,xt);bindPower(a,launchTrial);bindPodium(a);bindChests(a,xt,Mr);
+  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a,xt);bindPower(a,launchTrial);bindChestPick(a,xt,Mr);bindPodium(a);bindChests(a,xt,Mr);
+  a.bestRound=()=>{try{return JSON.parse(localStorage.getItem("wahaj-best"))?.round||0}catch{return 0}};
+  bindQuest(a,n,preferences);a.questSound=i=>[0,4,7].forEach((step,j)=>xt(.2,523*2**((step+i*2)/12),523*2**((step+i*2)/12),"triangle",.11,j*.07));
   bindDawn(a,chapter=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
   setupPanels(a,classes,()=>u.releaseAll());
   a.tone=(...args)=>{Mr();xt(...args)};
@@ -8671,7 +8685,7 @@ function aidMarkers(game, camera, point) {
   }
 }
 function nv(s, e) {
-  s.syncBoxes?.();
+  s.syncBoxes?.();s.syncRoute?.();
   s.syncBelt?.();
   teamBoard(s);
   s.syncTeam?.();
@@ -8841,9 +8855,9 @@ function nv(s, e) {
     ge("#end").classList.toggle("forge-win",!!t.win),
     ge("#banner").classList.toggle("boss-arrival", !!t.boss),
     t.banner &&
-      (hudText(ge("#bnK"),tr(t.banner.kicker)),
-      hudText(ge("#bnB"),tr(t.banner.big)),
-      hudText(ge("#bnS"),tr(t.banner.sub)),
+      (rich(ge("#bnK"),tr(t.banner.kicker)),
+      rich(ge("#bnB"),tr(t.banner.big)),
+      rich(ge("#bnS"),tr(t.banner.sub)),
       bannerPicture(t.banner.icon)),
     (ge("#flash").style.opacity = String(Math.min(preferences.motion ? 0.34 : 0.08, t.flash))),
     (ge("#hurt").style.opacity = String(Math.min(0.68, t.hurt))),
@@ -8851,7 +8865,7 @@ function nv(s, e) {
     ge("#end").classList.toggle("on", t.showEnd),
     t.showEnd &&
       ((ge("#endTitle").textContent = tr(t.endTitle)),
-      (ge("#endSub").textContent = tr(t.endSub)),
+      rich(ge("#endSub"), tr(t.endSub)),
       (ge("#stRound").textContent = String(t.wave)),
       (ge("#stBoss").textContent = String(t.recruited)),
       (ge("#stKills").textContent = String(t.defeated)),
@@ -8872,6 +8886,7 @@ function Zh() {
   (t && (t.textContent = String(s.round || 0)), n && (n.textContent = String(s.kills || 0)));
 }
 function iv(s, e, t, n, i) {
+  s.syncQuest?.();
   aidMarkers(s, e, i);
   const hero = s.pilot(),
     pin = ge("#hero-pin");

@@ -1,5 +1,5 @@
 #chronicle.cinematic{box-sizing:border-box;width:min(92vw,610px);padding:10px;max-height:95dvh}
-#chronicle.cinematic svg{display:block;width:100%;border-radius:10px}
+#chronicle.cinematic>svg{display:block;width:100%;border-radius:10px}
 #chronicle.cinematic #chron-name{font-size:1.15em;margin:4px}
 #chronicle.cinematic #chron-speech{font-weight:700;color:#fff6e0}
 #chronicle.cinematic #chron-goal{font-size:.9em}
@@ -7,6 +7,6 @@
 #chronicle.cinematic #chron-actions button+button{background:#222338}
 @media (orientation:landscape) and (max-height:550px){
  #chronicle.cinematic[open]{display:grid;align-items:center;grid-template-columns:minmax(240px,1.25fr) 1fr;width:min(96vw,910px);gap:4px 14px}
- #chronicle.cinematic svg{grid-row:1/5;grid-column:1}
- #chronicle.cinematic :is(p,h2,div){grid-column:2;margin:2px}
+ #chronicle.cinematic>svg{grid-row:1/5;grid-column:1}
+ #chronicle.cinematic>:is(p,h2,div){grid-column:2;margin:2px}
 }

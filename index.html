@@ -28,6 +28,9 @@
     <link rel="stylesheet" href="./assets/market.css" />
     <link rel="stylesheet" href="./assets/cards.css" />
     <link rel="stylesheet" href="./assets/gear.css" />
+    <link rel="stylesheet" href="./assets/treasure.css" />
+    <link rel="stylesheet" href="./assets/story.css" />
+    <link rel="stylesheet" href="./assets/menu.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -46,6 +49,7 @@
       <strong id="guarantee"></strong><div id="coffers"></div>
     </dialog>
     <dialog id="power-hub" class="forge-panel route-panel"></dialog>
+    <dialog id="tier-chests" class="forge-panel" aria-labelledby="pick-heading"></dialog>
     <dialog id="podium" class="forge-panel route-panel" aria-labelledby="podium-heading"></dialog>
     <dialog id="round-loot" class="forge-panel route-panel"></dialog>
     <dialog id="armory" class="forge-panel" aria-labelledby="kit-wallet">
@@ -239,18 +243,18 @@
     <progress id="model-progress" aria-label="تحميل المجسمات" value="0" max="10"></progress>
     <main id="title" class="on">
       <div class="extras">
-        <button type="button" id="open-gifts">★ Day 1</button>
-        <button id="dawn" type="button">✦ شظايا الفجر</button>
-        <button id="power-mode" type="button">⚔ طور القوة والتحدي</button>
-        <button id="highscores" type="button">♛ صدارة الراوندات</button>
-        <button id="open-gear" type="button">✦ العتاد</button>
-        <button id="open-chests" type="button">✧ الصناديق</button>
-        <button id="tower" type="button">♜ برج الزعماء</button>
-        <button id="trials" type="button">تحديات الفجر</button>
-        <button id="open-market" type="button">◈ سوق اللعبة</button>
-        <button id="train" type="button">✦ ساحة التجربة</button>
-        <button type="button" id="open-league">♛ دوري وهج</button
-        ><button type="button" id="continue" hidden></button>
+        <button type="button" id="dawn">طور القصّة</button>
+        <button type="button" id="power-mode">القوة والتحدي</button>
+        <button type="button" id="tower">برج الزعماء</button>
+        <button type="button" id="trials">تحديات اليوم</button>
+        <button type="button" id="train">ساحة التدريب</button>
+        <button type="button" id="highscores">لوحة الصدارة</button>
+        <button type="button" id="open-gear">العتاد</button>
+        <button type="button" id="open-chests">الصناديق</button>
+        <button type="button" id="open-market">سوق اللعبة</button>
+        <button type="button" id="open-gifts">هدية اليوم</button>
+        <button type="button" id="open-league">نتائجي</button>
+        <button type="button" id="continue" hidden></button>
       </div>
       <dialog id="chronicle" aria-labelledby="chron-name">
           <h2 id="chron-name"></h2><p id="chron-speech"></p><p id="chron-goal"></p><div id="chron-actions"></div>
@@ -345,7 +349,7 @@
         <div class="play-options">
           <button type="button" id="start" disabled>جارٍ التحميل…</button>
           <button type="button" id="open-room">لعب جماعي</button>
-          <button type="button" id="story">قصة المسبك</button>
+          <button type="button" id="story">المسبك</button>
         </div>
         <nav>
           <button id="open-tree" type="button">

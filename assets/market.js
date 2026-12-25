@@ -5,7 +5,8 @@ import {available,quests,prices,dailyCoins} from "./progression.js";
 import {classes} from "./embers.js";
 import {catalog,ranges,worn} from "./finery.js";
 import {wares,ware,rarities,sheet,wearOf,fitted,removed,isWorn,deals,dealPrice,stockLimit,rerollLimit,rerollPrice} from "./wares.js";
-import {wareIcon,forgeIcon,garmentIcon,chestIcon,styleRarity,glyph,coin,gem} from "./ware-art.js";
+import {wareIcon,forgeIcon,garmentIcon,styleRarity,glyph,coin,gem} from "./ware-art.js";
+import {chestArt,chestKind,rich} from "./chest-art.js";
 import {guaranteed} from "./store-service.js";
 import {bag,colors,quality,loadout} from "./gear.js";
 import {name as pieceName} from "./armory.js";
@@ -39,8 +40,6 @@ export function setupMarket(game,redraw){
   let tab="style",slot="suit",front=true,previewId=0,detail="",picked=null,prize=null,noteTimer;
   const saved=txt("تعذر الحفظ. لم يتم الخصم.","Save failed. No coins spent.");
 
-  get("tower").textContent=txt("♜ برج الزعماء","♜ Boss tower");
-  get("open-market").textContent=txt("◈ سوق اللعبة","◈ Wahj Market");
   get("market-title").textContent=txt("سوق اللعبة","Wahj Market");
   get("market-free").textContent=txt("مجاني بالكامل · كل شيء يُكسب باللعب","100% free · everything is earned by playing");
   get("market-close").innerHTML='<span aria-hidden="true">✕</span>';
@@ -69,7 +68,7 @@ export function setupMarket(game,redraw){
     paint();main.scrollTop=0;
   }
   function say(text,bad=false){
-    clearTimeout(noteTimer);message.textContent=text;message.classList.toggle("bad",bad);
+    clearTimeout(noteTimer);rich(message,text);message.classList.toggle("bad",bad);
     if(text&&!bad)noteTimer=setTimeout(()=>{message.textContent=""},2600);
   }
 
@@ -310,7 +309,7 @@ export function setupMarket(game,redraw){
       const chests=gridOf();chests.classList.add("chests");
       const ranks=en?["Common","Rare","Epic","Unique","Legendary","Mythic"]:quality;
       guaranteed.forEach((p,i)=>{
-        const rarity=Math.min(3,2+(i>0)),icon=chestIcon(p.rank,colors[p.rank],rarity),name=txt("صندوق "+ranks[p.rank],ranks[p.rank]+" chest");
+        const rarity=Math.min(3,2+(i>0)),icon=chestArt(chestKind(p.rank)),name=txt("صندوق "+ranks[p.rank],ranks[p.rank]+" chest");
         const box=card(chests,{key:"chest-"+p.productId,rarity,icon,name,line:txt("الرتبة مضمونة · الخانة عشوائية","Rank guaranteed · random slot"),badge:affordable(p.price)});
         box.style.setProperty("--rare",colors[p.rank]);box.querySelector(".rarity").textContent=ranks[p.rank];
         const act=el(box,"button","act-buy");act.type="button";act.dataset.chest=p.productId;price(act,p.price);
@@ -386,7 +385,7 @@ export function setupMarket(game,redraw){
       }
       if(!state.welcome){
         const gift=row(txt("هدية الأزياء","Wardrobe gift"),txt("٥٠٠ جوهرة لمرة واحدة","500 gems once"),txt("استلام","Claim"),()=>{
-          const ok=wallet.welcome();say(ok?ltr("+500 ◆"):saved,!ok);paint();
+          const ok=wallet.welcome();say(ok?ltr("+500 :gem:"):saved,!ok);paint();
         });
         gift.classList.add("gift");gift.querySelector("button").id="claim-gems";
         main.prepend(gift);
@@ -397,30 +396,30 @@ export function setupMarket(game,redraw){
     quests(){
       const state=s();
       heading(txt("المهام والأبطال","Quests & heroes"));
-      row(txt("هدية اليوم","Login rewards"),dailyCoins.join(" · ")+" ◈",txt("الهدايا","Gifts"),()=>{dialog.close();get("open-gifts").click()});
+      row(txt("هدية اليوم","Login rewards"),dailyCoins.join(" · ")+" :coin:",txt("الهدايا","Gifts"),()=>{dialog.close();get("open-gifts").click()});
       for(const [key,[goal,coins]] of Object.entries(quests)){
         const progress=state.daily[key]||0;
         const title={kill:txt("اهزم ٨ وحوش","Defeat 8 monsters"),skill:txt("استخدم مهارتك ٣ مرات","Use your skill 3 times"),boss:txt("اهزم زعيمًا","Defeat a boss")}[key];
-        const line=row(title,progress+"/"+goal+"   ·   "+(progress>=goal?"✓ ":"+")+coins+" ◈");
+        const line=row(title,progress+"/"+goal+"   ·   "+(progress>=goal?"✓ ":"+")+coins+" :coin:");
         const meter=el(line.firstChild,"progress");meter.max=goal;meter.value=Math.min(goal,progress);meter.setAttribute("aria-label",title);
       }
-      row(txt("شظايا الفجر","Dawn shards"),txt("أول إتمام لكل فصل • ٤٠ عملة و٢٥ جوهرة","First clear per chapter • 40 coins and 25 gems"));
+      row(txt("طور القصّة","Story Mode"),txt("أول إتمام لكل فصل • ٤٠ عملة و٢٥ جوهرة","First clear per chapter • 40 coins and 25 gems"));
       row(txt("أعلى طابق","Best floor"),state.peak+"/30  ·  "+txt("١٥ عملة لكل زعيم برج، ٥ في المغامرة","15 coins per tower boss, 5 in adventure"));
-      row(txt("أكمل مهام اليوم","Complete today’s quests"),(state.daily.bonus?"✓ ":"")+"20 ◆");
+      row(txt("أكمل مهام اليوم","Complete today’s quests"),(state.daily.bonus?"✓ ":"")+"20 :gem:");
       for(const [id,ar,eng] of [
-        ["roots","خاتمة شظايا الفجر","Dawn ending"],["tide","الطابق ٥","Floor 5"],["mirror","غابة المرايا","Mirror forest"],
-        ["tayf","مدينة الرماد","Ash city"],["wameed","ذكريات الفجر الأربع","Four memories"],["madar","الطابق ٣٠","Floor 30"]])
+        ["roots","الفصل ٤","Chapter 4"],["tide","الطابق ٥","Floor 5"],["mirror","غابة المرايا","Mirror forest"],
+        ["tayf","مدينة الرماد","Ash city"],["wameed","٤ ذكريات","Four memories"],["madar","الطابق ٣٠","Floor 30"]])
         row(classes[id].name,txt(ar,eng),available(game,id)?"✓":"🔒");
       const buy=(id,cost)=>()=>settle(wallet.buy(id,cost),()=>{say(txt("تم الشراء","Purchased"));game.tone?.(.3,440,1320,"triangle",.09)});
       for(const [id,rule] of [["archer",txt("٧ أيام متتالية أو بالعملات","7 consecutive days or coins")],["dragon",txt("أكمل الجولة ١٠","Clear round 10")],["shadow",txt("أكمل الجولة ١٥ أو بالعملات","Clear round 15 or coins")]]){
         const cost=prices[id],owned=available(game,id);
-        row(classes[id].name,rule,owned?"✓":cost?cost+" ◈":"🔒",!owned&&cost&&state.coins>=cost?buy(id,cost):null);
+        row(classes[id].name,rule,owned?"✓":cost?cost+" :coin:":"🔒",!owned&&cost&&state.coins>=cost?buy(id,cost):null);
       }
       for(const id of ["weapon","skill"]){
         const level=state[id],cost=50+25*level;
         row((id==="weapon"?txt("تقوية السلاح","Weapon power"):txt("تسريع المهارة","Skill speed"))+"  "+level+"/5",
           id==="weapon"?txt("ضرر الفردي +٧٪ لكل رتبة","Solo damage +7% per rank"):txt("انتظار المهارة −٦٪ لكل رتبة","Cooldown −6% per rank"),
-          level===5?"✓":cost+" ◈",level<5&&state.coins>=cost?buy(id,cost):null);
+          level===5?"✓":cost+" :coin:",level<5&&state.coins>=cost?buy(id,cost):null);
       }
       row(txt("اللعب دون اتصال","Offline play"),txt("المكافآت من اللعب فقط. لا توجد مشتريات بمال حقيقي.","Earn rewards through play. There are no real-money purchases."));
       row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدّمك على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
@@ -428,8 +427,8 @@ export function setupMarket(game,redraw){
   };
   function row(name,line,action,click){
     const item=el(main,"article","row"),left=el(item,"div");
-    el(left,"strong","",name);el(left,"small","",line);
-    if(action){const btn=el(item,"button","",action);btn.type="button";btn.disabled=!click;btn.onclick=click}
+    el(left,"strong","",name);rich(el(left,"small"),line);
+    if(action){const btn=rich(el(item,"button"),action);btn.type="button";btn.disabled=!click;btn.onclick=click}
     return item;
   }
   function paint(){

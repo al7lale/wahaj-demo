@@ -19,7 +19,7 @@ test("41 rounds, no early entry, boss rewards, all four venues, checkpoints and 
  saved.clear();const g=run();
  enter(g,31);assert.equal(g.wave,1);
  let resume;
- g.roundSummary=advance=>{resume=advance};
+ g.tierReward=advance=>{resume=advance};
  for(let n=1;n<=41;n++){
    assert.equal(g.wave,n);assert.equal(g.killGoal,goal(n));
    const b=bag(g.account.state,"warrior");assert.equal(b.highest,n);
@@ -34,19 +34,21 @@ test("41 rounds, no early entry, boss rewards, all four venues, checkpoints and 
      const u=g.enemies.find(u=>u.alive&&u.enemyKind==="boss");assert.ok(u);assert.equal(u.maxHp,g.trial.bossLife);
      assert.equal(u.master,g.trial.master);g.kill(u);
    }
-   g.advanceRound();assert.ok(g.reading);assert.equal(bag(g.account.state,"warrior").boxes.length,Math.floor(n/10));
+   // Nine rounds flow on their own; only the tenth stops, for the reward chests.
+   resume=null;
+   g.advanceRound();assert.equal(!!g.reading,n%10===0);assert.equal(!!resume,n%10===0);assert.equal(bag(g.account.state,"warrior").boxes.length,Math.floor(n/10));
    assert.equal(g.trial.loot.length,0);assert.notEqual(g.trial.saved,false);
-   if(boss)assert.ok(g.trial.found.some(x=>x.key));
+   if(n%10===0)assert.ok(g.trial.found.some(x=>x.key));
    for(const item of [...bag(g.account.state,"warrior").items])g.account.gear("warrior",{type:"salvage",id:item.id});
-   if(n<41)resume();
+   if(n<41)resume?.();
  }
  const again=run();enter(again,31);assert.equal(again.wave,31);
- assert.equal(bag(again.account.state,"warrior").highest,41);
+ assert.equal(bag(again.account.state,"warrior").highest,42);
  const other=run("ninja");enter(other,31);assert.equal(other.wave,1);
 });
 test("silver boundary, elite and eclipse curves and modifiers",()=>{
  const bronze=spec(10,1),silver=spec(11,1);
- assert.equal(silver.life/bronze.life,1.65);assert.equal(silver.hit/bronze.hit,1.45);
+ assert.equal(silver.life/bronze.life,1.75);assert.equal(silver.hit/bronze.hit,1.5);
  for(const n of [11,21,31])for(const key of ["speed","life","hit","bossLife"])assert.ok(spec(n,1)[key]>spec(n-1,1)[key]);
  assert.ok(target(31)>target(21));assert.equal(spec(10,.22).mod,"");
  assert.equal(spec(11,.22).mod,"double");assert.equal(spec(11,0).mod,"rush");
@@ -134,11 +136,11 @@ test("actual silver scaling and live phase change on round 20, with and without 
      const u=g.spawnEnemy("swarmer",1,1);return [u.maxHp,g.threat(100),g.pace(u)];
    };
    enter(g);const bronze=sample();enter(g,11);const silver=sample();
-   assert.ok(silver[0]>bronze[0]*1.65);assert.equal(silver[1],151);assert.ok(silver[2]>bronze[2]);
+   assert.ok(silver[0]>bronze[0]*1.75);assert.equal(silver[1],156);assert.ok(silver[2]>bronze[2]);
    if(grouped)new Party(g,partyAPI(g),["warrior","ninja","mage","heavy"],0,true,false,[],"power11");
    g.clearCombat();g.wave=20;g.applyRound(20);g.beginBoss();
    const b=g.enemies.find(u=>u.enemyKind==="boss");
-   assert.equal(b.maxHp,Math.round(1946*(grouped?3.58:1)));
+   assert.equal(b.maxHp,Math.round(2081*(grouped?4.15:1)));
    b.ai="chase";b.hp=Math.floor(b.maxHp*.49);g.updateBoss(b,.02);assert.ok(b.evolved);
    g.active().iFrame=60;tick(g,150);assert.ok(b.alive&&g.layout.contains(b.pos,b.radius));
  }

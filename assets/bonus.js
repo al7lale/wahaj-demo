@@ -67,8 +67,8 @@ export function resolve(g,b,sound,voice){
      const ok=g.account.gear(g.discipline,{type:"reward",kind:"bonus",wave:g.wave,tier:t.tier,expected:g.account.state.gear?.hunts||0});
      if(ok){
        q.won=true;chime(3,sound);
-       g.vfx.popup(b.pos.clone().setY(2.3),"✦ +3  ·  ♦ +"+(8+t.tier*4));
-       g.banner("✦",en?"Skip card +3":"ربحت بطاقة تخطي +٣","+"+(8+t.tier*4)+" ♦",2,"ticket");
+       g.vfx.popup(b.pos.clone().setY(2.3),"+3  ·  +"+(8+t.tier*4)+" :gem:");
+       g.banner("✦",en?"Skip card +3":"ربحت بطاقة تخطي +٣","+"+(8+t.tier*4)+" :gem:",2,"ticket");
      }else{
        t.saved=false;g.banner("!",en?"Could not save":"تعذّر حفظ المكافأة","",2);
      }
