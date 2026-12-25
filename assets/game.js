@@ -53,6 +53,13 @@ let storage;
 try {
   storage = localStorage;
   Object.assign(preferences, JSON.parse(storage.getItem("wahaj-ii-options")));
+  if (!storage.getItem("wahaj-cap-60")) {
+    if (!preferences.cap) {
+      preferences.cap = 60;
+      storage.setItem("wahaj-ii-options", JSON.stringify(preferences));
+    }
+    storage.setItem("wahaj-cap-60", "1");
+  }
 } catch {}
 import {
   classes,
@@ -8044,7 +8051,7 @@ async function ev(s) {
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,a.story,a.tower,a.dawn?a.wave:0,a.echo?.frames,a.trial?.id), f(), _.classList.remove("on"));
     },a.soloAdventure())));
   let autoLevel = window.devicePixelRatio > 2 ? "medium" : "high";
-  let lowScale = 1;
+  let lowScale = .84;
   let sampleStart = 0, frames = 0;
   const governor=qualityGovernor();
   // Windows WebKit can detach a presented WebGL surface on buffer resize.
@@ -8059,7 +8066,7 @@ async function ev(s) {
       preferences.quality==="auto" ? autoLevel : ultra ? "high" : preferences.quality;
     const adaptive = preferences.quality==="auto" && !preferences.thermal && Na.get("safe")!=="1";
     const cap = level === "high" ? (ultra?2:1.75) : level === "medium" ? 1.18 :
-      adaptive ? Math.min(.84, Math.max(.84*lowScale, 224/Math.min(innerWidth,innerHeight))) : .84;
+      adaptive ? Math.min(.84, Math.max(lowScale, 224/Math.min(innerWidth,innerHeight))) : .84;
     const budget = level === "high" ? (ultra?4600000:3100000) : level === "medium" ? 1700000 : 950000;
     const ratio = Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(budget / Math.max(1,innerWidth * innerHeight)));
     const dpr=Math.min(cap,ratio*preferences.resolution/100,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)));
@@ -8101,11 +8108,11 @@ async function ev(s) {
     if(!step)return;
     // Only scale the drawing buffer on sustained overload. The UI stays at CSS
     // resolution. Recover in smaller steps after a longer stable period.
-    if (autoLevel==="low" && step<0 && lowScale>.72) {
-      lowScale=Math.max(.72,lowScale-.14);
+    if (autoLevel==="low" && step<0 && lowScale>.75) {
+      lowScale=.75;
       applyQuality();
-    } else if (autoLevel==="low" && step>0 && lowScale<1) {
-      lowScale=Math.min(1,lowScale+.14);
+    } else if (autoLevel==="low" && step>0 && lowScale<.84) {
+      lowScale=.84;
       applyQuality();
     } else if (step<0 && autoLevel !== "low") {
       autoLevel = autoLevel === "high" ? "medium" : "low";

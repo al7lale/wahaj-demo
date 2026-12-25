@@ -150,6 +150,9 @@ export function bindPower(g,launch){
    }
  };
  brief.oncancel=e=>{if(go)e.preventDefault()};
+ brief.onclose=()=>{
+   if(go && g.mode==="playing" && g.reading && !brief.open)brief.showModal();
+ };
  g.roundSummary=fn=>{
    if(brief.open)return;
    go=fn;recap();brief.showModal();
