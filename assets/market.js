@@ -92,6 +92,10 @@ export function setupMarket(game,redraw){
     frame=requestAnimationFrame(spin);
   }
   dialog.addEventListener("close",()=>{stop();say("");dialog.querySelector(".fanfare")?.remove()});
+  // Chests and gear can open over the market and change gold, bags and equipped pieces.
+  for(const id of ["chests","armory"])get(id).addEventListener("close",()=>{
+    if(dialog.open&&!document.querySelector("#armory[open],#chests[open]"))paint();
+  });
   const turnLabel=()=>get("turn-fit").setAttribute("aria-label",front?txt("شاهد الظهر","Back view"):txt("شاهد الأمام","Front view"));
   const title=text=>{get("fit").querySelector("h3").textContent=text};
   function inspect(id){

@@ -7,7 +7,11 @@ import {wares,ware,rarities,sheet,totals,fitted,tidy,deals,dealPrice,wearOf,soft
 import {wareIcon,forgeIcon,garmentIcon,styleRarity} from "../assets/ware-art.js";
 import {drink,pulseEvery} from "../assets/boons.js";
 import {adorn,catalog} from "../assets/finery.js";
-import {wardrobe} from "../assets/journey.js";
+import {wardrobe,iconOnce} from "../assets/journey.js";
+import {bag,plateGuard} from "../assets/gear.js";
+import {partyAPI} from "../assets/game.js";
+import {Party} from "../assets/party.js";
+import {R as Vec} from "../assets/three-runtime.js";
 
 const key="wahaj-expedition-v1";
 const base=(extra={})=>({version:1,coins:0,gems:0,unlocks:{},daily:{},...extra});
@@ -191,6 +195,112 @@ test("equipped goods are visible on the rig, recolour strikes, and clean up betw
   // Bought strike colours keep priority over the weapon tint.
   const styled=play({unlockStyle:{nova:true},styles:{warrior:{flash:"nova"}},market:kit({weapon:"umbra"})}).active();
   assert.equal("#"+styled.trail.getHexString(),"#ff8f36");adorn(styled,{});
+});
+
+// ------------------------------------------------------------ review regressions
+const plateItem={id:1,slot:1,set:0,rank:4,level:6,subs:[],locked:false};
+const plated={gear:{heroes:{warrior:{items:[plateItem],wear:[0,1,0,0,0],tier:0}},serial:1,keys:[0,0,0],dust:0,pity:[0,0]}};
+const struck=(g,amount=40)=>{const h=g.active();h.hp=h.maxHp;h.iFrame=0;h.anim="idle";h.swing=null;g.damage(h,amount,{x:1,z:0},0,0,0,0,h.accent);return h.maxHp-h.hp};
+
+test("market goods never reach a host in a peer room, a bot party or a party route",()=>{
+  const rich={weapon:3,skill:4,mastery:{warrior:{xp:0,rank:3}},...plated,market:kit({weapon:"verdict",aura:"royal",relics:["sunrise","aegis"]},{draught:2,phoenix:1})};
+  for(const [bots,route] of [[false,null],[true,null],[true,"power1"]]){
+    const host=state=>{
+      const g=play(state),party=new Party(g,partyAPI(g),["warrior","warrior"],0,bots,false,[],route),h=g.active();
+      return {g,party,h,line:[h.maxHp,h.hp,h.speed,h.cdMax,struck(g)]};
+    };
+    // The route has its own earned gear rules, so there only the market is under test.
+    const plain=host(route?plated:{}),armed=host(route?{...plated,market:rich.market}:rich),name=bots+" "+route;
+    assert.deepEqual(armed.line,plain.line,name);
+    assert.ok(!armed.h.boons&&!armed.h.halo,name);
+    if(!route){
+      const mate=armed.party.players[1].hero;
+      assert.deepEqual([armed.h.maxHp,armed.h.speed,armed.h.cdMax],[mate.maxHp,mate.speed,mate.cdMax],"both warriors enter equal");
+    }
+    armed.h.hp=9;armed.g.simClock+=9;
+    assert.equal(drink(armed.g,"draught"),"unavailable");assert.equal(armed.g.account.state.market.stock.draught,2);
+    // Back in solo play the same save is in full effect again.
+    armed.party.close();armed.g.startRun();
+    assert.ok(armed.h.maxHp>plain.h.maxHp&&armed.h.boons.guard>0&&armed.h.cdMax<plain.h.cdMax,name);
+  }
+});
+
+test("malformed equipped ids are dropped without blocking the profile",()=>{
+  const own={cinder:true,heart:true,embers:true,hawk:true};
+  for(const junk of [["cinder"],{id:"cinder"},7,true,null,"constructor","nope",[["heart"]]]){
+    const [p]=open({coins:321,gems:5,weapon:2,market:{own,wear:{weapon:junk,aura:["embers"],relics:[["heart"],"hawk"]},stock:{fury:2}}});
+    assert.equal(p.blocked,false,JSON.stringify(junk));
+    assert.deepEqual([p.state.coins,p.state.gems,p.state.weapon,p.state.market.stock.fury],[321,5,2,2]);
+    assert.deepEqual(wearOf(p.state),{weapon:"",aura:"",relics:["hawk",""]});
+    assert.ok(p.market({type:"equip",id:"cinder"}));assert.equal(wearOf(p.state).weapon,"cinder");
+  }
+});
+
+test("removing the first relic keeps the rest in the order they were equipped",()=>{
+  const [a]=open({coins:2000}),buy=id=>assert.ok(a.market({type:"buy",id,quote:ware(id).price}));
+  buy("heart");buy("anklet");
+  assert.ok(a.market({type:"remove",id:"heart"}));
+  assert.deepEqual(wearOf(a.state).relics,["anklet",""]);
+  buy("hawk");assert.deepEqual(wearOf(a.state).relics,["anklet","hawk"]);
+  buy("aegis");assert.deepEqual(wearOf(a.state).relics,["hawk","aegis"]);
+  // Saves written before this fix may still hold the gap.
+  const [old]=open({coins:900,market:{own:{anklet:true},wear:{relics:["","anklet"]}}});
+  assert.deepEqual(wearOf(old.state).relics,["anklet",""]);
+  for(const id of ["hawk","aegis"])assert.ok(old.market({type:"buy",id,quote:ware(id).price}));
+  assert.deepEqual(wearOf(old.state).relics,["hawk","aegis"]);
+});
+
+test("a fallen hero cannot waste a potion while a spirit is being chosen",()=>{
+  const g=play({market:kit({},{draught:2,stone:1})}),h=g.active(),stock=()=>g.account.state.market.stock;
+  g.beginBoss();const boss=g.enemies.find(e=>e.enemyKind==="boss"&&e.alive);
+  g.kill(boss,h);g.advanceRound();g.simClock+=9;
+  g.kill(h);assert.ok(g.soulT>0&&h.alive&&h.hp===1);
+  for(const id of ["draught","stone"])assert.equal(drink(g,id),"unavailable");
+  assert.equal(h.hp,1);assert.deepEqual(stock(),{draught:2,stone:1});
+  g.chooseSoul(boss.uid);assert.equal(g.soulT,0);assert.equal(h.hp,0);assert.deepEqual(stock(),{draught:2,stone:1});
+});
+
+test("the ring chevron follows the hero before, during and after a dodge",()=>{
+  const g=play({}),h=g.active(),tip=new Vec(),up=new Vec();
+  const aligned=when=>{
+    h.root.updateMatrixWorld(true);
+    // The chevron is drawn toward local -Y and the disc faces local +Z.
+    tip.set(0,-1,0).transformDirection(h.marker.matrixWorld);up.set(0,0,1).transformDirection(h.marker.matrixWorld);
+    assert.ok(Math.abs(tip.x-Math.sin(h.yaw))+Math.abs(tip.z-Math.cos(h.yaw))+Math.abs(tip.y)<1e-6,when+" "+tip.toArray());
+    assert.ok(up.y>1-1e-6,when+" stays flat");
+  };
+  // Without stick input a dodge springs backward, so this one ends up facing +X.
+  h.yaw=Math.PI/2;g.poseAll(0);aligned("before");assert.ok(tip.x>.999);
+  h.yaw=-Math.PI/2;g.startDodge();
+  let leaned=0;
+  for(let i=0;i<90;i++){tick(g,1);if(h.root.rotation.x>.1){leaned++;assert.ok(tip.x>.999||i<1)}aligned("frame "+i)}
+  assert.ok(leaned>5,"the dodge really tilts the body");assert.notEqual(h.anim,"dodge");
+  for(const yaw of [Math.PI/2,Math.PI,-2,.4]){h.yaw=yaw;g.poseAll(0);aligned("after "+yaw)}
+  // Sword leans roll the body the other way and share the same correction.
+  h.yaw=Math.PI/2;h.anim="attack";h.swing={kind:"light",step:0,t:.1,end:.2,wind:.1,side:1};
+  g.poseAll(0);assert.ok(h.root.rotation.z>.1);aligned("swing");
+});
+
+test("the guard row stacks breastplate and market guard the way combat does",()=>{
+  const guard=(extra,wear)=>sheet({...base(extra),market:kit(wear)},"warrior").guard,plate=plateGuard(plateItem);
+  assert.ok(Math.abs(plate-.148)<1e-9);
+  assert.equal(guard({},{}),0);assert.equal(guard({},{relics:["aegis",""]}),9);
+  assert.equal(guard(plated,{}),14.8);
+  assert.equal(guard(plated,{relics:["aegis",""]}),Math.round(1000*(1-(1-plate)*.91))/10);
+  assert.equal(sheet({...base(plated)},"mage").guard,0,"another hero's plate does not count");
+  const g=play({...plated,market:kit({relics:["aegis",""]})});
+  assert.equal(g.active().soloPlate,plate);
+  assert.equal(struck(g,100),Math.round(Math.round(100*(1-plate))*.91));
+  assert.ok(Math.abs(struck(g,100)-(100-guard(plated,{relics:["aegis",""]})))<=1,"sheet and combat agree");
+});
+
+test("an element badge is drawn once until the offer changes",()=>{
+  let draws=0,html="";
+  const el={dataset:{},classList:{add(){}},setAttribute(){},get innerHTML(){return html},set innerHTML(v){draws++;html=v}};
+  for(let i=0;i<30;i++)iconOnce(el,"fire");
+  const first=html;assert.equal(draws,1);
+  iconOnce(el,"ice");assert.equal(draws,2);assert.notEqual(html,first);
+  iconOnce(el,"fire");assert.equal(draws,3);
 });
 
 test("no purchase path outside earned rewards, and every market file works offline",async()=>{

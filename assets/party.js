@@ -145,7 +145,7 @@ export class Party {
     this.events = [];
     this.roster = roster;
     this.players = [];
-    game.startRun(false,false,false,0,null,bots||game.authoritative&&!replica?route:null);
+    game.startRun(false,false,false,0,null,bots||game.authoritative&&!replica?route:null,true);
     if (slot || replica) game.clearCombat();
     game.party = this;
     for (const [index, job] of roster.entries()) {

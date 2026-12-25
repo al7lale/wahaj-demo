@@ -54,6 +54,12 @@ export function milestone(state, wave) {
   state.unlocked = index;
   return costume(index);
 }
+// For badges refreshed by the HUD loop: draw only when the element changes.
+export function iconOnce(el, id) {
+  if (el.dataset.icon === id) return;
+  icon(el, id);
+  el.dataset.icon = id;
+}
 export function icon(el, id) {
   el.classList.add("element-icon");
   el.setAttribute("aria-hidden", "true");

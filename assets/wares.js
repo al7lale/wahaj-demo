@@ -2,6 +2,7 @@
 // Every price here is stage gold (◈), which is only ever earned by playing.
 // No DOM and no renderer, so the shop, the combat code and the tests share one source of truth.
 import {classes} from "./embers.js";
+import {loadout,plateGuard} from "./gear.js";
 
 export const rarities=[
   {id:"common",ar:"عادي",en:"Common",color:"#b7c6da"},
@@ -55,6 +56,8 @@ export const rerollLimit=3;
 export const rerollPrice=20;
 const count=n=>Number.isSafeInteger(n)&&n>0?n:0;
 
+// Relic slots are kept oldest first with no gap in front, so the next swap drops the right one.
+const queue=ids=>{const kept=[...new Set(ids.filter(Boolean))];return [kept[0]||"",kept[1]||""]};
 const blank=()=>({own:{},wear:{weapon:"",aura:"",relics:["",""]},stock:{},deals:null});
 // Drop only what cannot be trusted. A damaged market entry never blocks the rest of the save.
 export function tidy(raw){
@@ -66,12 +69,12 @@ export function tidy(raw){
       if(n)m.stock[w.id]=n;
     }else if(raw.own?.[w.id]===true)m.own[w.id]=true;
   }
-  const held=(id,kind)=>m.own[id]===true&&index.get(id).kind===kind?id:"";
+  // Property lookup turns ["cinder"] into "cinder", so insist on a real string first.
+  const held=(id,kind)=>typeof id==="string"&&m.own[id]===true&&index.get(id)?.kind===kind?id:"";
   m.wear.weapon=held(raw.wear?.weapon,"weapon");
   m.wear.aura=held(raw.wear?.aura,"aura");
   const relics=Array.isArray(raw.wear?.relics)?raw.wear.relics:[];
-  m.wear.relics=[held(relics[0],"relic"),held(relics[1],"relic")];
-  if(m.wear.relics[0]&&m.wear.relics[0]===m.wear.relics[1])m.wear.relics[1]="";
+  m.wear.relics=queue([held(relics[0],"relic"),held(relics[1],"relic")]);
   const d=raw.deals;
   if(d&&Number.isSafeInteger(d.day)&&Number.isSafeInteger(d.roll)&&d.roll>=0&&d.roll<=rerollLimit&&
     Array.isArray(d.list)&&d.list.length===3&&d.list.every(x=>index.has(x?.id)&&x.off>=20&&x.off<=40&&
@@ -88,13 +91,11 @@ export function fitted(wear,id){
   const item=index.get(id),next={...wear,relics:[...wear.relics]};
   if(!item||item.kind==="potion"||isWorn(wear,id))return next;
   if(item.kind!=="relic")next[item.kind]=id;
-  else if(!next.relics[0])next.relics[0]=id;
-  else if(!next.relics[1])next.relics[1]=id;
-  else next.relics=[next.relics[1],id];
+  else next.relics=queue([...next.relics.filter(Boolean),id].slice(-2));
   return next;
 }
 export function removed(wear,id){
-  return {weapon:wear.weapon===id?"":wear.weapon,aura:wear.aura===id?"":wear.aura,relics:wear.relics.map(x=>x===id?"":x)};
+  return {weapon:wear.weapon===id?"":wear.weapon,aura:wear.aura===id?"":wear.aura,relics:queue(wear.relics.filter(x=>x!==id))};
 }
 export function totals(wear){
   const sum=Object.fromEntries(statKeys.map(k=>[k,0]));
@@ -106,14 +107,16 @@ export const soften=stack=>stack>1.55?1.55+(stack-1.55)*.36:stack;
 export const baseCrit=.18;
 // Exact numbers for the solo adventure, derived the same way as startRun.
 export function sheet(s,job,{wear=wearOf(s),weapon=s.weapon||0,skill=s.skill||0,levels={},mastery=0}={}){
-  const info=classes[job],t=totals(wear),r=(n,p=10)=>Math.round(n*p)/p;
+  const info=classes[job],t=totals(wear),kit=s.gear?.heroes?.[job],r=(n,p=10)=>Math.round(n*p)/p;
+  // Combat applies the breastplate first, then the market guard on what is left.
+  const plate=kit?plateGuard(loadout(kit).parts[1]):0;
   return {
     atk:Math.round(100*soften((1+t.atk)*(1+.07*weapon)*(1+.07*(levels.edge||0)))),
     hp:Math.round(Math.round(info.hp*(1+.08*(levels.heart||0)))*(1+t.hp)),
     crit:r(100*(baseCrit+t.crit)),
     speed:r(info.speed*(1+t.speed),100),
     cd:r(info.cd*(1-.08*(levels.echo||0))*(1-.06*skill)*(1-.03*mastery)*(1-t.haste),100),
-    guard:r(100*t.guard),leech:r(100*t.leech),aura:t.aura
+    guard:r(100*(1-(1-plate)*(1-t.guard))),leech:r(100*t.leech),aura:t.aura
   };
 }
 

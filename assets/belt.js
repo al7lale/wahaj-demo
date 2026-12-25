@@ -38,15 +38,19 @@ export function potionBelt(g){
   });
   g.syncBelt=()=>{
     const stock=solo(g)&&!g.training&&(g.mode==="playing")?g.account.state.market?.stock||{}:{};
+    // While the player picks a spirit the hero is only nominally alive: a sip would be wasted.
+    const locked=g.soulT>0;
+    belt.classList.toggle("locked",locked);
     let any=false;
     for(const [id,part] of slots){
       const n=stock[id]||0,left=brewLeft(g,id),item=ware(id);
       const wait=Math.max(0,(g.sipReady||0)-g.simClock),show=n>0||left>0;
       any||=show;
       const fill=left?Math.ceil(100*left/item.time):!item.auto&&wait?Math.ceil(100*wait/sipWait):0;
-      const key=[show,n,left>0,fill,g.risen&&item.auto].join();
+      const key=[show,n,left>0,fill,g.risen&&item.auto,locked].join();
       if(key===part.shown)continue;
       part.shown=key;part.slot.hidden=!show;part.count.textContent=n;
+      if(!item.auto)part.slot.disabled=locked;
       part.slot.classList.toggle("active",left>0);
       part.slot.classList.toggle("waiting",!left&&fill>0||!n||!!(g.risen&&item.auto));
       part.ring.style.setProperty("--left",fill+"%");

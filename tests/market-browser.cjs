@@ -45,9 +45,36 @@ const key="wahaj-expedition-v1";
   await p.evaluate(()=>{const h=inspectRun().active();h.iFrame=99;h.hp=20});
   await p.tap('#potion-belt [data-potion="draught"]');
   assert.ok(await p.evaluate(()=>inspectRun().active().hp>40));assert.ok(!(await state()).market.stock.draught);
+  // The belt goes quiet while a spirit is being chosen, and the bottle survives.
+  await p.evaluate(()=>{const g=inspectRun();g.account.state.coins=40;if(!g.account.market({type:"buy",id:"draught",quote:18}))throw Error("setup");g.debugOpenSoul();g.simClock+=9});
+  await p.waitForSelector("#potion-belt.locked");const bottles=(await state()).market.stock.draught;
+  assert.ok(await p.locator('#potion-belt [data-potion="draught"]').isDisabled());
+  await p.keyboard.press("Digit1");assert.equal((await state()).market.stock.draught,bottles);
+  await p.evaluate(()=>inspectRun().chooseSoul(""));await p.waitForSelector("#potion-belt:not(.locked)",{state:"attached"});
+  // An open ultimate offer keeps one drawing instead of rebuilding it with every HUD update.
+  const redraws=await p.evaluate(async()=>{const g=inspectRun(),wait=ms=>new Promise(ok=>setTimeout(ok,ms));g.offerId="ice";await wait(200);
+   const art=document.querySelector("#offer-badge").firstElementChild;await wait(400);const same=art&&art===document.querySelector("#offer-badge").firstElementChild;g.offerId=null;return same});
+  assert.equal(redraws,true);
   await p.close();console.log("PASS saved loadout is worn in combat and the belt spends a real bottle");
 
-  for(const [lang,w,h] of [["ar",390,844],["en",390,844],["ar",740,360],["ar",1180,820]]){
+  // Lobby, market and combat quote one cooldown. Nested windows refresh the market when they close.
+  const n=await open("en",844,390,{coins:900,skill:2,market:{own:{sands:true},wear:{relics:["sands",""]}}});
+  const cd=await n.evaluate(async()=>{const {sheet}=await import("./assets/wares.js"),g=inspectRun();return sheet(g.account.state,g.discipline,{levels:g.progress.levels}).cd});
+  await n.evaluate(()=>document.getElementById("second-name").click());
+  assert.ok((await n.locator("#skill-info strong").first().innerText()).includes(" "+cd+"s"));
+  await n.evaluate(()=>document.getElementById("skill-info").close());
+  await n.tap("#open-market");await n.tap('#market-tabs [data-tab="deals"]');
+  assert.ok((await n.locator('#fit-stats [data-stat="cd"]').innerText()).includes(String(cd)));
+  await n.getByRole("button",{name:"Open",exact:true}).tap();await n.waitForSelector("#chests[open]");
+  await n.locator("#chests .black-list button:enabled").first().tap();
+  const left=await n.evaluate(k=>JSON.parse(localStorage[k]).coins,key);assert.ok(left<900);
+  await n.tap("#chest-close");await n.waitForSelector("#chests:not([open])",{state:"attached"});
+  await n.waitForFunction(v=>document.querySelector("#balance .gold b").textContent===String(v),left);
+  assert.match(await n.locator("#shelves h4").nth(1).innerText(),/1\/120/);
+  assert.equal(await n.evaluate(c=>[...document.querySelectorAll("#shelves .price:enabled")].every(b=>+b.querySelector("span").textContent<=c),left),true);
+  await n.close();console.log("PASS one cooldown everywhere, market refresh after nested windows");
+
+  for(const [lang,w,h] of [["ar",390,844],["en",390,844],["ar",740,360],["ar",844,390],["ar",915,515],["ar",1180,820]]){
    const q=await open(lang,w,h,{coins:640,gems:120});await q.tap("#open-market");
    assert.equal(await q.evaluate(()=>getComputedStyle(document.getElementById("market")).direction),lang==="ar"?"rtl":"ltr");
    for(const tab of ["weapons","relics","potions","style","deals"]){
@@ -55,6 +82,10 @@ const key="wahaj-expedition-v1";
     const bad=await q.evaluate(()=>{const d=document.getElementById("market").getBoundingClientRect();
      return [...document.querySelectorAll("#market button")].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left<d.left-1||r.right>d.right+1||r.height<34)}).map(e=>e.id||e.textContent)});
     assert.deepEqual(bad,[],lang+" "+w+" "+tab);
+    // Every name is fully inside its card, uncut, on at most two lines.
+    const cut=await q.evaluate(()=>[...document.querySelectorAll("#shelves :is(.look,.ware) strong,#fit h3")].filter(e=>{const r=e.getBoundingClientRect(),box=e.closest(".look,.ware,#fit").getBoundingClientRect(),style=getComputedStyle(e);
+     return r.width&&(e.scrollWidth>e.clientWidth+1||r.top<box.top||r.bottom>box.bottom+1||style.textOverflow==="ellipsis"||r.height>parseFloat(style.lineHeight)*2+2)}).map(e=>e.textContent));
+    assert.deepEqual(cut,[],lang+" "+w+" "+tab+" names");
    }
    await q.close();
   }

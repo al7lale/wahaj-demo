@@ -41,7 +41,7 @@
 #bazaar{display:grid;grid-template-columns:minmax(208px,33%) minmax(0,1fr);gap:10px;min-height:0;min-width:0}
 #bazaar:has(#fit[hidden]){grid-template-columns:minmax(0,1fr)}
 #fit{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
-#fit h3{margin:0;text-align:center;font-size:16px;line-height:1.3;color:#ffe9bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fit h3{margin:0;text-align:center;font-size:16px;line-height:1.45;color:#ffe9bd;text-wrap:balance}
 #fit-stage{position:relative;flex:1 1 0;min-height:96px;border-radius:14px;overflow:hidden;background:radial-gradient(#3a4866,#0a1120);border:1px solid var(--brass-line);box-shadow:inset 0 0 26px #000a}
 #fitting{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #market #turn-fit{position:absolute;bottom:6px;inset-inline-end:6px;width:42px;height:42px;min-height:0;padding:8px;border-radius:50%;background:#0b1328d9;border-color:var(--brass-line)}
@@ -70,7 +70,7 @@
 #market .ware .face:active{transform:none;filter:brightness(1.15)}
 .ware .face>svg{width:62px;height:64px;flex:none;filter:drop-shadow(0 3px 5px #0009)}
 .about{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-.about strong{font-size:15px;line-height:1.3;color:#fff6e0}
+.about strong{font-size:15px;line-height:1.45;color:#fff6e0}
 .about small{font-size:12.500px;line-height:1.4;color:#bccae0}
 .tags,.chips{display:flex;flex-wrap:wrap;gap:3px 4px}
 .tags em{font-style:normal;font-size:12px;line-height:1.25;font-weight:700;padding:1px 6px;border-radius:6px;border:1px solid}
@@ -109,7 +109,7 @@
 #fashion-tabs{display:flex;gap:5px;flex:none}
 #market #fashion-tabs button{flex:1;min-width:0;padding:3px 2px;font-size:14px;color:#d3e2f8;background:#131d36;border-color:#435377;white-space:nowrap}
 #market #fashion-tabs button[aria-pressed=true]{color:#2a1505;background:linear-gradient(#ffe9ae,#f2ab49);border-color:#ffe3a0;font-weight:800}
-#shelves:is([data-slot=suit],[data-slot=hat],[data-slot=lens],[data-slot=mitt],[data-slot=blade],[data-slot=flash]){display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));grid-auto-rows:max-content;gap:7px}
+#shelves:is([data-slot=suit],[data-slot=hat],[data-slot=lens],[data-slot=mitt],[data-slot=blade],[data-slot=flash]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,236px),1fr));grid-auto-rows:max-content;gap:7px}
 #shelves[data-slot]>.row{grid-column:1/-1;margin:0}
 .look{display:flex;align-items:center;gap:5px;min-width:0;padding:5px 7px 5px 5px;border-radius:13px;border:1.5px solid color-mix(in srgb,var(--rare) 50%,#10182c);background:linear-gradient(120deg,color-mix(in srgb,var(--rare) 20%,#121a30),#0b1122 65%)}
 [dir=rtl] .look{padding:5px 5px 5px 7px}
@@ -117,17 +117,19 @@
 .look.worn{background:linear-gradient(120deg,#1c5a4e,#0b1a24)}
 #market .look .try-on{flex:1;display:flex;align-items:center;gap:8px;min-width:0;padding:0;border:0;background:none;text-align:start}
 .try-on svg{width:48px;height:50px;flex:none}
-.try-on span{min-width:0}
-.try-on strong{display:block;font-size:14.500px;line-height:1.3;color:#fff2d6}
+/* Names are never cut: they take a full line of their own, or wrap whole. */
+.try-on span{flex:1;min-width:0;padding-block:2px}
+#shelves .try-on strong{display:block;font-size:calc(15px * var(--reading-scale,1));line-height:1.5;overflow-wrap:break-word;text-wrap:balance;color:#fff2d6}
 .try-on small{display:block;font-size:12px;line-height:1.35;color:color-mix(in srgb,var(--rare) 70%,#fff)}
 #market .look>button:not(.try-on){flex:none;min-width:62px;min-height:44px;padding:3px 8px;font-weight:800}
 #market .look .price{display:flex;align-items:center;justify-content:center;gap:4px}
 #market .look .price:enabled{color:#2b1604;background:linear-gradient(180deg,#ffeeb8,#f2ab49);border-color:#fff0c4}
 #market .look .gem:enabled{color:#fff;background:linear-gradient(180deg,#8a63e0,#4c2d96);border-color:#d2bcff}
 #market .look.worn>button:disabled{color:#8ff5d2;background:#0f3b34;border-color:#36927e}
-.look:has(.gem){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 5px}
-.look:has(.gem) .try-on{grid-row:1/3}
-#market .look:has(.gem)>button:not(.try-on){min-width:76px;min-height:40px}
+/* Two prices sit under the name, so a long name keeps the whole width of the card. */
+.look:has(.gem){display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#market .look:has(.gem) .try-on{grid-column:1/-1}
+#market .look:has(.gem)>button:not(.try-on){min-width:0;min-height:40px}
 
 /* Notes and purchase fanfare never move the layout or catch a tap. */
 #receipt{position:absolute;inset-inline:0;bottom:14px;margin:auto;width:fit-content;max-width:80%;z-index:4;padding:7px 16px;border-radius:12px;font-weight:800;color:#06281b;background:#7dffcf;box-shadow:0 4px 18px #000a;pointer-events:none;text-align:center}
@@ -193,4 +195,6 @@
 #potion-belt i{position:absolute;inset:2px;border-radius:11px;background:conic-gradient(#050914b8 var(--left,0%),#0000 0)}
 #potion-belt .active{box-shadow:0 0 14px var(--tint);border-radius:12px}
 #potion-belt .active i{inset:-2px;border-radius:14px;background:conic-gradient(var(--tint) var(--left,0%),#0000 0);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:3px}
+#potion-belt.locked{opacity:.4;filter:grayscale(.8)}
+#potion-belt.locked>button{cursor:default}
 #potion-belt .waiting svg{filter:saturate(.55) brightness(.75)}

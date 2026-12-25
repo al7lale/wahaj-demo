@@ -39,7 +39,7 @@ import { ringShapes, ringColors, ringPulse } from "./rings.js";
 import { SparkPool, MeshPool, BondAura, strikeBurst, jobStrike, energy, ribbonMaterial, shockMaterial, auraMaterial, bondBlue } from "./impact.js";
 import { setupCoop } from "./coop.js";
 import { record, setupSeason, showContinue } from "./season.js";
-import { icon, milestone, costume } from "./journey.js";
+import { icon, iconOnce, milestone, costume } from "./journey.js";
 import { setupRooms } from "./rooms.js";
 import {profile,available,award} from "./progression.js";
 import { emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
@@ -1882,14 +1882,16 @@ function Ax(s) {
   }
 }
 let ringTime=0;
-const flatDisc=new an().setFromAxisAngle(Oo,-Math.PI/2);
+const flatDisc=new an().setFromAxisAngle(Oo,-Math.PI/2), ringUp=new R(0,1,0), ringTurn=new an();
 function groundUnit(s,tilt){
-  // Counter the parent dodge/sword lean, keeping the disc at floor level.
+  // Counter the parent dodge/sword lean, keeping the disc at floor level. Only the lean is
+  // cancelled: the turn stays, so the chevron points where the hero faces. The first upright
+  // frame runs once more and restores the resting pose.
   const roll=s.root.rotation.z;
   if(!tilt&&!roll&&!s.marker.userData.tilted)return;
   s.marker.userData.tilted=!!(tilt||roll);
   const inverse=Ki.copy(s.root.quaternion).invert();
-  s.marker.quaternion.copy(inverse).multiply(flatDisc);
+  s.marker.quaternion.copy(inverse).multiply(ringTurn.setFromAxisAngle(ringUp,s.root.rotation.y)).multiply(flatDisc);
   s.marker.position.set(0,(.055-s.hop-s.hover)/s.scale,0).applyQuaternion(inverse);
 }
 function At(s) {
@@ -2574,8 +2576,10 @@ export class Wx {
     const c=this.chapter();
     if(c)this.banner((english?"Chapter ":"الفصل ")+this.wave+"/3",c[english?6:4],c[english?7:5],3);
   }
-  startRun(training = false, story=false,tower=false,dawn=0,echo=null,trial=null) {
+  startRun(training = false, story=false,tower=false,dawn=0,echo=null,trial=null,team=false) {
     clearLoot(this);
+    // A party starts its run before attaching itself. Solo upgrades must already be off by then.
+    this.teamRun=!!team||!!this.party;
     this.trial=!this.party&&!training&&!story&&!tower&&!echo&&(rounds.isRoute(trial)||["rush","survival","farm0","farm1","farm2","farm3"].includes(trial))?startTrial(trial):null;
     this.account.refresh();
     this.tower=!!tower&&!story&&!training&&!this.party;
@@ -2613,8 +2617,8 @@ export class Wx {
     ((e.name = this.heroName),
       outfit(e, this.discipline, this.lib, this.progress.levels, this.avatarIndex===2),
       (e.drainEnd=0),
-      (e.masteryRank=this.party||this.authoritative?0:this.account.mastery(e.job).rank),
-      (e.cdMax*=this.party?1:(1-.06*this.account.state.skill)*(1-.03*e.masteryRank)),
+      (e.masteryRank=this.teamRun||this.authoritative?0:this.account.mastery(e.job).rank),
+      (e.cdMax*=this.teamRun?1:(1-.06*this.account.state.skill)*(1-.03*e.masteryRank)),
       dress(e, this.account.equipped(this.discipline,this.progress)),
       adorn(e,this.account.state),
       boons.equipWares(this,e),
@@ -8783,7 +8787,7 @@ function nv(s, e) {
   ) {
     ((ge("#offer-name").textContent = t.offer.name), (ge("#offer-line").textContent = t.offer.line));
     const f = ge("#offer-badge");
-    icon(f, t.offer.id);
+    iconOnce(f, t.offer.id);
     const M = ge("#replace-row"),
       y = `${t.offer.id}:${t.ults.map((x) => x.id).join(",")}`;
     M.dataset.sig !== y &&

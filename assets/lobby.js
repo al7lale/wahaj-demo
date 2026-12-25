@@ -4,6 +4,7 @@ import {secondSkills} from "./second.js";
 import {seal,seals} from "./marks.js";
 import {available,dailyCoins} from "./progression.js";
 import {setupMarket} from "./market.js";
+import {sheet} from "./wares.js";
 import {en,tr} from "./locale.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
 import { dayNumber, claim, daily, costume, icon } from "./journey.js";
@@ -46,9 +47,9 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   extra.onclick=()=>{
     const key=game.discipline,art=secondSkills[key],choice=classes[key];
     infoPanel.replaceChildren();
-    const wait=n=>" · "+Number(n.toFixed(2))+(en?"s":" ث"),trim=1-.03*game.account.mastery(key).rank;
+    const wait=n=>" · "+Number(n.toFixed(2))+(en?"s":" ث"),mastery=game.account.mastery(key).rank,trim=1-.03*mastery;
     for(const [tag,text,slot] of [
-      ["h3",choice.name],["strong",choice.skill+wait(choice.cd*(1-.08*state.levels.echo)*(1-.06*(game.account.state.skill||0))*trim),0],["p",choice.line],
+      ["h3",choice.name],["strong",choice.skill+wait(sheet(game.account.state,key,{levels:state.levels,mastery}).cd),0],["p",choice.line],
       ["strong",(en?art.en:art.ar)+wait(art.cd*trim),1],["p",en?art.hintEn:art.hintAr],
       ["strong",seals[key][en?1:0],2],["p",tr(ult(choice.ult).line)],
       ["strong",en?"Attack":"هجوم","attack"],["strong",en?"Dodge":"تفادي","dodge"],

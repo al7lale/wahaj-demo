@@ -1,5 +1,5 @@
 import {forge} from "./insignia.js";
-import {colors,loadout,bag} from "./gear.js";
+import {colors,loadout,bag,plateGuard} from "./gear.js";
 import {We as Standard,ne as Mesh,at as DoubleSide,on as Torus,De as Basic} from "./three-runtime.js";
 const library=new Map(),aura=new Torus(.59,.019,5,24);
 export function shape({slot,set,rank}){
@@ -90,8 +90,8 @@ export function applyGear(g,h,kit=loadout(bag(g.account.state,h.job))){
  if(!g.training&&!g.tower&&!g.trial?.loot){
    // Adventure carries only the breastplate, not the farm's offensive multipliers.
    const plate=kit.parts[1];
-   if(plate&&!g.party&&!g.authoritative&&!g.trial&&!g.story&&!g.dawn&&!g.echo)
-     h.soloPlate=Math.min(.18,.05+.02*plate.rank+.003*plate.level);
+   if(plate&&!g.party&&!g.teamRun&&!g.authoritative&&!g.trial&&!g.story&&!g.dawn&&!g.echo)
+     h.soloPlate=plateGuard(plate);
    return;
  }
  h.bare??={maxHp:h.maxHp,speed:h.speed,cdMax:h.cdMax};

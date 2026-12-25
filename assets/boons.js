@@ -7,7 +7,8 @@ import {
   at as DoubleSide, $t as Additive
 } from "./three-runtime.js";
 const tau=Math.PI*2,say=(ar,eng)=>en?eng:ar;
-export const solo=g=>!g.party&&!g.authoritative;
+// teamRun is set before the party object exists, so its host is never outfitted as a solo hero.
+export const solo=g=>!g.party&&!g.teamRun&&!g.authoritative;
 
 // --------------------------------------------------------------- geometry
 // One draw call for a whole aura. layer 0: ground seal, 1: rising veil, 2: orbiting motes.
@@ -230,7 +231,7 @@ export const sipWait=5;
 // Returns "" on success, otherwise a short reason for the player.
 export function drink(g,id){
   const item=ware(id),hero=g.active(),stock=g.account.state.market?.stock?.[id]||0;
-  if(item?.kind!=="potion"||item.auto||!stock||!solo(g)||g.training||g.mode!=="playing"||g.paused||g.reading||g.offerId||!hero.alive||g.pilot()!==hero)return "unavailable";
+  if(item?.kind!=="potion"||item.auto||!stock||!solo(g)||g.training||g.mode!=="playing"||g.paused||g.reading||g.offerId||g.soulT>0||!hero.alive||g.pilot()!==hero)return "unavailable";
   if(g.simClock<(g.sipReady||0))return say("انتظر لحظة","Not yet");
   if(item.heal&&hero.hp>=hero.maxHp)return say("صحتك كاملة","Health is full");
   // Spend first. If the save fails the bottle stays full and nothing happens.

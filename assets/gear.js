@@ -197,6 +197,8 @@ export function best(b){
  }
  search([]);return ids;
 }
+// Damage an equipped breastplate absorbs in the solo adventure.
+export const plateGuard=p=>p?Math.min(.18,.05+.02*p.rank+.003*p.level):0;
 export const cost=p=>3+p.rank+p.level*2;
 export function salvage(p){return {dust:[1,2,5,9,15,22][p.rank]+p.level,coins:3+4*p.rank}}
 export const resale=p=>[5,12,35,85,125,210][p.rank]+p.level*4;
