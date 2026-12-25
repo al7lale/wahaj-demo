@@ -129,10 +129,11 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       get("days").append(cell);
     });
     get("claim").disabled = prize.claimed;
-    get("claim").textContent = en ? (prize.claimed?"Claimed today · Balance "+state.points:"Claim "+prize.amount+(prize.amount===1?" ember":" embers")) : prize.claimed
+    // rich() skips a label it has already drawn, so nothing else may write into this button.
+    const label = en ? (prize.claimed?"Claimed today · Balance "+state.points:"Claim "+prize.amount+(prize.amount===1?" ember":" embers")) : prize.claimed
       ? "استلمت هدية اليوم · رصيدك " + state.points
       : "استلم " + prize.amount + " من الجمر";
-    if(!prize.claimed)rich(get("claim"),get("claim").textContent+" + "+dailyCoins[prize.slot]+" :coin:"+(prize.slot===6?" + 50 :gem:":""));
+    rich(get("claim"),label+(prize.claimed?"":" + "+dailyCoins[prize.slot]+" :coin:"+(prize.slot===6?" + 50 :gem:":"")));
     get("next-suit").textContent = en ? "Defeat the round "+(state.unlocked*3+3)+" boss to unlock "+tr(costume(state.unlocked+1).name) :
       "اهزم زعيم الدائرة " + (state.unlocked * 3 + 3) + " لفتح " + costume(state.unlocked + 1).name;
     get("suits").replaceChildren();

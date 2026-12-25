@@ -56,14 +56,18 @@ export function next(g,skip=0){
  if(t.id==="rush"||(!t.power&&g.wave%3===0))g.beginBoss();
  else g.fillMobs();
 }
+// Pays the round that was just won. A failed save leaves the round owed, so it can be tried again.
+export function payWave(g){
+ const t=g.trial,before=t.owed===g.wave?t.before:t.saved;
+ t.paid=g.account.gear(g.discipline,{type:"round",wave:g.wave,cleared:true,squad:!!g.party,double:t.mod==="double"});
+ t.owed=t.paid?0:g.wave;t.before=before;t.saved=t.paid?before:false;
+ if(t.paid)g.notifyScore?.();
+ return t.paid;
+}
 export function finishWave(g){
  const t=g.trial;if(g.phase==="celebrate")return;
  if(t.power&&g.payRound)g.payRound();
- else if(t.power){
-   t.paid=g.account.gear(g.discipline,{type:"round",wave:g.wave,cleared:true,squad:!!g.party,double:t.mod==="double"});
-   if(!t.paid)t.saved=false;
-   else g.notifyScore?.();
- }
+ else if(t.power)payWave(g);
  g.phase="celebrate";g.celebrateT=1.05;
  for(const a of g.telegraphs)a.done=true;
  for(const p of g.projectiles)p.life=0;

@@ -27,6 +27,23 @@ export function prizeFace(prize,job){
  const suit=prize.kind==="suit",item=suit?wardrobe.find(x=>x.id===prize.id):catalog.find(x=>x.id===prize.id),rarity=styleRarity(item.coins);
  return {art:garmentIcon(suit?"suit":item.slot,item,rarity),title:en?item.en:item.ar||item.name,note:say("مظهر جديد","New look"),tint:rarities[rarity].color,rank:2+rarity};
 }
+// Puts on exactly what these chests gave. A piece that found the bag full is still in reserve and
+// cannot be worn yet, a piece sold since then is gone, and `failed` counts what the save refused.
+export function wearPrizes(account,job,set,unlocked=0){
+ const done={worn:0,reserved:0,gone:0,failed:0};
+ for(const prize of set.won){
+   let ok;
+   if(prize.kind==="gear"){
+     const b=bag(account.state,job),item=b.items.find(p=>p.id===prize.item.id)||b.items.find(p=>p.pick===set.id);
+     if(!item){done[b.reserve?.some(p=>p.pick===set.id)?"reserved":"gone"]++;continue}
+     ok=account.gear(job,{type:"equip",id:item.id});
+   }else if(prize.kind==="style")ok=account.customize(job,prize.slot,prize.id,0);
+   else if(prize.kind==="suit")ok=account.wear(job,prize.id,unlocked);
+   else continue;
+   done[ok?"worn":"failed"]++;
+ }
+ return done;
+}
 export function bindChestPick(g,sound,unlock){
  const box=by("tier-chests");
  let finish=null,busy=false;
@@ -94,13 +111,16 @@ export function bindChestPick(g,sound,unlock){
      foot.replaceChildren();
      // New gear and new looks can go straight onto the hero.
      const wear=button(foot,say("البس الجديد","Wear new"),()=>{
-       for(const prize of set.won){
-         if(prize.kind==="gear")g.account.gear(job,{type:"best"});
-         else if(prize.kind==="style")g.account.customize(job,prize.slot,prize.id,0);
-         else if(prize.kind==="suit")g.account.wear(job,prize.id,g.progress.unlocked);
-       }
-       wear.disabled=true;wear.lastChild.textContent=say("تم ✓","Done ✓");chime(3,sound);
+       const {worn,reserved,gone,failed}=wearPrizes(g.account,job,set,g.progress.unlocked);
+       note.textContent=failed?say("تعذّر لبس بعضها · حاول مرة أخرى","Some could not be worn · try again"):
+         reserved?say("الحقيبة ممتلئة · القطعة محفوظة في العتاد","Bag full · the piece is kept in Gear"):
+         gone?say("القطعة لم تعد في حقيبتك","That piece is no longer in your bag"):"";
+       note.hidden=!note.textContent;note.className=failed?"loss":"";
+       if(failed)return;
+       wear.disabled=true;
+       if(worn){wear.lastChild.textContent=say("تم ✓","Done ✓");chime(3,sound)}
      });
+     const note=node(foot,"small","");note.id="pick-note";note.hidden=true;note.setAttribute("role","status");
      wear.id="pick-wear";wear.innerHTML=boost("bag")+"<span></span>";wear.lastChild.textContent=say("البس الجديد","Wear new");
      if(set.tier<3){
        const news=node(foot,"span","","tier-news");news.innerHTML=chestArt(tierChest(set.tier+1));

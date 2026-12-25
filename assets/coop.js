@@ -233,6 +233,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     if(frame.survival>0)rows.unshift(t("اصمد","Survive")+" · "+Math.ceil(6-frame.survival));
     else if(players.some(p=>!p.alive&&!p.rescued))
       rows.unshift(t("✚ اقترب لثانيتين","✚ Stay close 2s"));
+    if(session?.raid?.notice)rows.unshift(session.raid.notice);
     if(frame.preparing)rows.unshift(t("تجهيز الفريق…","Preparing party…"));
     hud.dataset.preparing=String(!!frame.preparing);
     const notices = rows.join("\n");

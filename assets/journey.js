@@ -9,6 +9,11 @@ export function daily(state, day = dayNumber()) {
   const slot = (streak - 1) % 7;
   return { claimed, streak, slot, amount: [1, 1, 2, 1, 2, 2, 4][slot] };
 }
+// Days in a row already claimed. A missed day breaks the chain at once, not at the next claim.
+export function claimedDays(state, day = dayNumber()) {
+  const { claimed, streak } = daily(state, day);
+  return claimed ? streak : streak - 1;
+}
 export function claim(state, day = dayNumber()) {
   const prize = daily(state, day);
   if (prize.claimed) return false;

@@ -49,11 +49,11 @@ export function bindPodium(g){
      const empty=node(list,"div","","podium-empty");empty.innerHTML=boost("cup")+boost("lock");
      button(empty,say("العب الآن","Play now"),()=>{panel.close();document.getElementById("power-mode").click()},false,"primary");
    }
-   const mine=player();let marked=false;
-   board.forEach(({name,wave,job},i)=>{
+   const mine=player();
+   // Names and scores repeat between players. Only the server knows which row belongs to this browser.
+   board.forEach(({name,wave,job,own},i)=>{
      const row=node(list,"div","","podium-row p"+(i+1));
-     const own=!rows||!marked&&name===mine&&wave===record[lane];
-     if(rows&&own){marked=true;row.classList.add("self")}
+     if(rows&&own===true)row.classList.add("self");
      if(i<3)row.insertAdjacentHTML("beforeend",medal(i));else node(row,"b",String(i+1),"place");
      if(job)row.append(heroFace(job));else row.insertAdjacentHTML("beforeend",boost("crown"));
      const who=node(row,"span","","who");node(who,"bdi",name);

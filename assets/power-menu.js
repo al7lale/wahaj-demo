@@ -1,12 +1,11 @@
 import {skipCount,bag,loadout,colors,roundGold,tierLabel,pickCount} from "./gear.js";
 import {button,node} from "./armory.js";
 import {tierOf,target} from "./rounds.js";
-import {applyGear} from "./regalia.js";
 import {en} from "./locale.js";
 import {boost,chip} from "./boost-art.js";
 import {chestArt,chestTint,tierChest} from "./chest-art.js";
 import {waiting} from "./prizes.js";
-import {skipFits} from "./trials.js";
+import {skipFits,payWave} from "./trials.js";
 const say=(ar,eng)=>en?eng:ar;
 const by=id=>document.getElementById(id);
 const mark=(btn,icon)=>{btn.insertAdjacentHTML("afterbegin",boost(icon));return btn};
@@ -15,7 +14,7 @@ const starts=[1,11,21,31];
 export function bindPower(g,launch){
  const hub=by("power-hub"),route=by("power-mode"),brief=by("round-loot");
  const quick=route.onclick;
- let start=1,go=null;
+ let start=1,go=null,trouble=null;
  const gear=()=>by("open-gear").click();
  function load(){return bag(g.account.refresh(),g.discipline)}
  function info(panel,b,n){
@@ -73,13 +72,41 @@ export function bindPower(g,launch){
  // Ten rounds are done. Chests first, then back to the tier cards with the next one open.
  const home=()=>{if(g.trial)g.trial.boxExit=true;by("retitle").click();g.openPower()};
  g.tierReward=next=>{
-   if(!g.openPicks({next,menu:home}))home();
+   // Whatever was put on at the chests belongs on the hero before the next round begins.
+   const deeper=()=>{g.refreshLook();refit();return next()};
+   const reward=()=>{if(!g.openPicks({next:deeper,menu:home}))home()};
+   // Without a saved round there are no chests yet. Leaving now would throw the reward away.
+   if(g.trial?.owed===g.wave)halt({retry:()=>payWave(g),done:reward,leave:home});
+   else reward();
  };
+ // The device refused a save: say so and let the player try again or leave on purpose.
+ function halt(plan){
+   trouble=plan;stuck();
+   if(!brief.open)brief.showModal();
+ }
+ function stuck(message=""){
+   brief.replaceChildren();
+   const title=node(node(brief,"header"),"strong","");title.innerHTML=boost("shards");
+   node(title,"span",say("لم نستطع حفظ جوائزك","Your rewards are not saved"));
+   node(brief,"div",say("الحفظ متوقف أو مساحة الجهاز ممتلئة. جوائزك تنتظر هنا.","Saving is blocked or this device is full. Your rewards are waiting here."),"loss").setAttribute("role","alert");
+   if(message)node(brief,"small",message).setAttribute("role","status");
+   const foot=node(brief,"footer");
+   const exit=button(foot,say("اخرج بدون حفظ","Leave without saving"),()=>{
+     const {leave}=trouble;trouble=null;brief.close();leave();
+   });
+   exit.id="save-leave";
+   const again=button(foot,say("حاول مرة أخرى","Try again"),()=>{
+     const plan=trouble;
+     if(!plan.retry())return stuck(say("لم ينجح الحفظ بعد","Still could not save"));
+     trouble=null;brief.close();plan.done?.();
+   },false,"primary");
+   again.id="save-retry";mark(again,"replay");
+ }
  function refit(){
    if(g.authoritative)return;
    for(const h of [g.active(),...g.remoteFighters.map(p=>p.hero)]){
      const ratio=h.hp/h.maxHp;
-     applyGear(g,h);
+     g.fitBotGear(h);
      h.hp=h.maxHp*ratio;
    }
  }
@@ -130,12 +157,21 @@ export function bindPower(g,launch){
  by("chests").addEventListener("close",()=>refresh());
  function refresh(){
    if(hub.open)select();
-   if(brief.open){refit();recap()}
+   if(!brief.open)return;
+   if(trouble)stuck();
+   else{refit();recap()}
  }
  // Live rooms pass through the round gate by themselves. Only the tier's end waits for people.
- let asked=0,opened=0;
- g.raidSummary=(submit,status,ready)=>{
-   if(!submit){go=null;if(brief.open)brief.close();return}
+ let asked=0,opened={};
+ g.raidSummary=(submit,status,ready,{failed=false,retry,settled=true}={})=>{
+   if(!submit){go=trouble=null;if(brief.open)brief.close();return}
+   // The server holds the gate until this player's rewards are saved, so asking again cannot help.
+   if(failed){
+     go=null;
+     if(!trouble)halt({retry,leave:()=>by("retitle").click()});
+     return;
+   }
+   if(trouble){trouble=null;brief.close()}
    if(g.wave%10){
      const now=performance.now();
      if(!ready&&now-asked>300){asked=now;submit()}
@@ -143,8 +179,10 @@ export function bindPower(g,launch){
    }
    if(!brief.open){
      go=submit;recap();brief.showModal();
-     if(opened!==g.trial){opened=g.trial;g.openPicks({menu:()=>refresh()})}
    }
+   // One room keeps a single trial for the whole run, so every tenth round is remembered by its number.
+   if(go&&(opened.trial!==g.trial||opened.wave!==g.wave)&&(g.openPicks({menu:()=>refresh()})||settled))
+     opened={trial:g.trial,wave:g.wave};
    by("raid-team").textContent=status;
    if(ready){
      by("route-next").disabled=true;
@@ -152,9 +190,9 @@ export function bindPower(g,launch){
      for(const b of brief.querySelectorAll(".play-route button,#route-boxes"))b.disabled=true;
    }
  };
- brief.oncancel=e=>{if(go)e.preventDefault()};
+ brief.oncancel=e=>{if(go||trouble)e.preventDefault()};
  brief.onclose=()=>{
-   if(go && g.mode==="playing" && g.reading && !brief.open)brief.showModal();
+   if((trouble || go&&g.reading) && g.mode==="playing" && !brief.open)brief.showModal();
  };
  by("route-pause").onclick=()=>{go=null;recap();brief.showModal()};
 

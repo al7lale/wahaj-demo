@@ -1222,7 +1222,7 @@ function ko(s, e, t) {
 function outfit(hero, job, lib, levels, girl) {
   // Preserve the original collision radius when swapping Watar's visual rig.
   if(hero.heroId==="noura")hero.radius = job==="watar" && !girl ? .46 : .44;
-  strip(hero);hero.bare=null;
+  strip(hero);hero.bare=null;hero.plain=null;
   const info = classes[job];
   hero.job = job;hero.drainEnd=0;
   if(hero.cells){hero.cells.removeFromParent();hero.cells.children[0].material.dispose();hero.cells=null}
@@ -1293,6 +1293,9 @@ function dress(hero, index) {
   const previous = hero.root.getObjectByName("ceremony");
   previous?.traverse((part) => part.material?.dispose());
   previous?.removeFromParent();
+  // A second outfit is dyed onto the bare cloth, not on top of the first one.
+  for(const [mat,color,glow,power] of hero.plain||[]){mat.color.copy(color);mat.emissive.copy(glow);mat.emissiveIntensity=power}
+  hero.plain=null;
   if (!index) return;
   const { color, trim, shape } = costume(index);
   hero.grip?.traverse(p=>{
@@ -1308,6 +1311,9 @@ function dress(hero, index) {
   const crest = hero.rig.getObjectByName("crest");
   crest.material.emissive.set(color);
   crest.material.emissiveIntensity = 0.31;
+  const cloth=new Set();
+  hero.rig.traverse(mesh=>{if(mesh.isSkinnedMesh&&/Body|Arm|Leg/.test(mesh.name))cloth.add(mesh.material)});
+  hero.plain=[...cloth].map(mat=>[mat,mat.color.clone(),mat.emissive.clone(),mat.emissiveIntensity]);
   hero.rig.traverse((mesh) => {
     if (mesh.isSkinnedMesh && /Body|Arm|Leg/.test(mesh.name)) {
       mesh.material.color.lerp(new ie(color), 0.56);
@@ -4874,6 +4880,14 @@ export class Wx {
     ((this.enemies = e(this.enemies)), (this.allies = e(this.allies)));
   }
   fitBotGear(h){applyGear(this,h);rimLight(h)}
+  // New clothes for the hero who is already in a run. Gear goes on afterwards: a hat changes the helm.
+  refreshLook(){
+    const h=this.active(),s=this.account.state;
+    dress(h,this.account.equipped(this.discipline,this.progress));
+    adorn(h,s);
+    if(boons.solo(this))boons.dressWares(h,wearOf(s));
+    if(!h.customTrail&&colors[s.tint])h.trail=new ie(colors[s.tint]);
+  }
   bootSparks(h){
     if(h.bootGlow&&h.alive&&h.anim==="run"&&!(h.sparkAt>this.simClock)){
       h.sparkAt=this.simClock+.18;

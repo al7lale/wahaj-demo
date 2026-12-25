@@ -116,6 +116,14 @@ test("friends board checks origin, best-only per lane and never returns player t
    assert.ok((await post("a","صقر",9,2)).ok);
    assert.ok((await post("a","صقر",4,4)).ok);
    assert.ok((await post("b","برق",1,8)).ok);
-   assert.deepEqual(await (await fetch(url)).json(),{solo:[{name:"صقر",wave:9},{name:"برق",wave:1}],team:[{name:"برق",wave:8},{name:"صقر",wave:4}]});
+   // Two players may share a name and a score. Each reply marks only its reader's own row.
+   assert.ok((await post("c","بطل",7,0)).ok);
+   for(const id of ["d","c"]){
+     const text=await (await post(id,"بطل",7,0)).text(),twins=JSON.parse(text).solo.filter(p=>p.name==="بطل");
+     assert.deepEqual(twins.map(p=>p.own===true),[id==="c",id==="d"]);
+     assert.equal(JSON.parse(text).solo.filter(p=>p.own).length,1);
+     assert.doesNotMatch(text,/[0-9a-f]{32}|"id"/,"no private token");
+   }
+   assert.deepEqual(await (await fetch(url)).json(),{solo:[{name:"صقر",wave:9},{name:"بطل",wave:7},{name:"بطل",wave:7},{name:"برق",wave:1}],team:[{name:"برق",wave:8},{name:"صقر",wave:4}]});
  }finally{host.server.close();await fs.unlink(page);await fs.rmdir(dir)}
 });

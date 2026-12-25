@@ -24,6 +24,8 @@ export function openPick(s,job,id,rand=Math.random){
  let prize;
  if(kind==="gear"){
    const item=generate(roll(ranks[tier],rand),rand);
+   // `pick` still names the piece after it waits in reserve and gets its real id later.
+   item.pick=id;
    if(!deposit(s,job,item))(b.reserve??=[]).push({...item});
    prize={kind,item:{...item}};
  }else if(kind==="look"){

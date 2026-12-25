@@ -13,6 +13,14 @@ const titles=en?["Knight","Elite","Royal eclipse"]:["الفارس","النخبة
 // Which chest each key opens, and the boss that drops it.
 const keyChest=[0,2,3].map(tierChest);
 const keyNames=en?["Bronze","Gold","Eclipse"]:["برونزي","ذهبي","كسوف"];
+// Every opened piece against what the hero wears right now. One wear changes the answer for all of them.
+export function batchState(b,prizes){
+ const kit=loadout(b);
+ return prizes.map(({id,slot})=>{
+   const list=b.wear.slice(),owned=b.items.some(p=>p.id===id);list[slot]=id;
+   return {id,owned,worn:owned&&b.wear[slot]===id,gain:owned?loadout(b,list).power-kit.power:0};
+ });
+}
 export function bindChests(g,sound,unlock){
  const by=id=>document.getElementById(id),box=by("chests"),area=by("coffers");
  let job,tab;
@@ -98,18 +106,23 @@ export function bindChests(g,sound,unlock){
      icon(reveal,rank,true).classList.add("opened");
      node(reveal,"strong",ranks[rank]+"!");
      // Every prize shows its own picture and can be worn from right here.
-     const won=node(reveal,"div","","won-row"),kit=loadout(b);
+     const won=node(reveal,"div","","won-row"),wears=[];
+     const status=node(reveal,"small","","loss");status.setAttribute("role","status");status.hidden=true;
      for(const p of prizes){
        const card=node(won,"span","","won r"+p.rank);
        card.style.setProperty("--tint",colors[p.rank]);card.innerHTML=gearIcon(p,job);
        node(card,"b",name(p).replace(" +0",""));
-       const list=b.wear.slice();list[p.slot]=p.id;
-       const gain=loadout(b,list).power-kit.power;
-       const wear=button(card,(gain>0?"▲"+gain+" · ":"")+say("البسها","Wear"),()=>{
-         if(!g.account.gear(job,{type:"equip",id:p.id}))return;
-         wear.textContent=say("✓ لبستها","✓ Worn");wear.disabled=true;chime(p.rank,sound);
-       },false,gain>0?"primary":"");
+       wears.push(button(card,"",()=>{
+         const ok=g.account.gear(job,{type:"equip",id:p.id});
+         status.hidden=ok;status.textContent=ok?"":say("تعذّر الحفظ","Save failed");
+         compare();if(ok)chime(p.rank,sound);
+       }));
      }
+     const compare=()=>batchState(bag(g.account.state,job),prizes).forEach(({owned,worn,gain},i)=>{
+       wears[i].disabled=worn||!owned;wears[i].classList.toggle("primary",gain>0);
+       wears[i].textContent=worn?say("✓ لبستها","✓ Worn"):(gain>0?"▲"+gain+" · ":"")+say("البسها","Wear");
+     });
+     compare();
      chime(rank,sound);
    }
    if(tab==="vault"){

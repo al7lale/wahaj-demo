@@ -8,7 +8,8 @@ const {WebSocketServer}=require("ws");
 const {hub}=require("../coop-server.cjs");
 
 // Friendly scores for this private test link only. A player can update their
-// own nickname and bests. Never return browser identifiers in the standings.
+// own nickname and bests. Never return browser identifiers in the standings:
+// the reply to a player only marks which row is theirs.
 function standings(){
  const board=new Map();
  return function scores(req,res,origin){
@@ -16,9 +17,9 @@ function standings(){
      res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"});
      res.end(JSON.stringify(payload));
    };
-   const list=()=>end(200,Object.fromEntries(["solo","team"].map(mode=>[mode,
-     [...board.values()].filter(p=>p[mode]>0).sort((a,b)=>b[mode]-a[mode]).slice(0,20)
-       .map(p=>({name:p.name,wave:p[mode]}))])));
+   const list=me=>end(200,Object.fromEntries(["solo","team"].map(mode=>[mode,
+     [...board].filter(([,p])=>p[mode]>0).sort(([,a],[,b])=>b[mode]-a[mode]).slice(0,20)
+       .map(([id,p])=>({name:p.name,wave:p[mode],...(id===me?{own:true}:{})}))])));
    if(req.method==="GET")return list();
    if(req.method!=="POST"||!origin||req.headers.origin!==origin||
       req.headers["content-type"]!=="application/json")return end(403);
@@ -36,7 +37,7 @@ function standings(){
      const old=board.get(id);
      if(!old&&board.size>=512)return end(429);
      board.set(id,{name:name.trim(),solo:Math.max(solo,old?.solo||0),team:Math.max(team,old?.team||0)});
-     list();
+     list(id);
    });
  };
 }
