@@ -301,6 +301,9 @@ body.playing #banner.solo-focus{top:auto!important;bottom:6%!important;left:50%!
 }
 #hud #feedback-menu{width:auto;font-size:14px;pointer-events:auto;max-width:166px}
 .player-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.player-links #privacy-settings{grid-column:1/-1}
+#privacy ul{margin:8px 0;padding-inline-start:20px;font-size:15px;line-height:1.6}
+#privacy li{margin:5px 0}
 .player-sheet{background:linear-gradient(135deg,#14273e,#091320);border-color:#607f96;padding:16px;border-radius:18px;text-align:start}
 .player-sheet header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .player-sheet h2{font-size:20px;margin:0;color:#ffdfa6}

@@ -23,6 +23,7 @@ import {radiance,edgeLight,edgeTone,shadowPool} from "./radiance.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
 import { en as english, tr, localize, heroLabel } from "./locale.js";
+import {showFailure} from "./failure.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
@@ -5404,6 +5405,17 @@ export class Wx {
       if(line){this.celebrateT=3.3;this.banner(...line,3.2)}
     }
   }
+  // The floor was won but the device refused the save. Nobody climbs on until it is kept.
+  holdTower(){
+    if(!this.saveTrouble)return;
+    this.reading=true;
+    const floor=this.wave;
+    this.saveTrouble({
+      retry:()=>this.towerSaved=this.account.towerWin(floor),
+      done:()=>{this.reading=false;this.advanceRound()},
+      leave:()=>ge("#retitle").click()
+    });
+  }
   advanceRound() {
     if(this.trial&&this.phase==="celebrate"&&this.mode==="playing")return choose(this);
     if (this.mode !== "playing") return;
@@ -5416,6 +5428,7 @@ export class Wx {
       return this.beginBoss();
     }
     if(this.tower && this.phase==="celebrate"){
+      if(this.towerSaved===false)return this.holdTower();
       if(this.wave>=30){this.mode="victory";this.endDelay=0;this.syncHud();return}
       this.wave++;this.phase="hunt";this.applyRound(this.wave);
       this.clampPos(this.active().pos,this.active().radius);
@@ -7904,8 +7917,7 @@ if (typeof document !== "undefined") {
   if (!$h) throw new Error("missing canvas");
   ev($h).catch((error) => {
     console.error(error);
-    ge("#nowebgl").classList.add("on");
-    ge("#nowebgl").textContent = "تعذّر تحميل اللعبة. تحقق من الاتصال ثم أعد تحميل الصفحة.";
+    showFailure("load");
   });
 }
 // Some mobile drivers link the skinning program but draw no fragments. Probe the
@@ -8014,12 +8026,13 @@ async function ev(s) {
       failIfMajorPerformanceCaveat: !1,
       preserveDrawingBuffer: !1,
     });
-  } catch {
-    document.querySelector("#nowebgl")?.classList.add("on");
+  } catch(error) {
+    console.error(error);
+    showFailure("graphics");
     return;
   }
   if (!e.getContext()) {
-    document.querySelector("#nowebgl")?.classList.add("on");
+    showFailure("graphics");
     return;
   }
   (e.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)),

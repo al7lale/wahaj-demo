@@ -16,7 +16,7 @@ const phrases={
 "نشر نتيجتي":"Publish score","حذف نتائجي العامة":"Remove public scores","حفظ ورجوع":"Save and return",
 "برونزي":"Bronze","فضي":"Silver","ذهبي":"Gold","ماسي":"Diamond","أسطوري":"Legendary",
 "منقذ الفريق":"Team rescuer","صائد الزعماء":"Boss hunter","الاستكمال بيد المضيف":"Only the host can continue",
-"استكمال حر":"Continue","جوهرة واحدة":"One gem","انتهت المحاولات اليوم":"No attempts left today",
+"استكمال حر":"Continue","انتهت المحاولات اليوم":"No attempts left today",
 "اختر علم دولتك أولًا":"Choose a country flag first","جارٍ تحميل الترتيب…":"Loading standings…",
 "أفضل نتائج الموسم · دائرة / قتل / إنعاش":"Season bests · Round / kills / revives","لا توجد نتائج منشورة هنا بعد":"No published scores here yet",
 "الترتيب غير متاح حاليًا · سجلك على الجهاز":"Standings unavailable · Your record is stored locally",
@@ -98,7 +98,7 @@ export function localize(classes,arts,tree) {
   document.querySelector("#help .tip").textContent="Stay near a fallen teammate for two seconds to revive them. Once per round, the last survivor can endure six seconds to revive the whole party. Solo bosses join your team until permanently defeated or replaced.";
   const notes=document.querySelectorAll("#league > p:not([id])");
   if(notes[1])notes[1].textContent="These scores come from your device. Publishing shows your nickname, flag, code and best results to everyone. Use a nickname. Bot games, restored runs and continues do not count.";
-  if(notes[2])notes[2].textContent="Start in Bronze. Reach rounds 5, 10, 20 and 30 for Silver, Gold, Diamond and Legendary. The first clear of each fifth boss per season earns a gem. Free attempts reset at midnight UTC.";
+  if(notes[2])notes[2].textContent="Start in Bronze. Reach rounds 5, 10, 20 and 30 for Silver, Gold, Diamond and Legendary. The first clear of each fifth boss per season earns a Revival Star, which continues a lost run. Shop Gems are a separate balance in the Shop. Free attempts reset at midnight UTC.";
   const info=document.querySelectorAll("#room > p:not([id])");
   if(info[0])info[0].textContent="In peer rooms the host controls progress. Leaving ends the peer session. For shared server combat, choose Server adventure.";
   if(info[1])info[1].textContent="Your nickname and flag are shared. Voice is optional. Peer connections may reveal your network address. Share invites only with people you trust.";

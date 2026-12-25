@@ -384,7 +384,7 @@ export function setupMarket(game,redraw){
         }
       }
       if(!state.welcome){
-        const gift=row(txt("هدية الأزياء","Wardrobe gift"),txt("٥٠٠ جوهرة لمرة واحدة","500 gems once"),txt("استلام","Claim"),()=>{
+        const gift=row(txt("هدية الأزياء","Wardrobe gift"),txt("٥٠٠ من جواهر المتجر لمرة واحدة","500 Shop Gems, once"),txt("استلام","Claim"),()=>{
           const ok=wallet.welcome();say(ok?ltr("+500 :gem:"):saved,!ok);paint();
         });
         gift.classList.add("gift");gift.querySelector("button").id="claim-gems";
@@ -434,10 +434,10 @@ export function setupMarket(game,redraw){
   function paint(){
     const state=wallet.refresh(),keep=main.scrollTop;
     if(wallet.blocked)say(saved,true);
-    const purse=get("balance");purse.replaceChildren();purse.setAttribute("aria-label",txt("رصيدك: ","Balance: ")+state.coins+txt(" ذهب، "," gold, ")+(state.gems||0)+txt(" جوهرة"," gems"));
+    const purse=get("balance");purse.replaceChildren();purse.setAttribute("aria-label",txt("رصيدك: ","Balance: ")+state.coins+txt(" ذهب، "," gold, ")+(state.gems||0)+txt(" من جواهر المتجر"," Shop Gems"));
     for(const [unit,icon,n] of [["gold",coin,state.coins],["gems",gem,state.gems||0]]){
       const chip=el(purse,"span",unit);chip.innerHTML=icon;const value=el(chip,"b","",n.toLocaleString("en-US"));value.dir="ltr";
-      el(chip,"small","",unit==="gold"?txt("ذهب المراحل","Stage gold"):txt("جواهر","Gems"));
+      el(chip,"small","",unit==="gold"?txt("ذهب المراحل","Stage gold"):txt("جواهر المتجر","Shop Gems"));
     }
     dialog.dataset.tab=tab;dialog.dataset.slot=tab==="style"?slot:"";
     get("closet").textContent=tab==="quests"?txt("السوق","Market"):txt("المهام","Quests");

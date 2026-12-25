@@ -84,6 +84,7 @@ export function bindPower(g,launch){
    trouble=plan;stuck();
    if(!brief.open)brief.showModal();
  }
+ g.saveTrouble=halt;
  function stuck(message=""){
    brief.replaceChildren();
    const title=node(node(brief,"header"),"strong","");title.innerHTML=boost("shards");

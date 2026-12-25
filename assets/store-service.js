@@ -3,8 +3,7 @@ import {bag,vault,generate,roll,deposit} from "./gear.js";
 export const productCatalog=[
  {productId:"knight",currencyType:"soft",price:80,odds:[0,80,20,0,0],key:0},
  {productId:"elite",currencyType:"gems",price:18,odds:[0,0,74,26,0],key:1},
- {productId:"eclipse",currencyType:"gems",price:45,odds:[0,0,35,57,8],key:2},
- {productId:"reserve",currencyType:"future_iap",enabled:false}
+ {productId:"eclipse",currencyType:"gems",price:45,odds:[0,0,35,57,8],key:2}
 ];
 export function quote(s,product,useKey){
  const v=vault(s),field=product.currencyType==="soft"?"coins":"gems";
@@ -29,8 +28,7 @@ export function openChests(s,job,{productId,count,useKey},rand=Math.random){
    return deposit(s,job,generate(deal.rank,rand));
  }
  const product=productCatalog.find(p=>p.productId===productId);
- if(!product||product.currencyType==="future_iap"||product.enabled===false||
-    ![1,10].includes(count)||typeof useKey!=="boolean")return false;
+ if(!product||![1,10].includes(count)||typeof useKey!=="boolean")return false;
  const b=bag(s,job),v=vault(s),q=quote(s,product,useKey);
  const total=q.unit*count;
  if(q.balance<total||b.items.length+count>120)return false;

@@ -10,13 +10,25 @@ export const dailyCoins=[25,30,35,40,45,50,100];
 export const quests={kill:[8,25],skill:[3,20],boss:[1,40]};
 export const prices={archer:150,shadow:350};
 const key="wahaj-expedition-v1";
+// A second copy of the last save that was written whole.
+export const backupKey=key+"-backup";
 const integer=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,1e9):0;
 export function profile(storage,clock=dayNumber){
   let data,blocked=false;
   function read(){
     const raw=storage.getItem(key);
+    try{return parse(raw)}catch(error){
+      // A save from a newer release is healthy, just not ours to replace.
+      if(error.newer)throw error;
+      const spare=storage.getItem(backupKey);
+      if(!spare)throw error;
+      return parse(spare);
+    }
+  }
+  function parse(raw){
     if(!raw)return {floor:1,chapter:1,memories:0,cleared:0,version:1,gems:0,owned:{},wear:{},coins:0,day:0,login:0,weapon:0,skill:0,unlocks:{},daily:{},peak:0};
     const s=JSON.parse(raw);
+    if(s.version>1)throw Object.assign(Error("Save from a newer release"),{newer:true});
     if(s.version!==1||!s.daily||!s.unlocks)throw Error("Unexpected save");
     for(const k of ["coins","login","day","weapon","skill","peak"])s[k]=integer(s[k]);
     s.gems=integer(s.gems);
@@ -32,6 +44,7 @@ export function profile(storage,clock=dayNumber){
     s.owned=Object.fromEntries(wardrobe.filter(item=>s.owned?.[item.id]===true).map(item=>[item.id,true]));
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>
       (Object.hasOwn(classes,job)||["sana","sakhr","nada"].includes(job))&&Number.isSafeInteger(id)&&(id>=0&&id<=1000000||s.owned[id])));
+    if(s.gift!==undefined&&!["day","streak","embers"].every(k=>integer(s.gift?.[k])))delete s.gift;
     if(s.market!==undefined)s.market=tidy(s.market);
     s.weapon=Math.min(5,s.weapon);s.skill=Math.min(5,s.skill);
     return s;
@@ -48,8 +61,11 @@ export function profile(storage,clock=dayNumber){
     refresh();
     if(blocked)return false;
     if(!fn(data))return false;
-    try{storage.setItem(key,JSON.stringify(data));return true}
-    catch{refresh();blocked=true;return false}
+    const raw=JSON.stringify(data);
+    try{storage.setItem(key,raw)}catch{refresh();blocked=true;return false}
+    // The save itself is done. A full device may still refuse the spare copy.
+    try{storage.setItem(backupKey,raw)}catch{}
+    return true;
   }
   function track(s,name){
     const [goal,coins]=quests[name];
@@ -183,10 +199,11 @@ export function profile(storage,clock=dayNumber){
         return true;
       });
     },
-    login(streak){
+    // `embers` belong to another record. The note stays here until that record holds the day.
+    login(streak,embers=0){
       return commit(s=>{
         if(s.login>=clock()||!integer(streak))return false;
-        s.login=clock();s.coins+=dailyCoins[(streak-1)%7];
+        s.login=clock();if(integer(embers))s.gift={day:s.login,streak,embers};s.coins+=dailyCoins[(streak-1)%7];
         if(streak%7===0)s.gems+=50;
         if(streak>=7)s.unlocks.archer=true;
         return true;

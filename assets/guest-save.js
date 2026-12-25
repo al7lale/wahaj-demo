@@ -3,7 +3,7 @@
 export const version="1.2.0";
 const keys=["wahaj-expedition-v1","wahaj-ii-embers","wahaj-best","wahaj-forge-v1","wahaj-journey-v1"];
 // wahaj-trace-v1 belongs to a removed mode. Older installs may still hold it, so a reset clears it.
-const localOnly=["wahaj-season-1","wahaj-trace-v1","wahaj-profile","wahaj-friendly-podium-1","wahaj-open"];
+const localOnly=["wahaj-expedition-v1-backup","wahaj-errors-1","wahaj-season-1","wahaj-trace-v1","wahaj-profile","wahaj-friendly-podium-1","wahaj-open"];
 const read=(storage,list)=>Object.fromEntries(list.map(k=>[k,storage.getItem(k)??null]));
 function apply(storage,records){
   const prior=read(storage,Object.keys(records)),written=[];
@@ -67,7 +67,9 @@ export function accountAdapter(storage,provider=null){
       const choice=remote?await choose?.(local,remote.snapshot):"local";
       if(playerId!==id||!same(local,snapshot()))return "conflict";
       if(remote&&choice==="cloud"){
-        apply(storage,remote.snapshot.records);return "reload";
+        // The spare copy must belong to the same journey as the save beside it.
+        const records=remote.snapshot.records;
+        apply(storage,{...records,"wahaj-expedition-v1-backup":records["wahaj-expedition-v1"]});return "reload";
       }
       if(choice!=="local")return "conflict";
       return await provider.compareAndSet(id,remote?.revision??null,local)?"uploaded":"conflict";

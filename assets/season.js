@@ -97,7 +97,7 @@ export function record(g, winner = false) {
   if (level > d.reward) {
     d.gems += level - d.reward;
     d.reward = level;
-    g.notify(en?"Season reward +1 :gem:":"مكافأة الموسم +١ :gem:");
+    g.notify(en?"Season reward: +1 :star: Revival Star":"مكافأة الموسم: +١ :star: نجمة إنقاذ");
   }
   if (v.saves >= 3 && !d.titles.includes("منقذ الفريق")) d.titles.push("منقذ الفريق");
   if (winner && g.wave % 5 === 0 && (!p || p.index === g.champion) && !d.titles.includes("صائد الزعماء"))
@@ -110,13 +110,14 @@ export function showContinue(g) {
   const d = ledger();
   b.hidden = false;
   b.disabled = !!g.party?.slot || !!g.possessed || (!d.free && !d.gems);
-  b.textContent = en && d.free && !g.party?.slot ? "Continue · "+d.free+" free today" : g.party?.slot
+  // One star, one more try. Shop gems are never spent here.
+  rich(b, en && d.free && !g.party?.slot ? "Continue · "+d.free+" free today" : g.party?.slot
     ? tr("الاستكمال بيد المضيف")
     : d.free
       ? "استكمال حر · " + d.free + " مجاني اليوم"
       : d.gems
-        ? tr("استكمال حر · جوهرة واحدة")
-        : tr("انتهت المحاولات اليوم");
+        ? (en?"Continue · 1 :star: Revival Star":"استكمال حر · :star: نجمة إنقاذ واحدة")
+        : tr("انتهت المحاولات اليوم"));
 }
 export function setupSeason(g) {
   const dialog = get("league"),
@@ -154,7 +155,7 @@ export function setupSeason(g) {
       (en?"Round ":"دائرة ") + best.wave,
       (en?"Kills ":"قتل ") + best.kills,
       (en?"Revives ":"إنقاذ ") + best.saves,
-      d.gems + " :gem:",
+      ":star: " + (en?"Revival Stars ":"نجوم الإنقاذ ") + d.gems,
       ...d.titles.map(tr),
       ...(g.account?.state.gear?.hunts?[(en?"✦ Eclipse hunter":"✦ صيّاد الكسوف")+" ×"+g.account.state.gear.hunts]:[]),
     ].join(" · "));

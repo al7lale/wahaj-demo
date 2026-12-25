@@ -1,8 +1,16 @@
 // Choose the language before loading modules with localized class and item tables.
+// These three are safe to load first: none of them reads the language.
+import {watchErrors} from "./errlog.js";
+import {goBack} from "./back.js";
+import {showFailure} from "./failure.js";
+const errors=watchErrors();
+window.wahjBack=()=>goBack();
 const dialog = document.getElementById("language-welcome");
 const skipKey = "wahaj-hide-language";
 const choice = "wahaj-language";
 const params = new URL(location.href).searchParams;
+// The Android wrapper reloads the page after the system stops the page process.
+if(params.has("restarted"))errors.add("Page process restarted");
 if(params.has("languageChange")){
   const clean=new URL(location.href);
   clean.searchParams.delete("lang");clean.searchParams.delete("languageChange");
@@ -26,9 +34,7 @@ function launch(lang) {
   dialog.remove();
   import("./game.js").catch(error=>{
     console.error(error);
-    const failure=document.getElementById("nowebgl");
-    failure.textContent=lang==="en"?"Game could not load. Check the connection and reload.":"تعذّر تحميل اللعبة. تحقق من الاتصال ثم أعد التحميل.";
-    failure.classList.add("on");
+    showFailure("load");
   });
 }
 if (valid(params.get("lang")) || (valid(saved)&&hidden.checked) || params.has("debug")) {

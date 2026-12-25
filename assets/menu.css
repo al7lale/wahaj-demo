@@ -68,3 +68,11 @@
  #lock-goal{grid-column:2;grid-row:2/4}.unlock-actions{grid-column:2;grid-row:4}
 }
 @media(prefers-reduced-motion:reduce){#open-gifts.unclaimed .menu-pic,#title .menu-tile.resume .menu-pic{animation:none}}
+/* Short landscape screens give the lobby 55% of the width plus its right margin. Stay clear of it. */
+@media(orientation:landscape) and (max-height:610px){
+ #title .extras{--room:calc(45vw - max(3vw,env(safe-area-inset-right)) - max(10px,env(safe-area-inset-left)) - 10px);width:min(var(--room),430px)}
+}
+@media(orientation:landscape) and (max-height:470px){#title .extras{width:min(var(--room),39.500vw,345px)}}
+#nowebgl{flex-direction:column;gap:14px;z-index:50;overflow:auto;line-height:1.5}
+#nowebgl strong{font-size:22px;color:#ffe0a3}#nowebgl p{margin:2px 0 0;font-size:16px;font-weight:600}
+#nowebgl button{flex:none;min-width:min(340px,86vw);min-height:64px;padding:8px 24px;border-radius:18px;border:2px solid #fff1b0;background:linear-gradient(#ffeaa0,#ffc13d 55%,#f0942a);color:#3a1c04;font:900 22px/1.2 Cairo,system-ui,sans-serif;touch-action:manipulation}

@@ -94,14 +94,16 @@ export const keyTint=i=>keys[i].tint;
 // Money. Two shapes nobody can mix up: a round gold coin with a sun, and a cut violet gem.
 export const coin='<svg class="coin" data-money="coin" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="10.200" fill="#a85a06" stroke="#4a2503" stroke-width="1.600"/><circle cx="12" cy="11.400" r="10" fill="#ffc22e" stroke="#4a2503" stroke-width="1.600"/><circle cx="12" cy="11.400" r="7.300" fill="#ffdf66" stroke="#d98a10" stroke-width="1.300"/><path d="M12 5.400L13.700 9.300L17.900 9.600L14.700 12.400L15.700 16.500L12 14.300L8.300 16.500L9.300 12.400L6.100 9.600L10.300 9.300Z" fill="#f08a12" stroke="#8a4a06" stroke-width=".9" stroke-linejoin="round"/><path d="M4.600 9.500A8 8 0 0 1 10.500 3.700" fill="none" stroke="#fffbe0" stroke-width="1.700" stroke-linecap="round"/></svg>';
 export const gemIcon='<svg class="coin" data-money="gem" aria-hidden="true" viewBox="0 0 24 24" stroke-linejoin="round"><path d="M6.500 2.500H17.500L23 9.500L12 22.500L1 9.500Z" fill="#7a3cff" stroke="#1d0a48" stroke-width="1.700"/><path d="M6.500 2.500L8 9.500L12 2.500L16 9.500L17.500 2.500Z" fill="#e4d4ff"/><path d="M1.800 9.500H8L12 21.500Z" fill="#a67bff"/><path d="M8 9.500H16L12 21.500Z" fill="#c8a8ff"/><path d="M16 9.500H22.200L12 21.500Z" fill="#5a1fd8"/><path d="M8 9.500L12 2.500L16 9.500Z" fill="#fff" opacity=".85"/><path d="M4.500 7.500L6.800 4.300" stroke="#fff" stroke-width="1.400" stroke-linecap="round"/></svg>';
+// Revival Stars bring a fallen hero back. Never drawn as a gem: they are a different balance.
+export const starIcon='<svg class="coin" data-money="star" aria-hidden="true" viewBox="0 0 24 24" stroke-linejoin="round"><path d="M12 1L15.300 8L23 9L17.400 14.300L18.800 22L12 18.300L5.200 22L6.600 14.300L1 9L8.700 8Z" fill="#2fd6b4" stroke="#043c38" stroke-width="1.700"/><path d="M12 3.800L14.200 9L12 11L9.800 9Z" fill="#d6fff4"/><path d="M12 9V17M8 13H16" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>';
 // Fills an element with an amount followed by the picture of its currency.
 export function money(el,unit,amount){
  el.classList.add("money");el.innerHTML=(unit==="gems"?gemIcon:coin)+"<b></b>";
  el.lastChild.dir="ltr";el.lastChild.textContent=typeof amount==="number"?amount.toLocaleString("en-US"):amount;
  return el;
 }
-// Sentences mark money with :coin: and :gem:, and the reader always sees the picture.
-const token=/(:coin:|:gem:)/;
+// Sentences mark money with :coin:, :gem: and :star:, and the reader always sees the picture.
+const token=/(:coin:|:gem:|:star:)/,pictures={":coin:":coin,":gem:":gemIcon,":star:":starIcon};
 export function rich(el,text){
  const value=String(text);
  if(el.dataset?.rich===value)return el;
@@ -112,7 +114,7 @@ export function rich(el,text){
  }
  el.dataset.rich=value;el.replaceChildren();
  for(const part of value.split(token)){
-  if(token.test(part))el.insertAdjacentHTML("beforeend",part===":gem:"?gemIcon:coin);
+  if(token.test(part))el.insertAdjacentHTML("beforeend",pictures[part]);
   else if(part)el.append(part);
  }
  return el;

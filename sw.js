@@ -1,9 +1,9 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "76";
+const CACHE = PREFIX + "77";
 const PRECACHE = [
   "./assets/chest-art.js", "./assets/chest-pick.js", "./assets/prizes.js", "./assets/portraits.js", "./assets/trail-world.js", "./assets/quest.js", "./assets/menu.js", "./assets/treasure.css", "./assets/story.css", "./assets/menu.css",
   "./assets/player-panel.js", "./assets/guest-save.js",
-  "./assets/team-vitals.js", "./assets/entry.js", "./assets/sigils.js", "./assets/boost-art.js", "./assets/gear-art.js", "./assets/cards.css", "./assets/gear.css", "./assets/skill-art.js", "./assets/action-hud.js", "./assets/hud.css", "./assets/market.css", "./assets/wares.js", "./assets/ware-art.js", "./assets/boons.js", "./assets/belt.js", "./assets/second.js", "./assets/finery.js",
+  "./assets/team-vitals.js", "./assets/entry.js", "./assets/errlog.js", "./assets/back.js", "./assets/failure.js", "./assets/sigils.js", "./assets/boost-art.js", "./assets/gear-art.js", "./assets/cards.css", "./assets/gear.css", "./assets/skill-art.js", "./assets/action-hud.js", "./assets/hud.css", "./assets/market.css", "./assets/wares.js", "./assets/ware-art.js", "./assets/boons.js", "./assets/belt.js", "./assets/second.js", "./assets/finery.js",
   "./assets/store-service.js","./assets/coffers.js","./assets/armory.js","./assets/regalia.js","./assets/gear.js","./assets/loot.js","./assets/podium.js","./assets/raid-play.js","./assets/raid.js","./assets/bonus.js","./assets/rounds.js","./assets/power-menu.js","./assets/sanctums.js","./assets/pursuit.js",
   "./assets/legends.webp","./assets/falcon.webp","./assets/trials.js","./assets/marks.js","./assets/duels.js","./assets/squad.js",
   "./assets/bazaar.css","./assets/dawn-scenes.css","./assets/dawn-scenes.js","./assets/guild-small.webp","./assets/guild-portraits.webp","./assets/trail.js","./assets/dawn.js","./assets/dawn-heroes.js","./assets/spire.js","./assets/market.js","./assets/progression.js",

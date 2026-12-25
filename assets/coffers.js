@@ -189,7 +189,6 @@ export function bindChests(g,sound,unlock){
    }
    const row=node(area,"div","","chest-row key-row");
    for(const p of productCatalog){
-     if(p.currencyType==="future_iap"||p.enabled===false)continue;
      const card=node(row,"article","","key-card");card.style.setProperty("--glow",keyTint(p.key));
      const art=node(card,"div","","key-pair");
      art.innerHTML=keyArt(p.key)+chestArt(keyChest[p.key]);

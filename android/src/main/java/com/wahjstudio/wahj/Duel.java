@@ -3,14 +3,22 @@ package com.wahjstudio.wahj;
 import android.app.Activity;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.*;
+import android.widget.Button;
 import java.io.*;
 import java.util.Collections;
 
 public final class Duel extends Activity {
     private static final String SITE="https://appassets.androidplatform.net/";
+    private static final long CRASH_WINDOW=60_000;
+    // Null while there is no living page: after a crash in the background, or on the restart screen.
     private WebView game;
+    private boolean visible,restarted;
+    private int crashes;
+    private long lastCrash;
     private void fullscreen(){
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             |View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
@@ -21,6 +29,14 @@ public final class Duel extends Activity {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
+        startGame();
+    }
+    // Builds a complete page view. Used at launch and again after the page process has died.
+    private void startGame(){
         game=new WebView(this);
         // Prevent idle dimming while this Activity is visible. System brightness stays user controlled.
         game.setKeepScreenOn(true);
@@ -62,14 +78,45 @@ public final class Duel extends Activity {
                 }
                 return new WebResourceResponse("text/plain","UTF-8",404,"Not found",null,new ByteArrayInputStream(new byte[0]));
             }
+            // Returning true keeps the app alive. The dead view cannot be used again, only replaced.
+            @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
+                if(view==game){
+                    game=null;
+                    recover(detail.didCrash());
+                }
+                if(view.getParent() instanceof ViewGroup parent) parent.removeView(view);
+                view.destroy();
+                return true;
+            }
         });
         setContentView(game);
         fullscreen();
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        // A second crash within a minute comes back with the light graphics mode.
+        game.loadUrl(SITE+"index.html?lightapp=1"+(restarted?"&restarted=1":"")+(crashes>1?"&safe=1":""));
+    }
+    private void recover(boolean crashed){
+        restarted=true;
+        long now=SystemClock.elapsedRealtime();
+        if(crashed){
+            crashes=now-lastCrash<CRASH_WINDOW?crashes+1:1;
+            lastCrash=now;
         }
-        game.loadUrl(SITE+"index.html?lightapp=1");
+        // The system often reclaims a hidden page. Build the new one when the player is back.
+        if(!visible) return;
+        if(crashes<4) startGame();
+        else offerRestart();
+    }
+    // Repeated crashes stop the automatic reload, so the phone never spins in a loop.
+    private void offerRestart(){
+        Button again=new Button(this);
+        again.setAllCaps(false);
+        again.setTextSize(24);
+        again.setTextColor(0xffffe0a3);
+        again.setBackgroundColor(0xff101829);
+        again.setText("توقفت اللعبة. اضغط لتشغيلها من جديد\nThe game stopped. Tap to start it again");
+        again.setOnClickListener(tapped -> {crashes=2;startGame();});
+        setContentView(again);
+        fullscreen();
     }
     @Override public boolean onKeyUp(int keyCode, android.view.KeyEvent event) {
         if (android.os.Build.VERSION.SDK_INT < 33 && keyCode == android.view.KeyEvent.KEYCODE_BACK
@@ -79,22 +126,27 @@ public final class Duel extends Activity {
         }
         return super.onKeyUp(keyCode, event);
     }
+    // assets/back.js knows every screen. It answers true while there was something to close.
     private void handleBack() {
-        game.evaluateJavascript("""
-                (() => {
-                  const dialogs = document.querySelectorAll('dialog[open]');
-                  const e = document.activeElement?.closest('dialog[open]') || dialogs[dialogs.length-1];
-                  if (e) {
-                    if (e.dispatchEvent(new Event('cancel', {cancelable:true}))) e.close();
-                    return true;
-                  }
-                  const p = document.querySelector('#btn-pause');
-                  if (p && p.offsetWidth) { p.click(); return true; }
-                  return false;
-                })()
-                """, result -> { if (!"true".equals(result)) finish(); });
+        if (game == null) { finish(); return; }
+        game.evaluateJavascript("window.wahjBack ? window.wahjBack() : false",
+            result -> { if (!"true".equals(result)) finish(); });
     }
-    @Override protected void onPause(){game.onPause();super.onPause();}
-    @Override protected void onResume(){super.onResume();game.onResume();}
-    @Override protected void onDestroy(){game.destroy();super.onDestroy();}
+    @Override protected void onPause(){
+        visible=false;
+        if(game!=null) game.onPause();
+        super.onPause();
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        visible=true;
+        if(game!=null) game.onResume();
+        else if(crashes<4) startGame();
+        else offerRestart();
+    }
+    @Override protected void onDestroy(){
+        if(game!=null) game.destroy();
+        game=null;
+        super.onDestroy();
+    }
 }

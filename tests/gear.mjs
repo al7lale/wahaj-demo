@@ -94,7 +94,7 @@ test("free store handles ten at once, tenth Epic, thirtieth Unique and vault cap
  const req={productId:"elite",count:1,useKey:true};s.gear.keys[1]=1;
  assert.ok(openChests(s,"mage",req));
  const snapshot=JSON.stringify(s);
- for(const x of [req,{...req,count:-2},{...req,productId:"reserve"},{...req,useKey:false}]){
+ for(const x of [req,{...req,count:-2},{...req,productId:"unknown"},{...req,useKey:false}]){
    assert.equal(openChests(s,"mage",x),false);
    assert.equal(JSON.stringify(s),snapshot);
  }

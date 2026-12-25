@@ -1,4 +1,5 @@
 import {en} from "./locale.js";
+import {latestError} from "./errlog.js";
 import {accountAdapter,resetGuest,version} from "./guest-save.js";
 const label=(ar,eng)=>en?eng:ar;
 const get=id=>document.getElementById(id);
@@ -57,11 +58,23 @@ export function setupPanels(game,classes,release){
       if(id==="feedback-menu"&&get("leftmeta").classList.contains("expanded"))get("hud-more").click();
       const rate=get("fps").dataset.rate;
       const round=game.mode==="playing"?game.wave:label("لا يوجد","none");
-      get("diagnostics").textContent=[(en?"Wahj":"وهج")+" v"+version,mode(game),classes[game.discipline].name,label("الجولة ","Round ")+round,"FPS "+(rate||label("غير متاح","n/a")),navigator.userAgent,innerWidth+"x"+innerHeight+" @"+(window.devicePixelRatio||1)+"x"].join(" · ");
+      get("diagnostics").textContent=[(en?"Wahj":"وهج")+" v"+version,mode(game),classes[game.discipline].name,label("الجولة ","Round ")+round,"FPS "+(rate||label("غير متاح","n/a")),navigator.userAgent,innerWidth+"x"+innerHeight+" @"+(window.devicePixelRatio||1)+"x",label("آخر خطأ: ","Last error: ")+(latestError()||label("لا يوجد","none"))].join(" · ");
       invalidate();report.showModal();report.scrollTop=0;
     };
   }
   report.onclose=()=>{if(resume)game.paused=false;resume=false;release();manual.value=""};
+  const privacy=panel("privacy",label("الخصوصية للأهل","Privacy for parents"),'<ul>'+[
+    ["تطبيق وهج لأجهزة Android يعمل على الجهاز دون إنترنت ودون حساب.","The Wahj Android app runs on the device, with no internet and no account."],
+    ["لا يجمع التطبيق أي بيانات ولا يرسلها إلينا أو إلى غيرنا.","The app collects no data and sends none to us or anyone else."],
+    ["لا إعلانات ولا تتبّع ولا إحصاءات استخدام.","No ads, no tracking and no usage analytics."],
+    ["اللعبة مجانية بالكامل. الذهب والجواهر والنجوم تُكسب باللعب ولا تُشترى بالمال.","Completely free. Gold, gems and stars are earned by playing and cannot be bought with money."],
+    ["التقدّم والإعدادات واسم البطل وآخر الأخطاء التقنية تُحفظ على الجهاز فقط. يمكن اللعب بالاسم الافتراضي.","Progress, settings, the hero name and recent technical errors stay on this device. The default name works fine."],
+    ["تقرير الملاحظات يُنسخ فقط عندما تضغط زر النسخ، وأنت تختار أين ترسله.","A feedback report is copied only when you press the copy button, and you choose where to send it."],
+    ["لحذف التقدّم: الإعدادات ← الحساب والحفظ ← مسح بيانات الحفظ. ولحذف كل شيء: أزل اللعبة.","To erase progress: Settings → Account & Save → Reset Save Data. To erase everything, uninstall the game."]
+  ].map(row=>"<li>"+label(...row)+"</li>").join("")+'</ul><button type="button" class="primary" id="privacy-done">'+label("تم","Done")+"</button>");
+  get("privacy-settings").textContent=label("الخصوصية · للأهل","Privacy · For parents");
+  get("privacy-settings").onclick=()=>{privacy.showModal();privacy.scrollTop=0};
+  get("privacy-done").onclick=()=>privacy.close();
   const word=label("حذف","DELETE");
   const guest=panel("account",saveTitle,`
     <p id="save-state"></p>

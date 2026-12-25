@@ -22,6 +22,36 @@ export function claim(state, day = dayNumber()) {
   state.lastDay = day;
   return true;
 }
+// The gift lives in two records: gold and gems in the expedition save, embers and the streak in
+// their own. The expedition save is written first and carries a note of the embers still owed,
+// so a refused or interrupted second write can always be finished, today or on a later day.
+export const giftOwed = (state, account) => account.state.gift?.day > state.lastDay ? account.state.gift : null;
+export function settleGift(state, account, save) {
+  const due = giftOwed(state, account);
+  if (!due) return true;
+  const { points, streak, lastDay } = state;
+  state.points += due.embers;
+  state.streak = due.streak;
+  state.lastDay = due.day;
+  if (save(state)) return true;
+  Object.assign(state, { points, streak, lastDay });
+  return false;
+}
+// True only when every part of today's gift is on the device.
+export function claimGift(state, account, save, day = dayNumber()) {
+  account.refresh();
+  if (!settleGift(state, account, save)) return false;
+  const prize = daily(state, day);
+  if (prize.claimed) return true;
+  if (account.login(prize.streak, prize.amount)) return settleGift(state, account, save);
+  if (account.blocked || account.state.login < day) return false;
+  // An older release already paid today's gold but lost the embers. Finish that gift.
+  const { points, streak, lastDay } = state;
+  claim(state, day);
+  if (save(state)) return true;
+  Object.assign(state, { points, streak, lastDay });
+  return false;
+}
 // Shop IDs are negative so they can never collide with wave rewards.
 export const wardrobe = [
   {id:-11,name:"رحالة الصحراء",en:"Dune wanderer",color:"#b9622d",trim:"#4cfde3",shape:1,coins:35},

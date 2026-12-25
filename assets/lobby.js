@@ -11,7 +11,7 @@ import {rich} from "./chest-art.js";
 import {dressMenu,tile,bindUnlock} from "./menu.js";
 import {heroFace} from "./portraits.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
-import { dayNumber, claim, daily, costume, icon } from "./journey.js";
+import { dayNumber, claimGift, settleGift, giftOwed, daily, costume, icon } from "./journey.js";
 const get = (id) => document.getElementById(id);
 // Picture, number and two words for each branch of the ember tree.
 const gains={heart:["health","+8%","صحة البطل","Hero health"],edge:["attack","+7%","قوة الضربات","Hit damage"],bond:["allyhp","+15%","صحة الحلفاء","Ally health"],
@@ -111,6 +111,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   }
   select(Object.hasOwn(classes, preferences.job) && available(game,preferences.job) ? preferences.job : "warrior");
   function gifts() {
+    // Embers from a gift whose second write was refused are paid as soon as the device saves again.
+    settleGift(state,game.account,saveProgress);
     const prize = daily(state);
     const star=get("open-gifts");
     star.classList.toggle("unclaimed",!prize.claimed);
@@ -133,7 +135,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     const label = en ? (prize.claimed?"Claimed today · Balance "+state.points:"Claim "+prize.amount+(prize.amount===1?" ember":" embers")) : prize.claimed
       ? "استلمت هدية اليوم · رصيدك " + state.points
       : "استلم " + prize.amount + " من الجمر";
-    rich(get("claim"),label+(prize.claimed?"":" + "+dailyCoins[prize.slot]+" :coin:"+(prize.slot===6?" + 50 :gem:":"")));
+    rich(get("claim"),label+(prize.claimed||giftOwed(state,game.account)?"":" + "+dailyCoins[prize.slot]+" :coin:"+(prize.slot===6?" + 50 :gem:":"")));
     get("next-suit").textContent = en ? "Defeat the round "+(state.unlocked*3+3)+" boss to unlock "+tr(costume(state.unlocked+1).name) :
       "اهزم زعيم الدائرة " + (state.unlocked * 3 + 3) + " لفتح " + costume(state.unlocked + 1).name;
     get("suits").replaceChildren();
@@ -159,13 +161,13 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     if (save) tile("continue",classes[save.job].name + " · " + save.wave).setAttribute("aria-label",(en?"Continue ":"تابع ") + classes[save.job].name + (en?" · Round ":" · الجولة ") + save.wave);
   }
   get("claim").onclick = () => {
-    if (!claim(state)) return;
-    game.account.login(state.streak);
-    get("gift-status").textContent = saveProgress(state)
-      ? tr("استخدم الجمر في شجرة التطوير")
-      : tr("تعذّر الحفظ على هذا الجهاز");
+    claimGift(state,game.account,saveProgress);
     redraw();
-    chime();
+    const kept=daily(state).claimed;
+    get("gift-status").textContent = kept
+      ? tr("استخدم الجمر في شجرة التطوير")
+      : en?"This device could not save. Your gift is still here, try again.":"تعذّر الحفظ على الجهاز. هديتك ما زالت هنا، حاول مرة أخرى.";
+    if(kept)chime();
   };
   const more=get("hud-more");
   more.setAttribute("aria-label",en?"More controls":"خيارات إضافية");
