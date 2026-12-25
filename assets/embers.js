@@ -90,13 +90,17 @@ export const tree = {
   forge: { name: "حدّاد الشمس", effect: "رتبة إضافية لكل سلاح أسطوري", cost: 3, requires: "edge" },
   echo: { name: "صدى الوقت", effect: "تقليص انتظار المهارة ٨٪", cost: 4, requires: "bond", also: "forge" },
 };
+const emberKey = "wahaj-ii-embers";
+// The stored text each state was last read from or written as.
+const known = new WeakMap();
+export const count = (n, max = 1000000) => (Number.isSafeInteger(n) && n >= 0 && n <= max ? n : 0);
 export function readProgress(store) {
-  let raw;
+  let raw, text;
   try {
-    raw = JSON.parse(store.getItem("wahaj-ii-embers"));
+    text = store.getItem(emberKey);
+    raw = JSON.parse(text);
   } catch {}
   const points = raw?.points;
-  const count = (n, max = 1000000) => (Number.isSafeInteger(n) && n >= 0 && n <= max ? n : 0);
   const unlocked = count(raw?.unlocked);
   const state = {
     unlocked,
@@ -111,7 +115,26 @@ export function readProgress(store) {
     const level = raw?.levels?.[key];
     state.levels[key] = Number.isInteger(level) && level >= 0 && level <= 3 ? level : 0;
   }
+  known.set(state, text);
   return state;
+}
+// Takes over what another tab has stored since this state was read. While the record is untouched,
+// lost or damaged, memory stays: it may hold rewards the device refused. False: storage is unreadable.
+export function syncProgress(state, store) {
+  try {
+    const text = (store ?? localStorage).getItem(emberKey);
+    if (!text || text === known.get(state)) return true;
+    try {
+      if (!JSON.parse(text)?.levels) return true;
+    } catch {
+      return true;
+    }
+    Object.assign(state, readProgress({ getItem: () => text }));
+    known.set(state, text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 export function price(state, key) {
   const node = tree[key],
@@ -127,9 +150,11 @@ export function buy(state, key) {
   state.levels[key]++;
   return true;
 }
-export function saveProgress(state) {
+export function saveProgress(state, store) {
   try {
-    localStorage.setItem("wahaj-ii-embers", JSON.stringify(state));
+    const text = JSON.stringify(state);
+    (store ?? localStorage).setItem(emberKey, text);
+    known.set(state, text);
     return true;
   } catch {
     return false;

@@ -91,13 +91,14 @@ public final class Duel extends Activity {
         });
         setContentView(game);
         fullscreen();
-        // A second crash within a minute comes back with the light graphics mode.
+        // A second loss within a minute comes back with the light graphics mode.
         game.loadUrl(SITE+"index.html?lightapp=1"+(restarted?"&restarted=1":"")+(crashes>1?"&safe=1":""));
     }
     private void recover(boolean crashed){
         restarted=true;
         long now=SystemClock.elapsedRealtime();
-        if(crashed){
+        // A page killed in front of the player counts too, whatever the cause: low memory repeats.
+        if(crashed||visible){
             crashes=now-lastCrash<CRASH_WINDOW?crashes+1:1;
             lastCrash=now;
         }
@@ -106,7 +107,7 @@ public final class Duel extends Activity {
         if(crashes<4) startGame();
         else offerRestart();
     }
-    // Repeated crashes stop the automatic reload, so the phone never spins in a loop.
+    // Repeated losses stop the automatic reload, so the phone never spins in a loop.
     private void offerRestart(){
         Button again=new Button(this);
         again.setAllCaps(false);

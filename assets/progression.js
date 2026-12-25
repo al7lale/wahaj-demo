@@ -3,7 +3,7 @@ import {customize} from "./finery.js";
 import {operate} from "./gear.js";
 import {openPick} from "./prizes.js";
 import {trade,tidy} from "./wares.js";
-import {classes} from "./embers.js";
+import {classes,count} from "./embers.js";
 import {dayNumber,wardrobe} from "./journey.js";
 export const dawnKeys=["falcon","tayf","wameed","madar"];
 export const dailyCoins=[25,30,35,40,45,50,100];
@@ -17,6 +17,12 @@ export function profile(storage,clock=dayNumber){
   let data,blocked=false;
   function read(){
     const raw=storage.getItem(key);
+    if(!raw){
+      // Only a reset removes both copies. A lost main record alone comes back from the spare.
+      const spare=storage.getItem(backupKey);
+      if(spare)try{return parse(spare)}catch(error){if(error.newer)throw error}
+      return fresh();
+    }
     try{return parse(raw)}catch(error){
       // A save from a newer release is healthy, just not ours to replace.
       if(error.newer)throw error;
@@ -25,8 +31,10 @@ export function profile(storage,clock=dayNumber){
       return parse(spare);
     }
   }
+  function fresh(){
+    return {floor:1,chapter:1,memories:0,cleared:0,version:1,gems:0,owned:{},wear:{},coins:0,day:0,login:0,weapon:0,skill:0,unlocks:{},daily:{},peak:0};
+  }
   function parse(raw){
-    if(!raw)return {floor:1,chapter:1,memories:0,cleared:0,version:1,gems:0,owned:{},wear:{},coins:0,day:0,login:0,weapon:0,skill:0,unlocks:{},daily:{},peak:0};
     const s=JSON.parse(raw);
     if(s.version>1)throw Object.assign(Error("Save from a newer release"),{newer:true});
     if(s.version!==1||!s.daily||!s.unlocks)throw Error("Unexpected save");
@@ -44,7 +52,8 @@ export function profile(storage,clock=dayNumber){
     s.owned=Object.fromEntries(wardrobe.filter(item=>s.owned?.[item.id]===true).map(item=>[item.id,true]));
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>
       (Object.hasOwn(classes,job)||["sana","sakhr","nada"].includes(job))&&Number.isSafeInteger(id)&&(id>=0&&id<=1000000||s.owned[id])));
-    if(s.gift!==undefined&&!["day","streak","embers"].every(k=>integer(s.gift?.[k])))delete s.gift;
+    // The same limits as the ember record, or a settled day would read back as unpaid.
+    if(s.gift!==undefined&&!["day","streak","embers"].every(k=>count(s.gift?.[k])))delete s.gift;
     if(s.market!==undefined)s.market=tidy(s.market);
     s.weapon=Math.min(5,s.weapon);s.skill=Math.min(5,s.skill);
     return s;

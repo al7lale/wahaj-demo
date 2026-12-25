@@ -5,7 +5,7 @@ import {readFile} from "node:fs/promises";
 import {page} from "./dom.mjs";
 import {run,tick,saved} from "./harness.mjs";
 import {profile,backupKey} from "../assets/progression.js";
-import {readProgress} from "../assets/embers.js";
+import {readProgress,saveProgress,syncProgress} from "../assets/embers.js";
 import {claimGift,settleGift,giftOwed,daily} from "../assets/journey.js";
 import {bindPower} from "../assets/power-menu.js";
 import {resetGuest,accountAdapter} from "../assets/guest-save.js";
@@ -42,6 +42,22 @@ test("no good copy keeps saves locked, and a newer release's save is never repla
  const newer=JSON.stringify({version:2,coins:9});s.m.set(main,newer);s.m.set(backupKey,JSON.stringify({version:1,daily:{},unlocks:{}}));
  const old=profile(s);assert.ok(old.blocked);assert.equal(old.welcome(),false);assert.equal(s.m.get(main),newer);
 });
+test("a missing or empty main record comes back from the backup, never as a fresh profile",()=>{
+ for(const lose of [s=>s.m.delete(main),s=>s.m.set(main,"")]){
+  const s=device();profile(s).welcome();lose(s);
+  const p=profile(s);assert.equal(p.blocked,false);assert.equal(p.state.gems,500);
+  assert.equal(p.welcome(),false,"the one-time gift stays claimed");assert.ok(p.towerWin(1));
+  for(const k of [main,backupKey])assert.equal(JSON.parse(s.m.get(k)).gems,500);
+  // The same loss while the game is open.
+  lose(s);assert.ok(p.towerWin(2));assert.equal(JSON.parse(s.m.get(backupKey)).gems,500);
+  resetGuest(s);const clean=profile(s);assert.equal(clean.state.gems,0);assert.ok(clean.welcome(),"a reset starts over");
+ }
+});
+test("a lost main record with a damaged spare starts fresh, but a newer release's spare is protected",()=>{
+ const s=device();s.m.set(backupKey,"{");const p=profile(s);assert.equal(p.blocked,false);assert.ok(p.welcome());
+ const newer=JSON.stringify({version:2,coins:9});s.m.delete(main);s.m.set(backupKey,newer);
+ const old=profile(s);assert.ok(old.blocked);assert.equal(old.welcome(),false);assert.equal(s.m.get(backupKey),newer);
+});
 test("only a finished save reaches the backup, and a refused backup does not fail the save",()=>{
  const s=device(),p=profile(s);p.welcome();const good=s.m.get(backupKey);
  s.refuse.add(main);assert.equal(p.towerWin(1),false);assert.equal(s.m.get(backupKey),good);
@@ -58,9 +74,9 @@ test("a reset also erases the backup and the error list; a cloud save replaces t
 // ------------------------------------------------------------------ daily gift
 function gift(){
  const s=device();let day=100;
- const save=state=>{try{s.setItem(embers,JSON.stringify(state));return true}catch{return false}};
+ const save=state=>saveProgress(state,s),sync=state=>syncProgress(state,s);
  const open=()=>{const account=profile(s,()=>day),state=readProgress(s);
-  return {account,state,claim:()=>claimGift(state,account,save,day),settle:()=>settleGift(state,account,save)}};
+  return {account,state,claim:()=>claimGift(state,account,save,day,sync),settle:()=>settleGift(state,account,save,sync)}};
  return {s,open,next:(n=1)=>{day+=n},get day(){return day}};
 }
 test("a refused gift is not claimed, loses nothing and is paid exactly once afterwards",()=>{
@@ -93,6 +109,41 @@ test("a gift half paid by an older release still gives its embers, without payin
 test("a damaged gift note is ignored",()=>{
  const t=gift();for(const bad of [{day:"x"},7,null,{day:101,streak:1}]){
   t.s.m.set(main,JSON.stringify({version:1,daily:{},unlocks:{},gift:bad}));const g=t.open();assert.equal(giftOwed(g.state,g.account),null);assert.equal(g.account.blocked,false);
+ }
+});
+
+test("a stale tab never settles a paid gift over newer embers",()=>{
+ for(const act of ["settle","claim"]){
+  const t=gift(),stale=t.open();
+  t.s.refuse.add(embers);assert.equal(stale.claim(),false);t.s.refuse.clear(); // the note is waiting
+  const live=t.open();assert.ok(live.claim());live.state.points+=12;live.state.levels.heart=1;assert.ok(saveProgress(live.state,t.s));
+  assert.equal(live.state.points,13);const stored=t.s.m.get(embers);
+  assert.ok(stale[act]());assert.equal(t.s.m.get(embers),stored,act);
+  assert.deepEqual([stale.state.points,stale.state.lastDay,stale.state.levels.heart],[13,t.day,1],"the stale tab catches up");
+  assert.equal(t.open().account.state.coins,25);
+ }
+});
+test("a note still owed is added to the newest embers, and a tab sees gold claimed elsewhere",()=>{
+ const t=gift(),stale=t.open(),live=t.open();
+ live.state.points=12;assert.ok(saveProgress(live.state,t.s));
+ t.s.refuse.add(embers);assert.equal(live.claim(),false);t.s.refuse.clear();
+ assert.ok(stale.settle());const now=t.open();assert.deepEqual([now.state.points,now.state.streak,now.state.lastDay],[13,1,t.day]);
+ assert.ok(live.claim());assert.equal(t.open().state.points,13);assert.equal(t.open().account.state.coins,25);
+});
+test("embers the device refused stay in memory, and unreadable embers are never settled",()=>{
+ const t=gift(),g=t.open();assert.ok(g.claim());t.next();
+ t.s.refuse.add(embers);g.state.points+=5;assert.equal(saveProgress(g.state,t.s),false);t.s.refuse.clear();
+ assert.ok(g.claim());assert.equal(t.open().state.points,7);
+ const u=gift(),h=u.open();u.s.refuse.add(embers);assert.equal(h.claim(),false);u.s.refuse.clear();
+ const read=u.s.getItem;u.s.getItem=k=>{if(k===embers)throw Error("denied");return read(k)};
+ assert.equal(h.settle(),false);assert.ok(!u.s.m.has(embers));
+ u.s.getItem=read;assert.ok(h.settle());assert.equal(u.open().state.points,1);
+});
+test("a gift note obeys the same limits as the ember record",()=>{
+ for(const [note,kept] of [[{day:1e6,streak:1,embers:1},true],[{day:1000001,streak:1,embers:1},false],[{day:101,streak:1000001,embers:1},false],[{day:101,streak:1,embers:1000001},false]]){
+  const t=gift();t.s.m.set(main,JSON.stringify({version:1,daily:{},unlocks:{},gift:note}));
+  for(let i=0;i<3;i++)assert.ok(t.open().settle()); // three restarts
+  assert.equal(t.open().state.points,kept?1:0,JSON.stringify(note));
  }
 });
 
@@ -182,16 +233,40 @@ test("the error list keeps the last fifteen, survives a restart and never floods
  const s=device();let writes=0;const set=s.setItem;s.setItem=(k,v)=>{writes++;set(k,v)};
  const log=errorLog(s,()=>0);for(let i=0;i<20;i++)log.add("e"+i);
  assert.equal(log.list.length,errorLimit);assert.equal(errorLog(s).list.at(-1).text,"e19");
- writes=0;for(let i=0;i<1000;i++){log.add("loop a");log.add("loop b")}assert.ok(writes<=20,String(writes));
+ writes=0;for(let i=0;i<1000;i++){log.add("loop a");log.add("loop b")}assert.ok(writes<=21,String(writes)); // twenty by count, one for the changed order
  assert.match(log.summary(),/^loop b ×1000 /);
  s.refuse.add("*");log.add("still fine");s.m.set(errorKey,"{");assert.deepEqual(errorLog(s).list,[]);
  const e=new TypeError("bad");e.stack="TypeError: bad\n at f (https://host/private/assets/game.js?v=1:12:3)";
  assert.equal(describe(e),"TypeError: bad @game.js:12");
 });
+test("an old error that happens again is restored as the latest, also after a flood",()=>{
+ const s=device(),timers=[],log=errorLog(s,()=>0,fn=>timers.push(fn)),latest=()=>errorLog(s).list.at(-1).text;
+ for(const e of ["A","A","B","A"])log.add(e);
+ assert.equal(latest(),"A");assert.equal(errorLog(s).list.at(-1).n,3);
+ for(let i=0;i<50;i++){log.add("B");log.add("A")}
+ log.add("B");assert.equal(timers.length,1);timers.shift()();assert.equal(latest(),"B");
+ log.add("A");assert.equal(latest(),"A");
+});
 test("a failed start speaks both languages and never blames the network inside the app",()=>{
  const text=(kind,app)=>failureText(kind,app).flat().join(" ");
  assert.doesNotMatch(text("load",true),/connection|الاتصال|internet/i);assert.match(text("load",false),/connection/);
  for(const kind of ["load","graphics"])for(const app of [true,false]){assert.match(text(kind,app),/try again/);assert.match(text(kind,app),/حاول مرة أخرى/)}
+});
+test("Android: page losses in front of the player step down to light mode, then to the restart button",async()=>{
+ const java=await source("android/src/main/java/com/wahjstudio/wahj/Duel.java");
+ assert.match(java,/recover\(detail\.didCrash\(\)\)/);assert.match(java,/crashes>1\?"&safe=1"/);
+ // The method uses only syntax both languages share, apart from the type of now.
+ const body=java.match(/private void recover\(boolean crashed\)\{([\s\S]*?)\n    \}/)[1].replace("long now","let now");
+ const lose=new Function("p","crashed","with(p){"+body+"}");
+ const phone=visible=>{const p={visible,restarted:false,crashes:0,lastCrash:0,CRASH_WINDOW:60000,time:1e6,shown:[],SystemClock:{elapsedRealtime:()=>p.time},
+  startGame:()=>p.shown.push(p.crashes>1?"safe":"game"),offerRestart:()=>p.shown.push("button")};return p};
+ for(const crashed of [false,true]){
+  const p=phone(true);for(let i=0;i<4;i++){p.time+=5000;lose(p,crashed)}
+  assert.deepEqual(p.shown,["game","safe","safe","button"]);
+  p.time+=60000;lose(p,crashed);assert.equal(p.shown.at(-1),"game");
+ }
+ const hidden=phone(false);for(let i=0;i<9;i++)lose(hidden,false);
+ assert.equal(hidden.crashes,0,"the system may reclaim a hidden page freely");assert.deepEqual(hidden.shown,[]);
 });
 test("the Android wrapper survives a dead page and a changed screen",async()=>{
  const [java,manifest]=await Promise.all([source("android/src/main/java/com/wahjstudio/wahj/Duel.java"),source("android/src/main/AndroidManifest.xml")]);

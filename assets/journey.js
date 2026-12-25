@@ -1,4 +1,5 @@
 import { elementSigil } from "./sigils.js";
+import { syncProgress } from "./embers.js";
 // Local calendar days avoid resetting a streak around UTC midnight or daylight saving.
 export function dayNumber(now = new Date()) {
   return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
@@ -26,9 +27,13 @@ export function claim(state, day = dayNumber()) {
 // their own. The expedition save is written first and carries a note of the embers still owed,
 // so a refused or interrupted second write can always be finished, today or on a later day.
 export const giftOwed = (state, account) => account.state.gift?.day > state.lastDay ? account.state.gift : null;
-export function settleGift(state, account, save) {
+// Another tab may have paid the note or moved on, so both records are read again first.
+export function settleGift(state, account, save, sync = syncProgress) {
+  account.refresh();
+  const current = sync(state);
   const due = giftOwed(state, account);
   if (!due) return true;
+  if (!current) return false;
   const { points, streak, lastDay } = state;
   state.points += due.embers;
   state.streak = due.streak;
@@ -38,12 +43,11 @@ export function settleGift(state, account, save) {
   return false;
 }
 // True only when every part of today's gift is on the device.
-export function claimGift(state, account, save, day = dayNumber()) {
-  account.refresh();
-  if (!settleGift(state, account, save)) return false;
+export function claimGift(state, account, save, day = dayNumber(), sync = syncProgress) {
+  if (!settleGift(state, account, save, sync)) return false;
   const prize = daily(state, day);
   if (prize.claimed) return true;
-  if (account.login(prize.streak, prize.amount)) return settleGift(state, account, save);
+  if (account.login(prize.streak, prize.amount)) return settleGift(state, account, save, sync);
   if (account.blocked || account.state.login < day) return false;
   // An older release already paid today's gold but lost the embers. Finish that gift.
   const { points, streak, lastDay } = state;

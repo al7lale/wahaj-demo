@@ -8,21 +8,30 @@ export function describe(error,file="",line=0){
  const name=spot&&String(spot[0]).split(/[?#]/)[0].split("/").pop();
  return clean(name?message+" @"+name+":"+(spot[1]||0):message);
 }
-export function errorLog(storage,now=()=>Date.now()){
- let list=[];
+export function errorLog(storage,now=()=>Date.now(),later=fn=>setTimeout(fn,1000)){
+ let list=[],resting=false,waiting=false;
  try{
   const old=JSON.parse(storage.getItem(errorKey));
   if(Array.isArray(old))list=old.filter(e=>e&&typeof e.text==="string"&&Number.isFinite(e.at)).map(e=>({text:clean(e.text),at:e.at,n:e.n>0?e.n:1})).slice(-errorLimit);
  }catch{}
+ function write(){
+  waiting=false;
+  try{storage.setItem(errorKey,JSON.stringify(list))}catch{}
+ }
  return {
   get list(){return list},
   add(text){
    text=clean(text);
-   const seen=list.findIndex(e=>e.text===text),entry=seen<0?{text,n:0}:list.splice(seen,1)[0];
+   const seen=list.findIndex(e=>e.text===text),moved=seen>=0&&seen<list.length-1,entry=seen<0?{text,n:0}:list.splice(seen,1)[0];
    entry.n++;entry.at=now();list=[...list,entry].slice(-errorLimit);
    // An error repeated every frame must not write to storage every frame.
-   if(entry.n&(entry.n-1))return;
-   try{storage.setItem(errorKey,JSON.stringify(list))}catch{}
+   if(!(entry.n&(entry.n-1)))return write();
+   // An old error that is the newest again is saved at once. Errors that keep taking turns
+   // share one write a second, and the last of them is always written.
+   if(!moved)return;
+   if(resting){waiting=true;return}
+   write();resting=true;
+   later(()=>{resting=false;if(waiting)write()});
   },
   summary(){
    const e=list.at(-1);

@@ -726,14 +726,14 @@ test("tower gives thirty individual boss encounters and respects normal checkpoi
 });
 
 test("tower resumes after reload and fresh attempts protect the highest reached floor",()=>{
-  saved.delete("wahaj-expedition-v1");
+  saved.delete("wahaj-expedition-v1");saved.delete("wahaj-expedition-v1-backup");
   const g=run();g.startRun(false,false,true);
   g.debugSlay();g.advanceRound();assert.equal(g.wave,2);
   const h=run();h.startRun(false,false,true);
   assert.equal(h.wave,2);assert.equal(h.enemies[0].spire.floor,2);
   h.freshTower=true;h.startRun(false,false,true);assert.equal(h.wave,1);
   h.startRun(false,false,true);assert.equal(h.wave,2);
-  saved.delete("wahaj-expedition-v1");
+  saved.delete("wahaj-expedition-v1");saved.delete("wahaj-expedition-v1-backup");
 });
 test("tower attack warnings, damage ramps and response variety for every discipline",()=>{
   const g=run();g.startRun(false,false,true);
@@ -759,7 +759,7 @@ test("tower attack warnings, damage ramps and response variety for every discipl
     assert.ok(attacks.size>=3);
     g.debugSlay();g.advanceRound();
   }
-  saved.delete("wahaj-expedition-v1");
+  saved.delete("wahaj-expedition-v1");saved.delete("wahaj-expedition-v1-backup");
 });
 
 test("Dawn ranged hits store charge, close hits cannot, rail spends it",()=>{
@@ -786,7 +786,7 @@ test("Dawn movement uses bounds, no damage on a missed dash",()=>{
  }
 });
 test("protecting the shelter is required and the mirror zones alternate",()=>{
- saved.delete("wahaj-expedition-v1");
+ saved.delete("wahaj-expedition-v1");saved.delete("wahaj-expedition-v1-backup");
  const g=run();g.account.dawnWin(1);g.startRun(false,true,false,2);if(g.shard.steps)g.shard.index=3;
  const h=g.active();h.pos.set(4,0,0);h.hp-=20;const old=h.hp;
  tick(g,2);assert.ok(h.hp>old);g.shard.elapsed=5.1;h.cd=1;tick(g,6);assert.ok(h.cd<.85);
@@ -797,7 +797,7 @@ test("protecting the shelter is required and the mirror zones alternate",()=>{
 });
 
 test("boss idle spine never accumulates pose offsets after stepping",()=>{
-  saved.delete("wahaj-expedition-v1");
+  saved.delete("wahaj-expedition-v1");saved.delete("wahaj-expedition-v1-backup");
   const g=run();g.startRun(false,false,true);
   const foe=g.enemies[0];
   foe.ai="recover";foe.anim="idle";foe.walk=1;
@@ -820,7 +820,7 @@ test("tower punishes stationary button holds but allows dodging after a cue",()=
  Math.random=()=>.51;
  try{
    for(const job of ["warrior","heavy","archer","mage"]){
-     saved.delete("wahaj-expedition-v1");
+     saved.delete("wahaj-expedition-v1");saved.delete("wahaj-expedition-v1-backup");
      const g=run(job);g.startRun(false,false,true);
      const h=g.active(),b=g.enemies[0];
      b.pos.set(1.5,0,0);let frames=0;
@@ -828,14 +828,14 @@ test("tower punishes stationary button holds but allows dodging after a cue",()=
      assert.ok(b.moves>=1,job+" should see the first warning");
      assert.ok(h.hp<h.maxHp,job+" should not win unscathed by standing still");
    }
-   saved.delete("wahaj-expedition-v1");
+   saved.delete("wahaj-expedition-v1");saved.delete("wahaj-expedition-v1-backup");
    const g=run("heavy");g.startRun(false,false,true);
    tick(g,45);
    assert.ok(g.telegraphs.length>=1);
    const h=g.active();
    tick(g,76,{...idle,x:1});
    assert.equal(h.hp,h.maxHp);
- }finally{Math.random=orig;saved.delete("wahaj-expedition-v1")}
+ }finally{Math.random=orig;saved.delete("wahaj-expedition-v1");saved.delete("wahaj-expedition-v1-backup")}
 });
 test("roots bind normal foes and bark absorbs at most 28 before expiry",()=>{
  const g=run("roots"),h=g.active();g.clearCombat();
