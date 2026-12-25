@@ -4,11 +4,15 @@ export const masters=["سلطان الكثبان","سيد الصدى","حارس 
 const titles=["Dune Sultan","Echo Lord","Shard Warden","Eclipse King"];
 const hues=["#ffbd54","#c786ff","#56f5ff","#ff5030"];
 const point=(p,a,r)=>new V(p.x+Math.sin(a)*r,0,p.z+Math.cos(a)*r);
-export function arm(g,b,id){
- b.master=id;b.gauge=0;b.history=[];b.hue=new Color(hues[id]);
+// The name, colour and crest of a master. A recruited master keeps them, also after a restored save.
+export function crown(g,b,id){
+ b.master=id;b.hue=new Color(hues[id]);
  const name=(en?titles:masters)[id];b.title=name;
  if(!g.tower)b.name=name;
  g.emblem(b,id);
+}
+export function arm(g,b,id){
+ crown(g,b,id);b.gauge=0;b.history=[];
  if(id===2){
   for(const side of [-1,1]){
     // Keep both mouths of the narrow crossing free.

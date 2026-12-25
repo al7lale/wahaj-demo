@@ -58,12 +58,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  await p.tap('#btn-skill');await p.waitForTimeout(210);await snap(key);
  await p.tap('#leave-practice');await p.waitForSelector('#title.on');
  }
- await p.tap('#start');await p.waitForFunction(()=>inspectRun().mode==='playing');
- await p.keyboard.down("KeyD");await p.waitForFunction(()=>inspectRun().recording.frames.length>=43);
- await p.keyboard.up("KeyD");await p.tap('#btn-pause');await p.tap('#retitle');
- await p.tap('#trace');await choose(0);
- await p.waitForFunction(()=>inspectRun().echo?.elapsed>2.35);await snap('echo');
- await p.evaluate(()=>inspectRun().debugSlay());await p.waitForSelector('#end.on');
+ // The Mirror hero opens with the Mirror forest; the old mirror trace button is gone.
+ assert.equal(await p.locator('#trace').count(),0);
+ assert.equal(await p.locator('[data-key="mirror"].locked').count(),0);
  assert.deepEqual(errors,[]);console.log('Dawn PASS');
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

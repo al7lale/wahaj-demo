@@ -2,6 +2,7 @@ import {openTrail,walk} from "./trail.js";
 import {ie as Color,R as Vec} from "./three-runtime.js";
 import {en} from "./locale.js";
 import {plate} from "./dawn-scenes.js";
+import {chip,dressCard} from "./boost-art.js";
 const say=(ar,eng)=>en?eng:ar;
 export const chapters=[
  ["gold",0,"rectangle","escort","القرية الخافتة","اتبع الماسة الذهبية بين الديار. افتح الطريق وأعد الطفلة إلى المنارة.","Dim village","Follow the diamond and guide the child to the beacon."],
@@ -56,8 +57,8 @@ export function mirror(g,boss){
  boss.name=say("حارس المرآة","Mirror warden");
  if(!g.shard?.found)return;
  g.narrate?.(boss.name,say("أحرس آخر ذكرى لأختي. هل تعيدها إليّ؟","I guard my sister’s last memory. Will you return it?"),memories[1],[
- [say("هدّئه · درع الزمرد","Soothe · Emerald plate"),()=>{g.shard.peace=true;g.recruitBoss(boss)}],
- [say("اقبل المبارزة","Duel"),()=>{}]
+ [say("هدّئه · درع الزمرد","Soothe · Emerald plate"),()=>{g.shard.peace=true;g.recruitBoss(boss)},{icon:"ally"}],
+ [say("اقبل المبارزة","Duel"),()=>{},{icon:"attack"}]
  ]);
 }
 function scene(g,decision,onExit){
@@ -94,8 +95,8 @@ export function finishChapter(g,skipScene=false){
  };
  if(g.wave<4)return done(g.shard?.peace?"peace":"fight");
  g.narrate?.(say("عودة التوازن","Balance returns"),say("راوي المنارات — كيف نحفظ النصفين؟","Keeper — How shall we keep both halves?"),say("رجوع: وزّع النور","Back: share the light"),[
- [say("وزّع النور على البيوت","Share the light"),()=>done("share")],
- [say("احرس الليل مع المرآة","Guard the night"),()=>done("watch")]
+ [say("وزّع النور على البيوت","Share the light"),()=>done("share"),{icon:"sun"}],
+ [say("احرس الليل مع المرآة","Guard the night"),()=>done("watch"),{icon:"night"}]
  ],null,()=>done("share",true));
 }
 export function bindDawn(game,start){
@@ -113,14 +114,20 @@ export function bindDawn(game,start){
  }
  dialog.oncancel=e=>{e.preventDefault();settle()};
  dialog.onclose=()=>{if(!dialog.open)settle()};
+ // An option may carry a look {icon,number,note,tint,small}: it becomes a picture card.
+ // The goal line may be a list of chips [icon,value,label] instead of a sentence.
  game.narrate=(title,speech,goal,options,art,dismiss)=>{
    const page=current={dismiss};
-   dialog.querySelector("svg")?.remove();dialog.classList.toggle("cinematic",!!art);
+   dialog.querySelector(":scope>svg")?.remove();dialog.classList.toggle("cinematic",!!art);
+   dialog.classList.toggle("illustrated",options.some(o=>o[2]));
    if(art)dialog.insertAdjacentHTML("afterbegin",art);
    game.reading=true;
-   by("chron-name").textContent=title;by("chron-speech").textContent=speech;by("chron-goal").textContent=goal;
-   by("chron-actions").replaceChildren(...options.map(([label,fn])=>{
-     const b=document.createElement("button");b.textContent=label;
+   by("chron-name").textContent=title;by("chron-speech").textContent=speech;
+   by("chron-goal").replaceChildren(...Array.isArray(goal)?goal.map(x=>chip(...x)):goal?[goal]:[]);
+   by("chron-actions").replaceChildren(...options.map(([label,fn,look])=>{
+     const b=document.createElement("button");
+     if(look){dressCard(b,look,label);b.classList.toggle("small",!!look.small);b.disabled=!!look.disabled}
+     else b.textContent=label;
      b.onclick=()=>{if(page===current)settle(fn)};return b;
    }));
    dialog.showModal();dialog.scrollTop=0;

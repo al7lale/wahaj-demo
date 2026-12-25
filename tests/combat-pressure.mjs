@@ -8,7 +8,7 @@ for(const hero of Object.keys(classes)){
  let seed=217;
  Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  saved.clear();const g=run(hero);
- g.nextRunSeed=93;g.startRun(false,false,false,0,null,"rush");
+ g.nextRunSeed=93;g.startRun(false,false,false,0,"rush");
  const h=g.active();assert.equal(h.job,hero);
  let steps=0,max=0;
  const rounds=[];

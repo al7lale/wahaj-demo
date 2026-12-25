@@ -68,15 +68,19 @@ const powers={
  volcano:["Lava Rain","Call down exploding meteors."],gravity:["Gravity Well","Pull enemies inward before an explosion."]
 };
 export function localize(classes,arts,tree) {
-  const language=document.getElementById("language");
-  language.value=en?"en":"ar";
-  language.onchange=()=>{
-    const url=new URL(location.href);
-    try {localStorage.setItem("wahaj-language",language.value)}catch{}
-    url.searchParams.set("lang",language.value);
-    url.searchParams.set("languageChange","1");
-    location.replace(url.href);
-  };
+  for(const button of document.querySelectorAll("#language [data-language]")){
+    const lang=button.dataset.language,active=lang===(en?"en":"ar");
+    button.classList.toggle("on",active);
+    button.setAttribute("aria-pressed",String(active));
+    button.onclick=()=>{
+      if(active)return;
+      const url=new URL(location.href);
+      try {localStorage.setItem("wahaj-language",lang)}catch{}
+      url.searchParams.set("lang",lang);
+      url.searchParams.set("languageChange","1");
+      location.replace(url.href);
+    };
+  }
   if(!en)return;
   for(const [key,data] of Object.entries(classes))[data.name,data.skill,data.line]=roles[key];
   for(const art of arts)[art.name,art.line]=powers[art.id];

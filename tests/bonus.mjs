@@ -10,7 +10,7 @@ function play(bots=0,n=1){
  saved.clear();
  const g=run();g.bonusRandom=()=>0;
  if(bots)new Party(g,partyAPI(g),["warrior","ninja","mage","heavy"].slice(0,bots+1),0,true,false,[],"power1");
- else g.startRun(false,false,false,0,null,"power1");
+ else g.startRun(false,false,false,0,"power1");
  if(n!==1){
    g.clearCombat();g.wave=n;g.killGoal=g.goalFor(n);g.applyRound(n);g.fillMobs();
  }

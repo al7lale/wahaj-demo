@@ -50,7 +50,7 @@ test("solo adventure and power retain their respective healing rules",()=>{
  g.advanceRound();
  assert.equal(g.active().hp,10+Math.ceil(.2*g.active().maxHp));
  g.wave=5;g.advanceRound();assert.equal(g.active().hp,g.active().maxHp);
- g.startRun(false,false,false,0,null,"power1");
+ g.startRun(false,false,false,0,"power1");
  const h=g.active();
  h.hp=10;g.wave=5;next(g);
  assert.equal(h.hp,10+h.maxHp*.18);

@@ -74,18 +74,23 @@ export function setupMarket(game,redraw){
   }
 
   // -------------------------------------------------------- hero preview
-  let studio,frame=0,last=0,angle=.35;
+  let studio,frame=0,last=0,angle=.35,idle=0;
   function stop(){cancelAnimationFrame(frame);frame=0;studio?.dispose();studio=null}
-  function stage(wear){
+  // fit: a costume or accessory being tried on. The hero stays put and looks around instead of spinning.
+  function stage(wear,fit){
     stop();
-    studio=game.gearStudio(canvas,loadout(bag(wallet.state,game.discipline)).parts,game.discipline,wear);
+    studio=game.gearStudio(canvas,fit?[]:loadout(bag(wallet.state,game.discipline)).parts,game.discipline,wear,fit);
+    if(fit){angle=front?.3:.3+Math.PI;idle=0}
     last=performance.now();studio.render(angle,.03);
     const spin=now=>{
       if(!dialog.open||!studio)return stop();
       if(now-last>=48){
         const dt=Math.min(.1,(now-last)/1000);last=now;
         // Leave the renderer alone while another window covers the market.
-        if(!document.querySelector("#armory[open],#chests[open]")){if(!calm())angle+=dt*.45;studio.render(angle,dt)}
+        if(!document.querySelector("#armory[open],#chests[open]")){
+          if(!calm()){if(fit)idle+=dt;else angle+=dt*.45}
+          studio.render(angle,dt,fit?Math.sin(idle*1.4)*.34:0);
+        }
       }
       frame=requestAnimationFrame(spin);
     };
@@ -99,24 +104,23 @@ export function setupMarket(game,redraw){
   const turnLabel=()=>get("turn-fit").setAttribute("aria-label",front?txt("شاهد الظهر","Back view"):txt("شاهد الأمام","Front view"));
   const title=text=>{get("fit").querySelector("h3").textContent=text};
   function inspect(id){
-    stop();detail=id;
+    detail=id;
     const style=catalog.find(item=>item.id===id);
     for(const card of main.querySelectorAll(".look"))card.classList.toggle("preview",card.dataset.style===id);
-    canvas.finishing={slot,id};
     title(classes[game.discipline].name+" · "+(style?label(style):txt("الأصل","Original")));turnLabel();
-    game.previewOutfit(canvas,game.discipline,wallet.equipped(game.discipline,game.progress),front,slot==="lens");
+    stage(undefined,{finishing:{slot,id},portrait:slot==="lens"||slot==="hat"});
   }
   function show(id){
-    stop();canvas.finishing=null;previewId=id;
+    previewId=id;
     for(const card of main.querySelectorAll(".look"))card.classList.toggle("preview",+card.dataset.id===id);
     const item=id>0?costume(id):wardrobe.find(x=>x.id===id);
     title(classes[game.discipline].name+" · "+(item?(en?(item.en||"Adventure "+id):item.name):txt("الزي الأصلي","Original")));turnLabel();
-    game.previewOutfit(canvas,game.discipline,id,front);
+    stage(undefined,{suit:id});
   }
   get("turn-fit").onclick=()=>{
     front=!front;
-    if(studio){angle+=Math.PI;turnLabel()}
-    else slot==="suit"?show(previewId):inspect(detail);
+    if(!studio)return;
+    angle+=Math.PI;turnLabel();studio.render(angle,.03);
   };
 
   // ------------------------------------------------- before → after sheet
@@ -404,7 +408,7 @@ export function setupMarket(game,redraw){
       row(txt("أعلى طابق","Best floor"),state.peak+"/30  ·  "+txt("١٥ عملة لكل زعيم برج، ٥ في المغامرة","15 coins per tower boss, 5 in adventure"));
       row(txt("أكمل مهام اليوم","Complete today’s quests"),(state.daily.bonus?"✓ ":"")+"20 ◆");
       for(const [id,ar,eng] of [
-        ["roots","خاتمة شظايا الفجر","Dawn ending"],["tide","الطابق ٥","Floor 5"],["mirror","تحدّي المرآة","Mirror duel"],
+        ["roots","خاتمة شظايا الفجر","Dawn ending"],["tide","الطابق ٥","Floor 5"],["mirror","غابة المرايا","Mirror forest"],
         ["tayf","مدينة الرماد","Ash city"],["wameed","ذكريات الفجر الأربع","Four memories"],["madar","الطابق ٣٠","Floor 30"]])
         row(classes[id].name,txt(ar,eng),available(game,id)?"✓":"🔒");
       const buy=(id,cost)=>()=>settle(wallet.buy(id,cost),()=>{say(txt("تم الشراء","Purchased"));game.tone?.(.3,440,1320,"triangle",.09)});
@@ -419,7 +423,7 @@ export function setupMarket(game,redraw){
           level===5?"✓":cost+" ◈",level<5&&state.coins>=cost?buy(id,cost):null);
       }
       row(txt("اللعب دون اتصال","Offline play"),txt("المكافآت من اللعب فقط. لا توجد مشتريات بمال حقيقي.","Earn rewards through play. There are no real-money purchases."));
-      row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدّمك وآخر مسار حركة لتحدّي المرآة على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress and your last echo path locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
+      row(txt("الخصوصية","Privacy"),txt("نسخة أندرويد تحفظ تقدّمك على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة.","The Android build stores progress locally. Clearing app data erases it. No data is collected or sent to a server in this build."));
     }
   };
   function row(name,line,action,click){

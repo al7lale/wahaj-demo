@@ -6,11 +6,16 @@ import {available,dailyCoins} from "./progression.js";
 import {setupMarket} from "./market.js";
 import {sheet} from "./wares.js";
 import {en,tr} from "./locale.js";
+import {boost,dressCard,chip} from "./boost-art.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
 import { dayNumber, claim, daily, costume, icon } from "./journey.js";
 const get = (id) => document.getElementById(id);
+// Picture, number and two words for each branch of the ember tree.
+const gains={heart:["health","+8%","صحة البطل","Hero health"],edge:["attack","+7%","قوة الضربات","Hit damage"],bond:["allyhp","+15%","صحة الحلفاء","Ally health"],
+  forge:["forge","+1","سلاح أسطوري أقوى","Stronger legendary"],echo:["cooldown","−8%","انتظار المهارة","Skill waiting"]};
 export function setupLobby(game, ult, preferences, applyQuality, chime) {
   const state = game.progress;
+  for(const row of document.querySelectorAll("#stats [data-pic]"))row.insertAdjacentHTML("afterbegin",boost(row.dataset.pic));
   get("story").textContent=en?"Forge story":"قصة المسبك";
   get("story").title=en?"Finish three chapters to unlock the Gunner":"أكمل ثلاثة فصول لفتح رامي البازوكا";
   const remember = () => {
@@ -30,7 +35,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     madar:["تغلّب على زعيم الطابق ٣٠.","Beat tower floor 30."],
     roots:["أعد التوازن في نهاية شظايا الفجر.","Restore balance at the end of Dawn Shards."],
     tide:["تغلّب على زعيم الطابق الخامس.","Beat tower floor 5."],
-    mirror:["العب ٤ ثوانٍ في المغامرة، ثم عُد واهزم خصم تحدّي المرآة.","Play 4s of adventure, return and win the Mirror duel."]
+    mirror:["أنقذ غابة المرايا في شظايا الفجر.","Rescue the Mirror forest in Dawn Shards."]
   };
   get("lock-close").textContent=en?"Back":"عودة";
   get("lock-close").onclick=()=>lock.close();
@@ -132,7 +137,12 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     get("days").replaceChildren();
     [1, 1, 2, 1, 2, 2, 4].forEach((amount, i) => {
       const cell = document.createElement("div");
-      cell.textContent = i < prize.slot || (i === prize.slot && prize.claimed) ? "✓" : "+" + amount;
+      // The seventh day also pays gems, so it shows the gem instead of the ember.
+      const got = i < prize.slot || (i === prize.slot && prize.claimed);
+      cell.innerHTML = boost(got ? "done" : i === 6 ? "gems" : "ember") + "<b></b><small></small>";
+      cell.children[1].textContent = got ? "✓" : "+" + amount;
+      cell.children[2].textContent = i + 1;
+      if (got) cell.className = "got";
       if (i === prize.slot) cell.className = "today";
       get("days").append(cell);
     });
@@ -190,19 +200,24 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     }
     gifts();
     showPoints();
-    get("wallet").textContent = (en?"Embers · ":"رصيد الجمر · ") + state.points;
+    get("wallet").replaceChildren(chip("ember",state.points,en?"Embers":"جمرة"));
     get("secret").textContent = en ? (state.secret?"Perfect dodges restore your skill and boost damage.":"Hidden talent · Perfectly dodge three times in one run.") : state.secret
       ? "رجع الزمن مفتوح · التفادي المثالي يعيد المهارة ويزيد الضرر"
       : "موهبة خفية · أتقن التفادي ثلاث مرات في محاولة واحدة";
     const mastery=get("mastery"),job=game.discipline,level=game.account.mastery(job);
     mastery.disabled=!level.cost||level.xp<level.cost;
-    mastery.textContent=classes[job].name+" · "+(en?"Skill mastery ":"إتقان المهارات ")+level.rank+"/5 · "+(level.cost?level.xp+"/"+level.cost+" XP":(en?"Max":"مكتمل"));
+    mastery.replaceChildren();
+    const heading=document.createElement("span");heading.className="mastery-name";
+    heading.textContent=classes[job].name+" · "+(en?"Skills ":"المهارات ")+level.rank+"/5";
+    mastery.insertAdjacentHTML("afterbegin",boost("bolt"));mastery.append(heading);
+    const gain=document.createElement("span");gain.className="chips";
+    gain.append(chip("attack","+4%",en?"Damage":"ضرر"),chip("cooldown","−3%",en?"Waiting":"انتظار"));
     const note=document.createElement("small");
-    note.textContent=en?"Solo · +40 XP per boss, +10 every 5 kills. Upgrade both skills: +4% damage, −3% cooldown per rank.":"فردي · ٤٠ خبرة للزعيم و١٠ لكل ٥ قتلات. طوّر المهارتين: ضرر +٤٪ وانتظار أقل ٣٪ لكل رتبة.";
+    note.textContent=level.cost?level.xp+"/"+level.cost+" XP · "+(en?"boss +40":"الزعيم +٤٠"):(en?"Max":"مكتمل");
     const xp=document.createElement("progress");
     xp.max=level.cost||1;xp.value=level.cost?level.xp:1;
     xp.setAttribute("aria-label","XP");
-    mastery.append(xp,note);
+    mastery.append(xp,gain,note);
     mastery.onclick=()=>{if(game.account.train(job))chime();redraw();if(game.account.blocked)get("wallet").textContent=tr("تعذّر الحفظ الدائم")};
     get("branches").replaceChildren();
     for (const [key, node] of Object.entries(tree)) {
@@ -211,9 +226,21 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
         rank = state.levels[key];
       choice.disabled = cost === null || state.points < cost;
       const needs = [node.requires, node.also].filter((k) => k && !state.levels[k]).map((k) => tree[k].name);
-      const status = rank === 3 ? (en?"Max":"مكتمل") : needs.length ? (en?"Requires ":"يتطلّب ") + needs.join(en?" & ":" و ") : (en?"Cost · ":"الكلفة · ") + cost;
-      choice.innerHTML =
-        node.name + " " + rank + "/3<small>" + node.effect + "</small><small>" + status + "</small>";
+      const [icon, number, ar, eng] = gains[key];
+      dressCard(choice, { icon, number }, node.name);
+      choice.title = node.effect;
+      const what = document.createElement("small");
+      what.textContent = en ? eng : ar;
+      const pips = document.createElement("i");
+      pips.className = "pips";
+      pips.setAttribute("role", "img");
+      pips.setAttribute("aria-label", rank + "/3");
+      pips.innerHTML = [0, 1, 2].map((n) => '<i class="' + (n < rank ? "on" : "") + '"></i>').join("");
+      const status = document.createElement("em");
+      if (rank === 3) status.textContent = en ? "Max" : "مكتمل";
+      else if (needs.length) (status.innerHTML = boost("lock")), status.append(needs.join(" + "));
+      else (status.innerHTML = boost("ember")), status.append(cost);
+      choice.append(what, pips, status);
       choice.onclick = () => {
         if (!buy(state, key)) return;
         chime();

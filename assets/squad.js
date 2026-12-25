@@ -13,7 +13,7 @@ const titles=[
  ["اندفاع مزدوج","Twin rush"],["حصار النخبة","Elite siege"]
 ];
 export function planFor(g,n){
- if(n<6||g.training||g.story||g.tower||g.echo||g.trial&&!g.trial.power)return null;
+ if(n<6||g.training||g.story||g.tower||g.trial&&!g.trial.power)return null;
  const step=Math.floor((n-1)/5),index=step>6?3+(step-7)%3:step-1;
  return {step,index,roles:plans[index],title:titles[index],next:0,flank:1,shot:1};
 }

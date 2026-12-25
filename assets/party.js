@@ -145,7 +145,7 @@ export class Party {
     this.events = [];
     this.roster = roster;
     this.players = [];
-    game.startRun(false,false,false,0,null,bots||game.authoritative&&!replica?route:null,true);
+    game.startRun(false,false,false,0,bots||game.authoritative&&!replica?route:null,true);
     if (slot || replica) game.clearCombat();
     game.party = this;
     for (const [index, job] of roster.entries()) {
@@ -531,7 +531,7 @@ export class Party {
         (g.legend?.element !== relic || g.legend?.tier !== rank))
       g.equipLegend(relic, rank);
     g.bannerT = 0;
-    if (frame.banner) g.banner(frame.banner.kicker, frame.banner.big, frame.banner.sub, 1);
+    if (frame.banner) g.banner(frame.banner.kicker, frame.banner.big, frame.banner.sub, 1, frame.banner.icon);
     if (frame.paused) g.banner("الفريق", "توقّف مؤقت", "بانتظار المضيف", 1);
     const keep = new Set();
     g.enemies = [];

@@ -104,8 +104,8 @@ const garments={hat:hats,lens:lenses,mitt:mitts,blade:blades,flash:strikes};
 // ------------------------------------------------------------------ frame
 let serial=0;
 const memo=new Map();
-function tile(name,drawing,{tint="#ffc56b",cloth="#5a6e90",rarity=0}){
-  const color=rarities[rarity].color,used=(k,body)=>body.includes("PAINT_"+k+")");
+function tile(name,drawing,{tint="#ffc56b",cloth="#5a6e90",rarity=0,color=rarities[rarity].color}){
+  const used=(k,body)=>body.includes("PAINT_"+k+")");
   const body=drawing();
   const accents={a:[mix(tint,"#ffffff",.62),tint,mix(tint,"#170826",.48)],c:[mix(cloth,"#ffffff",.34),cloth,mix(cloth,"#0a0618",.42)],d:[tint,mix(tint,"#170826",.5),"#170826"]};
   const defs=Object.entries({...paints,...accents}).filter(([k])=>used(k,body)).map(([k,list])=>linear(k,list)).join("");
@@ -124,6 +124,8 @@ function icon(name,drawing,look){
   if(!memo.has(key))memo.set(key,tile(name,drawing,look));
   return memo.get(key).replaceAll("PAINT_","ware"+(++serial)+"_");
 }
+// Equipment uses the same frame with its own six rarity colours.
+export {icon as framed};
 export const wareIcon=id=>icon(id,drawings[id],ware(id));
 export const forgeIcon=(id,rank)=>icon("forge-"+id,drawings["forge-"+id],{tint:id==="weapon"?"#ff9a3c":"#58c8ff",rarity:Math.min(3,Math.floor(rank*.8))});
 // Coins decide the tier of a cosmetic, so price and frame always agree.

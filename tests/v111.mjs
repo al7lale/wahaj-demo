@@ -13,11 +13,11 @@ function recruit(){
   game.advanceRound();
   return {game,boss};
 }
-test("possessed solo spirit renders through every ancestor, white ring, both cooldowns, 420ms protection",()=>{
+test("possessed solo ally renders through every ancestor, white ring, both cooldowns, 420ms protection",()=>{
   const {game:g,boss:b}=recruit();
-  assert.ok(b.spirit&&b.spirit.visible&&!b.pose.visible);
+  assert.ok(b.pose.visible&&b.rig.visible);
   g.kill(g.active());g.chooseSoul(b.uid);g.poseAll(.016);
-  assert.equal(g.pilot(),b);assert.ok(!b.spirit.visible);
+  assert.equal(g.pilot(),b);assert.ok(b.scale<=1.36);
   let meshes=0;
   b.rig.traverseVisible(m=>{if(m.isMesh)meshes++});
   assert.ok(meshes>0);

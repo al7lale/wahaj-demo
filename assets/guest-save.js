@@ -2,6 +2,7 @@
 // and live entities never enter sync. Treat currency, purchases and XP as one ledger.
 export const version="1.2.0";
 const keys=["wahaj-expedition-v1","wahaj-ii-embers","wahaj-best","wahaj-forge-v1","wahaj-journey-v1"];
+// wahaj-trace-v1 belongs to a removed mode. Older installs may still hold it, so a reset clears it.
 const localOnly=["wahaj-season-1","wahaj-trace-v1","wahaj-profile","wahaj-friendly-podium-1","wahaj-open"];
 const read=(storage,list)=>Object.fromEntries(list.map(k=>[k,storage.getItem(k)??null]));
 function apply(storage,records){

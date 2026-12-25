@@ -14,7 +14,7 @@ function round(g,n){
 function make(count,power=true){
  saved.clear();const g=run(),route=power?"power1":null;
  if(count)new Party(g,partyAPI(g),["warrior","ninja","heavy","mage"].slice(0,count+1),0,true,false,[],route);
- else g.startRun(false,false,false,0,null,route);
+ else g.startRun(false,false,false,0,route);
  return g;
 }
 test("fifth to sixth across solo and every bot count, power and normal",()=>{

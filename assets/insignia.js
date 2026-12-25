@@ -94,8 +94,11 @@ export function forge(){
 
 // Tapered locks sit below the circlet. Keep the face and the weapon side clear.
 const customHat=new Set(["lancer","watar","falcon","dragon","shadow","tayf","wameed","roots","tide","mirror","madar","archer","gunner"]);
-function headdress(job,{lathe,jewel,quad,sun}){
+// covered: a wardrobe hat replaces the built-in headgear, so only hair below the brow stays.
+// glasses: ornaments that hang over the eyes step aside for eyewear.
+function headdress(job,{lathe,jewel,quad,sun},{covered=false,glasses=false}={}){
   const [base,tint,n]=guilds[job];
+  if(covered&&job!=="shadow"&&job!=="watar")return;
   if(job==="lancer"){
     const hair=0x392023;
     lathe(0,0,0,1.14,[[.83,.711,hair],[1.121,.61,0x542b20],[1.32,.387,hair],[1.367,0,0x492621]],12);
@@ -118,11 +121,15 @@ function headdress(job,{lathe,jewel,quad,sun}){
   if(job==="shadow"){
     // Enclosed hood with a faceted mask, visible even from the side.
     const voidBlack=0x060311,hood=0x21152f,silver=0xac98d2;
-    lathe(0,0,-.015,1.09,[[-.23,.44,deep],[-.075,.833,hood],[.57,.865,hood],[.96,.741,0x29183d],[1.27,.462,hood],[1.62,0,0x342051]],12);
+    lathe(0,0,-.015,1.09,covered?[[-.23,.44,deep],[-.075,.833,hood],[.5,.82,hood],[.72,.66,0x29183d],[.8,0,hood]]:
+      [[-.23,.44,deep],[-.075,.833,hood],[.57,.865,hood],[.96,.741,0x29183d],[1.27,.462,hood],[1.62,0,0x342051]],12);
+    const peak=covered?.66:.93;
     for(const d of [-1,1]){
-      quad([0,.93,1.008],[.72*d,.43,.657],[.65*d,-.096,.69],[0,-.21,1.02],voidBlack);
-      quad([0,1.52,.25],[.84*d,.55,.424],[.72*d,.43,.657],[0,.93,1.008],hood);
-      quad([0,.981,1.015],[.755*d,.45,.667],[.75*d,.39,.67],[0,.897,1.024],silver);
+      quad([0,peak,1.008],[.72*d,.43,.657],[.65*d,-.096,.69],[0,-.21,1.02],voidBlack);
+      if(!covered){
+        quad([0,1.52,.25],[.84*d,.55,.424],[.72*d,.43,.657],[0,.93,1.008],hood);
+        quad([0,.981,1.015],[.755*d,.45,.667],[.75*d,.39,.67],[0,.897,1.024],silver);
+      }
       quad([0,-.18,1.085],[.535*d,.078,.81],[.475*d,.309,.86],[0,.11,1.073],0x3e3158);
       quad([0,-.165,1.091],[.064*d,-.08,1.066],[.084*d,.172,1.055],[0,.266,1.095],silver);
       quad([.115*d,.357,1.003],[.357*d,.389,.908],[.526*d,.578,.802],[.214*d,.461,.977],0xe278ff);
@@ -135,13 +142,14 @@ function headdress(job,{lathe,jewel,quad,sun}){
     jewel(0,.52,-.977,.137,.234,.039,silver);
     jewel(0,.52,-1.01,.082,.152,.027,0xbc56ff);
     lathe(0,0,0,1.1,[[-.27,.45,deep],[-.157,.705,0x561688],[-.09,.741,0x8f3bc2],[-.052,.704,0x35154e]],12);
+    if(covered)return;
     jewel(0,.913,1.034,.212,.323,.082,silver);
     jewel(0,.913,1.112,.124,.21,.065,0xae34ff);
     return;
   }
   if(job==="watar"){
-    lathe(0,0,0,1.1,[[.59,.73,deep],[.64,.79,gold],[.7,.795,gold],[.91,.812,base],[1.11,.726,0xdb1842],[1.22,.61,base,.084],[1.33,.41,0xd4284e,.12],[1.39,0,base,.225]],14);
-    for(const d of [-1,1]){
+    if(!covered)lathe(0,0,0,1.1,[[.59,.73,deep],[.64,.79,gold],[.7,.795,gold],[.91,.812,base],[1.11,.726,0xdb1842],[1.22,.61,base,.084],[1.33,.41,0xd4284e,.12],[1.39,0,base,.225]],14);
+    if(!covered)for(const d of [-1,1]){
       for(let j=0;j<5;j++){
         const x=d*(.51+j*.073),y=.79-j*.04;
         lathe(x,y,.37,1.05,[[0,.08,gold],[.18,.132,0xfae3db,.163*d],[.35,.099,0xfff6ed,.274*d],[.84-j*.074,0,light,.39*d]],6);
@@ -156,13 +164,14 @@ function headdress(job,{lathe,jewel,quad,sun}){
     // Gold headband at the nape, above two flowing wine-coloured locks.
     for(const d of [-1,1]){
       lathe(.23*d,-.59,-.632,1.03,[[0,0,base,.21*d],[.42,.194,0x701732,-.07*d],[.86,.25,0x4b152e,.023*d],[1.32,.188,0x641530]]);
-      jewel(.22*d,.57,-.872,.246,.101,.051,gold);
+      if(!covered)jewel(.22*d,.57,-.872,.246,.101,.051,gold);
     }
+    if(covered)return;
     jewel(0,.562,-.931,.112,.178,.067,0xe62245);
     lathe(0,0,0,1.12,[[.82,.787,base],[.87,.831,0xe43256],[1.014,.785,base,.07],[1.12,.614,0x951330,.112]],16);
     jewel(0,.726,.911,.173,.267,.072,gold);
     jewel(0,.726,.968,.114,.182,.083,0xf41149);
-    jewel(0,.427,.904,.041,.068,.056,gold);
+    if(!glasses)jewel(0,.427,.904,.041,.068,.056,gold);
     return;
   }
   if(job==="falcon"){
@@ -203,9 +212,9 @@ function headdress(job,{lathe,jewel,quad,sun}){
   }
   lathe(0,0,0,1,[[.48,.735,deep],[.54,.745,gold],[.72,.703,base],[1.015,.609,base],[1.23,0,base]],12);
   if(job==="wameed"){
-    lathe(0,0,0,1.025,[[.28,.753,deep],[.34,.777,deep],[.45,.784,tint],[.55,.756,deep]],12);
+    if(!glasses)lathe(0,0,0,1.025,[[.28,.753,deep],[.34,.777,deep],[.45,.784,tint],[.55,.756,deep]],12);
     for(const d of [-1,1])jewel(d*.68,.61,.1,.132,.319,.23,gold);
-    jewel(0,.40,.822,.24,.094,.055,0x40ffff);
+    if(!glasses)jewel(0,.40,.822,.24,.094,.055,0x40ffff);
     return;
   }
   if(job==="madar"){
@@ -220,38 +229,40 @@ function headdress(job,{lathe,jewel,quad,sun}){
   }
   sun(0,.603,.74,.201,n,tint);
 }
-function locks(job,long){
-  const parts=forge();
+function locks(job,long,look={}){
+  const parts=forge(),{covered=false,glasses=false}=look;
   const {lathe,jewel,finish}=parts;
-  if(customHat.has(job))headdress(job,parts);
+  if(customHat.has(job))headdress(job,parts,look);
   // Head-socket details join the existing hair mesh, even on low quality.
   const [cloth,gem]=guilds[job], {sun,quad}=parts;
   if(job==="warrior"){
     // Brass cheek guards and a white swept crest around the original plume.
-    lathe(0,0,0,1.07,[[.44,.71,steel],[.52,.786,gold],[.65,.78,steel],[.84,.69,0x596484],[.96,.37,gold],[1,0,steel]],12);
+    if(!covered)lathe(0,0,0,1.07,[[.44,.71,steel],[.52,.786,gold],[.65,.78,steel],[.84,.69,0x596484],[.96,.37,gold],[1,0,steel]],12);
     for(const side of [-1,1]){
       lathe(side*.69,0,0,1.6,[[.01,.062,gold],[.1,.134,steel],[.48,.135,steel],[.54,.137,gold],[.61,0,deep]],6);
-      for(let k=0;k<3;k++)jewel(side*(.72+.094*k),.57+k*.125,-.16*k,.108,.22-.035*k,.119,k===1?light:gold);
+      if(!covered)for(let k=0;k<3;k++)jewel(side*(.72+.094*k),.57+k*.125,-.16*k,.108,.22-.035*k,.119,k===1?light:gold);
     }
-    sun(0,.65,.81,.22,8,gem);
+    if(!covered)sun(0,.65,.81,.22,8,gem);
   }
   if(job==="ninja"){
-    lathe(0,0,-.06,1.04,[[.41,.746,deep],[.48,.793,0x8f47bc],[.56,.801,0x371d64],[.78,.734,0x29174b],[1,.441,0x402461],[1.13,0,deep]],10);
-    jewel(0,.58,.786,.122,.146,.063,gem);
+    if(!covered){
+      lathe(0,0,-.06,1.04,[[.41,.746,deep],[.48,.793,0x8f47bc],[.56,.801,0x371d64],[.78,.734,0x29174b],[1,.441,0x402461],[1.13,0,deep]],10);
+      jewel(0,.58,.786,.122,.146,.063,gem);
+    }
     for(const side of [-1,1]){
       const end=side===1?1.3:-1.02;
       quad([0,.54,-.74],[side*.21,.4,-.78],[end,.12,-1.24],[end*.75,.35,-1.21],0x642793);
       quad([0,.54,-.755],[end*.75,.36,-1.22],[end,.13,-1.25],[end*.85,.43,-1.18],gem);
     }
-    sun(0,.57,-.93,.273,4,gem);
+    if(!covered)sun(0,.57,-.93,.273,4,gem);
   }
   if(job==="mage"){
-    lathe(0,0,0,1,[[.52,.74,cloth],[.56,1.29,gold],[.61,1.31,0x2555b6],[.7,.77,cloth],[.78,.71,0x4a92fe],[.83,.69,light],[1.2,.46,0x224ca3,-.11],[1.49,.26,cloth,-.36],[1.55,0,0x478aff,-.88]],14);
-    sun(0,.81,.78,.295,4,gem);
+    if(!covered)lathe(0,0,0,1,[[.52,.74,cloth],[.56,1.29,gold],[.61,1.31,0x2555b6],[.7,.77,cloth],[.78,.71,0x4a92fe],[.83,.69,light],[1.2,.46,0x224ca3,-.11],[1.49,.26,cloth,-.36],[1.55,0,0x478aff,-.88]],14);
+    if(!covered)sun(0,.81,.78,.295,4,gem);
     for(const d of [-1,1])jewel(.68*d,.02,.27,.076,.18,.078,gem);
   }
   if(job==="samurai"){
-    sun(0,.87,.76,.236,8,gold);
+    if(!covered)sun(0,.87,.76,.236,8,gold);
     lathe(0,0,0,1.15,[[-.13,.39,deep],[.035,.67,cloth],[.207,.69,0xb7211d],[.247,.69,deep]],10);
     for(const d of [-1,1]){
       lathe(d*.31,.083,.686,.85,[[-.12,.04,gold],[.035,.085,light],[.22,0,gold,d*.08]],6);
@@ -261,9 +272,9 @@ function locks(job,long){
   if(job==="shadow")return finish();
   if(job==="tayf"){
     lathe(0,0,0,1.14,[[-.15,.41,deep],[-.01,.65,cloth],[.208,.68,deep],[.24,.676,cloth]]);
-    if(job==="tayf")sun(0,.707,.831,.172,4,gem);
+    if(!covered)sun(0,.707,.831,.172,4,gem);
   }
-  if(job==="roots"||job==="tide"){
+  if(!covered&&(job==="roots"||job==="tide")){
     for(const d of [-1,1]){
       const branch=job==="roots"?0x995329:0x2288eb;
       lathe(.51*d,.66,0,1,[[0,.14,gold],[.21,.13,branch,.21*d],[.34,.108,branch,.39*d],[.61,0,job==="roots"?gold:light,.49*d]],6);
@@ -272,10 +283,10 @@ function locks(job,long){
     sun(0,.78,.815,.237,4,gem);
   }
   if(job==="wameed"){
-    quad([-.51,.252,.76],[-.04,.266,.841],[-.04,.57,.844],[-.51,.628,.76],0x26dbff);
-    sun(0,.763,.751,.209,4,gem);
+    if(!covered&&!glasses)quad([-.51,.252,.76],[-.04,.266,.841],[-.04,.57,.844],[-.51,.628,.76],0x26dbff);
+    if(!covered)sun(0,.763,.751,.209,4,gem);
   }
-  if(job==="archer"||job==="madar")sun(0,.627,job==="archer"?.78:1.025,.205,4,gem);
+  if(!covered&&(job==="archer"||job==="madar"))sun(0,.627,job==="archer"?.78:1.025,.205,4,gem);
   if(job==="gunner"||job==="heavy"){
     for(let i=-2;i<=2;i++)jewel(i*.179,-.087,.619-.05*Math.abs(i),.16,.31-.067*Math.abs(i),.127,i%2?0xa44312:0xdc6422);
   }
@@ -523,6 +534,17 @@ export function equipInsignia(unit,job){
   if(unit.cape)mount(unit.cape,"guild-thread","thread-"+job,()=>embroidery(job),unit.accent);
 }
 
+// Re-cut the hair around a wardrobe hat or glasses, so the head never wears two hats at once.
+export function fitHeadgear(unit,look){
+  const head=unit.rig.getObjectByName("head"),hair=head?.getObjectByName("guild-locks"),job=unit.job;
+  if(!hair||!Object.hasOwn(guilds,job))return;
+  const long=unit.heroId==="noura",covered=!!look.covered,glasses=!!look.glasses;
+  const key="locks-"+job+long+(covered?"-hat":"")+(glasses?"-lens":"");
+  if(!shapes.has(key))shapes.set(key,locks(job,long,{covered,glasses}));
+  hair.geometry=shapes.get(key);
+  const crest=head.getObjectByName("crest");
+  if(crest)crest.visible=!covered&&job!=="ninja"&&job!=="mage"&&!customHat.has(job);
+}
 // Silhouettes in head socket coordinates, shared across spawns of the same kind.
 export function enemyMark(unit,kind){
   const head=unit.rig.getObjectByName("head");

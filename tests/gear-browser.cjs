@@ -18,9 +18,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    const g=gameTest,job=g.discipline;
    for(let i=0;i<4;i++)g.account.gear(job,{type:"pickup",item:{rank:i+1,set:0,level:0,slot:i,locked:false,subs:[4,5,6].slice(0,i+1)},tier:3,boss:true});
  });
- await p.tap('#open-gear');await p.tap('#kit-actions button');await p.waitForTimeout(800);await snap("kit");
+ await p.tap('#open-gear');await p.tap('#kit-best');await p.waitForTimeout(800);await snap("kit");
  await p.tap('#kit-turn');await p.waitForTimeout(420);await snap("side");
- await p.tap('#kit-items .equipment');await p.tap('#kit-info button:nth-of-type(2)');await snap("compare");
+ // One tap wears a piece, shows before and after, and one more tap takes it back.
+ const worn=()=>p.evaluate(()=>gameTest.account.state.gear.heroes[gameTest.discipline].wear.slice());
+ const before=await worn();
+ await p.evaluate(()=>gameTest.account.gear(gameTest.discipline,{type:"pickup",item:{rank:5,set:2,level:0,slot:0,locked:false,subs:[1,2,3]}}));
+ await p.tap('#kit-close');assert.equal(await p.getAttribute('#open-gear','data-count'),'1');
+ await p.tap('#open-gear');await p.locator('#kit-items .equipment.r5').tap();
+ const now=await worn();assert.notEqual(now[0],before[0]);assert.deepEqual(now.slice(1),before.slice(1));
+ assert.match(await p.textContent('#kit-info .power-shift'),/\d+→\d+▲\d+/);await snap("compare");
+ assert.equal(await p.locator('#kit-slots .equipment.r5[data-slot="0"]').count(),1);
+ await p.tap('#kit-undo');assert.deepEqual(await worn(),before);
+ await p.locator('#kit-items .equipment.r5').tap();
  await p.tap('#kit-close');
  await p.tap('#open-chests');await p.tap('#tab-classic');await p.tap('[data-payment=key]:enabled');
  await p.waitForSelector('.treasure span');await snap('chests');
@@ -29,7 +39,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.tap('#power-mode');await snap("farm");await p.tap('#route-quick');
  await p.tap('#chron-actions button');if(await p.isVisible('#welcome-go'))await p.tap('#welcome-go');
  await p.waitForSelector('#btn-light');await p.waitForTimeout(2200);
- assert.equal(await p.evaluate(()=>gameTest.active().gearMeshes.length),7);
+ // Head, chest, two gloves, two boots, plus the two rings of a mythic piece.
+ assert.equal(await p.evaluate(()=>gameTest.active().gearMeshes.length),8);
  await snap("battle");
  assert.equal(await p.evaluate(()=>gameTest.trial.tier),0);
  await p.evaluate(()=>{gameTest.active().iFrame=30}); // isolate rendering from defeat transitions

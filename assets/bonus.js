@@ -49,7 +49,7 @@ export function summon(g,make,sound,voice){
  q.end=t.time+seconds;
  g.flash=.44;g.vfx.burst(b.pos,gold,18,5);g.vfx.ring(b.pos,gold,.1,4,.73);
  for(const [i,hz] of [220,330,554,880].entries())sound(.46,hz*.7,hz,"triangle",.16,.11*i);
- g.banner("✦",en?"Bonus boss appeared!":"ظهر البوس البونص!",en?"28s · Earn a +3 skip card":"٢٨ ثانية · اربح بطاقة تخطي ٣ راوندات",1.85);
+ g.banner("✦",en?"Bonus boss appeared!":"ظهر البوس البونص!",en?"28s · Earn a +3 skip card":"٢٨ ثانية · اربح بطاقة تخطي ٣ راوندات",1.85,"boss");
 }
 export function resolve(g,b,sound,voice){
  const t=g.trial,q=t.encounter;
@@ -62,13 +62,13 @@ export function resolve(g,b,sound,voice){
    voice?.(true,g.wave);g.vfx.relay?.("cry",[0,0]);
    if(g.personalDrop){
      g.personalDrop(b,"bonus");q.won=true;
-     g.banner("✦","ربحتم بطاقة تخطي +٣","جواهر وبطاقة لكل لاعب",2);
+     g.banner("✦","ربحتم بطاقة تخطي +٣","جواهر وبطاقة لكل لاعب",2,"ticket");
    }else{
      const ok=g.account.gear(g.discipline,{type:"reward",kind:"bonus",wave:g.wave,tier:t.tier,expected:g.account.state.gear?.hunts||0});
      if(ok){
        q.won=true;chime(3,sound);
        g.vfx.popup(b.pos.clone().setY(2.3),"✦ +3  ·  ♦ +"+(8+t.tier*4));
-       g.banner("✦",en?"Skip card +3":"ربحت بطاقة تخطي +٣","+"+(8+t.tier*4)+" ♦",2);
+       g.banner("✦",en?"Skip card +3":"ربحت بطاقة تخطي +٣","+"+(8+t.tier*4)+" ♦",2,"ticket");
      }else{
        t.saved=false;g.banner("!",en?"Could not save":"تعذّر حفظ المكافأة","",2);
      }

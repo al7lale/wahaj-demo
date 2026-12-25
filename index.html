@@ -26,6 +26,8 @@
     <link rel="stylesheet" href="./assets/bazaar.css" />
     <link rel="stylesheet" href="./assets/hud.css" />
     <link rel="stylesheet" href="./assets/market.css" />
+    <link rel="stylesheet" href="./assets/cards.css" />
+    <link rel="stylesheet" href="./assets/gear.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -50,7 +52,7 @@
       <header><select id="kit-hero" aria-label="البطل"></select><strong id="kit-wallet"></strong><button id="kit-close" aria-label="Close">×</button></header>
       <section id="kit-body">
         <div id="kit-model"><canvas id="kit-view" width="420" height="420"></canvas><button id="kit-turn">↻</button><div id="kit-slots"></div></div>
-        <div id="kit-items"></div><div id="kit-info"></div>
+        <div id="kit-bag"><nav id="kit-tabs"></nav><div id="kit-items"></div></div><div id="kit-info" role="status"></div>
       </section>
       <footer id="kit-actions"></footer>
     </dialog>
@@ -228,6 +230,7 @@
     </div>
 
     <div id="banner">
+      <i id="bnI" hidden></i>
       <div class="kicker" id="bnK"></div>
       <div class="big" id="bnB"></div>
       <div class="sub" id="bnS"></div>
@@ -246,8 +249,7 @@
         <button id="trials" type="button">تحديات الفجر</button>
         <button id="open-market" type="button">◈ سوق اللعبة</button>
         <button id="train" type="button">✦ ساحة التجربة</button>
-
-        <button id="trace" type="button">تحدّي المرآة</button><button type="button" id="open-league">♛ دوري وهج</button
+        <button type="button" id="open-league">♛ دوري وهج</button
         ><button type="button" id="continue" hidden></button>
       </div>
       <dialog id="chronicle" aria-labelledby="chron-name">
@@ -410,7 +412,10 @@
       <dialog id="options">
         <h2>إعدادات الرحلة</h2>
         <label class="setting"><span>إخفاء اختيار اللغة عند الدخول</span><input type="checkbox" id="skip-language"></label>
-        <label class="setting">اللغة · Language<select id="language"><option value="ar">العربية</option><option value="en">English</option></select></label>
+        <div id="language" role="group" aria-label="اللغة · Language">
+          <button class="pick" type="button" data-language="ar" lang="ar" dir="rtl">العربية</button>
+          <button class="pick" type="button" data-language="en" lang="en" dir="ltr">English</button>
+        </div>
         <div id="picks">
           <button id="pick-boy" class="pick on" type="button">راشد</button>
           <button id="pick-girl" class="pick" type="button">نورة</button>
@@ -534,11 +539,11 @@
       <p id="endSub"></p>
       <div class="team-board" id="end-board"></div>
       <ul id="stats">
-        <li><span>الدائرة اللي وصلتها</span><b id="stRound">1</b></li>
-        <li><span>الزعماء المنضمّون</span><b id="stBoss">0</b></li>
-        <li><span>الوحوش المهزومة</span><b id="stKills">0</b></li>
-        <li><span>أعلى دائرة</span><b id="stBestRound">0</b></li>
-        <li><span>أعلى عدد وحوش</span><b id="stBestKills">0</b></li>
+        <li data-pic="flag"><span>الدائرة اللي وصلتها</span><b id="stRound">1</b></li>
+        <li data-pic="ally"><span>الزعماء المنضمّون</span><b id="stBoss">0</b></li>
+        <li data-pic="skull"><span>الوحوش المهزومة</span><b id="stKills">0</b></li>
+        <li data-pic="cup"><span>أعلى دائرة</span><b id="stBestRound">0</b></li>
+        <li data-pic="medal"><span>أعلى عدد وحوش</span><b id="stBestKills">0</b></li>
       </ul>
       <p id="earned"></p>
       <button type="button" id="rally" hidden></button>

@@ -19,7 +19,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   await snap("english");
   await p.reload();await ready();
   assert.equal(await p.locator("html").getAttribute("lang"),"en");
-  await tap("#open-options");await p.selectOption("#language","ar");
+  await tap("#open-options");await p.tap('#language [data-language="ar"]');
   await p.waitForFunction(()=>document.documentElement.lang==="ar");await ready();
   await p.reload();await ready();
   assert.equal(await p.locator("html").getAttribute("lang"),"ar");

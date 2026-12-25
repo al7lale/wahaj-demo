@@ -785,18 +785,6 @@ test("Dawn movement uses bounds, no damage on a missed dash",()=>{
 
  }
 });
-test("echo survives reload, replays a mirrored path, never overwrites the campaign",async()=>{
- const {trace}=await import("../assets/echo.js");
- const g=run();const savedRun=saved.get("wahaj-journey-v1");
- g.active().iFrame=100;tick(g,300,{...idle,x:.55});g.backToTitle();
- const path=trace();assert.ok(path.length>=40);
- g.startRun(false,false,false,0,path);assert.equal(g.phase,"boss");
- tick(g,145);assert.ok(g.telegraphs.length>0);
- const foe=g.enemies.find(e=>e.alive);assert.equal(foe.name,"ظلّك");
- assert.ok(path.some(([x])=>x*foe.pos.x<0));
- g.debugSlay();assert.equal(g.mode,"victory");
- assert.equal(saved.get("wahaj-journey-v1"),savedRun);assert.deepEqual(trace(),path);
-});
 test("protecting the shelter is required and the mirror zones alternate",()=>{
  saved.delete("wahaj-expedition-v1");
  const g=run();g.account.dawnWin(1);g.startRun(false,true,false,2);if(g.shard.steps)g.shard.index=3;

@@ -74,11 +74,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.tap("#kit-actions button");await p.waitForTimeout(400);await snap("box-blades");
  const coins=()=>p.evaluate(()=>gameTest.account.state.coins);
  const total=await coins();
- await p.tap("#kit-items .equipment");await p.tap("#sell-piece");
+ await p.tap("#kit-manage");await p.locator("#kit-items .equipment:not(:has(.worn))").first().tap();await p.tap("#sell-piece");
+ if(await p.isVisible("#kit-yes"))await p.tap("#kit-yes");
  assert.equal(await coins(),total+85);
- await p.tap("#sell-copies");await p.tap("#sell-copies");
+ await p.tap("#sell-copies");await p.tap("#kit-yes");
  assert.equal(await coins(),total+255);
- await p.tap("#gear-market");await p.tap("#onyx-epic");
+ await p.tap("#kit-manage");await p.tap("#gear-market");await p.tap("#onyx-epic");
  assert.equal(await coins(),total+75);
  assert.deepEqual(await p.evaluate(()=>gameTest.account.state.gear.heroes.ninja.items.map(x=>x.rank)),[3,2]);
  assert.deepEqual(errors,[]);console.log("PASS market, timed chase, HUD, round 10, death, opening, reload, home exit, another hero, individual and bulk sales");

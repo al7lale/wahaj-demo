@@ -2,15 +2,16 @@ import {tierLabel} from "./gear.js";
 import {en} from "./locale.js";
 const say=(ar,eng)=>en?eng:ar;
 export const cards={
- heal:["ينبوع · +٨٪ صحة مع كل قتل","Spring · heal 8% per kill"],
- tempo:["إيقاع · كومبو أسرع ٢٥٪","Tempo · 25% faster combo"],
- chain:["موصل · برق يصيب جار الهدف","Conduit · chain lightning"],
- mine:["أثر · انفجار بعد المراوغة","Trail · dodge leaves a mine"],
- crest:["شروق · +٢٠٪ شحنة عند العبور","Rise · +20% charge each wave"],
- ward:["ستار · ضرر أقل ١٥٪","Veil · 15% damage reduction"],
- feast:["مؤونة · استرد ٢٥٪ صحة الآن","Supply · heal 25% now"],
- impulse:["نبضة · اشحن القاضية الآن","Pulse · fill ultimate now"],
- reset:["نسمة · صحة ١٠٪ وتجديد المهارة","Breeze · 10% HP and reset skill"]
+ // [picture, number, Arabic, English, full sentence in Arabic and English]
+ heal:["mend","+8%","لكل وحش تهزمه","Per foe beaten","ينبوع · +٨٪ صحة مع كل قتل","Spring · heal 8% per kill"],
+ tempo:["tempo","+25%","ضربات أسرع","Faster hits","إيقاع · كومبو أسرع ٢٥٪","Tempo · 25% faster combo"],
+ chain:["chain","×2","برق يقفز لوحش آخر","Lightning jumps","موصل · برق يصيب جار الهدف","Conduit · chain lightning"],
+ mine:["trail","","تفادَ ثم بوم!","Dodge, then boom!","أثر · انفجار بعد المراوغة","Trail · dodge leaves a mine"],
+ crest:["crown","+20%","للقاضية كل موجة","Ultimate each wave","شروق · +٢٠٪ شحنة عند العبور","Rise · +20% charge each wave"],
+ ward:["ward","−15%","ضرر أقل عليك","Less damage","ستار · ضرر أقل ١٥٪","Veil · 15% damage reduction"],
+ feast:["feast","+25%","صحة الآن","Health now","مؤونة · استرد ٢٥٪ صحة الآن","Supply · heal 25% now"],
+ impulse:["pulse","100%","القاضية جاهزة","Ultimate ready","نبضة · اشحن القاضية الآن","Pulse · fill ultimate now"],
+ reset:["breeze","+10%","صحة ومهارة جاهزة","Health + skill ready","نسمة · صحة ١٠٪ وتجديد المهارة","Breeze · 10% HP and reset skill"]
 };
 export function draw(t,rng=Math.random){
  const keys=Object.keys(cards).filter(k=>!t.perks[k]);
@@ -67,7 +68,7 @@ export function finishWave(g){
  for(const u of g.enemies){u.alive=false;u.dying=1.1;g.cancelThreats(u.uid)}
  if(t.id==="survival"){
   if(!g.account.survived(g.wave))g.feedback(g.active(),"تعذّر الحفظ",155);
-  g.banner("✦",say("نجوت!","Survived!"),String(g.wave),.84);
+  g.banner("✦",say("نجوت!","Survived!"),String(g.wave),.84,"survive");
  }else if(t.id==="rush"&&g.wave===4){
   t.grade=grade(t.time,t.damage);g.mode="victory";g.endDelay=.6;
   t.saved=g.account.rushWin(t.grade);
@@ -98,27 +99,39 @@ export function choose(g){
  if(t.choices)return;
  t.choices=draw(t);g.reading=true;
  const fallback=t.choices[0];
- g.narrate?.(say("بركة الفجر","Dawn blessing"),say("اختر بركة واحدة","Choose one blessing"),
-  say("للمحاولة الحالية · موجة ","This run · wave ")+(g.wave+1)+say(" · رجوع يختار الأولى"," · Back picks the first"),
-  t.choices.map(k=>[cards[k][en?1:0],()=>claim(g,k)]),null,()=>claim(g,fallback));
+ g.narrate?.(say("اختر هديتك!","Pick your gift!"),"",[["survive",g.wave+1,say("الموجة","Wave")]],
+  t.choices.map(k=>{
+    const [icon,number,ar,eng]=cards[k];
+    return [say(ar,eng),()=>claim(g,k),{icon,number}];
+  }),null,()=>claim(g,fallback));
 }
 export function bindTrials(g,launch){
  const btn=document.getElementById("trials");
  btn.textContent=say("✧ تحديات الفجر","✧ Dawn trials");
  btn.onclick=()=>{
   const s=g.account.refresh();
-  const daily=say("تفادٍ مثالي","Perfect dodge")+" "+(s.daily.dodge||0)+"/5 · "+say("كسر درع","Guard break")+" "+(s.daily.break||0)+"/3 · A+ "+(s.daily.rank||0)+"/1";
-  g.narrate(btn.textContent,say("أعلى موجة ","Best wave ")+(s.survival||0)+" · "+(s.badge?"✦ S":s.bestRank||"—"),
-    daily+say(" · ١٠ ◆ لكل مهمة ولون سلاح"," · 10 ◆ and a tint per bounty"),[
-    [say("صمود الفجر · بركة كل موجة","Dawn survival"),()=>launch("survival")],
-    [say("مطاردة الزعماء · ٤ على الوقت","Timed boss rush"),()=>launch("rush")],
-    [say("وهج السلاح","Blade tint"),()=>tints(g,s)],
-    [say("رجوع","Back"),()=>{}]]);
+  // Today's three tasks: picture, progress, short name. Each one pays gems and a blade colour.
+  const task=(icon,key,goal,name)=>{const n=Math.min(goal,s.daily[key]||0);return [icon,n+"/"+goal,name,n>=goal?"done":""]};
+  g.narrate(btn.textContent,"",[
+    task("dodge","dodge",5,say("تفادٍ مثالي","Perfect dodge")),
+    task("breaker","break",3,say("كسر درع","Guard break")),
+    task("medal","rank",1,say("تقييم A","Rank A")),
+    ["gems","+10",say("لكل مهمة","Per task"),"prize"]],[
+    [say("اصمد أمام الموجات","Survive the waves"),()=>launch("survival"),{icon:"survive",number:s.survival?"★ "+s.survival:"",note:say("هدية بعد كل موجة","A gift after each wave")}],
+    [say("سباق الزعماء","Boss race"),()=>launch("rush"),{icon:"rush",number:"×4",note:s.badge||s.bestRank?say("أفضل تقييم ","Best rank ")+(s.badge?"S":s.bestRank):say("اهزمهم بسرعة","Beat them fast")}],
+    [say("لون سلاحك","Blade colour"),()=>tints(g,s),{icon:"brush",number:Object.keys(s.tints||{}).length+"/4"}],
+    [say("رجوع","Back"),()=>{},{icon:"back",small:true}]]);
  };
 }
 export const colors={dodge:"#7effd8",break:"#ff5884",rank:"#af8aff",champion:"#ffeb72"};
 function tints(g,s){
- const list=[["",say("لون الزي","Outfit")],["dodge","زمرد"],["break","ياقوت"],["rank","جمشت"],["champion","✦ S"]];
- g.narrate(say("وهج السلاح","Blade tint"),say("تفادَ، اكسر الدروع، واحصد تقييم A. الذهبي لتقييم S.","Dodge, break guards and earn rank A. Gold requires S."),"",
- list.filter(([k])=>!k||s.tints?.[k]).map(([k,name])=>[(s.tint===k?"✓ ":"")+name,()=>g.account.tint(k)]));
+ const list=[["","لون الزي","Outfit"],["dodge","زمرد","Emerald"],["break","ياقوت","Ruby"],["rank","جمشت","Amethyst"],["champion","ذهبي","Gold"]];
+ const how={dodge:["dodge","5"],break:["breaker","3"],rank:["medal","A"],champion:["medal","S"]};
+ g.narrate(say("لون سلاحك","Blade colour"),"","",
+ list.map(([k,ar,eng])=>{
+   const open=!k||!!s.tints?.[k],on=(s.tint||"")===k;
+   // A closed colour shows what earns it.
+   return open?[say(ar,eng),()=>g.account.tint(k),{icon:"brush",tint:colors[k]||"#ffc56b",number:on?"✓":""}]
+     :[say(ar,eng),()=>{},{icon:how[k][0],number:how[k][1],note:say("🔒 حقق المهمة","🔒 Finish the task"),disabled:true}];
+ }));
 }

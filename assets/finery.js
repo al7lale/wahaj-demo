@@ -1,5 +1,5 @@
-import {forge} from "./insignia.js";
-import {We as Standard,ne as Mesh,ie as Color,at as DoubleSide} from "./three-runtime.js";
+import {forge,fitHeadgear} from "./insignia.js";
+import {We as Standard,ne as Mesh,ie as Color,at as DoubleSide,De as Basic} from "./three-runtime.js";
 
 // Stable identifiers. Purchased once per profile, mixed independently on every hero.
 export const ranges={
@@ -47,15 +47,23 @@ export function customize(state,job,slot,id,price){
 }
 
 const meshes=new Map(),gold=0xffd879,white=0xfcfeff;
-export function shapeOf(item){
- if(meshes.has(item.id))return meshes.get(item.id);
+// Every hero shares one skull: 0.54 half-width, eyes at (±0.2, 0.4), brow at z 0.48, crown at y 1.05.
+// The masked shadow hero needs a wider, more angled frame outside the mask.
+const frames={
+  face:{x:.212,y:.375,z:.55,r:.182,turn:.2,ear:[.565,.45,.04],hinge:.02},
+  mask:{x:.3,y:.45,z:.95,r:.2,turn:.5,ear:[.87,.5,.16],hinge:.0}
+};
+export function shapeOf(item,frame="face"){
+ const key=item.slot==="lens"?item.id+"/"+frame:item.id;
+ if(meshes.has(key))return meshes.get(key);
  const {lathe,jewel,sun,quad,finish}=forge();
  const {slot,base,trim,style:i}=item;
  const sides=[-1,1];
  if(slot==="hat"){
    if(i===0){
      lathe(0,0,0,1,[[.64,.77,base],[.71,1.44,trim],[.82,1.44,base],[1.52,.21,base],[1.6,0,gold]],16);
-     lathe(0,1.1,0,1,[[0,.93,gold],[.09,.77,trim]],16);
+     lathe(0,1.02,0,1,[[0,1.09,gold],[.03,1.1,trim],[.13,.96,trim],[.16,.9,gold]],16);
+     jewel(0,1.1,1.04,.1,.15,.07,trim);
    }else if(i===1){
      lathe(0,.68,0,1,[[0,.89,base],[.46,1.08,base],[.68,.6,base],[.71,0,trim]],10);
      for(const d of sides){
@@ -70,27 +78,60 @@ export function shapeOf(item){
        jewel(d*.596,1.9,.176,.149,.43,.05,trim);
      }
    }else{
-     lathe(0,.65,0,1,[[0,.93,gold],[.24,.98,base],[.34,.89,trim]],14);
-     for(let a=0;a<12;a++)jewel(.89*Math.sin(a*Math.PI/6),1.11,.89*Math.cos(a*Math.PI/6),.2,a%2?.39:.72,.2,a%2?base:trim);
+     // Icicles grow upwards from the band, so nothing hangs over the eyes.
+     lathe(0,.65,0,1,[[0,.9,gold],[.07,.95,gold],[.24,.98,base],[.3,.93,trim],[.3,.82,base],[.02,.8,base]],16);
+     for(let a=0;a<12;a++){
+       const t=a*Math.PI/6,tall=a%2?.36:a===0?.86:.62,x=.9*Math.sin(t),z=.9*Math.cos(t);
+       lathe(x,.86,z,1,[[0,.13,base],[tall*.4,.16,a%2?base:trim,x*.05],[tall,0,white,x*.12]],5);
+     }
+     jewel(0,.83,.97,.13,.17,.09,trim);
    }
  }else if(slot==="lens"){
-   const disk=(x,y,z,r,n,color)=>{
+   const f=frames[frame],cos=Math.cos(f.turn),sin=Math.sin(f.turn);
+   // Each lens turns outwards with the cheek. Local (u,v) in the lens plane, w towards the viewer.
+   const at=(d,u,v,w=0)=>[d*(f.x+u*cos+w*sin),f.y+v,f.z-u*sin+w*cos];
+   const n=[14,4,5,16][i],spin=[0,Math.PI/4,.31,0][i];
+   const outline=(k,s)=>{
+     const a=spin+2*Math.PI*k/n,c=Math.cos(a),q=Math.sin(a);
+     if(i===0)return [c*f.r*1.06*s,(q*(q<0?1:.8))*f.r*s];            // aviator drop
+     if(i===1)return [Math.sign(c)*f.r*1.16*s,Math.sign(q)*f.r*.62*s];  // straight visor pane
+     return [c*f.r*(i===2?1.16:1.08)*s,q*f.r*(i===2?1.16:1.08)*s];
+   };
+   const pane=(d,s,w,color,star)=>{
      for(let k=0;k<n;k++){
-       const pt=(a,f)=>[x+Math.cos(a)*r*f,y+Math.sin(a)*r*f,z];
-       const a=2*Math.PI*k/n;
-       quad(pt(a,1),pt(a+Math.PI/n,i===2?.54:1),pt(a+2*Math.PI/n,1),[x,y,z+.017],color);
+       const [u,v]=outline(k,s),[u2,v2]=outline(k+1,s);
+       if(star){
+         const a=spin+2*Math.PI*(k+.5)/n,r=f.r*s*.72;
+         const m=at(d,Math.cos(a)*r,Math.sin(a)*r,w);
+         quad(at(d,u,v,w),m,at(d,0,0,w+.012),at(d,0,0,w+.012),color);
+         quad(m,at(d,u2,v2,w),at(d,0,0,w+.012),at(d,0,0,w+.012),color);
+       }else quad(at(d,u,v,w),at(d,u2,v2,w),at(d,0,0,w+.014),at(d,0,0,w+.014),color);
      }
    };
    for(const d of sides){
      if(i===3&&d<0)continue;
-     quad([d*.51,.34,.91],[d*.51,.43,.91],[d*.83,.47,.05],[d*.83,.37,.05],gold);
-     disk(d*.346,.363,.944,i===2?.37:.315,[12,6,5,14][i],trim);
-     disk(d*.346,.363,.967,i===2?.27:.248,[12,6,5,14][i],base);
-     jewel(d*.346-.07,.456,.994,.061,.04,.02,white);
+     // Solid rim: front face, then a side wall back to the cheek so the frame has thickness.
+     for(let k=0;k<n;k++){
+       const [u,v]=outline(k,1),[u2,v2]=outline(k+1,1);
+       quad(at(d,u,v),at(d,u2,v2),at(d,u2,v2,-.035),at(d,u,v,-.035),gold);
+     }
+     pane(d,1,0,trim,i===2);pane(d,i===2?.74:.8,.012,base,i===2);
+     jewel(...at(d,-.055,.055,.03),.03,.022,.008,white);
+     if(i===3)continue;
+     const side=outline(0,1)[0]*(i===1?1:.94);
+     const [hx,hy,hz]=at(d,side,.045,-.02),[ex,ey,ez]=f.ear;
+     // Arm from the hinge to behind the ear, then a short hook. It stays outside the hair line.
+     quad([hx,hy-.02,hz],[hx,hy+.02,hz],[d*ex,ey+.018,ez],[d*ex,ey-.018,ez],gold);
+     quad([d*ex,ey+.018,ez],[d*ex,ey-.018,ez],[d*(ex-.02),ey-.12,ez-.1],[d*(ex-.02),ey-.08,ez-.12],gold);
    }
-   if(i<3)quad([-.12,.384,.97],[.12,.384,.97],[.12,.434,.97],[-.12,.434,.97],gold);
-   if(i===1)quad([-.7,.52,.997],[.7,.52,.997],[.7,.45,.997],[-.7,.45,.997],trim);
-   if(i===3)for(let k=0;k<6;k++)jewel(.65+.025*Math.sin(k),.24-k*.105,.84,.034,.057,.042,gold);
+   if(i<3){
+     const [bx,,bz]=at(1,-f.r*(i===1?1.1:.98),0),y=f.y+(i===1?.02:.045);
+     quad([-bx,y-.018,bz],[0,y-.004,bz+.022],[0,y+.03,bz+.022],[-bx,y+.02,bz],gold);
+     quad([0,y-.004,bz+.022],[bx,y-.018,bz],[bx,y+.02,bz],[0,y+.03,bz+.022],gold);
+   }else{
+     // Fine chain from the monocle to the collar.
+     for(let k=0;k<6;k++){const q=k/5,p=at(1,f.r*.7+q*.09,-f.r*.85-q*.3,-.01-q*.03);jewel(...p,.016,.026,.016,gold)}
+   }
  }else if(slot==="mitt"){
    lathe(0,0,0,1,[[-.2,.06,trim],[-.134,.195,base],[.01,.215,base],[.09,.195,trim],[.14,.206,gold],[.2,.14,base]],9);
    for(let a=0;a<5;a++){
@@ -116,16 +157,38 @@ export function shapeOf(item){
      quad(v(k,0),v(k,w),v(k+1,w),v(k+1,0),k%3?trim:white);
    }
  }
- const result=finish();meshes.set(item.id,result);return result;
+ const result=finish();meshes.set(key,result);return result;
 }
 const socket={hat:["head"],lens:["head"],mitt:["handl","handr"],blade:["handslotr","handslotl"],flash:["chest"]};
-export function adorn(hero,state,preview){
+// [scale, lift, tip back]. Seats each hat's band on the brow (y 0.58) of the shared skull.
+const seats={summit:[.76,.12,-.05],sail:[.655,.13,-.04],hare:[.68,.1,-.05],spire:[.7,.115,-.04]};
+const star=new Map();
+function twinkle(){
+ if(!star.size){
+   const {jewel,finish}=forge();
+   jewel(0,0,0,.02,.13,.02,white);jewel(0,0,0,.13,.02,.02,white);
+   star.set("geo",finish());
+ }
+ const mesh=new Mesh(star.get("geo"),new Basic({vertexColors:true,side:DoubleSide,transparent:true,depthWrite:false,toneMapped:false}));
+ mesh.material.userData.owned=true;mesh.name="style-twinkle";return mesh;
+}
+function clearTwinkles(hero){
+ for(const s of hero.twinkles||[]){s.removeFromParent();s.material.dispose()}
+ hero.twinkles=[];
+}
+// shine: play the equip sparkle. Used by the fitting room, never at the start of a battle.
+export function adorn(hero,state,preview,shine=false){
  for(const part of hero.finishing||[]){part.removeFromParent();part.material.dispose()}
- hero.finishing=[];hero.customTrail=null;hero.nextStyleFx=0;
+ clearTwinkles(hero);
+ hero.finishing=[];hero.customTrail=null;hero.nextStyleFx=0;hero.sway=null;hero.shineT=0;
+ const chosen=slot=>index.get(preview?.slot===slot?preview.id:worn(state,hero.job,slot));
+ const hat=chosen("hat"),glasses=chosen("lens");
+ hero.hatted=!!hat;
+ fitHeadgear(hero,{covered:hat,glasses});
  for(const slot of Object.keys(ranges)){
-   const id=preview?.slot===slot?preview.id:worn(state,hero.job,slot);
-   const item=index.get(id);
+   const item=chosen(slot);
    if(!item||item.slot!==slot)continue;
+   const id=item.id;
    if(slot==="flash"){
      hero.customTrail=id;hero.trail=new Color(item.trim);
      if(!preview)continue;
@@ -134,17 +197,60 @@ export function adorn(hero,state,preview){
      let bone=hero.rig.getObjectByName(mount);
      if(slot==="blade")bone=bone?.getObjectByName("chosen-weapon");
      if(!bone)continue;
-     const material=new Standard({vertexColors:true,side:DoubleSide,metalness:.18,roughness:.46,
-       emissive:item.trim,emissiveIntensity:slot==="flash"?.53:slot==="lens"?.04:.13});
+     const material=new Standard({vertexColors:true,side:DoubleSide,metalness:.18,roughness:slot==="lens"?.24:.46,
+       emissive:item.trim,emissiveIntensity:slot==="flash"?.53:slot==="lens"?.04:.1});
      material.userData.owned=true;
-     const part=new Mesh(shapeOf(item),material);
-     part.name="style-"+id;
-     if(slot==="lens"){
-       part.scale.set(.81,.81,.97);
-       part.position.set(0,.098,hero.job==="shadow"?.134:-.048);
+     const part=new Mesh(shapeOf(item,slot==="lens"&&hero.job==="shadow"?"mask":"face"),material);
+     part.name="style-"+id;part.castShadow=slot==="hat";
+     let size=1;
+     if(slot==="hat"){
+       const [scale,lift,tip]=seats[id],hood=hero.job==="shadow"?1.24:1;
+       size=scale*hood;part.position.set(0,lift-(hood-1)*.5,hood>1?.06:-.02);part.rotation.x=tip;
      }
-     if(id==="sail"){part.scale.x=.86;part.position.y=.063}
+     part.scale.setScalar(size);
+     part.userData.rest={slot,size,y:part.position.y,x:part.rotation.x,glow:material.emissiveIntensity};
      bone.add(part);hero.finishing.push(part);
+     if(shine&&preview?.slot===slot){
+       hero.shineT=.8;
+       const wide=slot==="hat"||slot==="lens"?.62:slot==="flash"?.9:.3,up=slot==="hat"?.95:slot==="lens"?.42:slot==="blade"?.4:0;
+       for(let k=0;k<5;k++){
+         const s=twinkle(),a=k*1.257+.4;
+         s.position.set(Math.sin(a)*wide,up+Math.cos(a)*wide*.6,slot==="hat"||slot==="lens"?.72:.24);
+         s.userData.delay=k*.07;s.scale.setScalar(.001);bone.add(s);hero.twinkles.push(s);
+       }
+     }
+   }
+ }
+}
+// Worn pieces follow the head bone exactly. On top of that a small damped spring lets them lag on
+// turns, press back at a run and settle with a tiny bounce, so they read as worn rather than glued.
+export function tendFinery(hero,dt,calm=false){
+ if(!hero.finishing?.length)return;
+ dt=Math.min(.05,Math.max(0,dt));
+ const w=hero.sway??={x:0,z:0,vx:0,vz:0,yaw:hero.yaw||0,t:0};
+ w.t+=dt;
+ let turn=(hero.yaw||0)-w.yaw;w.yaw=hero.yaw||0;
+ turn=Math.atan2(Math.sin(turn),Math.cos(turn));
+ const speed=Math.min(1,Math.hypot(hero.vel?.x||0,hero.vel?.z||0)/7);
+ const lean=calm?0:-.075*speed+.013*Math.sin(w.t*1.9),roll=calm?0:Math.max(-.16,Math.min(.16,-(dt?turn/dt:0)*.022))+.011*Math.sin(w.t*1.3+1);
+ w.vx+=((lean-w.x)*120-w.vx*11)*dt;w.x+=w.vx*dt;
+ w.vz+=((roll-w.z)*120-w.vz*11)*dt;w.z+=w.vz*dt;
+ const step=calm?0:Math.abs(Math.sin((hero.walk||0)*.86))*speed;
+ if(hero.shineT>0)hero.shineT=Math.max(0,hero.shineT-dt);
+ const pop=calm?0:Math.sin(Math.PI*Math.min(1,(hero.shineT||0)/.8))*.12;
+ for(const part of hero.finishing){
+   const rest=part.userData.rest;if(!rest)continue;
+   const loose=rest.slot==="hat"?1:rest.slot==="lens"?.16:0;
+   part.rotation.x=rest.x+w.x*loose;part.rotation.z=w.z*loose;
+   part.position.y=rest.y+step*.016*loose;
+   part.scale.setScalar(rest.size*(1+pop));
+   part.material.emissiveIntensity=rest.glow+(hero.shineT>0?hero.shineT*.5:0);
+ }
+ if(hero.twinkles?.length){
+   if(!hero.shineT)return clearTwinkles(hero);
+   for(const s of hero.twinkles){
+     const q=Math.max(0,Math.min(1,(.8-hero.shineT-s.userData.delay)/.5));
+     s.scale.setScalar(.001+Math.sin(Math.PI*q)*1.1);s.rotation.z=calm?0:q*1.6;
    }
  }
 }

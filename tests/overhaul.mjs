@@ -60,7 +60,7 @@ test("perfect dodge grants only one counter and dash strike changes reach",()=>{
 });
 import {grade,claim} from "../assets/trials.js";
 test("survival reaches four distinct masters, one blessing per wave, best rewards once",()=>{
- saved.clear();const g=run();g.startRun(false,false,false,0,null,"survival");
+ saved.clear();const g=run();g.startRun(false,false,false,0,"survival");
  for(let wave=1;wave<=12;wave++){
   assert.equal(g.wave,wave);
   if(wave%3===0)assert.equal(g.enemies[0].master,wave/3-1);
@@ -73,7 +73,7 @@ test("survival reaches four distinct masters, one blessing per wave, best reward
  const gems=g.account.state.gems;g.account.survived(9);assert.equal(g.account.state.gems,gems);
 });
 test("four timed encounters, rank tiers and duplicate rewards",()=>{
- saved.clear();const g=run();g.startRun(false,false,false,0,null,"rush");
+ saved.clear();const g=run();g.startRun(false,false,false,0,"rush");
  for(let i=0;i<4;i++){
   assert.equal(g.enemies[0].master,i);assert.equal(g.enemies[0].originBoss,[6,5,1,3][i]);g.debugSlay();if(i!==3)g.advanceRound();
  }

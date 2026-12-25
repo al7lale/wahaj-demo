@@ -4,20 +4,20 @@ import {run,saved,tick} from "./harness.mjs";
 import {bag,deposit} from "../assets/gear.js";
 import {classes} from "../assets/embers.js";
 
-test("a solo boss becomes a spirit, leaves one chest and cannot pay twice",()=>{
+test("a solo boss joins in its own body, leaves one chest and cannot pay twice",()=>{
  saved.clear();
  const g=run();g.beginBoss();
  const b=g.enemies.find(f=>f.alive&&f.enemyKind==="boss");
  g.kill(b,g.active());
  assert.ok(!g.enemies.includes(b)&&g.allies.includes(b));
- assert.equal(b.rig.visible,false);assert.equal(b.spirit.visible,true);
+ assert.equal(b.rig.visible,true);assert.equal(b.pose.visible,true);
  assert.equal(g.drops.length,1);assert.equal(g.drops[0].group.name,"loot-chest");
  assert.equal(g.account.mastery("warrior").xp,40);
  const box=g.drops[0];g.active().pos.set(8,0,0);
  tick(g,72);
  assert.equal(g.wave,2);assert.ok(g.legend);assert.equal(g.drops.length,0);
  g.openRelic(box);assert.equal(g.account.mastery("warrior").xp,40);
- assert.equal(b.rig.visible,false);
+ assert.equal(b.rig.visible,true);
 });
 test("sun ward expires, absorbs a limited pool and doesn't make the hero immune",()=>{
  saved.clear();const g=run(),h=g.active();g.startSecond();h.iFrame=0;

@@ -2,13 +2,20 @@ import {forge} from "./insignia.js";
 import {colors,loadout,bag,plateGuard} from "./gear.js";
 import {We as Standard,ne as Mesh,at as DoubleSide,on as Torus,De as Basic} from "./three-runtime.js";
 const library=new Map(),aura=new Torus(.59,.019,5,24);
-export function shape({slot,set,rank}){
- const key=[slot,set,rank].join("/");
+// `slim` is what a headpiece becomes under a cosmetic hat: a jewel at each temple in its rarity
+// colour. The hat then sits on the head instead of on top of a second hat.
+export function shape({slot,set,rank},slim=false){
+ const key=[slot,set,rank,slim?"slim":""].join("/");
  if(library.has(key))return library.get(key);
  const {lathe,jewel,sun,finish}=forge();
  const dark=[0x6c2828,0x1d3655,0x145454][set],edge=colors[rank],trim=rank>=3?0xffefab:0xd5edff;
  const rays=[8,4,6][set], height=[.22,.13,.29][set]+rank*.025;
- if(slot===0){
+ if(slot===0&&slim){
+   for(const side of [-1,1]){
+     jewel(side*.61,.03,.2,.075,.2+rank*.014,.075,edge);
+     jewel(side*.61,.17,.2,.1,.07,.1,trim);
+   }
+ }else if(slot===0){
    lathe(0,.43,0,1,[[0,.77,dark],[.04,.82,trim],[.115,.82,dark],[.15,.78,edge]],16);
    for(let i=0;i<rays;i++){
      const angle=i*2*Math.PI/rays;
@@ -57,7 +64,9 @@ export function strip(unit){
 export function attach(unit,parts){
  strip(unit);
  const place=(mesh,parent,slot)=>{
-   mesh.name="gear-"+slot;mesh.material.userData.owned=true;
+   mesh.name="gear-"+slot;
+   // Worn a little high and tipped back, so a helm never hides the eyes or a pair of glasses.
+   if(slot===0){mesh.position.y=.12;mesh.rotation.x=-.1}mesh.material.userData.owned=true;
    parent.add(mesh);unit.gearMeshes.push(mesh);
  };
  for(const p of parts)if(p){
@@ -69,7 +78,7 @@ export function attach(unit,parts){
      }
      const mat=new Standard({vertexColors:true,side:DoubleSide,roughness:.5-p.rank*.07,
        metalness:.32+p.rank*.1,emissive:colors[p.rank],emissiveIntensity:.07+p.rank*.082+(p.level>=7?.25:0)});
-     place(new Mesh(shape(p),mat),parent,p.slot);
+     place(new Mesh(shape(p,p.slot===0&&!!unit.hatted),mat),parent,p.slot);
    }
  }
  const mythic=parts.some(p=>p?.rank===5);
@@ -90,7 +99,7 @@ export function applyGear(g,h,kit=loadout(bag(g.account.state,h.job))){
  if(!g.training&&!g.tower&&!g.trial?.loot){
    // Adventure carries only the breastplate, not the farm's offensive multipliers.
    const plate=kit.parts[1];
-   if(plate&&!g.party&&!g.teamRun&&!g.authoritative&&!g.trial&&!g.story&&!g.dawn&&!g.echo)
+   if(plate&&!g.party&&!g.teamRun&&!g.authoritative&&!g.trial&&!g.story&&!g.dawn)
      h.soloPlate=plateGuard(plate);
    return;
  }

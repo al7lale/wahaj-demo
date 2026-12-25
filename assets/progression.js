@@ -23,6 +23,7 @@ export function profile(storage,clock=dayNumber){
     s.chapter=Math.min(4,integer(s.chapter)||1);
     s.cleared=Math.min(4,integer(s.cleared));
     s.memories=integer(s.memories)&15;
+    if(s.cleared>=2)s.unlocks.mirror=true;
     if(s.cleared>=3)s.unlocks.tayf=true;
     if(s.cleared===4)s.unlocks.roots=true;
     if(s.peak>=10)s.unlocks.falcon=true;
@@ -141,6 +142,7 @@ export function profile(storage,clock=dayNumber){
         if(chapter===4&&!["share","watch"].includes(decision))return false;
         if(chapter>s.cleared){
           s.cleared=chapter;s.gems+=25;s.coins+=40;if(chapter===4)s.unlocks.roots=true;
+          if(chapter===2)s.unlocks.mirror=true;
           if(chapter===3)s.unlocks.tayf=true;
         }
         if(chapter===2&&decision==="peace")s.owned[-5]=true;
@@ -149,7 +151,6 @@ export function profile(storage,clock=dayNumber){
         return true;
       });
     },
-    echoWin(){return commit(s=>{s.unlocks.mirror=true;return true})},
     welcome(){
       return commit(s=>{
         if(s.welcome)return false;

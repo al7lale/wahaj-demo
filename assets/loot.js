@@ -31,13 +31,11 @@ export function bindFarm(g,launch){
  btn.textContent=en?"⚔ Power challenge":"⚔ طور القوة والتحدي";
  btn.onclick=()=>{
    const b=bag(g.account.refresh(),g.discipline);
-   const list=tiers.map((_,i)=>[(i>b.tier?"🔒 ":"")+tierLabel(i,en)+" · "+20*(i+1)+" ◈ + 🔑",()=>launch("farm"+i)]);
-   g.narrate(btn.textContent,en?"Two waves and a boss · win to unlock the next tier":"موجتان ثم زعيم · اهزمه لفتح الدرجة التالية",
-     en?"Earn gold, shards and a market key":"اجمع الذهب والشظايا ومفتاحاً لسوق الصناديق",
-     [...list,[en?"Back":"رجوع",()=>{}]]);
-   document.getElementById("chron-actions").firstElementChild.classList.add("farm-option");
-   document.querySelectorAll("#chron-actions button").forEach((button,i)=>{
-     if(i<tiers.length)button.disabled=i>b.tier;
-   });
+   const metals=["#d98a4a","#c9dcf2","#ffce43","#ff5a3c"];
+   const list=tiers.map((_,i)=>[tierLabel(i,en),()=>launch("farm"+i),i>b.tier
+     ?{icon:"lock",number:"",tint:metals[i],disabled:true,note:en?"Beat "+tierLabel(i-1,en):"اهزم الـ"+tierLabel(i-1,en)}
+     :{icon:"boss",number:"+"+20*(i+1)+" ◈",tint:metals[i],note:en?"+ key and shards":"+ مفتاح وشظايا"}]);
+   g.narrate(btn.textContent,"",[["skull","×2",en?"Waves":"موجات"],["boss","×1",en?"Boss":"زعيم"],["key","+1",en?"Box key":"مفتاح صندوق"]],
+     [...list,[en?"Back":"رجوع",()=>{},{icon:"back",small:true}]]);
  };
 }

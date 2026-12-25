@@ -9,7 +9,7 @@ function mode(g){
   const type=g.trial?.power?label("القوة والتحدي","Power challenge"):
     g.trial?.id==="rush"?label("مطاردة الزعماء","Boss rush"):g.trial?label("صمود","Survival"):
     g.tower?label("البرج","Tower"):g.dawn||g.story?label("القصة","Story"):
-    g.echo?label("الصدى","Echo"):label("مغامرة","Adventure");
+    label("مغامرة","Adventure");
   return type+" · "+(g.party?label("جماعي","Co-op"):label("فردي","Solo"));
 }
 function panel(id,title,html){

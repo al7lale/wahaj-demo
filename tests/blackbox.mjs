@@ -14,7 +14,7 @@ function start(bots=false){
  saved.clear();
  const g=run();g.bonusRandom=()=>1;
  if(bots)new Party(g,partyAPI(g),["warrior","mage","falcon","heavy"],0,true,false,[],"power1");
- else g.startRun(false,false,false,0,null,"power1");
+ else g.startRun(false,false,false,0,"power1");
  return g;
 }
 const satchel=g=>bag(g.account.state,g.discipline);

@@ -27,6 +27,8 @@ export function generate(rank,rand=Math.random){
  const subs=Array.from({length:Math.min(rank,3)},()=>extras.splice(pick(extras.length),1)[0]);
  return {slot,set,rank,subs,level:0,locked:false};
 }
+// Pieces that arrived since this hero's bag was last opened.
+export const unseen=b=>b.items.filter(p=>p.id>(b.seen||0));
 export function deposit(s,job,item){
  const b=bag(s,job);
  if(b.items.length>=120)return false;
@@ -215,6 +217,7 @@ export function duplicates(b){
 }
 function change(s,b,v,a){
  if(a.type==="best"){b.wear=best(b);return true}
+ if(a.type==="seen"){b.seen=v.serial;return true}
  const item=b.items.find(p=>p.id===a.id);
  const selling=a.type==="sell"||a.type==="duplicates";
  if(selling||a.type==="salvage"||a.type==="bulk"){

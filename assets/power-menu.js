@@ -1,12 +1,16 @@
-import {skipCount,bag,loadout,colors,roundGold,tierLabel} from "./gear.js";
+import {skipCount,bag,loadout,colors,roundGold,tierLabel,quality,boxRank} from "./gear.js";
 import {button,node} from "./armory.js";
 import {planFor} from "./squad.js";
 import {tierOf,target} from "./rounds.js";
 import {applyGear} from "./regalia.js";
 import {classes} from "./embers.js";
 import {en} from "./locale.js";
+import {boost,chip} from "./boost-art.js";
 const say=(ar,eng)=>en?eng:ar;
 const by=id=>document.getElementById(id);
+const rankNames=en?["Common","Rare","Epic","Unique","Legendary","Mythic"]:quality;
+const mark=(btn,icon)=>{btn.insertAdjacentHTML("afterbegin",boost(icon));return btn};
+const chips=(parent,rows,id="")=>{const row=node(parent,"div","","chips");if(id)row.id=id;row.append(...rows.map(r=>chip(...r)));return row};
 export function bindPower(g,launch){
  const hub=by("power-hub"),route=by("power-mode"),brief=by("round-loot");
  const quick=route.onclick;
@@ -15,16 +19,19 @@ export function bindPower(g,launch){
  function load(){return bag(g.account.refresh(),g.discipline)}
  function badge(panel){
    const v=g.account.state.gear;
-   if(v?.hunts)node(panel,"div","✦ "+say("صيّاد الكسوف","Eclipse hunter")+" ×"+v.hunts+"  ·  "+say("بطاقات تخطي +٣","Skip cards +3")+" ×"+skipCount(v),"hunter-badge");
+   if(v?.hunts)chips(panel,[["boss","×"+v.hunts,say("صيد البونص","Bonus hunts")],["ticket","×"+skipCount(v),say("بطاقات تخطي","Skip cards")]]).classList.add("hunter-badge");
  }
  function info(panel,b,n){
    const power=loadout(b).power;
-   const row=node(panel,"div","","round-info");
-   node(row,"b",classes[g.discipline].name+" · "+say("قوة البطل ","Power ")+power,power>=target(n)?"gain":"loss");
-   node(row,"span",say("الموصى بها ","Recommended ")+target(n));
-   node(row,"span",say("أعلى راوند ","Best round ")+(b.highest||1));
-   node(row,"span",say("الحقيبة ","Bag ")+b.items.length+"/120");
-   if(n>=31)node(panel,"small",say("مقاومة الكسوف · طوّر قطعًا فريدة أو أسطورية إلى +5 وفعّل طقمًا.","Eclipse resistance · equip Unique or Legendary +5 and activate a set."));
+   // Two numbers side by side: how strong you are, and how strong this round wants you.
+   const strong=power>=target(n);
+   chips(panel,[
+     [strong?"power":"bolt",power,say("قوتك","Your power"),strong?"gain":"loss"],
+     ["skull",target(n),say("المطلوب","Needed")],
+     ["cup",b.highest||1,say("أفضل راوند","Best round")],
+     ["bag",b.items.length+"/120",say("الحقيبة","Bag")]
+   ]).classList.add("round-info");
+   if(n>=31)node(panel,"small",say("راوندات الكسوف: جهّز قطعًا فريدة +5","Eclipse rounds: wear Unique +5 gear"));
    return true;
  }
  function select(){
@@ -33,14 +40,20 @@ export function bindPower(g,launch){
    const head=node(hub,"header");
    node(head,"strong",route.textContent);
    button(head,"×",()=>hub.close());
-   node(hub,"div",say("من الراوند ٦ تشتد المواجهة وتتغيّر خطط الوحوش كل ٥ راوندات. نقطة حفظ كل ١٠ حتى ٣١.","Enemies change tactics every 5 rounds from round 6. Checkpoints every 10 through 31."));
-   node(hub,"small",say("قد يظهر البوس البونص في أي راوند. السرعة وقلة الإصابات ترفعان فرصتك. اهزمه في ٢٨ ثانية واربح بطاقة تخطي +٣.","Quick, clean clears raise the chance of a bonus boss. Beat it in 28s for a +3 skip card."));
-   if(g.account.state.gear?.onlineBest)
-     node(hub,"small",say("أعلى راوند أنهيته أونلاين ","Best online clear ")+g.account.state.gear.onlineBest,"gain");
+   // The road ahead: which box waits at which round.
+   const track=node(hub,"div","","vault-track");
+   for(const n of [10,20,30]){
+     const rank=boxRank(n),stop=node(track,"div","","stop");
+     stop.style.setProperty("--tint",colors[rank]);stop.innerHTML=boost("box",colors[rank]);
+     node(stop,"b",n===30?"30+":String(n)).dir="ltr";node(stop,"small",rankNames[rank]);
+   }
+   const bonus=node(track,"div","","stop");
+   bonus.innerHTML=boost("ticket");node(bonus,"b","28s");node(bonus,"small",say("زعيم البونص","Bonus boss"));
+   bonus.title=say("اهزم زعيم البونص في ٢٨ ثانية واربح بطاقة تخطي +٣","Beat the bonus boss in 28s for a +3 skip card");
+   if(g.account.state.gear?.onlineBest)chips(hub,[["ally",g.account.state.gear.onlineBest,say("أفضل راوند أونلاين","Best online round"),"gain"]]);
    badge(hub);
-   node(hub,"div",say("١٠ ملحمي · ٢٠ فريد · ٣٠ وكل عشر بعدها ميثك. الصناديق محفوظة لهذا البطل حتى لو خسرت.","10 Epic · 20 Unique · 30 and every ten after Mythic. Boxes survive defeat."),"vault-track");
-   if(b.boxes.length)button(hub,say("فتح الصناديق المحفوظة · ","Open saved boxes · ")+b.boxes.length,()=>g.showBoxes(g.discipline,"vault"));
-   else button(hub,say("سوق الصناديق","Box market"),()=>g.showBoxes(g.discipline));
+   if(b.boxes.length)mark(button(hub,say("افتح صناديقك · ","Open your boxes · ")+b.boxes.length,()=>g.showBoxes(g.discipline,"vault"),false,"boxes-ready"),"box");
+   else mark(button(hub,say("سوق الصناديق","Box market"),()=>g.showBoxes(g.discipline)),"chest");
    const points=node(hub,"div","","points");
    for(const n of [1,11,21,31]){
      const locked=n>(b.checkpoint||1);
@@ -56,8 +69,9 @@ export function bindPower(g,launch){
      },!ok,"primary").id="route-online";
    }
    const foot=node(hub,"footer");
-   button(foot,say("✦ تجهيز العتاد","✦ Equipment"),gear);
-   button(foot,say("التحدي القصير","Quick hunt"),()=>{hub.close();quick()}).id="route-quick";
+   mark(button(foot,say("العتاد","Gear"),gear),"bag");
+   const short=button(foot,say("التحدي القصير","Quick hunt"),()=>{hub.close();quick()});
+   short.id="route-quick";mark(short,"rush");
  }
  route.onclick=()=>{start=load().checkpoint||1;select();hub.showModal()};
  function refit(){
@@ -72,25 +86,28 @@ export function bindPower(g,launch){
    brief.replaceChildren();
    const t=g.trial,b=load(),n=g.wave+Number(!!go);
    node(brief,"strong",(go?say("تم اجتياز الراوند ","Cleared round "):say("غنائم الراوند ","Round loot "))+g.wave+" · "+g.biomeLabel(g.wave));
-   if(go&&g.party)node(brief,"small",g.wave%5===0
-     ?say("♥ صحة كاملة للفريق عند المتابعة","♥ Full team heal on continue")
-     :say("♥ شفاء الفريق بعد الفوز بالراوند ","♥ Team heals after clearing round ")+Math.ceil(g.wave/5)*5,"gain");
-   if(go&&g.wave%10===0&&g.wave<=30&&b.checkpoint>=n)
-     node(brief,"div",say("✓ انفتحت نقطة الرجوع ","✓ Checkpoint ")+n,"gain");
+   const news=[];
+   if(go&&g.party)news.push(g.wave%5===0?["feast","100%",say("شفاء الفريق","Team heal"),"gain"]
+     :["heart",Math.ceil(g.wave/5)*5,say("راوند شفاء الفريق","Team heal round")]);
+   if(go&&g.wave%10===0&&g.wave<=30&&b.checkpoint>=n)news.push(["flag",n,say("نقطة رجوع جديدة","New checkpoint"),"gain"]);
+   if(news.length)chips(brief,news);
    if(go&&g.wave%5===0){
      const plan=planFor(g,n);
      const hints=en?["Change direction after the mark","Flank the shield","Keep moving off the marked lane","Watch both sides","Dodge the second rush","Break the support line"]:
        ["غيّر اتجاهك بعد ظهور العلامة","التف حول الدرع","اترك مسار القنّاص","راقب الجهتين","تأهّب للاندفاع الثاني","اقطع دعم القائد"];
-     node(brief,"div","⚔ "+say("الراوند ","Round ")+n+" · "+plan.title[en?1:0]+" — "+hints[plan.index],"gain").id="next-plan";
+     chips(brief,[["eye",plan.title[en?1:0],hints[plan.index]]],"next-plan");
    }
-   const list=node(brief,"div","","drops");
-   if(go&&t.saved!==false)node(list,"span","+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" ◈  ·  +"+(1+t.tier)+" ✧");
-   for(const p of t.found)node(list,"span",p.kind==="hunter"?say("بوكس بونص + مفتاح","Bonus box + key"):say("مفتاح زعيم + ذهب وشظايا","Boss key + gold & shards"));
+   const list=node(brief,"div","","drops chips");
+   if(go&&t.saved!==false)list.append(chip("coins","+"+roundGold(g.wave)*(t.mod==="double"?2:1),say("ذهب","Gold")),chip("shards","+"+(1+t.tier),say("شظايا","Shards")));
+   const tally=kind=>t.found.filter(p=>p.kind===kind).length,bosses=tally("boss"),hunted=tally("hunter");
+   if(hunted)list.append(chip("box","+"+hunted,say("بوكس بونص","Bonus box")));
+   if(bosses+hunted)list.append(chip("key","+"+(bosses+hunted),say("مفتاح","Key")));
    if(b.boxes.length){
-     const show=button(list,say("✦ افتح صناديقك · ","✦ Open boxes · ")+b.boxes.length,()=>g.showBoxes(g.discipline,"vault"));
-     show.style.borderColor=colors[b.boxes.at(-1).rank];show.id="route-boxes";
-   }else node(list,"span",say("الصندوق القادم · راوند ","Next box · round ")+(Math.floor((g.wave-(go?0:1))/10)+1)*10);
-   if(t.encounter?.won)node(brief,"strong",say("بطاقة تخطي +٣ جديدة","New skip card +3")+" · +"+(8+t.tier*4)+" ♦","gain");
+     const tint=colors[b.boxes.at(-1).rank];
+     const show=button(list,say("افتح صناديقك · ","Open boxes · ")+b.boxes.length,()=>g.showBoxes(g.discipline,"vault"),false,"boxes-ready");
+     show.insertAdjacentHTML("afterbegin",boost("box",tint));show.style.setProperty("--tint",tint);show.id="route-boxes";
+   }else list.append(chip("box",(Math.floor((g.wave-(go?0:1))/10)+1)*10,say("راوند الصندوق القادم","Next box round"),"later"));
+   if(t.encounter?.won)list.append(chip("ticket","+3",say("بطاقة تخطي","Skip card"),"gain"),chip("gems","+"+(8+t.tier*4),say("جواهر","Gems"),"gain"));
    badge(brief);
    const ok=info(brief,b,n);
    if(t.saved===false)node(brief,"div",say("تعذّر حفظ بعض التقدّم","Save error"),"loss");
@@ -100,13 +117,14 @@ export function bindPower(g,launch){
      if(ok)refit();
      recap(ok?say("تم ✓","Done ✓"):say("تعذّر الحفظ","Save failed"));
    };
-   button(row,say("تجهيز الأفضل","Equip best"),()=>act("best"));
+   mark(button(row,say("تجهيز الأفضل","Equip best"),()=>act("best")),"power");
    const scrap=b.items.filter(p=>p.rank<2&&!p.locked&&!b.wear.includes(p.id));
    const salvage=button(row,say("تفكيك الضعيف","Salvage low")+" · "+scrap.length,()=>{
      salvage.textContent=say("تأكيد تفكيك العادي والنادر","Confirm common + rare");
      salvage.onclick=()=>act("bulk");
    },!scrap.length);
-   button(row,say("العتاد","Equipment"),gear);
+   mark(salvage,"shards");
+   mark(button(row,say("العتاد","Gear"),gear),"bag");
    if(message)node(brief,"small",message);
    const v=g.account.state.gear;
    if(go&&!g.authoritative&&skipCount(v)){

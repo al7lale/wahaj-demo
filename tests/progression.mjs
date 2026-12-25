@@ -85,7 +85,7 @@ test("new classes, replay-safe chapter coins and shared wardrobe persist",()=>{
  for(let i=1;i<=4;i++)assert.ok(p.dawnWin(i,"share"));
  assert.ok(p.dawnWin(4,"watch"));assert.equal(p.state.coins,160);
  for(let i=1;i<=5;i++)assert.ok(p.towerWin(i));
- assert.ok(p.echoWin());const before=p.state.coins;
+ const before=p.state.coins;
  assert.equal(p.wear("ninja",-3,0,1,"coins"),false);
  assert.ok(p.wear("ninja",-3,0,180,"coins"));assert.ok(p.wear("mage",-3,0,180,"coins"));
  const s=t.load().state;

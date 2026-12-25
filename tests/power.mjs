@@ -8,7 +8,7 @@ import {spec,goal,target} from "../assets/rounds.js";
 import {buildArena,shapes,steer} from "../assets/arena.js";
 import {watch} from "../assets/pursuit.js";
 
-const enter=(g,n=1)=>g.startRun(false,false,false,0,null,"power"+n);
+const enter=(g,n=1)=>g.startRun(false,false,false,0,"power"+n);
 function clear(g){
  for(let i=0;i<24&&g.phase==="hunt";i++){
    g.fillMobs();const foe=g.enemies.find(f=>f.alive&&!f.node&&!f.hunter);

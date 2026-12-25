@@ -10,14 +10,14 @@ test("legacy table weights and no floor drops even at maximum luck",()=>{
    assert.deepEqual(counts,table);
  }
  saved.clear();
- const g=run();g.startRun(false,false,false,0,null,"farm0");
+ const g=run();g.startRun(false,false,false,0,"farm0");
  drop(g,g.active(),false,()=>{},()=>0);
  assert.equal(g.trial.loot.length,0);assert.equal(g.trial.count,0);
 });
 test("four consecutive farm tiers, two squad waves then boss and saved rewards",()=>{
  saved.clear();const g=run();
  for(let tier=0;tier<4;tier++){
-   g.startRun(false,false,false,0,null,"farm"+tier);
+   g.startRun(false,false,false,0,"farm"+tier);
    for(let w=1;w<=2;w++){
      assert.equal(g.wave,w);
      for(let i=0;i<20&&g.phase==="hunt";i++){
@@ -65,7 +65,7 @@ test("two and four set bonuses, tower HP, avoidance, damage and cooldown",()=>{
  assert.ok(h.speed>speed&&h.maxHp>hp&&h.cdMax<cd);
  h.iFrame=0;g.damage(h,50,h.pos,0,0,0,0,h.accent);
  assert.ok(h.hp<h.maxHp&&h.maxHp-h.hp<50);
- g.startRun(false,false,false,0,null,"farm0");g.startDodge();assert.ok(h.evadeReady-g.simClock<.56);
+ g.startRun(false,false,false,0,"farm0");g.startDodge();assert.ok(h.evadeReady-g.simClock<.56);
 });
 test("salvage protects worn and locked gear; upgrades stop at ten and persist",()=>{
  saved.clear();const g=run(),op=(type,id)=>g.account.gear("warrior",{type,id});

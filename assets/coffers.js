@@ -2,7 +2,9 @@ import {en} from "./locale.js";
 import {classes} from "./embers.js";
 import {name,node,button} from "./armory.js";
 import {guaranteed,productCatalog,nextOdds,quote} from "./store-service.js";
-import {vault,bag,colors,quality} from "./gear.js";
+import {vault,bag,colors,quality,loadout} from "./gear.js";
+import {gearIcon} from "./gear-art.js";
+import {boost,chip} from "./boost-art.js";
 import {chime} from "./loot.js";
 const say=(ar,eng)=>en?eng:ar;
 const ranks=en?["Common","Rare","Epic","Unique","Legendary","Mythic"]:quality;
@@ -62,14 +64,14 @@ export function bindChests(g,sound,unlock){
  by("open-chests").textContent=say("✦ سوق الصناديق","✦ Box market");
  by("open-chests").onclick=()=>g.showBoxes(g.discipline);
  by("chest-close").onclick=()=>box.close();
- by("chest-equip").textContent=say("العتاد","Gear");
+ by("chest-equip").innerHTML=boost("bag")+"<span></span>";by("chest-equip").lastChild.textContent=say("العتاد","Gear");
  by("chest-equip").onclick=()=>{
    box.close();
    if(!by("armory").open)g.openKit(job);
  };
  function paint(prizes=[],error=false){
    const s=g.account.refresh(),v=vault(s),b=bag(s,job);
-   by("chest-title").textContent=hero(job)+say(" فقط"," only")+" · ◈ "+s.coins+" · ◆ "+s.gems+" · "+b.items.length+"/120";
+   by("chest-title").replaceChildren(chip("coins",s.coins),chip("gems",s.gems),chip("bag",b.items.length+"/120",hero(job)));
    const nav=by("guarantee");nav.replaceChildren();
    for(const [key,label] of [["market",say("سوق الصناديق","Box market")],["vault",say("صناديقي","My boxes")+" · "+b.boxes.length],["classic",say("المفاتيح والضمان","Keys & pity")]]){
      button(nav,label,()=>{tab=key;paint()},false,tab===key?"primary":"").id="tab-"+key;
@@ -82,12 +84,25 @@ export function bindChests(g,sound,unlock){
      reveal.style.setProperty("--glow",colors[rank]);
      icon(reveal,rank);
      node(reveal,"strong",say("أُضيف إلى عتاد ","Added to ")+hero(job));
-     for(const p of prizes)node(reveal,"span",name(p)).style.color=colors[p.rank];
+     // Every prize shows its own picture and can be worn from right here.
+     const won=node(reveal,"div","","won-row"),kit=loadout(b);
+     for(const p of prizes){
+       const card=node(won,"span","","won r"+p.rank);
+       card.style.setProperty("--tint",colors[p.rank]);card.innerHTML=gearIcon(p,job);
+       node(card,"b",name(p).replace(" +0",""));
+       const list=b.wear.slice();list[p.slot]=p.id;
+       const gain=loadout(b,list).power-kit.power;
+       const wear=button(card,(gain>0?"▲"+gain+" · ":"")+say("البسها","Wear"),()=>{
+         if(!g.account.gear(job,{type:"equip",id:p.id}))return;
+         wear.textContent=say("✓ لبستها","✓ Worn");wear.disabled=true;chime(p.rank,sound);
+       },false,gain>0?"primary":"");
+     }
      chime(rank,sound);
    }
    if(tab==="vault"){
      if(!b.boxes.length){
-       node(area,"p",say("كل ١٠ راوندات صندوق مضمون. اصطد وحش البوكس لصندوق إضافي.","Every 10 rounds guarantees a box. Hunt the box monster for an extra one."));
+       const tips=node(area,"div","","chips");
+       tips.append(chip("box","10",say("راوندات = صندوق مضمون","rounds = a sure box")),chip("skull","+1",say("من وحش البوكس","from the box monster")));
        return;
      }
      node(area,"strong",say("الصناديق السوداء محفوظة حتى لو خسرت","Your black boxes survive defeat"));
@@ -105,7 +120,7 @@ export function bindChests(g,sound,unlock){
      for(const x of b.boxes){
        const el=node(row,"article","");el.style.setProperty("--glow",colors[x.rank]);
        icon(el,x.rank);node(el,"strong",ranks[x.rank]+" · "+say("راوند ","Round ")+x.wave);
-       node(el,"div",x.source==="hunter"?say("وحش بوكس البونص","Bonus box monster"):say("محطة الأمان","Checkpoint"));
+       el.append(chip(x.source==="hunter"?"skull":"flag","",x.source==="hunter"?say("وحش البوكس","Box monster"):say("نقطة حفظ","Checkpoint")));
      }
      return;
    }
