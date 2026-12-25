@@ -27,6 +27,7 @@ export function setupPanels(game,classes,release){
     <label>${label("التصنيف","Category")}<select id="topic">${[["خلل","Bug"],["اقتراح","Suggestion"],["توازن","Balance"],["أخرى","Other"]].map(pair=>"<option>"+label(...pair)+"</option>").join("")}</select></label>
     <label>${label("ملاحظتك","Your note")}<textarea dir="auto" id="note" rows="3" maxlength="1200" autocomplete="off" placeholder="${label("بدون بيانات شخصية","No personal details")}"></textarea></label>
     <p id="diagnostics"></p>
+    <p id="feedback-destination">${label("بعد النسخ، أرسل التقرير من صفحة وهج في قوقل بلاي (الملاحظات) أو إلى البريد wahj-testers@googlegroups.com","After copying, send the report from the Wahj page on Google Play (feedback) or by email to wahj-testers@googlegroups.com")}</p>
     <button id="copy-report" class="primary" disabled>${label("نسخ التقرير للمشاركة","Copy report to share")}</button>
     <output role="status"></output>
     <textarea readonly hidden id="manual-copy" aria-label="${feedback()}" rows="4"></textarea>`);
@@ -54,7 +55,9 @@ export function setupPanels(game,classes,release){
       resume=game.mode==="playing"&&local&&!game.paused;
       if(resume)game.paused=true;
       if(id==="feedback-menu"&&get("leftmeta").classList.contains("expanded"))get("hud-more").click();
-      get("diagnostics").textContent=[(en?"Wahj":"وهج")+" "+version,mode(game),classes[game.discipline].name].join(" · ");
+      const rate=get("fps").dataset.rate;
+      const round=game.mode==="playing"?game.wave:label("لا يوجد","none");
+      get("diagnostics").textContent=[(en?"Wahj":"وهج")+" v"+version,mode(game),classes[game.discipline].name,label("الجولة ","Round ")+round,"FPS "+(rate||label("غير متاح","n/a")),navigator.userAgent,innerWidth+"x"+innerHeight+" @"+(window.devicePixelRatio||1)+"x"].join(" · ");
       invalidate();report.showModal();report.scrollTop=0;
     };
   }
