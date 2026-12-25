@@ -22,15 +22,19 @@
   z-index: -1;
 }
 #title::before {
-  background: url(./eclipse.webp) 18% 8% / auto 105% no-repeat;
-  transform: scaleX(-1);
+  background: url(./eclipse.webp) calc(220px + 28.5vw - 40vh) 0 / auto 74vh no-repeat;
+  transform: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 74%), linear-gradient(to right, #000 0%, #000 53.5%, transparent 57%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 74%), linear-gradient(to right, #000 0%, #000 53.5%, transparent 57%);
+  mask-composite: intersect;
 }
 #title::after {
   background:
-    radial-gradient(ellipse 46% 62% at 20% 44%, rgba(226, 92, 22, 0.24), rgba(138, 38, 12, 0.11) 52%, transparent 78%),
-    radial-gradient(ellipse 34% 48% at 10% 82%, rgba(255, 146, 44, 0.16), transparent 68%),
-    linear-gradient(90deg, #080c15 0%, #0a0e18 35%, rgba(10, 14, 24, 0.94) 44%, rgba(8, 13, 22, 0.36) 56%, rgba(8, 13, 22, 0.26) 76%, rgba(8, 13, 22, 0.62) 100%),
-    linear-gradient(0deg, rgba(4, 7, 14, 0.84) 0%, transparent 32%);
+    radial-gradient(ellipse 40% 64% at 15% 46%, rgba(226, 92, 22, 0.30), rgba(138, 38, 12, 0.13) 52%, transparent 78%),
+    radial-gradient(ellipse 28% 46% at 7% 84%, rgba(255, 146, 44, 0.18), transparent 68%),
+    linear-gradient(90deg, #080c15 0%, #080c15 24%, rgba(8, 12, 21, 0.78) 31%, rgba(8, 13, 22, 0.10) 36%, rgba(8, 13, 22, 0.02) 46%, rgba(8, 13, 22, 0.06) 55%, rgba(8, 13, 22, 0.40) 61%, rgba(8, 13, 22, 0.52) 100%),
+    linear-gradient(0deg, rgba(4, 7, 14, 0.42) 0%, transparent 26%);
 }
 #title.on {
   display: flex;
@@ -383,6 +387,8 @@ body:not(.playing) #rotate {
   #title::before {
     background: url(./eclipse.webp) 36% top/auto 65vh no-repeat;
     transform: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   #title::after {
     background: linear-gradient(0deg, #080d16 8%, #080d16f2 46%, #080d16a6 70%, #080d1608 93%);
