@@ -27,7 +27,7 @@ const phrases={
 "تم التجهيز · شاهد الزي في ساحة التجربة":"Equipped · View in training","تعذّر الحفظ على هذا الجهاز":"Unable to save on this device",
 "استخدم الجمر في شجرة التطوير":"Spend your embers on upgrades","تعذّر الحفظ الدائم":"Could not save changes",
 "عودة الأبطال":"Heroes return","حماية ٣ ثوانٍ":"3 seconds of protection","خارج التصنيف":"Unranked",
-"انضم لفريقك!":"Joined the party!","هُزم الزعيم":"Boss defeated","التقط السلاح المضيء":"Collect the glowing weapon",
+"انضم لفريقك!":"Joined the party!","فعّال!":"Effective!","ضعيف":"Resisted","ردّ الوهج":"Radiant counter","ردّ الفجر":"Dawn counter","صدع البرج":"Tower rift","تفادٍ مثالي":"Perfect dodge","اضرب الآن!":"Strike now!","صدّ":"Block","كسر الدرع":"Guard broken","صدّ الصدى":"Echo blocked","انهيار +50%":"Stagger +50%","ذهول":"Stunned","شرارة":"Spark","ضعف":"Weakened","تعذّر الحفظ":"Save failed","هُزم الزعيم":"Boss defeated","التقط السلاح المضيء":"Collect the glowing weapon",
 "تناغم الأرواح كل ٦ ثوانٍ":"Spirit resonance every 6 seconds","انتقلت روح الحليف الأقدم إلى سلاحك":"The oldest ally empowers your weapon",
 "سقط بطل":"Hero down","اقترب للإنعاش":"Move close to revive","سقط":"Fallen","لن يعود":"Gone for this run",
 "غضب البطل!":"Rage!","+قوة وسرعة":"More power and speed","فريق وهج":"Wahj party","تعودون معًا بعد هزيمة الزعيم":"Return together after defeating the boss",
@@ -37,7 +37,7 @@ const phrases={
 };
 export function tr(value){
   if(!en||typeof value!=="string")return value;
-  return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.replace(/^الدائرة /,"Round ").replace(/^الزعيم: /,"Boss · ")).join(" · ");
+  return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.endsWith("!")&&Object.hasOwn(phrases,s.slice(0,-1))?phrases[s.slice(0,-1)]+"!":s.replace(/^الدائرة /,"Round ").replace(/^سلسلة (?=\d)/,"Chain ").replace(/^الزعيم: /,"Boss · ")).join(" · ");
 }
 const roles={
  watar:["Watar","Resonance bond","Lyre • Link up to four foes for 4s. Notes echo to the others or hit a lone foe 30% harder."],

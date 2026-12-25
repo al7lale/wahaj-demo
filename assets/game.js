@@ -18,7 +18,7 @@ import {dawn,dawnSkill,dawnSwing,dawnPose,playChord,resonate,echoNote} from "./d
 import {trace,recordStep,rememberTrace,replay} from "./echo.js";
 import {endTrail} from "./trail.js";
 import {chapters,beginChapter,finishChapter,mirror,dawnTick,bindDawn} from "./dawn.js";
-import {radiance,edgeLight,shadowPool} from "./radiance.js";
+import {radiance,edgeLight,edgeTone,shadowPool} from "./radiance.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
 import { en as english, tr, localize } from "./locale.js";
@@ -31,6 +31,9 @@ import { tuningDefaults, setupTuning, secondKey, qualityGovernor } from "./tunin
 import { enemyMark, equipInsignia, trimWeapon } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
+import { rigFor, carvedRelief, carvedFloor, carvedKerb, ambientMotes } from "./atmosphere.js";
+import { ringShapes, ringColors, ringPulse } from "./rings.js";
+import { SparkPool, MeshPool, BondAura, strikeBurst, jobStrike, energy, ribbonMaterial, shockMaterial, auraMaterial, bondBlue } from "./impact.js";
 import { setupCoop } from "./coop.js";
 import { record, setupSeason, showContinue } from "./season.js";
 import { icon, milestone, costume } from "./journey.js";
@@ -131,12 +134,31 @@ function a_() {
     ((nn = new s()),
       (Xn = nn.createGain()),
       (Xn.gain.value = Ti ? 0 : preferences.master / 200),
-      Xn.connect(nn.destination),
+      Xn.connect(masterChain(nn)),
       (musicTime = nn.currentTime));
   } catch {
     nn = null;
   }
   return nn;
+}
+// Layered hits can stack past full scale. Compress the bus, trim the make-up
+// gain, then round anything left off below 0 dB so the output never clips.
+function masterChain(audio) {
+  const squeeze = audio.createDynamicsCompressor(), trim = audio.createGain(), ceiling = audio.createWaveShaper();
+  squeeze.threshold.value = -12;
+  squeeze.knee.value = 10;
+  squeeze.ratio.value = 8;
+  squeeze.attack.value = 0.003;
+  squeeze.release.value = 0.16;
+  trim.gain.value = 0.68;
+  const curve = new Float32Array(1025);
+  for (let i = 0; i < curve.length; i++) {
+    const x = i / 512 - 1, a = Math.abs(x);
+    curve[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27));
+  }
+  ceiling.curve = curve;
+  squeeze.connect(trim).connect(ceiling).connect(audio.destination);
+  return squeeze;
 }
 function Mr() {
   const s = a_();
@@ -301,13 +323,39 @@ function artSound(kind) {
       en(0.38, a * 4, b * 2, 1, 0.16, "bandpass", j * 0.2);
   }
 }
+// Elemental tails sit above the shared thump, so each weapon type is audible.
+const strikeTail = {
+  blade: k => { en(.05, 5200, 2600, 1.1, .1 * k, "highpass"); xt(.09, 1850, 1240, "triangle", .035 * k); },
+  fire: k => { en(.3, 900, 190, .7, .17 * k, "lowpass"); en(.14, 2600, 700, 1.4, .07 * k, "bandpass", .03); },
+  ice: k => { xt(.24, 2640, 2420, "sine", .045 * k); xt(.2, 3520, 3300, "sine", .03 * k, .025); en(.07, 6200, 4200, 1.4, .08 * k, "highpass"); },
+  bolt: k => { en(.07, 3200, 6800, .8, .15 * k, "highpass"); xt(.07, 1500, 210, "square", .03 * k); },
+  wind: k => en(.2, 700, 2900, 1.6, .15 * k),
+  dark: k => { xt(.28, 210, 62, "triangle", .12 * k); xt(.22, 432, 316, "sine", .05 * k, .02); },
+  quake: k => { en(.26, 260, 60, .6, .28 * k, "lowpass"); xt(.24, 74, 34, "sine", .2 * k); },
+};
+// A distinct fanfare for a boss that joins the team: a drum, a swelling open
+// fifth, then a bright rising run. The three-note bond chime plays on top.
+function bondFanfare() {
+  xt(.5, 132, 58, "sine", .24);
+  en(.34, 420, 90, .6, .13, "lowpass");
+  for (const [hz, level] of [[196, .07], [294, .055], [392, .045]]) {
+    xt(1.5, hz, hz * 1.003, "triangle", level, .1);
+    xt(1.3, hz * 1.006, hz * 1.001, "sine", level * .8, .16);
+  }
+  [784, 988, 1175, 1568, 1976].forEach((hz, i) => {
+    xt(.42, hz, hz * 1.002, "triangle", .055 - i * .005, .78 + i * .075);
+    xt(.3, hz * 2, hz * 2.004, "sine", .018, .8 + i * .075);
+  });
+  en(1.1, 4200, 9200, .7, .045, "highpass", .72);
+  xt(.6, 98, 65, "sine", .17, .78);
+}
 let impactAt=-1;
 const Ye = {
     swing(s, e) {
       (en(s ? 0.22 : 0.12, s ? 900 : 1800 + e * 200, s ? 220 : 420, 0.7, s ? 0.28 : 0.16),
         xt(s ? 0.18 : 0.09, s ? 240 : 520 + e * 40, s ? 90 : 180, "sawtooth", s ? 0.05 : 0.03));
     },
-    hit(s, e) {
+    hit(s, e, kind = "blade", crit = false) {
       // Limit layered hit sounds on area attacks; leave telegraphs audible.
       if(!nn||nn.currentTime-impactAt<(s?.042:.072))return;
       impactAt=nn.currentTime;
@@ -315,6 +363,10 @@ const Ye = {
       if(s)xt(.16,780*t,470,"triangle",.049,.016);
       (en(s ? 0.28 : 0.12, (s ? 1400 : 2400) * t, 180, 0.8, s ? 0.23 : 0.13),
         xt(s ? 0.22 : 0.1, (s ? 160 : 240) * t, 50, "sine", s ? 0.28 : 0.16));
+      // Short contact click, elemental tail, and a ringing partial pair on criticals.
+      en(.022, 5600, 3400, .9, s ? .16 : .1, "highpass");
+      (strikeTail[kind] ?? strikeTail.blade)(s ? 1 : .55);
+      if(crit){xt(.34,1568*t,1540,"triangle",.07,.01);xt(.3,2349*t,2310,"sine",.045,.03);xt(.16,92,40,"sine",.2);}
     },
     hurt() {
       (en(0.2, 600, 120, 0.6, 0.3, "lowpass"), xt(0.18, 180, 60, "triangle", 0.12));
@@ -466,6 +518,9 @@ function portraitStudio() {
     }
   };
 }
+const tau2 = Math.PI * 2;
+// World units to device pixels for point sprites, refreshed once per frame.
+let pixelScale = 700;
 function v_(s, stone) {
   ((s.background = new ie("#c5e4ff")), (s.fog = new zr("#f7e7c4", 29, 76)));
   const e = document.createElement("canvas");
@@ -548,45 +603,16 @@ function v_(s, stone) {
     (Ie.position.y = 0.075),
     le.add(Ae, Ie),
     m.add(le));
-  const Ue = 70,
-    st = new Float32Array(Ue * 3),
-    qe = [];
-  for (let G = 0; G < Ue; G++) {
-    const se = C() * Math.PI * 2,
-      Y = C() * 11;
-    ((st[G * 3] = Math.sin(se) * Y),
-      (st[G * 3 + 1] = 0.35 + C() * 2.4),
-      (st[G * 3 + 2] = Math.cos(se) * Y),
-      qe.push(C() * Math.PI * 2));
-  }
-  const dt = new Et();
-  dt.setAttribute("position", new yt(st, 3));
-  let D = "float";
-  // Etched eight-point solar seal and stone grain, baked once for all biomes.
-  const relief = document.createElement("canvas");
-  relief.width = relief.height = 512;
-  const ink = relief.getContext("2d");
-  ink.fillStyle = "#777";
-  ink.fillRect(0, 0, 512, 512);
-  for (let j = 0; j < 22000; j++) {
-    ink.fillStyle = C() < 0.5 ? "#565656" : "#989898";
-    ink.fillRect(C() * 512, C() * 512, 1 + C() * 3, 1);
-  }
-  ink.translate(256, 256);
-  for (let j = 0; j < 16; j++) {
-    ink.strokeStyle = "#333";
-    ink.lineWidth = 2;
-    ink.beginPath();
-    ink.moveTo(0, -45);
-    ink.lineTo(0, -202);
-    ink.stroke();
-    ink.strokeStyle = "#bbb";
-    ink.strokeRect(-79, -79, 158, 158);
-    ink.rotate(Math.PI / 8);
-  }
-  const reliefMap = new hi(relief);
+  // Carved joints, polish and lit glyphs aligned with the painted tiles.
+  const reliefMap = carvedRelief(C);
   M.material.bumpMap = reliefMap;
-  M.material.bumpScale = 0.052;
+  M.material.roughnessMap = reliefMap;
+  M.material.roughness = 1;
+  M.material.bumpScale = 0.075;
+  const paving = carvedFloor(M.material), kerb = carvedKerb(y);
+  const motes = ambientMotes(C);
+  m.add(motes.points);
+  let rig = rigFor("gold");
   const solarCanvas = document.createElement("canvas");
   solarCanvas.width = solarCanvas.height = 768;
   const ctx = solarCanvas.getContext("2d");
@@ -732,13 +758,21 @@ function v_(s, stone) {
       }
       const se = Ut[G] ?? Ut.gold,
         Y = M.material;
+      rig = rigFor(Ut[G] ? G : "gold");
       (Y.color.set(se.floor),
-        (Y.roughness = G === "snow" || G === "abyss" ? 0.59 : 0.8),
+        (Y.color.set(rig.floor)),
+        (Y.roughness = G === "snow" || G === "abyss" ? 0.86 : 1.08),
         seal.material.color.set(se.ringA),
         (seal.material.opacity = G === "gold" ? 0.12 : G === "volcano" ? 0.19 : 0.14),
-        c.color.set(se.ringB).lerp(new ie("#d2eaff"), 0.54),
-        h.color.set(se.ringA).lerp(new ie("#ffeade"), 0.55),
-        (Y.needsUpdate = !0),
+        c.color.set(rig.rim[0]),
+        h.color.set(rig.fill[0]),
+        paving.floorPool.value.set(rig.pool),
+        paving.floorRune.value.set(rig.rune),
+        kerb.kerbRune.value.set(rig.rune),
+        edgeTone(rig.edge),
+        motes.style(rig.motes),
+        Object.assign(d, { hemi: rig.hemi[2], amb: rig.ambient, sun: rig.key[1], rim: rig.rim[1], warm: rig.fill[1] }),
+        pose(),
         _.material.color.set(se.outer).multiplyScalar(0.35),
         y.color.set(se.stone),
         I.material.color.set(se.edge),
@@ -747,20 +781,32 @@ function v_(s, stone) {
         i.material.color.set(se.sky),
         s.fog instanceof zr && s.fog.color.set(se.fog),
         s.background.set(se.sky),
-        r.color.set(se.hemi),
-        r.groundColor.set(se.ground),
-        a.color.set(se.sun),
-        Ge.material.color.set(se.mote),
-        (D = se.weather));
-    },
-    Ge = new Qa(
-      dt,
-      new Ja({ color: "#fff6c2", size: 0.07, transparent: !0, opacity: 0.9, depthWrite: !1, toneMapped: !1 }),
-    );
+        r.color.set(rig.hemi[0]),
+        r.groundColor.set(rig.hemi[1]),
+        a.color.set(rig.key[0]));
+      r.intensity = d.hemi; o.intensity = d.amb; a.intensity = d.sun; c.intensity = d.rim; h.intensity = d.warm;
+      if (p) dim(true);
+    };
+  // The comparison button restores the plain floor and the original light angles.
+  let finished = true;
+  function pose(on = finished) {
+    finished = on;
+    paving.floorFinish.value = kerb.kerbFinish.value = on ? 1 : 0;
+    if (!on) return;
+    a.position.set(...rig.key[2]);
+    c.position.set(...rig.rim[2]);
+    h.position.set(...rig.fill[2]);
+  }
+  function dim(on) {
+    r.intensity = on ? d.hemi * 0.36 : d.hemi;
+    o.intensity = on ? 0.05 : d.amb;
+    a.intensity = on ? d.sun * 0.27 : d.sun;
+    c.intensity = on ? d.rim * 0.72 : d.rim;
+    h.intensity = on ? d.warm * 0.3 : d.warm;
+  }
   const horizon = createHorizon(s, i, _, m);
-  radiance(M,stone,horizon,a,c,h,english);
+  radiance(M,stone,horizon,a,c,h,english,pose);
   return (
-    m.add(Ge),
     {
       setQuality(level) {
         horizon.quality(preferences.environment ? level : "low");
@@ -770,7 +816,8 @@ function v_(s, stone) {
           a.shadow.map = null;
           a.shadow.mapSize.set(pixels, pixels);
         }
-        Ge.visible = level !== "low";
+        motes.density(preferences.effects ? level : "low");
+        motes.points.visible = preferences.particles > 0;
         const bump = level === "low" || !preferences.detail ? null : reliefMap;
         if (M.material.bumpMap !== bump) {
           M.material.bumpMap = bump;
@@ -785,12 +832,8 @@ function v_(s, stone) {
         a.shadow.camera.updateProjectionMatrix();
       },
       setEclipse(G) {
-        ((p = G),
-          (r.intensity = G ? d.hemi * 0.32 : d.hemi),
-          (o.intensity = G ? 0.035 : d.amb),
-          (a.intensity = G ? d.sun * 0.29 : d.sun),
-          (c.intensity = G ? d.rim * 0.55 : d.rim),
-          (h.intensity = G ? 0.06 : d.warm));
+        p = G;
+        dim(G);
         const se = i.material,
           Y = s.fog,
           T = s.background;
@@ -824,21 +867,13 @@ function v_(s, stone) {
       },
       update(G,phase,bossPos) {
         horizon.update(G,preferences.motion,phase,bossPos);
+        kerb.kerbRound.value = x.geometry.parameters?.tube ? 1 : 0;
+        motes.uniforms.pixels.value = pixelScale;
         if (!preferences.motion) return;
         le.rotation.y = G * 0.15;
-        if (!Ge.visible) return;
-        const se = dt.getAttribute("position");
-        for (let Y = 0; Y < Ue; Y++) {
-          const T = st[Y * 3 + 1];
-          let v = T;
-          (D === "snow"
-            ? (v = ((((T - G * 0.7) % 3) + 3) % 3) + 0.4)
-            : D === "ember"
-              ? (v = ((T + G * 0.55) % 2.8) + 0.3)
-              : (v = 0.4 + ((qe[Y] + G * 0.25) % 2.6)),
-            se.setY(Y, v));
-        }
-        se.needsUpdate = !0;
+        // Wrapped well inside float precision, on a whole number of glyph waves.
+        paving.floorClock.value = G % (tau2 / 1.35 * 400);
+        motes.uniforms.clock.value = G % 5200;
       },
       setBiome(G) {
         Ke(G);
@@ -1019,7 +1054,6 @@ function ax(s, e, hero) {
       ((a.castShadow = !0), (a.receiveShadow = !0), (a.frustumCulled = !1));
       const c = (Array.isArray(a.material) ? a.material : [a.material]).map((h) => {
         const u = h.clone();
-        edgeLight(u);
         return (
           (u.userData.owned = !0),
           (u.userData.face = /Head|Skull|Jaw|Face/i.test(a.name)),
@@ -1100,7 +1134,7 @@ const Ua = [
   ],
   hx = new on(0.4, 0.023, 5, 16),
   ux = new ie("#ffffff"),
-  impactAmber=new ie("#ff6b1c"),impactChip=new ie("#ffbe55"),impactRed=new ie("#e04427"),
+  impactAmber=new ie("#ff6b1c"),impactChip=new ie("#ffbe55"),impactRed=new ie("#e04427"),impactTint=new ie(),
   Hc = new ie();
 let dx = 1;
 const fx = {
@@ -1365,8 +1399,6 @@ function xx(s, e) {
 }
 const unitGeo = {
   blob: new ls(0.55, 20),
-  marker: new _n(0.5, 0.66, 28),
-  boss: new _n(0.78, 0.96, 32),
   status: new Tn(0.11, 8, 6),
   eye: new Tn(0.04, 6, 5),
 };
@@ -1380,14 +1412,16 @@ function ol(s, e, t) {
     c = new ne(unitGeo.blob, new De({ color: "#000000", transparent: !0, opacity: 0.32, depthWrite: !1 }));
   ((c.rotation.x = -Math.PI / 2), (c.position.y = 0.03), a.add(c));
   const h = new ne(
-    unitGeo.marker,
-    new De({ color: "#ff3b3b", side: at, transparent: !0, opacity: 0.95, toneMapped: !1, depthWrite: !1 }),
+    ringShapes.enemy,
+    new De({ color: "#ff3b3b", vertexColors: !0, side: at, transparent: !0, opacity: 0.95, toneMapped: !1, depthWrite: !1 }),
   );
+  h.renderOrder = 3;
   ((h.rotation.x = -Math.PI / 2), (h.position.y = 0.045));
   const u = new ne(
-    unitGeo.boss,
-    new De({ color: "#ff3b3b", side: at, transparent: !0, opacity: 0.9, toneMapped: !1, depthWrite: !1 }),
+    ringShapes.fangs,
+    new De({ color: "#ff242c", vertexColors: !0, side: at, transparent: !0, opacity: 0.95, toneMapped: !1, depthWrite: !1 }),
   );
+  u.renderOrder = 3;
   ((u.name = "boss-ring"), (u.visible = !1), h.add(u), a.add(h));
   const d = new ne(unitGeo.status, new De({ color: "#ff6a1a", toneMapped: !1, depthWrite: !1 }));
   ((d.name = "status-pip"), (d.position.y = 2.15), (d.visible = !1), a.add(d));
@@ -1425,6 +1459,7 @@ function ol(s, e, t) {
     blob: c,
     marker: h,
     mats: o,
+    rim: { value: new ie(edgeRole.enemy) },
     accent: l,
     pos: new R(),
     vel: new R(),
@@ -1506,9 +1541,11 @@ function Mx(s, e, t) {
           h.name.includes("Eyes") && (d.emissive.set(n), (d.emissiveIntensity = t ? 1.1 : 0.7)));
     }));
   s.elementBand?.removeFromParent();
-  const a = new De({ color: n, transparent: !0, opacity: t ? 0.95 : 0.8, toneMapped: !1, depthWrite: !1 });
+  const a = new De({ color: n, transparent: !0, opacity: t ? 0.5 : 0.36, toneMapped: !1, depthWrite: !1 });
   a.userData.owned = !0;
   const l = new ne(hx, a);
+  // Keep the element hint under the feet. The team ring must stay the only bold one.
+  l.scale.setScalar(0.66);
   ((l.name = "element-aura"), (l.rotation.x = -Math.PI / 2), (l.position.y = 0.06), s.elementBand=l, s.root.add(l), _s(s));
 }
 function yx(s, e, t, n) {
@@ -1547,7 +1584,16 @@ function Sx(s, e, t, n) {
     }));
   _s(s);
 }
+// Silhouette light by allegiance. Applied to every lit part, gear included.
+const edgeRole = { player: 0xfff0cf, ally: 0x55b0ff, enemy: 0xff9a52, boss: 0xff4034 };
+function rimLight(unit) {
+  if (!unit?.rim) return;
+  unit.root.traverse((part) => {
+    if (part.isMesh) for (const material of [part.material].flat()) edgeLight(material, unit.rim);
+  });
+}
 function _s(s) {
+  rimLight(s);
   for (const e of s.mats)
     ((e.userData.baseEm = e.emissive.clone()), (e.userData.baseEmI = e.emissiveIntensity));
 }
@@ -1832,7 +1878,7 @@ function Ax(s) {
       (i.rotation.z = Math.sin(s.walk * 1.1) * 0.018 + (s.pose?.rotation.y || 0)*.32));
   }
 }
-const unitColors={player:0xffffff,ally:0x2185ff,enemy:0xff8518,boss:0xff242c};
+let ringTime=0;
 const flatDisc=new an().setFromAxisAngle(Oo,-Math.PI/2);
 function groundUnit(s,tilt){
   // Counter the parent dodge/sword lean, keeping the disc at floor level.
@@ -1864,9 +1910,14 @@ function At(s) {
   if(s.elementBand)s.elementBand.visible=i&&s.team!=="ally";
   const friendly=!s.driven&&(s.teammate || s.team==="ally"&&s.kind!=="hero");
   const o=s.enemyKind==="boss"&&!friendly&&!s.driven;
-  const before=s.enemyKind==="boss"?unitColors.boss:unitColors.enemy;
-  const color=s.driven?unitColors.player:friendly?unitColors.ally:s.kind==="hero"?unitColors.player:before;
-  s.marker.material.color.setHex(color);
+  // A possessed spirit is the player, whatever body it wears.
+  const before=s.enemyKind==="boss"?ringColors.boss:ringColors.enemy;
+  const role=s.driven?"player":friendly?"ally":s.kind==="hero"?"player":s.enemyKind==="boss"?"boss":"enemy";
+  s.marker.geometry=ringShapes[role];
+  s.marker.renderOrder=role==="player"?4:3;
+  s.marker.material.color.setHex(ringColors[role]);
+  s.marker.material.opacity=preferences.motion?ringPulse(role,ringTime,s.phase):1;
+  s.rim.value.setHex(edgeRole[role]);
   if(friendly&&s.joinLeft>1.02)s.marker.material.color.lerp(Hc.setHex(before),(s.joinLeft-1.02)/.18);
   s.marker.scale.setScalar(1+rally);
   groundUnit(s,t);
@@ -1877,7 +1928,15 @@ function At(s) {
     badge.material.color.setHex(0x4aa8ff);
   }
   const a = s.marker.getObjectByName("boss-ring");
-  a && (a.visible = i && o);
+  if (a) {
+    a.visible = i && o;
+    if (a.visible && preferences.motion) {
+      const beat = ringPulse("boss", ringTime, s.phase);
+      a.rotation.z = ringTime * 0.55;
+      a.scale.setScalar(0.97 + 0.17 * (beat - 0.78));
+      a.material.opacity = beat;
+    }
+  }
 }
 function wr(s) {
   (s.mixer?.stopAllAction(),
@@ -2556,7 +2615,7 @@ export class Wx {
       dress(e, this.account.equipped(this.discipline,this.progress)),
       adorn(e,this.account.state),
       this.forgeGlow(e),
-      applyGear(this,e),
+      applyGear(this,e),rimLight(e),
       (e.alive = !0),
       (e.hp = e.maxHp),
       (e.root.visible = !0),
@@ -3688,18 +3747,19 @@ export class Wx {
           (this.maxCombo = Math.max(this.maxCombo, this.combo)),
           this.shaveUltimates()));
       const y = t >= 30;
+      const kind = u && this.legend ? this.legend.element : u && source?.job ? jobStrike(source.job) : c ?? "blade";
       e.skillFlash=!!(u&&technique&&y);
-      ((this.hitStop = Math.max(this.hitStop, u ? (e.skillFlash?.045:y || g ? 0.041 : 0.012) : 0)),
+      ((this.hitStop = Math.max(this.hitStop, u ? (e.skillFlash?.045:y || g ? 0.041 : 0.018) : 0)),
         g
           ? ((this.poke = 0.08), (this.pokeAmp = 0.12))
           : (this.shake = Math.min(0.27, this.shake + (y ? 0.075 : 0.028))),
-        Ye.hit(y || g, this.combo));
+        Ye.hit(y || g, this.combo, kind, g));
       const x = g ? `${Math.round(t)}!` : String(Math.round(t));
       (this.vfx.number(vt(e.pos, 1.15 * e.scale), x, g ? "crit" : y || p > 1 ? "big" : ""),
         p > 1
           ? this.vfx.popup(vt(e.pos, 1.8 * e.scale), "فعّال!")
           : p < 1 && this.vfx.popup(vt(e.pos, 1.8 * e.scale), "ضعيف"),
-        this.vfx.impact?this.vfx.impact(e.pos,Math.atan2(_,m),!!(y||g)):this.vfx.burst(e.pos,impactAmber,5,4));
+        this.vfx.impact?this.vfx.impact(e.pos,Math.atan2(_,m),!!(y||g),kind,l?.getHex?.()):this.vfx.burst(e.pos,impactAmber,5,4));
       if(u&&source?.forgeLevel>=2&&preferences.motion&&(g||y)){
         this.vfx.ring(e.pos,this.bladeTint(source),.13,.52*source.forgeLevel,.18);
       }
@@ -4784,7 +4844,7 @@ export class Wx {
       });
     ((this.enemies = e(this.enemies)), (this.allies = e(this.allies)));
   }
-  fitBotGear(h){applyGear(this,h)}
+  fitBotGear(h){applyGear(this,h);rimLight(h)}
   bootSparks(h){
     if(h.bootGlow&&h.alive&&h.anim==="run"&&!(h.sparkAt>this.simClock)){
       h.sparkAt=this.simClock+.18;
@@ -4878,6 +4938,7 @@ export class Wx {
         : (e.root.rotation.x = n * 0.36);
   }
   poseAll(e) {
+    ringTime=(ringTime+e)%3600;
     const t = (n) => {
       const i = n.root.getObjectByName("boss-orbit");
       i && (i.rotation.y += e * 1.35);
@@ -5192,10 +5253,13 @@ export class Wx {
     this.vfx.ring(unit.pos,blue,.25,2.1,.58);
     if(preferences.motion)this.vfx.ring(unit.pos,blue,.18,3,.88);
     this.vfx.burst(unit.pos,blue,preferences.motion?16:5,3);
+    const champion=unit.enemyKind==="boss";
+    if(champion)this.vfx.celebrate?.(unit);
     this.drawLink(unit.pos,this.active().pos,"#338cff",.9,1.2,1.45);
     this.vfx.spawnText(unit.pos,english?"Joined You!":"انضم لك!","dmg ally-join",1.5,unit);
     if(nn&&!Ti&&nn.currentTime>=(this.nextBondChime??0)){
       this.nextBondChime=nn.currentTime+1.2;
+      if(champion)bondFanfare();
       [523,659,988].forEach((hz,i)=>xt(.22,hz,hz*1.01,"sine",.105,.12+i*.23));
     }
   }
@@ -5280,7 +5344,7 @@ export class Wx {
       retained&&this.vfx.finisher(e.pos,e.accent),
       this.banner(
         this.soloAdventure()?(english?"Boss defeated":"هُزم الزعيم"):retained ? "هُزم الزعيم" : "انضم لفريقك!",
-        this.soloAdventure()?(english?"Boss defeated":"هُزم الزعيم"):e.name,
+        this.soloAdventure()?e.name+(retained?"":" · انضم لفريقك!"):e.name,
         this.soloAdventure()?(english?"Chest · auto-opens":"صندوق الغنيمة يفتح تلقائياً"):retained
           ? "حليفك مستمر · " + roster[0].name
           : this.lastEcho
@@ -7157,25 +7221,13 @@ const Jx = new R(0, 1, 0),
   th = new R(),
   Ho = new R(),
   Ar = new ie("#fff6e4");
-// One tapered ribbon with a fine hot edge and a separate inner streak.
-function saberRibbon(angle,segments){
-  const ring=new _n(.78,1,segments,4,-angle/2,angle);
-  const pos=ring.attributes.position,colors=new Float32Array(pos.count*3);
-  for(let j=0;j<pos.count;j++){
-    const row=Math.floor(j/(segments+1)),f=(j%(segments+1))/segments;
-    const width=Math.pow(Math.sin(Math.PI*f),.62);
-    const radius=1-width*[.25,.225,.19,.035,0][row];
-    const a=angle*(f-.5);
-    pos.setXYZ(j,Math.cos(a)*radius,Math.sin(a)*radius,.085*Math.sin(2*a)*width);
-    const v=[1.6,.18,.34,1.35,4][row]*(.38+.62*width);
-    colors.set([v,v,v],j*3);
-  }
-  ring.setAttribute("color",new yt(colors,3));
-  return ring;
-}
 class Qx {
-  blades=[];
   constructor(e, t, n) {
+    this.sparks = new SparkPool(e);
+    this.ribbons = new MeshPool(e, ribbonMaterial, energy.sweep, 10);
+    this.shocks = new MeshPool(e, shockMaterial, energy.shock, 14);
+    this.aura = new BondAura(e);
+    this.surface = document.querySelector("#c");
     ((this.scene = e),
       (this.camera = t),
       (this.layer = n),
@@ -7307,8 +7359,19 @@ class Qx {
   ringGeo = new _n(0.86, 1, 48);
   orbGeo = new Tn(0.22, 12, 10);
   bladeGeo = new Dt(0.055, 0.016, 1);
-  sweepGeo = saberRibbon(1.8,28);
-  spinGeo = saberRibbon(5.2,44);
+  // Link the shared programs behind the title screen instead of on the first hit.
+  // Program keys include the shadow setting, so a quality change can call this again.
+  prime(renderer) {
+    if (!this.warm) {
+      const pair = (geometry, material) => new ne(geometry, material);
+      this.warm = new Qe();
+      this.warm.add(pair(energy.sweep, ribbonMaterial()), pair(energy.shock, shockMaterial()),
+        pair(this.aura.column.geometry, this.aura.column.material), pair(this.aura.seal.geometry, this.aura.seal.material),
+        new Qa(this.sparks.points.geometry, this.sparks.points.material),
+        pair(this.orbGeo, new We()), pair(this.orbGeo, new We({ side: at })));
+    }
+    renderer.compile(this.warm, this.camera, this.scene);
+  }
   time = 0;
   update(e) {
     this.time += e;
@@ -7320,7 +7383,11 @@ class Qx {
         this.arts.splice(idx, 1);
       } else fx.tick(1 - fx.life / fx.max);
     }
-    const n = (window.innerHeight || 720) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    // Measured in the drawing buffer, so sprites keep their size at every pixel ratio.
+    const n = (this.surface?.height || window.innerHeight || 720) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    pixelScale = n;
+    this.sparks.update(e, n, this.camera.aspect);
+    this.aura.update(e, this.sparks);
     for (
       this.glow.scale.value = n, this.dusts.scale.value = n, this.glow.update(e), this.dusts.update(e);
       this.items.length > (this.limit ?? 16);
@@ -7346,7 +7413,10 @@ class Qx {
       const top=Math.min(80,o*.25);
       const h=l.anchor?Ux(x+(y<top?(x<r*.5?96:-96):0),70,r-70):x,
         u=l.anchor?Ux(y,top,o-84):y,
-        d = c < 0.12 ? 0.6 + (c / 0.12) * 0.6 : 1.15 - Math.min(0.25, c - 0.12);
+        // Criticals land large and settle; ordinary numbers pop and drift.
+        d = l.heavy
+          ? c < 0.08 ? 0.5 + (c / 0.08) * 1.15 : c < 0.22 ? 1.65 - ((c - 0.08) / 0.14) * 0.6 : 1.05
+          : c < 0.12 ? 0.6 + (c / 0.12) * 0.6 : 1.15 - Math.min(0.25, c - 0.12);
       ((l.el.style.transform = `translate(${h}px, ${u}px) translate(-50%, -50%) scale(${d})`),
         (l.el.style.opacity = c > 0.65 ? String(1 - (c - 0.65) / 0.35) : "1"),
         c >= 1 && (l.el.remove(), this.nums.splice(a, 1)));
@@ -7359,26 +7429,19 @@ class Qx {
     this.items.length = 0;
     for (const e of this.nums) e.el.remove();
     this.nums.length = 0;
+    this.sparks.clear();
+    this.aura.stop();
   }
   slash(e, t, n, i, r, o) {
     this.relay?.("slash", [e.x, e.z], n.getHex(), t, o, i, r);
     const thrust = i < 1.1,
       spin = i > 4,
       sign = o === 1 ? -1 : 1;
-    const reuse = thrust ? null : this.blades.pop();
-    const c = reuse?.material ?? new De({
-      vertexColors: !thrust,
-      transparent: true,
-      opacity: 0.9,
-      depthWrite: false,
-      toneMapped: false,
-      side: at,
-    });
-    c.color.copy(n);
-    if(!thrust)c.color.lerp(Ar,.16);
-    const shape=thrust ? this.bladeGeo : spin ? this.spinGeo : this.sweepGeo;
-    const h = reuse ?? new ne(shape,c);
-    h.geometry=shape;
+    const h = this.ribbons.take(thrust ? energy.thrust : spin ? energy.spin : energy.sweep),
+      c = h.material.uniforms;
+    c.tint.value.copy(n);
+    c.seed.value = Math.random() * 40;
+    c.flip.value = !thrust && sign < 0 ? 1 : 0;
     const length = Math.min(4, r);
     const x = e.x,
       z = e.z,
@@ -7386,35 +7449,25 @@ class Qx {
     h.rotation.order = "YXZ";
     const tick = (p) => {
       const u = 1 - (1 - p) ** 2;
-      c.opacity = 0.9 * (1 - p);
+      c.progress.value = p;
       if (thrust) {
-        const reach = length * (0.28 + 0.54 * u);
+        const reach = length * (0.3 + 0.36 * u);
         h.position.set(x + Math.sin(t) * reach, 1.04 + groundHeight(this.scene, x), z + Math.cos(t) * reach);
-        h.rotation.y = t;
-        h.scale.set(2, 3, length * (1 - 0.67 * u));
+        h.rotation.set(0, t, 0);
+        h.scale.set(2.1 - u, 2.1 - u, length * (0.72 + 0.4 * u));
       } else {
         h.position.set(x, 0.92 + groundHeight(this.scene, x) + 0.18 * Math.sin(p * Math.PI), z);
         h.rotation.set(
           -Math.PI / 2 + (spin ? 0.04 : sign * 0.17),
-          t - Math.PI / 2 + sign * (u - 0.5) * (spin ? 5 : 1.6),
+          t - Math.PI / 2 + sign * (u - 0.5) * (spin ? 3.4 : 0.8),
           0,
         );
-        h.scale.setScalar(length * (0.59 + 0.4 * u));
+        h.scale.setScalar(length * (0.72 + 0.3 * u));
       }
     };
     tick(0);
-    this.scene.add(h);
-    const life = spin ? 0.36 : 0.22;
-    this.items.push({
-      life,
-      max: life,
-      tick,
-      dispose: () => {
-        this.scene.remove(h);
-        if(!thrust && this.blades.length<6)this.blades.push(h);
-        else c.dispose();
-      },
-    });
+    const life = spin ? 0.42 : thrust ? 0.24 : 0.28;
+    this.items.push({ life, max: life, tick, dispose: () => this.ribbons.give(h) });
     const d = n;
     for (let p = 0; p < 4; p++) {
       const g = 0.35 + p * 0.28;
@@ -7432,30 +7485,46 @@ class Qx {
     }
   }
   ring(e, t, n, i, r) {
-    const o = new De({
-        color: t,
-        transparent: !0,
-        depthWrite: !1,
-        blending: $t,
-        side: at,
-        toneMapped: !1,
-        opacity: 0.8,
-      }),
-      a = new ne(this.ringGeo, o);
-    ((a.rotation.x = -Math.PI / 2),
-      a.position.set(e.x, 0.08, e.z),
-      this.scene.add(a),
-      this.items.push({
-        life: r,
-        max: r,
-        tick: (l) => {
-          const c = n + (i - n) * (1 - (1 - l) * (1 - l));
-          (a.scale.set(c, c, 1), (o.opacity = (1 - l) * 0.75));
-        },
-        dispose: () => {
-          (this.scene.remove(a), o.dispose());
-        },
-      }));
+    const a = this.shocks.take(),
+      o = a.material.uniforms;
+    o.tint.value.copy(t);
+    o.seed.value = Math.random() * 40;
+    o.flip.value = 0;
+    o.dim.value = 1;
+    a.rotation.set(-Math.PI / 2, 0, 0);
+    a.position.set(e.x, 0.08 + groundHeight(this.scene, e.x), e.z);
+    const tick = (l) => {
+      const c = n + (i - n) * (1 - (1 - l) * (1 - l));
+      a.scale.set(c, c, 1);
+      o.progress.value = l;
+    };
+    tick(0);
+    this.items.push({ life: r, max: r, tick, dispose: () => this.shocks.give(a) });
+  }
+  // A new ally: three staggered fronts, a rising pillar, a star seal and motes.
+  celebrate(unit) {
+    const calm = !preferences.motion || !preferences.effects;
+    this.aura.start(unit, calm);
+    const life = 1.15;
+    this.arts.push({ root: this.aura.root, color: bondBlue, life, max: life, tick() {}, dispose() {} });
+    if (calm) return;
+    for (let k = 0; k < 3; k++) {
+      const wave = this.shocks.take(), u = wave.material.uniforms, wait = k * 0.17;
+      u.tint.value.copy(k === 1 ? Ar : bondBlue);
+      u.seed.value = k * 9;
+      u.flip.value = 0;
+      u.dim.value = 1.15;
+      wave.rotation.set(-Math.PI / 2, 0, 0);
+      wave.position.set(unit.pos.x, 0.1 + groundHeight(this.scene, unit.pos.x), unit.pos.z);
+      const tick = (p) => {
+        const f = Math.max(0, (p - wait) / (1 - wait)), size = 0.4 + (6.8 - k * 1.3) * (1 - (1 - f) ** 3);
+        wave.visible = p >= wait;
+        wave.scale.set(size, size, 1);
+        u.progress.value = f;
+      };
+      tick(0);
+      this.items.push({ life, max: life, tick, dispose: () => this.shocks.give(wave) });
+    }
   }
   shockwave(e, t, n) {
     this.relay?.("wave", [e.x, e.z], t.getHex(), n);
@@ -7469,27 +7538,18 @@ class Qx {
   }
   finisher(e, t) {
     (this.ring(e, t, 0.5, 6.2, 0.55), this.ring(e, Ar, 0.4, 4.4, 0.4), this.ring(e, t, 1.2, 7.4, 0.7));
-    const n = new De({
-        color: t,
-        transparent: !0,
-        depthWrite: !1,
-        blending: $t,
-        toneMapped: !1,
-        opacity: 0.55,
-      }),
-      i = new ne(new Rt(0.45, 1.4, 8, 16, 1, !0), n);
-    (i.position.set(e.x, 3.2, e.z),
-      this.scene.add(i),
-      this.items.push({
-        life: 0.55,
-        max: 0.55,
+    const i = (this.pillars ??= new MeshPool(this.scene, auraMaterial, this.aura.column.geometry, 2)).take(),
+      n = i.material.uniforms;
+    n.tint.value.copy(t);
+    i.position.set(e.x, groundHeight(this.scene, e.x), e.z);
+    (this.items.push({
+        life: 0.8,
+        max: 0.8,
         tick: (r) => {
-          const o = 1 + r * 1.6;
-          (i.scale.set(o, 1, o), (n.opacity = (1 - r) * 0.6));
+          i.scale.set(1 + r * 0.9, 1.35, 1 + r * 0.9);
+          n.progress.value = r;
         },
-        dispose: () => {
-          (this.scene.remove(i), i.geometry.dispose(), n.dispose());
-        },
+        dispose: () => this.pillars.give(i),
       }),
       this.burst(e, t, 36, 9),
       this.burst(new R(e.x, 1.2, e.z), Ar, 16, 6));
@@ -7516,9 +7576,12 @@ class Qx {
       });
     }
   }
-  impact(p,angle,heavy){
-    this.relay?.("impact",[p.x,p.z],angle,heavy);
-    const count=preferences.motion?(heavy?9:5):3;
+  impact(p,angle,heavy,kind="blade",tint=null){
+    this.relay?.("impact",[p.x,p.z],angle,heavy,kind,tint);
+    impactTint.copy(impactAmber);
+    if(Number.isFinite(tint))impactTint.setHex(tint);
+    strikeBurst(this.sparks,p,angle,{kind,tint:impactTint,heavy,calm:!preferences.motion||this.limit===9&&!heavy});
+    const count=preferences.motion?(heavy?6:3):2;
     for(let j=0;j<count;j++){
       const a=angle+(Math.random()-.5)*2.65,r=(heavy?6:4)*(.5+Math.random()*.6);
       this.dusts.emit({x:p.x,y:.78+Math.random()*.45,z:p.z,
@@ -7584,10 +7647,13 @@ class Qx {
     });
   }
   number(e, t, n = "") {
-    this.spawnText(e, t, `dmg ${n}`, 0.85);
+    const label = this.spawnText(e, t, `dmg ${n}`, n === "crit" ? 1.05 : 0.85);
+    if (n !== "crit") return;
+    label.heavy = true;
+    label.el.dataset.tag = english ? "CRIT" : "حرجة";
   }
   popup(e, t) {
-    this.spawnText(e, t, "dmg pop", 1.15);
+    this.spawnText(e, tr(t), "dmg pop", 1.15);
   }
   warn(e) {
     this.spawnText(new R(e.x, e.y + 1.6, e.z), "!", "dmg warn", 0.55);
@@ -7806,7 +7872,8 @@ class Qx {
     ((r.className = n),
       (r.textContent = t),
       this.layer.appendChild(r),
-      this.nums.push({ el: r, anchor, pos: e.clone(), t: 0, dur: i, dx: anchor?0: (Math.random() - 0.5) * 36 }));
+      this.nums.push({ el: r, anchor, pos: e.clone(), t: 0, dur: i, dx: anchor?0: (Math.random() - 0.5) * 44 }));
+    return this.nums.at(-1);
   }
 }
 const Na = new URLSearchParams(globalThis.location?.search);
@@ -8059,6 +8126,7 @@ async function ev(s) {
   // CSS fits the surface to the window. Projection still uses the live aspect.
   const fixedSurface = /^Win/.test(navigator.platform) && navigator.vendor==="Apple Computer, Inc.";
   let fixedSide=0;
+  let warmedShadows;
   function applyQuality() {
     e.toneMappingExposure = 1.02 * Math.max(.75,Math.min(1.6,Number(preferences.exposure)/100||1));
     const ultra=preferences.quality==="ultra";
@@ -8087,6 +8155,7 @@ async function ev(s) {
       pool.geo.setDrawRange(0,pool.capacity);
       for(let j=pool.capacity;j<pool.parts.length;j++) pool.parts[j].life=0;
     }
+    if(warmedShadows!==e.shadowMap.enabled){warmedShadows=e.shadowMap.enabled;o.prime(e)}
     sampleStart = frames = 0;
     governor.reset();
   }
@@ -8501,7 +8570,7 @@ async function ev(s) {
         i.update(Z / 1e3, a.phase, a.phase==='boss' ? a.enemies.find(v=>v.alive && v.enemyKind==='boss')?.pos : null),
         o.update(te ? 0 : X),
         i.illuminate(o.arts, o.limit),
-        contact(a),
+        contact(a,!e.shadowMap.enabled),
         a.prepareBoss(e,n),
         drawCharacters(t, a.active()),
         a.inspecting ? inspectHero(a,n,e,studio ??= portraitStudio()) : view.render(X, t),
@@ -8771,6 +8840,7 @@ function nv(s, e) {
     g.classList.toggle("on", t.hint.length > 0 && !t.banner && t.mode === "playing"),
     ge("#banner").classList.toggle("on", !!t.banner),
     ge("#banner").classList.toggle("solo-focus",s.soloAdventure()&&t.mode==="playing"&&!t.boss),
+    ge("#banner").classList.toggle("ally-joined",!!t.banner&&(t.banner.kicker+t.banner.big).includes("انضم لفريقك!")),
     ge("#banner").classList.toggle("round-title",!!s.trial?.power&&!t.boss),
     ge("#banner").classList.toggle("chapter",!!s.story && !t.boss),
     ge("#end").classList.toggle("forge-win",!!t.win),
@@ -8906,7 +8976,7 @@ function ov(s) {
       s.pilot().iFrame=60;
       s.eventT=.01;
     },
-    previewWorld: id => { if (!s.party && Xc.includes(id)) s.onBiome(id); },
+    previewWorld: id => { if (!s.party && [...Xc,...lateIds,"mirage","abyss"].includes(id)) s.onBiome(id); },
     testArt: (kind) => {
       if (s.party || !Dx.has(kind) || s.mode !== "playing") return;
       s.clearCombat();

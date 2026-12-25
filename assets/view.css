@@ -308,7 +308,7 @@ svg[data-art]{display:block;width:100%;height:100%;pointer-events:none}
 #mastery:disabled{background:#152539;color:#a6f6e9;border:1px solid #40736f}
 #mastery progress{display:block;accent-color:#1db3a3;height:8px;width:100%;margin:4px auto}
 #mastery small{display:block;font-size:12px;line-height:1.6;font-weight:500}
-body.playing #banner.solo-focus{top:auto!important;bottom:6%!important;left:50%;transform:translateX(-50%)!important;width:40%;max-width:350px;border-radius:13px;background:#0d1623de;border:1px solid #ffd78668;padding:6px 10px}
+body.playing #banner.solo-focus{top:auto!important;bottom:6%!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:40%;max-width:350px;border-radius:13px;background:#0d1623de;border:1px solid #ffd78668;padding:6px 10px}
 #banner.solo-focus #bnK{display:none}
 #banner.solo-focus #bnB{font-size:18px;line-height:1.35;color:#ffe2a4}
 #banner.solo-focus #bnS{font-size:13px;line-height:1.45}
@@ -338,3 +338,24 @@ body.playing #banner.solo-focus{top:auto!important;bottom:6%!important;left:50%;
  .player-sheet #note{height:68px}
  .player-sheet label:first-of-type:has(select){display:flex;align-items:center;gap:12px}
 }
+/* Combat numbers: tabular digits with a baked outline, readable on any floor. */
+.dmg:not(.pop):not(.ally-join){font-variant-numeric:tabular-nums;letter-spacing:-.01em;text-shadow:-2px -1px 0 #1b0b10,2px -1px 0 #1b0b10,-2px 2px 0 #1b0b10,2px 2px 0 #1b0b10,0 3px 0 #1b0b10,0 0 12px #0009}
+.dmg.big{color:#ffd66e;font-size:31px}
+.dmg.crit{color:#fff0a8;font-size:38px;text-shadow:-2px -2px 0 #6d1404,2px -2px 0 #6d1404,-2px 2px 0 #6d1404,2px 3px 0 #6d1404,0 4px 0 #35070a,0 0 18px #ff8a1f}
+.dmg.crit[data-tag]::before{content:attr(data-tag);position:absolute;left:50%;bottom:84%;transform:translateX(-50%) skewX(-6deg);direction:inherit;font-size:14px;line-height:1.25;letter-spacing:0;padding:0 8px;border-radius:5px;color:#fff;background:linear-gradient(90deg,#d8310d,#ff8a1f);text-shadow:0 1px 2px #4a0d02}
+.dmg.heal{color:#8dffb0;font-size:25px}
+.dmg.player{color:#ff7a70;font-size:25px}
+.dmg.pop{text-shadow:0 1px 0 #06202c,0 0 8px #06202c}
+html[lang=en] .dmg.pop{direction:ltr}
+/* Boss joins the team. Transform and opacity only. */
+body.playing #banner.ally-joined{left:50%!important;right:auto!important;width:max-content!important;max-width:min(72vw,560px)!important;padding:8px 26px 10px!important;border-radius:16px!important;border:1px solid #8cc6ff!important;background:linear-gradient(180deg,#0f4aa8ed,#072559f2)!important;box-shadow:0 0 0 3px #2185ff55,0 0 34px #2f8dffa6,inset 0 1px 0 #ffffff55}
+#banner.ally-joined .kicker{display:block!important;color:#ffe49a;font-size:13px}
+#banner.ally-joined #bnB{color:#fff;font-size:clamp(19px,3vw,30px);line-height:1.35;text-shadow:0 2px 0 #06204a,0 0 18px #7cc0ff}
+#banner.ally-joined #bnS{color:#cfe6ff;font-size:13px}
+#banner.ally-joined.on>*{animation:ally-rise .5s cubic-bezier(.2,1.5,.4,1) both}
+#banner.ally-joined.on #bnB{animation-delay:.07s}
+#banner.ally-joined.on #bnS{animation-delay:.14s}
+@keyframes ally-rise{from{opacity:0;transform:translateY(14px) scale(.8)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#banner.ally-joined.on>*{animation:none}}
+@media(orientation:portrait){body.playing #banner.ally-joined{top:61%!important;bottom:auto!important;max-width:59vw!important;padding:6px 12px 8px!important}#banner.ally-joined #bnB{font-size:17px}}
+.dmg.ally-join{direction:rtl}html[lang=en] .dmg.ally-join{direction:ltr}

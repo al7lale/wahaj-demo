@@ -6,14 +6,14 @@ const defaults=mode=>({
   yaw:start, angle:mode==="classic"?40:mode==="third"?17:8,
   distance:mode==="classic"?13:mode==="third"?6:0, locked:true,
   fov:mode==="classic"?40:mode==="third"?58:72, horizontal:1,vertical:1,
-  invert:false, shoulder:.55, align:false, target:false, crosshair:true, shake:0
+  invert:false, shoulder:.55, align:false, target:false, crosshair:true, shake:.4
 });
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const key="wahaj-camera-v2";
 const get=id=>document.getElementById(id);
 export function cameraRig(game,cam,renderer,input,debug,preferences) {
   const canvas=renderer.domElement, pointers=new Set(), target=new Vec(), aim=new Vec();
-  let store={},mode="classic",hands,drag,dirty=true,timer,lockTarget,hitTime=0,hitAngle=0;
+  let store={},mode="classic",hands,drag,dirty=true,timer,lockTarget,hitTime=0,hitAngle=0,jolt=0;
   try {store=JSON.parse(localStorage.getItem(key))||{};}catch{}
   if(modes.includes(store.mode)) mode=store.mode;
   const data={};
@@ -261,8 +261,13 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     const impact=!p.locked&&!first&&game.flare?Math.sin(game.flare*Math.PI/.3)*.055:0;
     const pitch=p.angle*Math.PI/180, radial=p.distance*(1-impact)*Math.cos(pitch);
     cam.position.set(target.x+radial*Math.sin(p.yaw),target.y+p.distance*(1-impact)*Math.sin(pitch),target.z+radial*Math.cos(p.yaw));
-    const shake=p.shake*Math.min(.05,(game.shake+game.poke)*.06);
-    cam.rotation.set(-pitch,p.yaw,shake*Math.sin(game.simClock*64),"YXZ");
+    // Rotation only: impacts never change the chosen distance or field of view.
+    // Real time drives it, so the jolt stays alive through hit-stop.
+    jolt=(jolt+dt)%60;
+    const force=preferences.motion===false?0:p.shake;
+    const shake=force*Math.min(.05,(game.shake+game.poke)*.06);
+    const punch=force*Math.min(.03,.013*game.pokeAmp/.12*Math.min(1,game.poke/.08));
+    cam.rotation.set(-pitch-punch+shake*.35*Math.sin(jolt*47),p.yaw+shake*.3*Math.sin(jolt*53+1),shake*Math.sin(jolt*64),"YXZ");
     game.shake*=Math.exp(-6*dt);game.poke=Math.max(0,game.poke-dt);
     game.camDist=p.distance;
     if(cam.fov!==p.fov){cam.fov=p.fov;cam.updateProjectionMatrix()}

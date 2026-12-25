@@ -604,7 +604,7 @@ export class Party {
       else if (type === "slash") g.vfx.slash(at, yaw, new Color(detail), arc, range, step);
       else if(type==="chord")g.stringBeam(at,pos(detail));
       else if(type==="beam")g.beam(at,pos(detail));
-      else if(type==="impact")g.vfx.impact(at,detail,yaw);
+      else if(type==="impact")g.vfx.impact(at,detail,yaw,step,arc);
       else if (type === "burst") g.vfx.burst(at, new Color(detail), 7, 4);
       else if (type === "wave") g.vfx.shockwave(at, new Color(detail), yaw);
     }

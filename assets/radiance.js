@@ -1,17 +1,27 @@
-import {hi as Texture,gt as SRGB,ne as Mesh,Et as Geometry,yt as Attr,De as Basic} from "./three-runtime.js";
+import {hi as Texture,gt as SRGB,ne as Mesh,Et as Geometry,yt as Attr,De as Basic,ie as Color} from "./three-runtime.js";
 
 // One shared switch. Materials created on later waves pick up the current value.
-const strength={value:1};
-export function edgeLight(material){
-  if(!material.isMeshStandardMaterial)return;
-  material.onBeforeCompile=shader=>{
+const strength={value:1}, backdrop={value:new Color("#8fdcff")}, neutral={value:new Color("#ffe3bd")};
+// The light behind the characters follows the realm; allegiance tints it per unit.
+export function edgeTone(color){backdrop.value.set(color)}
+export function edgeLight(material,role=neutral){
+  if(!material?.isMeshStandardMaterial||material.onBeforeCompile?.edge)return;
+  const patch=shader=>{
     shader.uniforms.wahajEdge=strength;
-    shader.fragmentShader="uniform float wahajEdge;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
+    shader.uniforms.wahajSky=backdrop;
+    shader.uniforms.wahajRole=role;
+    shader.fragmentShader="uniform float wahajEdge;\nuniform vec3 wahajSky, wahajRole;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
       float edge = 1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
-      vec3 rim = mix(vec3(.05,.43,.63),vec3(1.,.61,.21),smoothstep(-.55,.4,normal.x+normal.y*.55));
-      outgoingLight += wahajEdge * edge*edge*edge * (.09 + .95*rim);
+      // A soft wrap plus a tight outline, both strongest on upward-facing edges.
+      float lift = smoothstep(-.75,.6,normal.y+normal.x*.3);
+      float outline = edge*edge*edge;
+      vec3 rim = mix(wahajSky,wahajRole,smoothstep(-.5,.5,normal.x));
+      outgoingLight += wahajEdge * rim * (outline*(.3+1.05*lift) + smoothstep(.72,.95,edge)*lift*.42);
       #include <opaque_fragment>`);
   };
+  patch.edge=true;
+  material.onBeforeCompile=patch;
+  material.needsUpdate=true;
 }
 
 // Compile all of the tile work into a single sRGB diffuse map once, off the frame loop.
@@ -178,7 +188,7 @@ export function arcade(batch,id,low){
   return build();
 }
 
-export function radiance(floor,stone,world,sun,rim,warm,english){
+export function radiance(floor,stone,world,sun,rim,warm,english,pose){
   const old=floor.material.map;
   const enhanced=mosaic(stone);
   const base=[sun,rim,warm].map(l=>l.position.clone());
@@ -192,9 +202,8 @@ export function radiance(floor,stone,world,sun,rim,warm,english){
     floor.material.map=enabled?enhanced:old;
     strength.value=enabled?1:0;
     world.enhance(enabled);
-    if(enabled){
-      sun.position.set(-9,12,15);rim.position.set(11,4,-12);warm.position.set(-7,4,-13);
-    }else [sun,rim,warm].forEach((l,i)=>l.position.copy(base[i]));
+    pose(enabled);
+    if(!enabled)[sun,rim,warm].forEach((l,i)=>l.position.copy(base[i]));
     button.textContent=enabled?"✦":"◇";
     button.title=english?(enabled?"Show original":"Show enhanced"):(enabled?"عرض الأصل":"عرض التحسينات");
     button.setAttribute("aria-label",button.title);
@@ -212,7 +221,7 @@ export function shadowPool(scene,height){
   const stamp=document.createElement("canvas");
   stamp.width=stamp.height=64;
   const ctx=stamp.getContext("2d"),r=ctx.createRadialGradient(32,32,0,32,32,32);
-  r.addColorStop(0,"#160d26c8");r.addColorStop(.5,"#190e2c72");r.addColorStop(1,"#1c132800");
+  r.addColorStop(0,"#120a20e0");r.addColorStop(.38,"#150c26a8");r.addColorStop(.7,"#190e2c3c");r.addColorStop(1,"#1c132800");
   ctx.fillStyle=r;ctx.fillRect(0,0,64,64);
   const limit=64,xyz=new Float32Array(limit*12),uv=[],idx=[];
   for(let j=0;j<limit;j++){
@@ -228,14 +237,20 @@ export function shadowPool(scene,height){
   pool.frustumCulled=false;pool.renderOrder=-5;pool.visible=false;
   scene.add(pool);
   let count=0;
+  // Key light azimuth. With real shadows on, the stamp is a tight contact core.
+  // Without them it stretches away from the light and carries the whole shadow.
+  const dx=.6, dz=-.8;
+  let long=false;
   function shadow(actor){
     if(!actor?.alive || !actor.root.visible || count>=limit)return;
-    const {x,z}=actor.pos, y=height(scene,x)+.026;
-    const w=(actor.radius||.46)*1.6, d=w*.82, i=count++*4;
-    pos.setXYZ(i,x-w,y,z-d);pos.setXYZ(i+1,x+w,y,z-d);
-    pos.setXYZ(i+2,x+w,y,z+d);pos.setXYZ(i+3,x-w,y,z+d);
+    const w=(actor.radius||.46)*(long?1.25:1.45), l=w*(long?1.9:.95), i=count++*4;
+    const lift=long?w*.85:w*.12, x=actor.pos.x+dx*lift, z=actor.pos.z+dz*lift, y=height(scene,actor.pos.x)+.026;
+    const ax=dx*l, az=dz*l, bx=-dz*w, bz=dx*w;
+    pos.setXYZ(i,x-bx-ax,y,z-bz-az);pos.setXYZ(i+1,x+bx-ax,y,z+bz-az);
+    pos.setXYZ(i+2,x+bx+ax,y,z+bz+az);pos.setXYZ(i+3,x-bx+ax,y,z-bz+az);
   }
-  return game=>{
+  return (game,stretched=false)=>{
+    long=stretched;
     count=0;
     if(strength.value && !game.inspecting){
       shadow(game.active());

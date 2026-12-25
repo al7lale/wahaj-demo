@@ -1,4 +1,5 @@
 import {arcade} from "./radiance.js";
+import {rigFor} from "./atmosphere.js";
 // Geometry beyond the combat rim. One opaque batch per landscape, one for the guardian pair.
 // Positions are arena-local, so changing arena size never rebuilds geometry.
 import {
@@ -103,7 +104,26 @@ function skyMap(texture, id) {
       c.beginPath();c.ellipse(u,v,size*1.68,size*.23,-.27,0,PI);c.stroke();
     }
   }
-  if(id==="ocean"||id==="cavern")return;
+  // Broad scattering glow around the light source, then a hot band at the horizon.
+  const open=id!=="ocean"&&id!=="cavern";
+  if(open){
+    c.save();
+    c.globalCompositeOperation="lighter";
+    const halo=c.createRadialGradient(x,y+60,10,x,y+60,620);
+    halo.addColorStop(0,horizon+(night?"5c":"8a"));halo.addColorStop(.45,horizon+"2a");halo.addColorStop(1,horizon+"00");
+    c.fillStyle=halo;c.fillRect(x-620,0,1240,700);
+    if(!night)for(let j=0;j<11;j++){
+      // Long crepuscular shafts, wide and faint.
+      const a=-2.75+j*.24+random()*.1,w=.022+random()*.035;
+      const ray=c.createRadialGradient(x,y,30,x,y,560);
+      ray.addColorStop(0,"#fff4d02e");ray.addColorStop(1,"#fff4d000");
+      c.fillStyle=ray;c.beginPath();c.moveTo(x,y);
+      c.lineTo(x+cos(a-w)*620,y+sin(a-w)*620);c.lineTo(x+cos(a+w)*620,y+sin(a+w)*620);c.fill();
+    }
+    c.restore();
+  }
+  if(open&&id!=="cosmic"&&id!=="sky")ridges(c,id,random);
+  if(!open){texture.needsUpdate=true;return}
   const light=c.createRadialGradient(x,y,0,x,y,r*6);
   light.addColorStop(0,"#fffbd9");light.addColorStop(.165,"#fffbd9");
   light.addColorStop(.17,night ? "#e1cafe66" : "#fff79788");
@@ -117,6 +137,30 @@ function skyMap(texture, id) {
     }
   }
   texture.needsUpdate=true;
+}
+
+// Three painted ranges fading into the haze. They sit behind the modelled
+// skyline and wrap seamlessly, so distance costs no geometry or draw calls.
+function ridges(c,id,random){
+  const [,,horizon,fog,rock]=colors[id].map(n=>new Color(n));
+  const mix=new Color();
+  for(let layer=0;layer<3;layer++){
+    const base=494+layer*13,high=[62,42,26][layer];
+    const waves=[3+layer*2,7+layer*3,17+layer*5,31].map((n,i)=>[n,random()*tau,[.5,.27,.15,.08][i]]);
+    mix.copy(horizon).lerp(fog,.35+layer*.2).lerp(rock,.16+layer*.17);
+    c.fillStyle="#"+mix.getHexString();
+    c.beginPath();c.moveTo(0,560);
+    for(let x=0;x<=2048;x+=8){
+      let h=0;
+      for(const [n,phase,k] of waves)h+=k*(1-Math.abs(sin(x/2048*PI*n+phase)));
+      c.lineTo(x,base-high*h);
+    }
+    c.lineTo(2048,560);c.fill();
+    const veil=c.createLinearGradient(0,base-high,0,base+16);
+    mix.copy(horizon);const tint="#"+mix.getHexString();
+    veil.addColorStop(0,tint+"00");veil.addColorStop(1,tint+"66");
+    c.fillStyle=veil;c.fillRect(0,base-high,2048,high+16);
+  }
 }
 
 function batch(){
@@ -538,11 +582,14 @@ async function guardians() {
 
 function landscapeMaterial(){
   const time={value:0};
+  const haze={value:new Color("#ffffff")}, mist={value:.5};
   const material=new Material({vertexColors:true,side:DoubleSide,toneMapped:false});
   // Cut away scenery on the near side of the arena when looking inward.
   // No camera transforms, extra render passes, transparent layers or raycasts.
   material.onBeforeCompile=shader=>{
     shader.uniforms.landTime=time;
+    shader.uniforms.landHaze=haze;
+    shader.uniforms.landMist=mist;
     const vary="varying vec3 landPoint; varying float landPulse;\n";
     shader.vertexShader=vary+"uniform float landTime; attribute float wind;\n"+shader.vertexShader.replace(
       "#include <begin_vertex>",
@@ -561,14 +608,20 @@ function landscapeMaterial(){
       if(wind==7.) transformed.y+=mod(landTime*.91+abs(position.x),12.);
       landPoint=(modelMatrix*vec4(transformed,1.)).xyz;`
     );
-    shader.fragmentShader=vary+shader.fragmentShader.replace(
+    shader.fragmentShader=vary+"uniform vec3 landHaze; uniform float landMist;\n"+shader.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
       if (landPoint.y > .035 && dot(cameraPosition.xz-landPoint.xz,landPoint.xz)>-8.) discard;
-      diffuseColor.rgb*=landPulse;`
+      diffuseColor.rgb*=landPulse;
+      // Low mist pools between the ranges and lifts distant feet off the ground.
+      float landRange=length(landPoint.xz);
+      float landLow=exp(-max(landPoint.y+.6,0.)*.2)*smoothstep(15.,44.,landRange);
+      float landSun=.5+.5*dot(normalize(landPoint.xz+vec2(1e-4)),vec2(-.51,-.86));
+      diffuseColor.rgb*=.93+.2*landSun*smoothstep(0.,14.,landPoint.y);
+      diffuseColor.rgb=mix(diffuseColor.rgb,landHaze,landLow*landMist);`
     );
   };
-  return {material,time};
+  return {material,time,haze,mist};
 }
 
 // The apparition is rooted at the first reported boss position, never follows
@@ -612,11 +665,11 @@ function arrival(id){
 }
 
 export function createHorizon(scene,sky,ground,arena){
-  const {material,time}=landscapeMaterial();
+  const {material,time,haze,mist}=landscapeMaterial();
   const flash=new Material({vertexColors:true,transparent:true,depthWrite:false,side:DoubleSide,toneMapped:false});
   let portal, since=0, bossSeen=false;
   let current="", low=false, vista, pair;
-  let detail,enhanced=true;
+  let detail,enhanced=true,fog=rigFor("gold").fog;
   const refresh=()=>{
     const id=current||"gold";
     if(vista){
@@ -650,6 +703,8 @@ export function createHorizon(scene,sky,ground,arena){
     ground.material.color.setHex(colors[next][5]).multiplyScalar(.4);
     ground.visible=next!=="cosmic"&&next!=="sky";
     scene.fog.color.setHex(colors[next][3]);
+    haze.value.setHex(colors[next][3]).lerp(new Color(colors[next][2]),.35);
+    fog=rigFor(next).fog;
     if(next!==current){
       current=next;
       skyMap(sky.material.map,current);
@@ -690,8 +745,9 @@ export function createHorizon(scene,sky,ground,arena){
       }
       time.value=motion?t:0;
       material.color.copy(sky.material.color);
-      scene.fog.near=15*arena.scale.x;
-      scene.fog.far=72*arena.scale.x;
+      mist.value=enhanced?.62:0;
+      scene.fog.near=(enhanced?fog[0]:15)*arena.scale.x;
+      scene.fog.far=(enhanced?fog[1]:72)*arena.scale.x;
     },
     enhance(value){enhanced=value;detail.visible=value},
     quality(level){
