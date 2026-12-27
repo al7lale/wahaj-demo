@@ -82,7 +82,7 @@ export function teamVitals(game) {
         ? (en ? "Heal after this round" : "الشفاء بنهاية الجولة")
         : en ? "Heal in "+left+" rounds" : left === 2 ? "الشفاء بعد جولتين" : "الشفاء بعد "+left+" جولات");
     }
-    const me = team.players[team.slot].hero;
+    const me = game.pilot();
     const health = me.alive ? Math.min(1,Math.max(0,me.hp/Math.max(1,me.maxHp))) : 0;
     if (health < lastHealth-.001) {
       percent.classList.add("lost-hp");
@@ -104,6 +104,8 @@ export function teamVitals(game) {
       setText(r.zone,team.zoneLabels?.[index] || "");
       setText(r.value,hero.alive ? (state==="critical" ? "! " : "")+pct+"%"
         : survival ? "✚ "+Math.ceil(6-team.survival)+"s" : rescued ? "—" : "✚ "+pct+"%");
+      const steered = index === team.steer;
+      if (r.row.classList.contains("steered") !== steered) r.row.classList.toggle("steered",steered);
       if (r.row.dataset.state !== state) r.row.dataset.state = state;
       if (r.last !== pct) {
         r.fill.style.transform = "scaleX("+pct/100+")";

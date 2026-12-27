@@ -27,7 +27,7 @@ function effects() {
   const point = (v) => [v.x, v.z];
   return new Proxy({
     makeOrb: () => new Group(),
-    slash(p, yaw, color, arc, range, step) { this.relay?.("slash", point(p), color.getHex(), yaw, step, arc, range); },
+    slash(p, yaw, color, arc, range, step, roll = 0) { this.relay?.("slash", point(p), color.getHex(), yaw, step, arc, range, roll); },
     element(kind, p, src) { this.relay?.(kind, point(p), point(src)); },
     shockwave(p, c, radius) { this.relay?.("wave", point(p), c.getHex(), radius); },
     impact(p,a,heavy){this.relay?.('impact',point(p),a,heavy)},

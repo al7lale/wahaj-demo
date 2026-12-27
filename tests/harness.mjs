@@ -31,11 +31,29 @@ function run(job = "warrior") {
   game.startRun();
   return game;
 }
-function tick(game, frames, input = idle) {
-  for (let i = 0; i < frames; i++) {
-    const dt = 1 / 60;
-    game.hitStop = Math.max(0, game.hitStop - dt);
-    game.update(game.hitStop ? 0 : dt * game.timeScale, dt, input);
+// The browser loop keeps a quick tap alive through an impact freeze: endFrame(keepActions) holds
+// every edge action until a frame the simulation actually runs. Mirror that here, per game.
+const taps = ["light", "dodge", "skill", "second", "finisher"];
+const latched = new WeakMap();
+function frame(game, input) {
+  const dt = 1 / 60,
+    held = latched.get(game),
+    next = { ...input };
+  if (held) {
+    for (const key of taps) next[key] ||= held[key];
+    if (!(next.ult >= 0)) next.ult = held.ult;
   }
+  game.hitStop = Math.max(0, game.hitStop - dt);
+  // Same rule as the browser loop, judged before the update.
+  const keep = game.hitStop > 0 && !game.shotHold && !game.paused && !game.party?.slot;
+  game.update(game.hitStop ? 0 : dt * game.timeScale, dt, next);
+  if (keep && (taps.some((key) => next[key]) || next.ult >= 0)) latched.set(game, next);
+  else latched.delete(game);
+}
+function tick(game, frames, input = idle) {
+  for (let i = 0; i < frames; i++) frame(game, input);
+  // A tap on a frozen frame lands when the freeze ends, at most a few frames later.
+  // Let it land before the caller inspects the result.
+  while (latched.has(game)) frame(game, idle);
 }
 export {run,tick,saved,idle,Wx};

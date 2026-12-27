@@ -251,7 +251,7 @@ test("stars and crystals travel before damage, collide even at low FPS, and the 
     g.chainT = 0.3;
     g.startLight();
     g.updateSwing(hero, 0.2);
-    assert.equal(new Set(g.projectiles.map((p) => p.vel.x)).size, job === "ninja" ? 3 : 1);
+    assert.equal(new Set(g.projectiles.map((p) => p.vel.x)).size, job === "ninja" ? 3 : 2);
   }
 });
 test("all eight ultimate casts route to distinct moving geometry; lightning regenerates its forks", () => {

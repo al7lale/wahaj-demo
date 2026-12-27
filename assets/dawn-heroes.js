@@ -1,24 +1,25 @@
-// Dawn combat parameters. wind = contact time, end = recovery, both in seconds.
+import {strikePose} from "./combos.js";
+// Who the dawn heroes are. Their normal strikes live in combos.js with everyone else's.
 export const dawn={
  falcon:{name:"صقر الكسوف",weapon:"sword",hp:102,speed:8.18,cd:5.8,ult:"bolt",color:"#ffcc5a",skill:"وميض الصقر",
  line:"سيفان منحنيان • اقفز بين ٣ أعداء واكشف نقاط ضعفهم لثانيتين",icon:"M2 2Q9 14 21 18L18 21Q4 14 2 2ZM22 2Q15 14 3 18L6 21Q20 14 22 2Z",
- crest:"warrior",range:2.35,wind:.073,end:.27,arc:2.25,damage:[16,18,29],knock:.73,lean:.21,twist:.72},
+ crest:"warrior",range:2.35,lean:.21,twist:.72},
  roots:{name:"حارسة الجذور",weapon:"staff",hp:113,speed:6.45,cd:6.5,ult:"quake",color:"#8bff86",skill:"عهد الأغصان",line:"درع ٢٨ لمدة ٢٫٦ث • بذورك أقوى ٢٥٪ ضد المقيّدين",icon:"M12 22V6M12 14Q1 13 3 4Q11 4 12 14M12 10Q13 2 22 2Q20 11 12 10M4 22L12 17L20 22",
- crest:"mage",range:8,wind:.19,end:.46,arc:.64,damage:[19,22,30],knock:1,lean:.08,twist:-.3},
+ crest:"mage",range:8,lean:.08,twist:-.3},
  tide:{name:"راقصة المدّ",weapon:"sword",hp:97,speed:8,cd:5.7,ult:"wind",color:"#50dfff",skill:"عين المدّ",line:"دوامة تسحب الأعداء وتخفّض الضرر للنصف أثناء السحب",icon:"M2 15Q7 18 10 9Q15 1 22 9Q15 7 15 13Q17 18 22 16Q12 26 2 15",
- crest:"lancer",range:5.25,wind:.15,end:.405,arc:.97,damage:[19,22,33],knock:.42,lean:.23,twist:.64},
+ crest:"lancer",range:5.25,lean:.23,twist:.64},
  mirror:{name:"ناسج المرايا",weapon:"katana",hp:99,speed:7.7,cd:6.2,ult:"dark",color:"#ef9fff",skill:"خدعة الزجاج",line:"نسخة تكرر حتى ٣ ضربات ثم تتبادل معك المكان بانفجار",icon:"M12 1L21 12L12 23L3 12ZM12 1V23M7 12L12 6L17 12L12 18Z",
- crest:"ninja",range:2.55,wind:.12,end:.315,arc:1.87,damage:[18,20,31],knock:1.1,lean:.15,twist:-.53},
+ crest:"ninja",range:2.55,lean:.15,twist:-.53},
  tayf:{name:"طيف",weapon:"sword",hp:88,speed:8.35,cd:4.3,ult:"dark",color:"#cd90ff",skill:"شقّ الستار",line:"قاطعة الطريق • اعبري خلف العدو لطعنة خنجر مضاعفة",icon:"M19 3Q4 6 14 16Q17 19 22 15Q10 28 3 15Q0 3 19 3Z",
- crest:"ninja",range:1.9,wind:.092,end:.275,arc:1.87,damage:[18,21,29],knock:.42,lean:.28,twist:-.48},
+ crest:"ninja",range:1.9,lean:.28,twist:-.48},
  wameed:{name:"وميض",weapon:"bow",hp:91,speed:7.3,cd:4.6,ult:"bolt",color:"#80afff",skill:"خطّ البرق",line:"مدفع نبضي • أصب من مسافة ٤ فأكثر ثم أطلق شعاع المهارة عند اكتمال الجواهر",icon:"M5 4H19V18H5ZM12 1V8M12 14V22M1 11H8M16 11H23",
- crest:"lancer",range:14,wind:.19,end:.47,arc:.45,damage:[28,30,38],knock:.5,lean:-.08,twist:.51},
+ crest:"lancer",range:14,lean:-.08,twist:.51},
  madar:{name:"مدار",weapon:"pike",hp:116,speed:7.25,cd:5.6,ult:"gravity",color:"#ff8daa",skill:"جذب القمر",line:"أمين البرج • يجذب الحشود ثم يطلق نبضة ثانية",icon:"M12 3A9 9 0 1 0 21 12M3 21L21 3M15 3H21V9",
- crest:"lancer",range:3.6,wind:.155,end:.42,arc:1.5,damage:[24,26,37],knock:.75,lean:.12,twist:.66},
+ crest:"lancer",range:3.6,lean:.12,twist:.66},
  watar:{name:"وَتَر",weapon:"staff",hp:94,speed:7.55,cd:7.5,ult:"wind",color:"#ff97b4",skill:"عقد الرنين",
  line:"قيثارة • اربط ٤ خصوم لأربع ثوانٍ واضرب واحداً ليصيب الصدى البقية، أو قوِّ نغماتك ضد خصم وحيد",
  icon:"M3 3Q1 16 12 19Q23 16 21 3M3 6H21M8 7V16M12 7V22M16 7V16",
- crest:"mage",range:10,wind:.125,end:.395,arc:.64,damage:[17,20,26],knock:.5,lean:-.09,twist:.4}
+ crest:"mage",range:10,lean:-.09,twist:.4}
 };
 
 // A chord belongs to the musician who struck it, even if two play in one party.
@@ -52,19 +53,13 @@ export function resonate(g,h,target,shot){
  if(chord.targets.length===1){shot.dmg=Math.round(shot.dmg*1.3);return}
  return chord.targets;
 }
-export function echoNote(g,h,target,damage,targets){
+export function echoNote(g,h,target,damage,targets,hand){
  for(const {unit,id} of targets){
   if(unit===target||unit.uid!==id||!validVoice(unit)||!g.enemies.includes(unit))continue;
   g.stringBeam(target.pos,unit.pos);
   g.vfx.spark(unit.pos.clone().setY(1.25),h.accent);
-  g.damage(unit,Math.max(1,Math.round(damage*.45)),target.pos,0,0,0,0,h.accent,null,false,false,h);
+  g.damage(unit,Math.max(1,Math.round(damage*.45)),target.pos,0,0,0,0,h.accent,null,false,false,h,undefined,hand);
  }
-}
-export function dawnSwing(h,s,step){
- const cfg=dawn[h.job];
- if(!cfg)return;
- const {range,wind,end,arc,knock,damage}=cfg;
- Object.assign(s,{range,wind,end,arc,knock,dmg:damage[step]});
 }
 function slide(game,h,d){
  const count=Math.ceil(d/.14);
@@ -165,7 +160,7 @@ export function dawnSkill(g,h,dt){
     where.x+=1.27*Math.cos(h.yaw);where.z-=1.27*Math.sin(h.yaw);
    }
    g.clampPos(where,h.radius);
-   h.reflection={pos:where,alive:true,until:g.simClock+1.3,wave:g.wave,echoes:0};
+   h.reflection={pos:where,alive:true,until:g.simClock+1.3,wave:g.wave,echoes:0,hand:h.hand};
    v.reflection(h,where,1.3);v.ring(where,c,3.15,.4,1.3);
    for(const f of g.enemies)if(f.alive&&f.team!=="ally"&&g.dist(where,f.pos)<2.2)
     g.damage(f,13,where,0,.1,1,0,c,null,true,true,h);
@@ -228,12 +223,8 @@ export function dawnPose(h,r,cfg){
   r.rotation.y=cfg.twist*.12;
   r.rotation.x=cfg.lean*.18;
  }else if(h.anim==="attack"&&h.swing){
-  const s=h.swing,wind=Math.min(1,s.t/s.wind),cut=Math.max(0,(s.t-s.wind)/(s.end-s.wind));
-  const pulse=Math.sin(wind*Math.PI)*-.5+Math.cos(cut*Math.PI/2)*wind;
-  r.rotation.y=cfg.twist*pulse*(s.step===1?-1:1);
-  r.position.z=(cfg.lean+.06)*pulse;
-  r.rotation.x=cfg.lean*pulse;
-  if(h.job==="wameed")r.rotation.z=-.09*(h.focusShots||0)*pulse;
+  strikePose(r,h.swing,h.job);
+  if(h.job==="wameed")r.rotation.z-=.09*(h.focusShots||0)*Math.sin(Math.PI*Math.min(1,h.swing.t/h.swing.end));
  }else if(h.anim==="skill"){
   const t=h.skillT;
   if(h.job==="watar"){

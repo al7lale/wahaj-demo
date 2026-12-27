@@ -1,4 +1,4 @@
-import {dressActions,cooldown as cool,charge as chargeRing,meter,setFill} from "./action-hud.js";
+import {comboPips,dressActions,cooldown as cool,charge as chargeRing,meter,setFill} from "./action-hud.js";
 import {bindChests} from "./coffers.js";
 import {bindArmory} from "./armory.js";
 import {strip,applyGear,attach} from "./regalia.js";
@@ -15,7 +15,7 @@ import {seal,seals as marks,strike} from "./marks.js";
 import {arm,crown,cover,strain,bossDamage,metamorph,script,conduct,masters,masterName} from "./duels.js";
 import {planFor,enlist,tactics,charge,defend} from "./squad.js";
 import {spire, seals, chooseMove} from "./spire.js";
-import {dawn,dawnSkill,dawnSwing,dawnPose,playChord,resonate,echoNote} from "./dawn-heroes.js";
+import {dawn,dawnSkill,dawnPose,playChord,resonate,echoNote} from "./dawn-heroes.js";
 import {endTrail} from "./trail.js";
 import {chapters,beginChapter,finishChapter,mirror,dawnTick,bindDawn} from "./dawn.js";
 import {bindQuest} from "./quest.js";
@@ -54,6 +54,10 @@ import {bindHomeBoard,noteRun} from "./home-board.js";
 import {bindGuide,wantsGuide} from "./guide.js";
 import {conductor,trackFor,hold} from "./music.js";
 import { setupLobby } from "./lobby.js";
+import {answers,callGap,calls,cheers,praise,voiceNotes} from "./hype.js";
+import {bindCutIn,stripTime} from "./cutin.js";
+import {bindTakeover} from "./takeover.js";
+import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
 const preferences = {
   ...tuningDefaults,
   quality: "auto",
@@ -285,6 +289,43 @@ function bossVoice(defeated, wave) {
       }
     }
     en(duration, 1300, 290, 1.2, 0.08, "bandpass", delay);
+  }
+}
+// One short shout in a hero's own voice. The words, pitch and mouth shapes live in hype.js.
+function heroVoice(hero, mood, delay = 0) {
+  if (!nn || !Xn || Ti || !preferences.voices || nn.state !== "running") return;
+  for (const { at, time, tone, from, peak, to, mouth, level, over, shine } of voiceNotes(hero.job, mood, hero.heroId === "noura")) {
+    const start = nn.currentTime + delay + at, end = start + time, osc = nn.createOscillator(), out = nn.createGain();
+    osc.type = tone;
+    osc.frequency.setValueAtTime(from, start);
+    osc.frequency.exponentialRampToValueAtTime(peak, start + time * 0.35);
+    osc.frequency.exponentialRampToValueAtTime(to, end);
+    // A quiet second partial gives each throat its own colour.
+    const upper = nn.createOscillator(), colour = nn.createGain();
+    upper.type = "sine";
+    upper.frequency.setValueAtTime(from * over, start);
+    upper.frequency.exponentialRampToValueAtTime(peak * over, start + time * 0.35);
+    upper.frequency.exponentialRampToValueAtTime(to * over, end);
+    colour.gain.value = shine;
+    upper.connect(colour).connect(out);
+    out.gain.setValueAtTime(0, start);
+    out.gain.linearRampToValueAtTime(level * preferences.effectsLevel / 100, start + 0.025);
+    out.gain.linearRampToValueAtTime(level * 0.7 * preferences.effectsLevel / 100, start + time * 0.6);
+    out.gain.linearRampToValueAtTime(0, end);
+    mouth.forEach((hz, i) => {
+      const shape = nn.createBiquadFilter(), mix = nn.createGain();
+      shape.type = "bandpass";
+      shape.frequency.value = hz;
+      shape.Q.value = 3 + i * 2;
+      mix.gain.value = i ? 0.8 : 1.5;
+      osc.connect(shape).connect(mix).connect(out);
+    });
+    out.connect(Xn);
+    osc.start(start);
+    osc.stop(end);
+    upper.start(start);
+    upper.stop(end);
+    osc.onended = () => out.disconnect();
   }
 }
 // Paused here, or held by the host's pause.
@@ -1698,6 +1739,8 @@ function br(s, e) {
   if(s.kind==="hero")tendFinery(s,e,!preferences.motion);
 }
 function wx(s) {
+  // Every normal strike of a hero names its own clip. Second skills keep the class defaults below.
+  if(s.anim==="attack"&&(s.kind==="hero"||s.driven)&&s.job&&s.swing?.kind!=="heavy")return moveOf(s.job,s.atkStep).clip;
   if(s.anim==="skill"&&dawn[s.job])return ({watar:"Spellcasting",falcon:"1H_Melee_Attack_Slice_Diagonal",roots:"Spellcasting",mirror:"1H_Melee_Attack_Slice_Diagonal",tide:"2H_Melee_Attack_Spin",tayf:"1H_Melee_Attack_Slice_Diagonal",wameed:"Spellcast_Shoot",madar:"2H_Melee_Attack_Spin"})[s.job];
   if(s.anim==="attack"&&(s.job==="wameed"||s.job==="watar"))return "Spellcast_Shoot";
   if(s.anim==="attack" && s.job==="heavy")return "2H_Melee_Attack_Spin";
@@ -1828,46 +1871,7 @@ function accentPose(s){
   }
   const swing=s.swing;
   if(!swing || s.kind!=="hero")return;
-  const p=Math.min(1,swing.t/Math.max(.01,swing.end));
-  const contact=Math.min(.85,swing.wind/Math.max(.01,swing.end));
-  const prep=Math.sin(Math.PI*Math.min(1,p/Math.max(.01,contact)));
-  const cut=Math.sin(Math.PI*Math.max(0,(p-contact)/(1-contact)));
-  const sign=swing.side??(swing.step===1?-1:1);
-  const draw=cut-.68*prep;
-  switch(s.job){
-    case "dragon":
-      group.rotation.y=sign*.88*draw;
-      group.position.z=.37*draw;
-      group.position.y=swing.step===2?.27*cut:0;
-      break;
-    case "shadow":
-      group.rotation.y=sign*1.17*draw;group.rotation.z=-.16*draw;break;
-    case "samurai":
-      group.rotation.y=swing.step===2?2*Math.PI*sign*p:.78*sign*draw;
-      group.rotation.z=sign*.095*draw;
-      group.position.set(sign*.1*cut,-.09*prep,.27*cut);
-      break;
-    case "lancer":
-      group.position.z=.31*draw;
-      group.rotation.x=.13*draw;
-      break;
-    case "heavy":
-      group.rotation.x=.26*draw;
-      group.position.y=-.11*cut;
-      break;
-    case "mage":
-      group.position.y=.073*Math.sin(Math.PI*p);
-      group.rotation.y=-.15*sign*draw;
-      break;
-    case "ninja":
-      group.rotation.y=.5*sign*draw;
-      group.position.x=.14*sign*cut;
-      group.position.y=-.08*prep;
-      break;
-    default:
-      group.rotation.y=.32*sign*draw;
-      group.position.z=.15*draw;
-  }
+  strikePose(group,swing,s.job);
 }
 // Place the blade in hero space so the imported wrist twist cannot bend the guard.
 const swordAxis=new R(), bladeUp=new R(0,1,0), handRotation=new an(), bodyRotation=new an();
@@ -2517,6 +2521,10 @@ export class Wx {
   defeated = 0;
   celebrateT = 0;
   onBiome = () => {};
+  onUltimate = () => {};
+  cutT = 0;
+  hypes = [];
+  nextHype = 0;
   onSize = () => {};
   onEclipse = () => {};
   onGlow = () => {};
@@ -2566,8 +2574,13 @@ export class Wx {
   active() {
     return this.heroes[this.activeIndex];
   }
+  // The body the player moves on this screen: a borrowed spirit, a steered teammate, or their own hero.
   pilot() {
-    return this.possessed?.alive ? this.possessed : this.active();
+    return this.possessed?.alive ? this.possessed : this.party?.steer != null ? this.party.lead.hero : this.active();
+  }
+  // The action timers, charge and combo that belong to that body.
+  helm() {
+    return this.party?.steer != null ? this.party.lead.controller : this;
   }
   focus(e = Gx) {
     if (this.mode === "title") return e.set(0, 0, 0);
@@ -2592,6 +2605,7 @@ export class Wx {
         });
     for (const t of [...this.allies, ...this.remoteFighters.map((p) => p.hero)])
       t.alive &&
+        !(t.kind === "hero" && t === this.pilot()) &&
         e.push({
           x: t.pos.x,
           y: t.hop + 1.7 * t.scale,
@@ -2620,6 +2634,7 @@ export class Wx {
   }
   startRun(training = false, story=false,tower=false,dawn=0,trial=null,team=false) {
     clearLoot(this);
+    this.party?.restart();
     // A party starts its run before attaching itself. Solo upgrades must already be off by then.
     this.teamRun=!!team||!!this.party;
     this.trial=!this.party&&!training&&!story&&!tower&&(rounds.isRoute(trial)||["rush","survival","farm0","farm1","farm2","farm3"].includes(trial))?startTrial(trial):null;
@@ -2646,6 +2661,9 @@ export class Wx {
     this.shake = 0;
     this.poke = 0;
 
+    this.cutT = this.nextHype = 0;
+    this.hypes = [];
+    this.caster = null;
     this.lastEcho = null;
     this.earned = 0;
     this.buffT = 0;
@@ -2809,7 +2827,7 @@ export class Wx {
         : (this.timeScale = 1),
       (this.flash = Math.max(0, this.flash - t * 1.7)),
       (this.hurt = Math.max(0, this.hurt - t * 1.5)),
-      this.bannerT > 0 && (this.bannerT -= t),
+      this.cutT > 0 ? (this.cutT -= t) : this.bannerT > 0 && (this.bannerT -= t),
       this.hintT > 0 && (this.hintT -= t),
       this.rageT > 0 && (this.rageT = Math.max(0, this.rageT - t)),
       this.soulT > 0 &&
@@ -2826,8 +2844,8 @@ export class Wx {
       const j=this.trial;j.time+=t;
       if(j.power)prize.tickPrize(this,On,xt,bossVoice);
       while(j.mines.length&&j.mines[0].time<=this.simClock){
-        const {p}=j.mines.shift();this.vfx.shockwave(p,Ar,2.3);
-        for(const x of this.enemies)if(x.alive&&this.dist(p,x.pos)<2.3)this.damage(x,21,p,1,.15,1,0,Ar,null,false);
+        const {p,source,human}=j.mines.shift();this.vfx.shockwave(p,Ar,2.3);
+        for(const x of this.enemies)if(x.alive&&this.dist(p,x.pos)<2.3)this.damage(x,21,p,1,.15,1,0,Ar,null,false,false,source,undefined,human);
       }
     }
     if (
@@ -2849,9 +2867,9 @@ export class Wx {
         this.soulT <= 0 &&
         ((this.simClock += e),
         (this.mode === "playing" || this.mode === "wavebreak") &&
-          (this.pilot().alive && this.note(n, e),
-          this.updateHero(e, n),
-          this.party?.step(e, t),
+          // A steered teammate is moved by the party step alone, so nobody is simulated twice.
+          (this.party?.steer == null && (this.pilot().alive && this.note(n, e), this.updateHero(e, n)),
+          this.party?.step(e, t, n),
           this.updateEnemies(e),
           this.updateTelegraphs(e),
           this.companion(this.active()),
@@ -2869,6 +2887,7 @@ export class Wx {
           this.dawn&&dawnTick(this,e),
           this.tickMeteors(e),
           this.fillMobs(),
+          this.party?.feel(),
           this.cullDead())));
     const i = this.pilot();
     (this.onGlow(i.pos.x, i.pos.z, this.eclipseOn ? this.glow : 0),
@@ -2894,6 +2913,7 @@ export class Wx {
   }
   resetHero(e, t) {
     e.chord=null;
+    e.hand=undefined;
     e.mixer.stopAllAction();
     e.clipName = "";
     e.parried = false;
@@ -2961,60 +2981,45 @@ export class Wx {
                     : (this.startSkill(), !0)
                   : !1;
   }
+  // True while a person moves this hero: their own body, or the teammate they are steering.
+  drives(hero) {
+    const team = this.party, player = team?.players.find((p) => p.hero === hero);
+    return !!player && team.isHuman(player);
+  }
+  // Remember who started this action. It may land after the player has moved to another body.
+  claim(hero) {
+    hero.hand = this.drives(hero);
+  }
+  handOf(hero) {
+    return !!hero && (hero.hand ?? this.drives(hero));
+  }
+  // An ultimate stays with the hero who cast it, even when the player moves on to a teammate.
+  ultHero() {
+    return (this.party && this.caster) || this.pilot();
+  }
   startLight() {
     const e = this.pilot();
+    this.claim(e);
     e.restartClip = true;
     e.hop = 0;
     let t = 0;
-    (e.swing?.kind === "light" && e.swing.step < 2
+    const last = comboSteps - 1;
+    (e.swing?.kind === "light" && e.swing.step < last
       ? (t = e.swing.step + 1)
-      : this.chainT > 0 && this.chainStep < 2 && (t = this.chainStep + 1),
+      : this.chainT > 0 && this.chainStep < last && (t = this.chainStep + 1),
       (this.chainT = 0),
       this.faceStickOrFoe(e),
       this.aimAssist(e, 0.065, true),
       (e.anim = "attack"),
       (e.animT = 0),
       (e.atkStep = t),
-      (e.swing = si("light", t, e.style)),
+      (e.swing = swingFor(e.job, t)),
       e.hitSet.clear());
     const swing = e.swing;
-    dawnSwing(e,swing,t);
-    if(e.job==="warrior")Object.assign(swing,{range:2.65+t*.12,arc:2.32+t*.22,stagger:t===2?.31:.17});
-    if(e.job==="lancer")Object.assign(swing,{range:3.7+t*.19,arc:t===2?1.36:.96,knock:t===2?5:2.6});
-    if(e.job==="archer")Object.assign(swing,{range:13,wind:.10,end:.41,dmg:11,knock:.85});
-    if(e.job==="dragon")Object.assign(swing,{range:2.25,wind:.06,end:.24,arc:2.25,dmg:[17,19,31][t]});
-    if(e.job==="shadow")Object.assign(swing,{range:3.45,arc:t===2?3.75:2.49,wind:.145,end:.42,dmg:[22,25,36][t],knock:t===2?3.2:.65});
-    if(e.job==="gunner")Object.assign(swing,{range:13,wind:.21,end:.69,dmg:38,knock:3.5});
-    if (e.job === "mage")
-      Object.assign(swing, { range: 10, arc: 1.05, wind: 0.17, end: 0.43, dmg: [21, 24, 35][t] });
-    if (e.job === "ninja") {
-      Object.assign(swing, {
-        range: 12,
-        wind: 0.095,
-        end: t === 2 ? 0.39 : 0.265,
-        dmg: [16, 19, 14][t],
-        knock: 1.3,
-      });
-    }
-    if (e.job === "heavy") {
-      Object.assign(swing, {
-        wind: t === 2 ? 0.26 : 0.15,
-        end: t === 2 ? 0.62 : 0.44,
-        range: 2.85,
-        arc: Math.PI * 2,
-        dmg: [34, 39, 58][t],
-      });
-    }
     if (e.job === "samurai") {
       swing.side=(e.lastSlash??-1)*-1;
       e.lastSlash=swing.side;
-      swing.dmg *= t === 2 ? 1.5 : 0.94;
-      swing.wind = [.079,.065,.095][t];
-      swing.range *= 1.19;
     }
-    swing.wind = Math.max(swing.wind, swing.end * 0.28);
-    if(t===1)swing.arc=Math.min(Math.PI*2,swing.arc*1.13);
-    if(t===2){swing.knock+=1.1;swing.power=Math.max(2,swing.power)}
     if(this.trial?.perks.tempo){swing.wind*=.8;swing.end*=.8;swing.active*=.8}
     if(this.dashWindow>0){
       this.dashWindow=0;swing.wind=.044;swing.dash=true;swing.range+=1.12;
@@ -3023,17 +3028,18 @@ export class Wx {
   }
   startHeavy() {
     const e = this.pilot();
+    this.claim(e);
     ((this.chainT = 0),
       this.faceStickOrFoe(e),
       (e.anim = "heavy"),
       (e.animT = 0),
       (e.atkStep = 0),
-      (e.swing = si("heavy", 0, e.style)),
+      (e.swing = si(0, e.style)),
       e.hitSet.clear());
   }
   startDodge() {
     if(this.trial?.perks.mine&&!(this.trial.nextMine>this.simClock)){
-      const p=this.active().pos.clone();this.trial.mines.push({p,time:this.simClock+.52});this.trial.nextMine=this.simClock+1.4;
+      const p=this.active().pos.clone();this.trial.mines.push({p,time:this.simClock+.52,source:this.active(),human:this.drives(this.active())});this.trial.nextMine=this.simClock+1.4;
       this.vfx.ring(p,Ar,.15,2.3,.52);
     }
     if(this.trial)this.pilot().evadeReady=this.simClock+.56*(1-(this.pilot().bonus?.evade||0));
@@ -3068,13 +3074,17 @@ export class Wx {
     }
   }
   pluck(step) {
-    const pitch=[392,493.88,587.33][step]??784;
-    xt(.21,pitch,pitch,"triangle",.065);
-    xt(.14,pitch*2,pitch*2,"sine",.025);
+    // Four rising notes, then all of them as one chord. A skill plays the high note above.
+    const scale=[392,493.88,587.33,659.25];
+    for(const [i,pitch] of (step===4?scale:[scale[step]??784]).entries()){
+      xt(.21,pitch,pitch,"triangle",step===4?.045:.065,i*.025);
+      xt(.14,pitch*2,pitch*2,"sine",.025,i*.025);
+    }
   }
   startSecond() {
     const hero=this.pilot(), art=secondSkills[hero.job];
     if(!art || hero.secondCd>0){Ye.deny();return true}
+    this.claim(hero);
     if(!castSecond(this,hero)){
       if(!this.authoritative && !hero.teammate){
         Ye.deny();
@@ -3090,6 +3100,7 @@ export class Wx {
   startSkill() {
     award(this,"skill");
     const e = this.pilot();
+    this.claim(e);
     e.restartClip = true;
     e.parried = false;
     e.hop = 0;
@@ -3111,7 +3122,7 @@ export class Wx {
           Ye.skill("dash"))
         : e.style === "axe"
           ? (e.vel.multiplyScalar(0.15), Ye.skill("slam"))
-          : (e.vel.multiplyScalar(0.2), e.job==="watar"?this.pluck(3):Ye.skill("spin")));
+          : (e.vel.multiplyScalar(0.2), e.job==="watar"?this.pluck(5):Ye.skill("spin")));
   }
   tryUlt(e) {
     if (this.offerId || this.stormT > 0 || e < 0 || e >= this.loadout.length) return;
@@ -3121,6 +3132,9 @@ export class Wx {
     }
     const pilot = this.pilot();
     if (!pilot.alive) return;
+    this.claim(pilot);
+    this.caster = pilot;
+    this.ultHand = pilot.hand;
     if(e===0 && this.loadout[e]===classes[pilot.job]?.ult && (pilot.job==="dragon"||pilot.job==="shadow")){
       this.aimAssist(pilot,.1,false);
       pilot.hitSet.clear();
@@ -3146,8 +3160,7 @@ export class Wx {
 
       (this.flare=.3),(this.slowT = 0.30),
       (this.timeScale = 0.45),
-      !(this.trial?.power&&this.wave%5===1&&this.wave>1&&this.bannerT>0)&&
-      this.banner("",e===0&&classes[pilot.job]?.ult===this.activeUlt?marks[pilot.job][english?1:0]:Bn(this.activeUlt).name,"",1.1),
+      this.herald(e),
       Ye.finisher(),
       artSound(this.activeUlt));
     const t = this.pilot();
@@ -3158,6 +3171,56 @@ export class Wx {
         this.vortex.position.copy(this.vortexPos))
       : (this.vortex.visible = !1),
       this.castWave());
+  }
+  // An ultimate was really fired, by this controller. Tell the screen that owns the world.
+  herald(slot) {
+    const team = this.party, player = team?.players.find((p) => p.controller === this);
+    (team?.game ?? this).announceUlt(player?.index ?? team?.slot ?? 0, this.activeUlt, slot);
+  }
+  // Show only: nothing here changes damage, charge or the shared banner.
+  announceUlt(index, kind, slot = 0) {
+    const team = this.party, own = !team || index === team.lead.index, hero = own ? this.pilot() : team.players[index].hero;
+    const native = slot === 0 && classes[hero.job]?.ult === kind;
+    this.onUltimate({ own, index, kind, native, job: hero.job, name: native ? marks[hero.job][english ? 1 : 0] : Bn(kind).name });
+    if (!own) return;
+    this.cutT = stripTime / 1000;
+    heroVoice(hero, "ult");
+    // A cheer for a beaten boss is never replaced by an ordinary callout.
+    if (!team || this.simClock < this.nextHype || this.hypes.some((h) => h.mood === "cheer")) return;
+    const near = team.players.filter((p) => p.index !== index && p.hero.alive).map((p) => p.hero)
+      .sort((a, b) => this.dist(a.pos, hero.pos) - this.dist(b.pos, hero.pos));
+    if (!near.length) return;
+    this.nextHype = this.simClock + callGap;
+    this.hypes = answers(near.length, this.hypeRandom).map(([who, line, wait]) => ({ unit: near[who], text: calls[line], mood: "call", at: this.simClock + wait }));
+  }
+  tickHype() {
+    while (this.hypes[0]?.at <= this.simClock) {
+      const { unit, text, mood } = this.hypes.shift();
+      if (!unit.alive || this.mode !== "playing") continue;
+      const proud = mood === "cheer";
+      this.vfx.spawnText(unit.pos, text[english ? 1 : 0], proud ? "dmg hype win" : "dmg hype", proud ? 1.4 : 1.15, unit);
+      heroVoice(unit, mood);
+    }
+  }
+  // A boss went down. The team is proud only when a person started the last blow: with their own hero,
+  // or with the teammate they were steering. A bot's kill, a spirit's or the arena's is never cheered.
+  cheerBoss(source, hand = this.handOf(source)) {
+    const team = this.party, killer = source ? team?.players.find((p) => p.hero === source) : null;
+    const human = !!killer && !!hand;
+    this.bossKill = { index: killer?.index ?? -1, human };
+    if (!human || this.training) return;
+    team.cheers = (team.cheers || 0) + 1;
+    // Offline the person may be in another body by now. Praise them where they are.
+    team.cheered = team.bots ? team.lead.index : killer.index;
+    this.cheerFor(team.cheered);
+  }
+  // Every teammate still standing answers, the nearest first. The hero being praised stays quiet.
+  cheerFor(index) {
+    const team = this.party, star = team?.players[index]?.hero;
+    if (!star) return;
+    const near = team.players.filter((p) => p.index !== index && p.hero.alive).map((p) => p.hero)
+      .sort((a, b) => this.dist(a.pos, star.pos) - this.dist(b.pos, star.pos));
+    this.hypes = praise(near.length, this.hypeRandom).map(([who, line, wait]) => ({ unit: near[who], text: cheers[line], mood: "cheer", at: this.simClock + wait }));
   }
   tickUltimate(e) {
     this.stormT > 0 &&
@@ -3178,14 +3241,14 @@ export class Wx {
     if (this.training && !this.stormT) this.ultCharge[0] = 100;
     this.charge = this.ultCharge[0] ?? 0;
   }
-  shaveUltimates() {
+  shaveUltimates(share = 1) {
     for (let e = 0; e < this.ultCharge.length; e++)
       (this.stormT > 0 && e === this.activeSlot) ||
-        (this.ultCharge[e] = Math.min(100, this.ultCharge[e] + (this.roundMod === "assault" ? 6 : 4)));
+        (this.ultCharge[e] = Math.min(100, this.ultCharge[e] + share * (this.roundMod === "assault" ? 6 : 4)));
   }
   castWave() {
     const e = this.activeUlt;
-    const hero=this.pilot();
+    const hero=this.ultHero();
     const native=this.activeSlot===0&&classes[hero.job]?.ult===e;
     if (e === "volcano") {
       if(native&&hero.job==="lancer")this.vfx.signature("lance",hero.pos.clone(),hero.yaw);
@@ -3201,14 +3264,14 @@ export class Wx {
       this.crushTick();
       return;
     }
-    const t = this.pilot(),
+    const t = hero,
       n = new ie(Bn(e).color),
       i = this.enemies
         .filter((o) => o.alive && o.team !== "ally" && this.dist(t.pos, o.pos) <= 16)
         .sort((o, a) => this.dist(t.pos, o.pos) - this.dist(t.pos, a.pos))
         .slice(0, 4);
     if (i.length === 0) return;
-    if (e === "dark") {
+    if (e === "dark" && t.alive) {
       const harvest=native&&hero.job==="shadow";
       const o = Math.max(1, Math.round(t.maxHp * (harvest&&i.some(u=>this.dist(u.pos,t.pos)<5.35) ? .028 : .02)));
       ((t.hp = Math.min(t.maxHp, t.hp + o)), this.vfx.number(vt(t.pos, 1.8), `+${o}`, "heal"));
@@ -3225,7 +3288,7 @@ export class Wx {
         e === "wind" && ((l = a ? 32 : 44), (c = 8.5)),
         e === "dark" && (l = a ? 34 : 46),
         e === "quake" && ((l = a ? 42 : 54), (h = 3), (u = 0.42), (c = 5.5)),
-        this.damage(o, Math.round(l * r), t.pos, c, u, h, 0, n, null, !1),
+        this.damage(o, Math.round(l * r), t.pos, c, u, h, 0, n, null, !1, !1, undefined, undefined, this.ultHand),
         (o.flash = 1),
         (this.poke = 0.08),
         (this.pokeAmp = 0.18),
@@ -3233,7 +3296,7 @@ export class Wx {
         e === "fire" &&
           o.alive &&
           o.team !== "ally" &&
-          ((o.burnOwner = this.active()), this.burn.set(o.uid, 1.45)),
+          ((o.burnOwner = this.active()), (o.burnHand = this.ultHand), this.burn.set(o.uid, 1.45)),
         e === "ice" &&
           o.alive &&
           o.enemyKind !== "boss" &&
@@ -3255,7 +3318,7 @@ export class Wx {
         n.iFrame=Math.max(.12,n.iFrame);
         this.vfx.shockwave(n.pos,n.accent,3.15);
         for(const f of this.enemies)if(f.alive&&f.team!=="ally"&&this.dist(n.pos,f.pos)<=3.15)
-          this.damage(f,43,n.pos,3,.24,2,0,n.accent,null,true,true,n);
+          this.damage(f,43,n.pos,3,.24,2,0,n.accent,null,true,true,n,undefined,lure.hand);
       }
       ((n.flash = Math.max(0, n.flash - e * 4.5)),
         n.iFrame > 0 && (n.iFrame -= e),
@@ -3356,9 +3419,10 @@ export class Wx {
         ((n.fx = !0),
           e.job==="samurai"&&this.vfx.slash(e.pos,e.yaw+.15*n.side,new ie("#fff1c7"),n.arc*.92,n.range*.93,n.side>0?0:1),
           e.job==="tide"&&this.vfx.whip(e.pos,e.yaw,e.accent,n.range,n.step),
-          e.job==="samurai"&&n.kind==="light"&&n.step===2&&this.vfx.slash(e.pos,e.yaw+Math.PI,e.accent,4.6,n.range,1),
           !["mage", "ninja","gunner","archer","wameed","roots","tide","watar"].includes(e.job) &&
-            this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.side ? (n.side>0?0:1) : n.step),
+            this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.side < 0 ? 1 : 0, n.tilt),
+          (n.twin||n.back)&&this.vfx.slash(e.pos,n.back?e.yaw+Math.PI:e.yaw,e.accent,Math.min(4.6,n.arc),n.range,n.side<0?0:1,n.tilt||.3),
+          n.wave&&this.vfx.shockwave(e.pos,e.accent,Math.min(3.2,n.range)),
           e.job==="watar"
             ? this.pluck(n.step)
             : e.job === "mage"
@@ -3367,32 +3431,34 @@ export class Wx {
               ? en(0.14, 6800, 1600, 2, 0.16, "highpass")
               : Ye.swing(e.job === "heavy", n.step),
           this.forward(e.yaw, Ee));
-        const i = e.job==="archer"||e.job==="watar"?0:e.job==="gunner"?-1.4:e.job === "mage" || e.job === "ninja" ? 0 : n.kind === "heavy" ? 1.35 : 0.7;
-        ((e.vel.x += Ee.x * i),
-          (e.vel.z += Ee.z * i),
-          n.step === 2 &&
-            n.kind === "light" &&
-            ((this.hitStop = Math.max(this.hitStop, 0.035)),
+        const i = n.kind === "heavy" ? 1.35 : n.push ?? (["archer","watar","mage","ninja"].includes(e.job) ? 0 : 0.7),
+          drift = (n.drift || 0) * (n.side ?? 1);
+        ((e.vel.x += Ee.x * i + (drift && Ee.z * drift)),
+          (e.vel.z += Ee.z * i - (drift && Ee.x * drift)),
+          n.finisher &&
+            (this.vfx.ring(e.pos, e.accent, 0.3, Math.min(2.4, n.range * 0.7), 0.24),
+            (this.hitStop = Math.max(this.hitStop, 0.035)),
             (this.shake = Math.min(0.55, this.shake + 0.14)),
             this.vfx.spark(vt(e.pos, 1.2), new ie("#ffe7a8"))),
           n.kind === "heavy" && this.vfx.dust(e.pos, 6, 0.7));
       }
       if (
-        (n.kind === "light" && n.step === 2 && (e.hop = Math.sin(Math.min(1, n.t / n.end) * Math.PI) * 0.32),
+        (n.hop > 0 && (e.hop = Math.sin(Math.min(1, n.t / n.end) * Math.PI) * n.hop),
         !n.hit && n.t >= n.wind && ((n.hit = !0), this.arcHit(e, n), n.kind === "heavy"))
       ) {
         this.forward(e.yaw, Ee);
         const i = e.pos.clone().addScaledVector(Ee, 1.15);
         this.vfx.shockwave(i, e.accent, 2.15);
       }
-      if(e.job==="archer" && n.kind==="light" && n.t>=n.wind+.09 && !n.second){
+      if(n.follow && n.t>=n.wind+n.follow && !n.second){
         this.throwMissile(e,n,0);n.second=true;
       }
       n.t >= n.end &&
-        (n.kind === "light" && n.step < 2
+        (n.kind === "light" && n.step < comboSteps - 1
           ? ((this.chainT = e.style === "axe" ? 0.42 : e.style === "spear" ? 0.22 : 0.3),
             (this.chainStep = n.step))
           : (this.chainT = 0),
+        n.hop > 0 && (e.hop = 0),
         (e.swing = null),
         (e.anim === "attack" || e.anim === "heavy") && (e.anim = "idle"));
     }
@@ -3590,14 +3656,18 @@ export class Wx {
     const r = Math.atan2(i.pos.x - e.pos.x, i.pos.z - e.pos.z);
     e.yaw = n ? Yi(e.yaw, r, t, 14) : r;
   }
-  throwMissile(hero, swing, offset) {
+  // `side` moves the launch point sideways while the shot still aims at the target, so a pair meets there.
+  throwMissile(hero, swing, offset, side = 0, share = 1) {
     const kind = hero.job==="watar"?"note":hero.job==="wameed"?"pulse":hero.job==="roots"?"seed":hero.job==="archer"?"arrow":hero.job==="gunner"?"shell":hero.job === "ninja" ? "star" : "crystal";
     const target = this.nearestFoe(hero.pos, swing.range);
+    const facing = target ? Math.atan2(target.pos.x - hero.pos.x, target.pos.z - hero.pos.z) : hero.yaw;
+    const sx = Math.cos(facing) * side, sz = -Math.sin(facing) * side;
     const angle =
-      offset + (target ? Math.atan2(target.pos.x - hero.pos.x, target.pos.z - hero.pos.z) : hero.yaw);
+      offset + (target && side ? Math.atan2(target.pos.x - hero.pos.x - sx, target.pos.z - hero.pos.z - sz) : facing);
     const mesh = missile(kind),
       speed = kind==="note"?20:kind==="pulse"?22:kind==="seed"?19:kind === "star" ? 19 : kind==="crystal"?16:14;
     const pos = hero.pos.clone().setY(kind==="crystal"?1.35:1);
+    pos.x += sx; pos.z += sz;
     if(kind==="crystal")this.vfx.ring(pos,hero.accent,.08,.57,.16);
     mesh.position.copy(pos);
     this.scene.add(mesh);
@@ -3611,16 +3681,20 @@ export class Wx {
       radius: kind === "star" ? 0.32 : 0.4,
       life: swing.range / speed,
       technique:hero.anim==="skill"||hero.swing?.kind==="heavy"&&!!hero.swing.second,
-      dmg: swing.dmg,
+      hand: this.handOf(hero),
+      dmg: Math.max(1, Math.round(swing.dmg * share)),
       knock: swing.knock,
       power: swing.power,
       accent: this.bladeTint(hero),
+      pierce: swing.pierce || 0,
+      struck: null,
     });
   }
   arcHit(e, t) {
     if (e.job==="watar" || e.job==="roots" || e.job==="wameed" || e.job === "mage" || e.job === "ninja" || e.job==="gunner" || e.job==="archer") {
-      const angles = e.job === "ninja" && t.step === 2 ? [-0.245, 0, 0.245] : [0];
-      for (const angle of angles) this.throwMissile(e, t, angle);
+      const angles = t.shots ?? [0];
+      for (const angle of angles)
+        t.converge ? this.throwMissile(e, t, 0, angle * t.converge) : this.throwMissile(e, t, angle, 0, angle ? t.edge ?? 1 : 1);
       return;
     }
     if(e.job==="mirror" && e.reflection?.until>this.simClock && e.reflection.echoes<3){
@@ -3630,7 +3704,7 @@ export class Wx {
         if(f.alive&&f.team!=="ally"&&this.dist(copy.pos,f.pos)<2.55)
           this.damage(f,Math.round(t.dmg*.52),copy.pos,.35,.1,1,0,e.accent,null,true,true,e);
     }
-    if (e.job === "heavy" && t.step === 2) this.vfx.element("quake", e.pos, e.pos);
+    if (t.quake) this.vfx.element("quake", e.pos, e.pos);
     for (const n of this.enemies) {
       if (!n.alive || e.hitSet.has(n.uid)) continue;
       const i = n.pos.x - e.pos.x,
@@ -3669,16 +3743,16 @@ export class Wx {
           (e.hitSet.add(l.uid),
           this.damage(l, n, e.pos, i, r, o, a, e.accent, e.element, !0, e.kind === "hero" || e.driven)));
   }
-  damage(e, t, n, i, r, o, a, l, c = null, h = !0, u = !1, source = this.active(), technique = source?.anim==="skill"||source?.swing?.kind==="heavy"&&!!source.swing.second) {
+  damage(e, t, n, i, r, o, a, l, c = null, h = !0, u = !1, source = this.active(), technique = source?.anim==="skill"||source?.swing?.kind==="heavy"&&!!source.swing.second, hand = this.handOf(source)) {
     if (!e.alive || ((e.kind === "hero" || e.driven) && e.iFrame > 0)) return;
     const d = e.kind === "enemy" && e.team !== "ally";
     if(d&&e.master!=null){
-      t=bossDamage(this,e,source,t,u&&(source?.swing?.kind==="heavy"||source?.swing?.step===2||source?.anim==="skill"));
+      t=bossDamage(this,e,source,t,u&&(source?.swing?.kind==="heavy"||source?.swing?.breaksGuard||source?.anim==="skill"));
       if(t<=0)return;
     }
     if(u&&d&&e.weakUntil>this.simClock)t=Math.round(t*1.16);
     if(u&&d&&e.role){
-      t=defend(this,e,source,t,this.counterTime>0||o>=2||source?.anim==="skill"||source?.anim==="finisher"||source?.swing?.step===2);
+      t=defend(this,e,source,t,this.counterTime>0||o>=2||source?.anim==="skill"||source?.anim==="finisher"||source?.swing?.breaksGuard);
       if(!t)return;
     }
     // Armor prevents interruption but previously allowed stacked damage on the same frame.
@@ -3725,7 +3799,7 @@ export class Wx {
     let p = 1;
     c && e.element && d && ((p = b_(c, e.element)), (t = Math.max(1, Math.round(t * p))));
     let g = !1;
-    if ((u && d && this.legend && this.imprintLegend(e), u && d)) {
+    if ((u && d && this.legend && this.imprintLegend(e, hand), u && d)) {
       this.rageT > 0 && (t = Math.max(1, Math.round(t * (this.soloAdventure()?1.18:1.35))));
       const y = this.critChance()+(this.active().bonus?.crit||0)+boons.boonCrit(this);
       !this.counterTime && (this.forceCrit || Math.random() < y) &&
@@ -3763,10 +3837,10 @@ export class Wx {
       const near=this.enemies.find(x=>x!==e&&x.alive&&this.dist(x.pos,e.pos)<3.55);
       if(near){
         this.trial.chainAt=this.simClock+.6;this.vfx.element("bolt",near.pos,e.pos);
-        this.damage(near,13,e.pos,0,.05,1,0,Ar,null,false);
+        this.damage(near,13,e.pos,0,.05,1,0,Ar,null,false,false,undefined,undefined,hand);
       }
     }
-    if (e === this.pilot()) this.onLocalHit?.(n.x-e.pos.x,n.z-e.pos.z);
+    if (e === (this.party?.game ?? this).pilot()) this.onLocalHit?.(n.x-e.pos.x,n.z-e.pos.z);
     if(e.driven&&t>0)e.iFrame=Math.max(e.iFrame,.42);
     ((e.hp -= t), (e.flash = 1));
     if(u && d && t>0 && source?.customTrail)flourish(this,source,e);
@@ -3794,7 +3868,7 @@ export class Wx {
           ((this.combo += 1),
           (this.chainHold = 0),
           (this.maxCombo = Math.max(this.maxCombo, this.combo)),
-          this.shaveUltimates()));
+          this.shaveUltimates(source?.swing?.kind === "light" ? comboOf(source.job).gain : 1)));
       const y = t >= 30;
       const kind = u && this.legend ? this.legend.element : u && source?.job ? jobStrike(source.job) : c ?? "blade";
       e.skillFlash=!!(u&&technique&&y);
@@ -3834,7 +3908,7 @@ export class Wx {
             Ye.hurt(),
             this.vfx.number(vt(e.pos, 1.5), String(Math.round(t)), "player"));
     ((e.kind === "hero" || e.driven) && t > 0 && (this.glow = Math.min(this.glow, 4)),
-      e.hp <= 0 && this.kill(e, source));
+      e.hp <= 0 && this.kill(e, source, hand));
   }
   fallEffect(e) {
     if (preferences.splatter) this.vfx.droplets(e.pos);
@@ -3851,17 +3925,22 @@ export class Wx {
     if(this.account.grantXP(job,amount))this.vfx.popup(vt(this.active().pos,amount===40?2.8:1.9),"+"+amount+" XP");
     else if(this.account.blocked)this.notify(english?"XP not saved":"تعذّر حفظ الخبرة");
   }
-  kill(e, source) {
+  kill(e, source, hand = this.handOf(source)) {
     if (!e.alive) return;
     if(boons.rise(this,e))return;
-    if(e.prize)return prize.resolve(this,e,xt,bossVoice);
+    if(e.prize){
+      const q=this.trial.encounter,won=q.won;
+      prize.resolve(this,e,xt,bossVoice);
+      if(q.won&&!won)this.cheerBoss(source, hand);
+      return;
+    }
     if(e.node){
       e.alive=false;e.dying=1.06;e.remove=true;this.vfx.burst(e.pos,e.accent,13,4);
       if(e.anchor&&--e.anchor.shields===0)strain(this,e.anchor,100);
       else if(!e.anchor){
         this.vfx.shockwave(e.pos,e.accent,3.4);
         for(const x of this.enemies)if(!x.node&&x.alive&&this.dist(x.pos,e.pos)<3.4)
-          this.damage(x,36,e.pos,3,.25,2,0,e.accent,null,true,false,source);
+          this.damage(x,36,e.pos,3,.25,2,0,e.accent,null,true,false,source,undefined,hand);
       }
       return;
     }
@@ -3872,6 +3951,7 @@ export class Wx {
     if (e.kind === "enemy" && e.enemyKind === "boss" && e.team === "foe") {
       drop(this,e,true,xt);
       this.recruitBoss(e);
+      this.cheerBoss(source, hand);
       return;
     }
     if (e.alive) {
@@ -3978,6 +4058,7 @@ export class Wx {
       this.banner("روح البوس", n.name, "أكمل هذه الدائرة", 1.3));
   }
   defeatHero() {
+    this.party?.letGo();
     record(this);
     const e = this.active();
     ((e.alive = !1),
@@ -4740,7 +4821,7 @@ export class Wx {
           earliest = dt;
         const speed2 = i.vel.lengthSq();
         for (const foe of this.enemies) {
-          if (!foe.alive || foe.team === "ally"||foe.shields>0||foe.buried) continue;
+          if (!foe.alive || foe.team === "ally"||foe.shields>0||foe.buried||i.struck?.includes(foe.uid)) continue;
           const dx = foe.pos.x - i.pos.x,
             dz = foe.pos.z - i.pos.z,
             r = i.radius + foe.radius * 0.75;
@@ -4771,7 +4852,7 @@ export class Wx {
             if(!foe.alive||foe.team==="ally")continue;
             const d=this.dist(foe.pos,i.pos);
             if(foe!==first && d>2.45+foe.radius*.5)continue;
-            owner.damage(foe,foe===first?i.dmg:Math.round(i.dmg*.6),i.pos,i.knock,.17,i.power,0,i.accent,null,true,true,owner.active(),i.technique);
+            owner.damage(foe,foe===first?i.dmg:Math.round(i.dmg*.6),i.pos,i.knock,.17,i.power,0,i.accent,null,true,true,owner.active(),i.technique,i.hand);
           }
         }else if (first) {
           const attacker =
@@ -4791,8 +4872,8 @@ export class Wx {
           if(i.kind==="seed"&&first.boundUntil>this.simClock)i.dmg=Math.round(i.dmg*1.25);
           const linked=i.kind==="note"&&shooter.job==="watar"?resonate(attacker,shooter,first,i):null;
           const before=first.hp;
-          attacker.damage(first, i.dmg, i.pos, i.knock, 0.14, i.power, 0, i.accent, null, true, true,shooter,i.technique);
-          if(linked&&first.hp<before)echoNote(attacker,shooter,first,before-first.hp,linked);
+          attacker.damage(first, i.dmg, i.pos, i.knock, 0.14, i.power, 0, i.accent, null, true, true,shooter,i.technique,i.hand);
+          if(linked&&first.hp<before)echoNote(attacker,shooter,first,before-first.hp,linked,i.hand);
           if(i.kind==="crystal" && first.alive && first.team!=="ally"){
             const frost=this.frost.get(first.uid)??{t:0,freeze:0,stacks:0};
             if(!(frost.lock>0)){
@@ -4811,7 +4892,9 @@ export class Wx {
           }
           this.vfx.burst(i.pos, i.accent, 6, 3);
         }
-        if (first || i.life <= 0 || Math.hypot(i.pos.x, i.pos.z) > this.arenaRadius() + 0.4) this.dropOrb(i);
+        const through = first && i.pierce > 0 && i.kind !== "shell";
+        if (through) { i.pierce--; (i.struck ??= []).push(first.uid); }
+        if ((first && !through) || i.life <= 0 || Math.hypot(i.pos.x, i.pos.z) > this.arenaRadius() + 0.4) this.dropOrb(i);
         else t.push(i);
         continue;
       }
@@ -4989,6 +5072,11 @@ export class Wx {
     const t = e.swing;
     if (!t || t.kind !== "light") return;
     const n = Math.sin(Math.min(1, t.t / Math.max(0.05, t.end)) * Math.PI);
+    if (t.lean) {
+      e.root.rotation.x = n * t.lean[0];
+      e.root.rotation.z = n * t.lean[1];
+      return;
+    }
     t.step <= 0
       ? (e.root.rotation.z = n * 0.24)
       : t.step === 1
@@ -4996,6 +5084,7 @@ export class Wx {
         : (e.root.rotation.x = n * 0.36);
   }
   poseAll(e) {
+    this.tickHype();
     ringTime=(ringTime+e)%3600;
     const t = (n) => {
       const i = n.root.getObjectByName("boss-orbit");
@@ -5015,14 +5104,16 @@ export class Wx {
     for (const n of this.enemies) (t(n), br(n, e), Sr(n, this.simClock), At(n));
   }
   syncHud() {
-    const e = this.pilot();
+    const e = this.pilot(), c = this.helm();
     let t = 0;
-    e.swing?.kind === "light" ? (t = e.swing.step + 1) : this.chainT > 0 && (t = this.chainStep + 1);
+    e.swing?.kind === "light" ? (t = e.swing.step + 1) : c.chainT > 0 ? (t = c.chainStep + 1)
+      // A joined screen sees the pose of its own hero, not the swing itself.
+      : (this.authoritative || this.party?.slot) && e.anim === "attack" && (t = (e.atkStep || 0) + 1);
     const n = this.enemies.find((i) => i.alive && i.enemyKind === "boss" && i.team === "foe");
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
       (this.hud.waveLabel = this.trial?.power?(english?"Round ":"راوند ")+this.wave:this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+Math.floor(this.trial.time)+"s":(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Chapter ":"الفصل ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
-      (this.hud.heroName = e.name),
+      (this.hud.heroName = c === this ? e.name : classes[e.job].name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
       (this.hud.kills = this.kills),
@@ -5030,7 +5121,7 @@ export class Wx {
       (this.hud.recruited = this.recruited),
       (this.hud.defeated = this.defeated),
       (this.hud.allies = [...this.remoteFighters.map((p) => p.hero), ...this.allies]
-        .filter((i) => i.alive)
+        .filter((i) => i.alive && !(i.kind === "hero" && i === e))
         .map((i) => ({
           teammate: !!i.teammate,
           name: i.name,
@@ -5039,19 +5130,19 @@ export class Wx {
           accent: `#${i.accent.getHexString()}`,
         }))),
       (this.hud.pips = t),
-      (this.hud.combo = this.combo),
-      (this.hud.charge = this.ultCharge[0] ?? 0),
-      (this.hud.storm = this.stormT),
-      (this.hud.ults = this.loadout.map((i, r) => {
+      (this.hud.combo = c.combo),
+      (this.hud.charge = c.ultCharge[0] ?? 0),
+      (this.hud.storm = c.stormT),
+      (this.hud.ults = c.loadout.map((i, r) => {
         const o = Bn(i),
-          a = this.stormT > 0 && r === this.activeSlot;
+          a = c.stormT > 0 && r === c.activeSlot;
         return {
           id: i,
           short: o.short,
           name:r===0&&classes[e.job]?.ult===i?marks[e.job][english?1:0]:o.name,
           line: o.line,
           color: o.color,
-          charge: a ? (this.stormT / 3) * 100 : (this.ultCharge[r] ?? 0),
+          charge: a ? (c.stormT / 3) * 100 : (c.ultCharge[r] ?? 0),
           storm: a,
         };
       })),
@@ -5309,7 +5400,7 @@ export class Wx {
     this.vfx.burst(unit.pos,blue,preferences.motion?16:5,3);
     const champion=unit.enemyKind==="boss";
     if(champion)this.vfx.celebrate?.(unit);
-    this.drawLink(unit.pos,this.active().pos,"#338cff",.9,1.2,1.45);
+    this.drawLink(unit.pos,this.pilot().pos,"#338cff",.9,1.2,1.45);
     this.vfx.spawnText(unit.pos,english?"Joined You!":"انضم لك!","dmg ally-join",1.5,unit);
     if(nn&&!Ti&&nn.currentTime>=(this.nextBondChime??0)){
       this.nextBondChime=nn.currentTime+1.2;
@@ -5948,7 +6039,7 @@ export class Wx {
         if (foe.alive && this.dist(target.pos, foe.pos) < 4.8) {
           if (freeze) this.chill.set(foe.uid, 2.4);
           this.vfx.element(freeze ? "ice" : "bolt", foe.pos, hero.pos);
-          this.damage(foe, freeze ? 25 : 52, hero.pos, 2, 0.2, 2, 0, first.accent, null, false);
+          this.damage(foe, freeze ? 25 : 52, hero.pos, 2, 0.2, 2, 0, first.accent, null, false, false, null);
         }
     }
     this.fusionIndex = (this.fusionIndex + 1) % pair.length;
@@ -6119,19 +6210,19 @@ export class Wx {
     const t = this.frost.get(e.uid);
     return t && t.freeze > 0 ? 0 : t && t.t > 0 ? 0.65 : 1;
   }
-  imprintLegend(e) {
+  imprintLegend(e, hand) {
     const t = this.legend;
     if (!t) return;
     const n = e.enemyKind === "boss" ? 0.6 : 1,
       i = 0.85 + t.tier * 0.15;
     if (t.element === "fire") {
-      ((e.burnOwner = this.active()), this.burn.set(e.uid, 3 * n * i), this.markStatus(e, Gt.fire));
+      ((e.burnOwner = this.active()), (e.burnHand = hand), this.burn.set(e.uid, 3 * n * i), this.markStatus(e, Gt.fire));
       return;
     }
     if (t.element === "bolt") {
       (this.shock.set(e.uid, 2.5 * n * i),
         this.markStatus(e, Gt.bolt),
-        Math.random() < Math.min(0.45, 0.16 + t.tier * 0.08) && this.chainShock(e, t.tier));
+        Math.random() < Math.min(0.45, 0.16 + t.tier * 0.08) && this.chainShock(e, t.tier, hand));
       return;
     }
     const r = this.frost.get(e.uid) ?? { t: 0, stacks: 0, freeze: 0 };
@@ -6145,13 +6236,13 @@ export class Wx {
       this.frost.set(e.uid, r),
       this.markStatus(e, Gt.ice));
   }
-  chainShock(e, t) {
+  chainShock(e, t, hand) {
     const n = this.enemies
       .filter((i) => i.alive && i.team !== "ally" && i !== e && this.dist(i.pos, e.pos) <= 3.6)
       .slice(0, t > 1 ? 2 : 1);
     for (const i of n)
       (this.vfx.lightningStrike(i.pos.x, i.pos.z, Gt.bolt),
-        this.damage(i, 6 + t * 3, e.pos, 1.2, 0.16, 1, 0, new ie(Gt.bolt), null, !1),
+        this.damage(i, 6 + t * 3, e.pos, 1.2, 0.16, 1, 0, new ie(Gt.bolt), null, !1, !1, undefined, undefined, hand),
         this.shock.set(i.uid, 1.2),
         this.markStatus(i, Gt.bolt));
   }
@@ -6183,6 +6274,8 @@ export class Wx {
               !1,
               false,
               n.burnOwner ?? null,
+              undefined,
+              n.burnHand,
             ),
           Math.random() < 0.35 && this.vfx.spark(vt(n.pos, 1.1), new ie(Gt.fire)));
       }
@@ -6400,7 +6493,7 @@ export class Wx {
     this.chooseSoul(e);
     const t = this.pilot();
     ((t.anim = "attack"), (t.atkStep = 0));
-    const n = si("light", 0, t.style);
+    const n = swingFor(t.job, 0);
     ((n.t = 0.08), (t.swing = n), t.vel.set(-1.4, 0, -1.4), At(t));
     const i = t.marker.material.color.getHexString();
     return `${t.name}|${i}`;
@@ -6556,13 +6649,13 @@ export class Wx {
     }
   }
   poseRage(e) {
-    const t = this.active(),
-      n = this.rageT > 0 && t.alive && this.mode !== "title";
+    const t = this.pilot(),
+      n = this.helm().rageT > 0 && t.alive && this.mode !== "title";
     ((this.rageRing.visible = n),
       n && (this.rageRing.position.set(t.pos.x, 0.05, t.pos.z), (this.rageRing.rotation.y += e * 2.2)));
   }
   rainMeteors() {
-    const e = this.pilot(),
+    const e = this.ultHero(),
       t = this.enemies
         .filter((r) => r.alive && r.team !== "ally" && this.dist(e.pos, r.pos) <= 16)
         .sort((r, o) => this.dist(e.pos, r.pos) - this.dist(e.pos, o.pos))
@@ -6582,8 +6675,9 @@ export class Wx {
   }
   launchMeteor(e, t, n) {
     const i = this.meteors.find((r) => !r.on) ?? this.meteors[0];
-    this.vfx.element("volcano", new R(e, 0, t), this.pilot().pos);
+    this.vfx.element("volcano", new R(e, 0, t), this.ultHero().pos);
     ((i.on = !0),
+      (i.hand = this.ultHand),
       (i.x = e),
       (i.z = t),
       (i.y = 8.4),
@@ -6599,9 +6693,9 @@ export class Wx {
         (t.mesh.rotation.x += e * 7),
         (t.mesh.rotation.z += e * 4),
         Math.random() < 0.55 && this.vfx.spark(t.mesh.position, new ie("#ffb15a")),
-        !(t.y > 0.35) && ((t.on = !1), (t.mesh.visible = !1), this.meteorImpact(t.x, t.z, t.power)));
+        !(t.y > 0.35) && ((t.on = !1), (t.mesh.visible = !1), this.meteorImpact(t.x, t.z, t.power, t.hand)));
   }
-  meteorImpact(e, t, n) {
+  meteorImpact(e, t, n, hand) {
     const i = new R(e, 0, t),
       r = new ie("#ff6a1a");
     (this.vfx.shockwave(i, r, 2.5),
@@ -6612,7 +6706,7 @@ export class Wx {
     for (const o of this.enemies) {
       if (!o.alive || o.team === "ally" || this.dist(o.pos, i) > 1.8 + o.radius) continue;
       const a = o.enemyKind === "boss";
-      this.damage(o, a ? Math.round(n * 0.7) : n, i, a ? 2.2 : 3.4, 0.22, 2, 0, r, null, !1);
+      this.damage(o, a ? Math.round(n * 0.7) : n, i, a ? 2.2 : 3.4, 0.22, 2, 0, r, null, !1, !1, undefined, undefined, hand);
     }
   }
   crushTick() {
@@ -6625,7 +6719,7 @@ export class Wx {
     for (const r of n) {
       const o = r.enemyKind === "boss",
         a = Math.round((o ? 18 : 14) * i);
-      (this.damage(r, a, e, 0.4, 0.12, 1, 0, t, null, !1), this.vfx.spark(vt(r.pos, 1.1), t));
+      (this.damage(r, a, e, 0.4, 0.12, 1, 0, t, null, !1, !1, undefined, undefined, this.ultHand), this.vfx.spark(vt(r.pos, 1.1), t));
     }
   }
   pullVortex(e) {
@@ -6660,7 +6754,7 @@ export class Wx {
     for (const n of this.enemies) {
       if (!n.alive || n.team === "ally" || this.dist(n.pos, e) > 7.8) continue;
       const i = n.enemyKind === "boss";
-      this.damage(n, i ? 48 : 74, e, i ? 4 : 11, 0.4, 3, 0, t, null, !1);
+      this.damage(n, i ? 48 : 74, e, i ? 4 : 11, 0.4, 3, 0, t, null, !1, !1, undefined, undefined, this.ultHand);
     }
   }
   poseSolo() {
@@ -6682,7 +6776,7 @@ export class Wx {
       u.anim = "attack";
     }
     ((e.anim = "attack"), (e.atkStep = 2));
-    const a = si("light", 2, "sword");
+    const a = swingFor(e.job, 2);
     ((a.t = 0.2),
       (a.fx = !0),
       (a.hit = !0),
@@ -6693,7 +6787,7 @@ export class Wx {
     this.poseSolo();
     const e = this.active();
     e.atkStep = 1;
-    const t = si("light", 1, "sword");
+    const t = swingFor(e.job, 1);
     ((t.t = 0.12),
       (t.fx = !0),
       (t.hit = !0),
@@ -6746,7 +6840,7 @@ export class Wx {
       (this.charge = 42));
     const e = this.active();
     (e.pos.set(0, 0, 0.4), (e.yaw = sn), (e.anim = "attack"), (e.atkStep = 0));
-    const t = si("light", 0, "sword");
+    const t = swingFor(e.job, 0);
     ((t.t = 0.08),
       (t.fx = !0),
       (t.hit = !0),
@@ -6830,7 +6924,7 @@ export class Wx {
       (e.yaw = sn),
       (e.anim = "attack"),
       (e.atkStep = 1),
-      (e.swing = si("light", 1, e.style)),
+      (e.swing = swingFor(e.job, 1)),
       (e.swing.t = 0.1),
       e.vel.set(-1.4, 0, -1.4),
       (e.walk = 1.4));
@@ -6856,7 +6950,7 @@ export class Wx {
     (this.clearCombat(), this.onBiome("gold"), (this.snapCam = !0));
     const e = this.active();
     (e.pos.set(0, 0, 0), (e.yaw = sn), (e.anim = "attack"), (e.atkStep = 1));
-    const t = si("light", 1, "sword");
+    const t = swingFor(e.job, 1);
     ((t.t = t.wind + 0.02), (e.swing = t), e.vel.set(-2.6, 0, -2.6), (e.walk = 2.2), At(e));
   }
   ringColors() {
@@ -6920,12 +7014,11 @@ export class Wx {
 function Xx(s) {
   return s.dodge ? "dodge" : s.second ? "second" : s.skill ? "skill" : s.light ? "light" : null;
 }
-function si(s, e, t) {
+function si(e, t) {
   const n = t === "spear",
     i = t === "axe";
-  if (s === "heavy")
-    return {
-      kind: s,
+  return {
+      kind: "heavy",
       step: 0,
       t: 0,
       fx: !1,
@@ -6941,32 +7034,6 @@ function si(s, e, t) {
       power: 2,
       gain: 0,
     };
-  const r = [
-      { wind: 0.04, active: 0.08, end: 0.2, range: 2.15, arc: 1.75, dmg: 14, knock: 2.8, stagger: 0.12 },
-      { wind: 0.03, active: 0.07, end: 0.18, range: 2.25, arc: 1.9, dmg: 16, knock: 3.1, stagger: 0.14 },
-      { wind: 0.05, active: 0.08, end: 0.26, range: 2.4, arc: 2.15, dmg: 26, knock: 4.8, stagger: 0.26 },
-    ][e],
-    o = n ? 1.35 : i ? 0.96 : 1,
-    a = n ? 0.42 : i ? 1.32 : 1,
-    l = n ? 0.82 : i ? 1.38 : 1,
-    c = i ? 1.38 : n ? 0.92 : 1;
-  return {
-    kind: s,
-    step: e,
-    t: 0,
-    fx: !1,
-    hit: !1,
-    wind: r.wind * l,
-    active: r.active,
-    end: r.end * l,
-    range: r.range * o,
-    arc: Math.max(0.55, r.arc * a),
-    dmg: Math.round(r.dmg * c),
-    knock: r.knock * (i ? 1.55 : n ? 0.85 : 1),
-    stagger: r.stagger * (i ? 1.4 : 1),
-    power: i || e === 2 ? 2 : 1,
-    gain: 0,
-  };
 }
 async function qx(s, e) {
   const loader=new w_();
@@ -7464,8 +7531,10 @@ class Qx {
       const x=(i.x*.5+.5)*r+l.dx*c,y=(-i.y*.5+.5)*o;
       // At the far edge, move the label beside the ally rather than over its ring.
       const top=Math.min(80,o*.25);
-      const h=l.anchor?Ux(x+(y<top?(x<r*.5?96:-96):0),70,r-70):x,
-        u=l.anchor?Ux(y,top,o-84):y,
+      // Callouts also keep out from behind the attack buttons.
+      const wide=r>o,sideways=l.hype&&wide&&y>o*.33?225:70,floor=l.hype&&!wide?o*.6:o-84;
+      const h=l.anchor?Ux(x+(y<top?(x<r*.5?96:-96):0),70,r-sideways):x,
+        u=l.anchor?Ux(y,top,floor):y,
         // Criticals land large and settle; ordinary numbers pop and drift.
         d = l.heavy
           ? c < 0.08 ? 0.5 + (c / 0.08) * 1.15 : c < 0.22 ? 1.65 - ((c - 0.08) / 0.14) * 0.6 : 1.05
@@ -7485,8 +7554,9 @@ class Qx {
     this.sparks.clear();
     this.aura.stop();
   }
-  slash(e, t, n, i, r, o) {
-    this.relay?.("slash", [e.x, e.z], n.getHex(), t, o, i, r);
+  // `roll` tips the blade path: 0 is level, about 1 is a rising or falling cut.
+  slash(e, t, n, i, r, o, roll = 0) {
+    this.relay?.("slash", [e.x, e.z], n.getHex(), t, o, i, r, roll);
     const thrust = i < 1.1,
       spin = i > 4,
       sign = o === 1 ? -1 : 1;
@@ -7509,9 +7579,9 @@ class Qx {
         h.rotation.set(0, t, 0);
         h.scale.set(2.1 - u, 2.1 - u, length * (0.72 + 0.4 * u));
       } else {
-        h.position.set(x, 0.92 + groundHeight(this.scene, x) + 0.18 * Math.sin(p * Math.PI), z);
+        h.position.set(x, 0.92 + roll * 0.3 + groundHeight(this.scene, x) + 0.18 * Math.sin(p * Math.PI), z);
         h.rotation.set(
-          -Math.PI / 2 + (spin ? 0.04 : sign * 0.17),
+          -Math.PI / 2 + (spin ? 0.04 : sign * (0.17 + roll)),
           t - Math.PI / 2 + sign * (u - 0.5) * (spin ? 3.4 : 0.8),
           0,
         );
@@ -7925,7 +7995,7 @@ class Qx {
     ((r.className = n),
       rich(r, t),
       this.layer.appendChild(r),
-      this.nums.push({ el: r, anchor, pos: e.clone(), t: 0, dur: i, dx: anchor?0: (Math.random() - 0.5) * 44 }));
+      this.nums.push({ el: r, anchor, hype: n.includes("hype"), pos: e.clone(), t: 0, dur: i, dx: anchor?0: (Math.random() - 0.5) * 44 }));
     return this.nums.at(-1);
   }
 }
@@ -8078,6 +8148,8 @@ async function ev(s) {
     (a.onSize = (Z) => i.setScale(Z)),
     (a.onEclipse = (Z) => i.setEclipse(Z)),
     (a.onGlow = (Z, Re, Be) => i.setGlow(Z, Re, Be)));
+  a.onUltimate = bindCutIn(() => !preferences.motion).show;
+  bindTakeover(a);
   const l = document.querySelector("#stickzone"),
     c = document.querySelector("#stick"),
     h = c?.querySelector("i");
@@ -8684,18 +8756,20 @@ function teamBoard(game) {
   const pending = team.players.filter((p) => !p.hero.alive && !p.rescued);
   const text =
     team.survival > 0
-      ? "اصمد " + Math.ceil(6 - team.survival) + " ث · تعود الفرقة"
+      ? english ? "Hold on " + Math.ceil(6 - team.survival) + "s · the team returns" : "اصمد " + Math.ceil(6 - team.survival) + " ث · تعود الفرقة"
+      : team.steer != null
+        ? team.players[team.slot].rescued ? "" : english ? "Go to + to revive your hero" : "اقترب من + لإنعاش بطلك"
       : !game.active().alive
         ? team.players[team.slot].rescued
-          ? "تعود في الدائرة التالية"
-          : "بانتظار الإنقاذ"
+          ? english ? "You return next round" : "تعود في الدائرة التالية"
+          : english ? "Waiting for a rescue" : "بانتظار الإنقاذ"
         : pending.length
-          ? "اقترب من + للإنعاش"
+          ? english ? "Go to + to revive" : "اقترب من + للإنعاش"
           : "";
   const call = ge("#team-call");
   call.textContent =
     game.mode === "playing" && game.phase === "celebrate" && team.players[game.champion]
-      ? "★ أعلى ضرر · " + team.players[game.champion].hero.name + " · شحن +٣٥٪"
+      ? english ? "★ Top damage · " + team.players[game.champion].hero.name + " · +35% charge" : "★ أعلى ضرر · " + team.players[game.champion].hero.name + " · شحن +٣٥٪"
       : game.mode === "playing" && game.phase !== "celebrate"
         ? text
         : "";
@@ -8783,13 +8857,13 @@ function nv(s, e) {
     }
   (hudText(ge("#wave"),tr(t.waveLabel)),
     hudText(ge("#heroName"),heroLabel(t.heroName)),
-    hudText(ge("#ward"),s.active()?.sunWard>0&&s.simClock<s.active().sunUntil?Math.ceil(s.active().sunWard):""),
+    hudText(ge("#ward"),s.pilot()?.sunWard>0&&s.simClock<s.pilot().sunUntil?Math.ceil(s.pilot().sunWard):""),
     (ge("#ward").hidden=!ge("#ward").textContent),
     hudText(ge("#hp-text"),Math.ceil(t.heroHp)+" / "+Math.round(t.heroMax)),
     ge("#combo").classList.toggle("on", t.combo >= 2),
     hudText(ge("#comboN"),`×${t.combo}`),
-    ge("#rage").classList.toggle("on", s.rageT > 0.05),
-    hudText(ge("#rageN"),String(Math.max(1, Math.ceil(s.rageT)))),
+    ge("#rage").classList.toggle("on", s.helm().rageT > 0.05),
+    hudText(ge("#rageN"),String(Math.max(1, Math.ceil(s.helm().rageT)))),
     ge("#legend").classList.toggle("on", s.legendLabel.length > 0),
     hudText(ge("#legendN"),s.legendLabel),
     ge("#pause").classList.toggle("on", s.paused),
@@ -8807,7 +8881,8 @@ function nv(s, e) {
       hudText(ge("#boss-percent"),Math.ceil(100*meter("bossHp",t.boss.hp,t.boss.max))+"%"),
       meter("boss-balance",t.boss.gauge,1)));
   const a = ge("#ult-slots"),
-    l = s.discipline+"|"+t.ults.map((f) => f.id).join("|");
+    kin = s.helm() === s ? s.discipline : s.pilot().job,
+    l = kin+"|"+t.ults.map((f) => f.id).join("|");
   if (
     (a.dataset.sig !== l &&
       ((a.dataset.sig = l),
@@ -8825,8 +8900,8 @@ function nv(s, e) {
         y.innerHTML = "<span></span><i></i><b></b>";
         const I = y.querySelector("span"),
           E = y.querySelector("b");
-        (I && (M===0&&f.id===classes[s.discipline]?.ult?seal(I,s.discipline):icon(I,f.id)),
-          y.setAttribute("aria-label", M===0&&f.id===classes[s.discipline]?.ult ? marks[s.discipline][english?1:0] : f.name),
+        (I && (M===0&&f.id===classes[kin]?.ult?seal(I,kin):icon(I,f.id)),
+          y.setAttribute("aria-label", M===0&&f.id===classes[kin]?.ult ? marks[kin][english?1:0] : f.name),
           E && (E.textContent = f.storm || f.charge < 100 ? `${x}${english?"s":"ث"}` : ""),
           y.classList.toggle("ready", f.charge >= 100 || f.storm),
           y.classList.toggle("storm", f.storm),
@@ -8872,7 +8947,7 @@ function nv(s, e) {
           M.appendChild(E));
       }));
   }
-  const skill=ge("#btn-skill"),pilot=s.pilot(),job=pilot.driven?pilot.job:s.discipline;
+  const skill=ge("#btn-skill"),pilot=s.pilot(),job=pilot.driven?pilot.job:kin;
   if(skill.dataset.title!==job && classes[job]){
     skill.dataset.title=job;
     const {skill:title}=classes[job];
@@ -8886,6 +8961,8 @@ function nv(s, e) {
     extra.setAttribute("aria-label",title);
     extra.title=title+" · "+(english?art.hintEn:art.hintAr);
   }
+  comboPips(t.pips);
+  s.syncTakeover?.();
   document.body.classList.toggle("calm",!preferences.motion);
   if(art)cool("btn-second","secondCd",pilot.secondCd||0,art.cd*(1-.03*(pilot.masteryRank||0)));
   cool("btn-skill","skillCd",t.skillCd,t.skillCdMax);
@@ -8916,7 +8993,8 @@ function nv(s, e) {
   const g = ge("#hint");
   (hudText(g,tr(t.hint)),
     g.classList.toggle("on", t.hint.length > 0 && !t.banner && t.mode === "playing"),
-    ge("#banner").classList.toggle("on", !!t.banner),
+    // The strip has the top of the screen to itself. The banner waits and then plays its full time.
+    ge("#banner").classList.toggle("on", !!t.banner && !(s.cutT > 0)),
     ge("#banner").classList.toggle("solo-focus",s.soloAdventure()&&t.mode==="playing"&&!t.boss),
     ge("#banner").classList.toggle("ally-joined",!!t.banner&&(t.banner.kicker+t.banner.big).includes("انضم لفريقك!")),
     ge("#banner").classList.toggle("round-title",!!s.trial?.power&&!t.boss),
@@ -9102,6 +9180,8 @@ function ov(s) {
     wave: s.wave,
     phase: s.phase,
     combo: s.combo,
+    pips: s.hud.pips,
+    steer: s.party?.steer ?? null,
     charge: s.charge,
     storm: s.stormT,
     foeHp: s.foeHpSum(),

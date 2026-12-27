@@ -10,6 +10,10 @@ const point = (p) => [round(p.x), round(p.z)];
 const pos = ([x, z]) => new Vec(x, 0, z);
 const number = (v) => (Number.isFinite(v) ? v : 0);
 const jobs = new Set(Object.keys(classes));
+// Seconds a fallen player has to pick a teammate before the healthiest one is handed over.
+export const takeoverWait = 2.5;
+// One-off screen effects a controller keeps to itself, unless the player is the one steering it.
+const feelings = ["hitStop", "shake", "flash", "flare", "hurt", "poke", "slowT"], moods = ["timeScale", "pokeAmp"];
 const allowedAnims = new Set(["run", "idle", "attack", "heavy", "skill", "finisher", "hit", "dead", "dodge"]);
 export function controls(input) {
   const x = number(input.x),
@@ -52,6 +56,8 @@ function fighter(game, hero) {
     buf: null,
     bufT: 0,
     finisherBoom: false,
+    caster: null,
+    ultHand: undefined,
     rageT: 0,
     buffT: 0,
     eventT: 0,
@@ -137,10 +143,15 @@ export const roundsToHeal = wave => 5 - ((wave - 1) % 5);
 export class Party {
   survival = 0;
   spent = false;
+  // The bot the player is steering while their own hero is down, or null. The player's own slot never changes.
+  steer = null;
+  waitT = 0;
+  free = []; // reused by choices(), which the takeover bar reads every frame
   constructor(game, api, roster, slot, bots = false, replica = false, profiles = [], route = null) {
     this.game = game;
     this.api = api;
     this.slot = slot;
+    this.bots = !!bots && !slot && !replica && !game.authoritative;
     this.owned = new Map();
     this.marks = new Map();
     this.events = [];
@@ -205,6 +216,104 @@ export class Party {
     player.input = next;
     player.silence = 0;
   }
+  get lead() {
+    return this.players[this.steer ?? this.slot];
+  }
+  isHuman(player) {
+    return !player.bot || player.index === this.steer;
+  }
+  // Teammates the player may take over right now: only bots, only while their own hero is down.
+  choices() {
+    const g = this.game;
+    this.free.length = 0;
+    if (this.bots && g.mode === "playing" && g.phase !== "celebrate" && !this.players[this.slot].hero.alive)
+      for (const p of this.players) if (p.bot && p.hero.alive) this.free.push(p);
+    return this.free;
+  }
+  suggested(list = this.choices()) {
+    const share = (p) => p.hero.hp / Math.max(1, p.hero.maxHp);
+    return list.reduce((best, p) => (!best || share(p) > share(best) ? p : best), null);
+  }
+  take(index) {
+    if (index === this.steer) return true;
+    const next = this.choices().find((p) => p.index === index);
+    if (!next) return false;
+    this.letGo();
+    this.steer = index;
+    const { hero, controller } = next;
+    hero.teammate = false;
+    if (!hero.swing && hero.anim !== "skill" && hero.anim !== "finisher") hero.hand = undefined;
+    next.input = idle();
+    controller.buf = null;
+    controller.bufT = 0;
+    for (const key of [...feelings, ...moods]) delete controller[key];
+    this.game.vfx.ring(hero.pos, hero.accent, 0.2, 2.2, 0.48);
+    this.game.syncHud();
+    return true;
+  }
+  // The next living teammate in roster order.
+  cycle() {
+    const list = this.choices();
+    if (!list.length) return false;
+    return this.take((list.find((p) => p.index > (this.steer ?? this.slot)) ?? list[0]).index);
+  }
+  // Back to the player's own slot. The bot keeps its health, cooldowns, charge and gear, and thinks for itself again.
+  letGo() {
+    this.waitT = 0;
+    if (this.steer == null) return;
+    const { hero, controller } = this.lead, g = this.game;
+    this.feel();
+    hero.teammate = true;
+    if (!hero.swing && hero.anim !== "skill" && hero.anim !== "finisher") hero.hand = undefined;
+    this.lead.input = idle();
+    controller.buf = null;
+    controller.bufT = 0;
+    this.steer = null;
+    g.buf = null;
+    g.bufT = 0;
+    g.syncHud();
+  }
+  watchTakeover(real) {
+    if (!this.bots) return;
+    if (this.players[this.slot].hero.alive) return this.letGo();
+    if (this.steer != null) {
+      if (this.lead.hero.alive) return;
+      this.letGo();
+    }
+    const list = this.choices();
+    if (!list.length || this.game.phase === "celebrate") return;
+    this.waitT += real;
+    if (this.waitT >= takeoverWait) this.take(this.suggested(list).index);
+  }
+  // Shakes, freezes and flashes of the steered fighter reach the player's screen.
+  feel() {
+    if (this.steer == null) return;
+    const c = this.lead.controller, g = this.game;
+    for (const key of feelings) if (Object.hasOwn(c, key)) {
+      g[key] = Math.max(g[key] || 0, c[key] || 0);
+      delete c[key];
+    }
+    for (const key of moods) if (Object.hasOwn(c, key)) {
+      g[key] = c[key];
+      delete c[key];
+    }
+  }
+  // The same party starts its run again from the first round.
+  restart() {
+    this.letGo();
+    if (!this.bots) return;
+    this.survival = 0;
+    this.spent = false;
+    for (const player of this.players) {
+      Object.assign(player, { aid: 0, rescued: false, helper: undefined, input: idle(), cool: 0 });
+      if (player.index === this.slot) continue;
+      this.game.resetHero(player.hero, true);
+      player.hero.pos.set([0, 1.9, -1.9, 0][player.index], 0, player.index === 3 ? 2.15 : 0);
+      Object.assign(player.controller, { buf: null, bufT: 0, chainT: 0, chainStep: 0, combo: 0, stormT: 0, activeSlot: -1, ultCharge: [0], charge: 0, rageT: 0 });
+      player.controller.vortex.visible = false;
+      for (const meteor of player.controller.meteors) meteor.on = meteor.mesh.visible = false;
+    }
+  }
   botInput(player, dt) {
     const g = this.game,
       h = player.hero,
@@ -214,7 +323,7 @@ export class Party {
     const medic =
       down &&
       this.players
-        .filter((p) => p.bot && p.hero.alive)
+        .filter((p) => p.bot && p.hero.alive && p.index !== this.steer)
         .sort((a, b) => g.dist(a.hero.pos, down.hero.pos) - g.dist(b.hero.pos, down.hero.pos))[0];
     const rescue = medic === player && this.players.filter((p) => p.hero.alive).length > 1;
     const target = rescue ? down.hero : foe;
@@ -256,6 +365,7 @@ export class Party {
   }
   rescue(player, helper) {
     const h = player.hero;
+    if (player.index === this.slot) this.letGo();
     this.game.resetHero(h, true);
     h.iFrame = 1.6;
     h.hp = Math.ceil(h.maxHp * 0.55);
@@ -297,13 +407,17 @@ export class Party {
       if (p.aid >= 1.9999) this.rescue(p, helper);
     }
   }
-  step(dt, real) {
+  step(dt, real, keys = idle()) {
     this.aidTeam(dt);
+    this.watchTakeover(real);
     for (const player of this.game.remoteFighters) {
       // An interrupted guest stream must not leave an attack or joystick stuck.
       player.silence = (player.silence ?? 0) + real;
       if (player.silence > 0.55) player.input = idle();
-      if (player.bot && player.hero.alive) player.input = this.botInput(player, dt);
+      if (player.index === this.steer) {
+        player.input = controls(keys);
+        player.silence = 0;
+      } else if (player.bot && player.hero.alive) player.input = this.botInput(player, dt);
       const { hero, controller: c, input } = player;
       if (!hero.alive) {
         player.input = idle();
@@ -344,6 +458,7 @@ export class Party {
     return full;
   }
   revive(full = true) {
+    this.letGo();
     const up = this.players.filter((p) => p.hero.alive);
     if (up.length === 1 && !this.spent) up[0].revives += this.players.length - 1;
     this.spent = false;
@@ -393,6 +508,7 @@ export class Party {
       type: "frame",
       assisted: g.assisted,
       champion: g.champion,
+      cheer: [this.cheers || 0, this.cheered ?? -1],
       survival: round(this.survival),
       spent: this.spent,
       players,
@@ -513,7 +629,17 @@ export class Party {
         g.tintHeldWeapon(hero, {element:view.relic});
         hero.relic=view.relic;
       }
+      // A teammate's ultimate starts when their storm does.
+      const storm = number(view.storm);
+      if (index !== this.slot && this.players[index].storm === 0 && storm > 0) g.announceUlt(index, classes[hero.job].ult);
+      this.players[index].storm = storm;
       applyUnit(hero, view);
+    }
+    // The host says who beat a boss, and only when it was a person. The first frame just sets the count.
+    const [count, star] = Array.isArray(frame.cheer) ? frame.cheer : [];
+    if (Number.isSafeInteger(count)) {
+      if (this.cheers !== undefined && count > this.cheers && this.players[star]) g.cheerFor(star);
+      this.cheers = count;
     }
     if (save&&!frame.power) record(g, victory);
     g.active().cd = me.cd;
@@ -522,7 +648,10 @@ export class Party {
     g.rageT = me.rage;
     g.ultCharge[0] = me.charge;
     g.charge = me.charge;
-    if (!g.stormT && me.storm > 0) this.api.sound(g.activeUlt);
+    if (!g.stormT && me.storm > 0) {
+      this.api.sound(g.activeUlt);
+      g.announceUlt(this.slot, g.activeUlt);
+    }
     g.stormT = me.storm;
     g.activeSlot = me.storm > 0 ? 0 : -1;
     g.combo = me.combo;
@@ -599,11 +728,11 @@ export class Party {
       }
       shot.mesh.position.copy(pos(coords)).setY(type === "heal" || type === "power" ? 0.6 : 1);
     }
-    for (const [type, origin, detail, yaw, step, arc, range] of frame.events) {
+    for (const [type, origin, detail, yaw, step, arc, range, roll] of frame.events) {
       const at = pos(origin);
       if(type==="laugh"||type==="cry")this.api.bossVoice?.(type==="cry",frame.wave);
       else if (Object.hasOwn(palette, type)) g.vfx.element(type, at, pos(detail));
-      else if (type === "slash") g.vfx.slash(at, yaw, new Color(detail), arc, range, step);
+      else if (type === "slash") g.vfx.slash(at, yaw, new Color(detail), arc, range, step, number(roll));
       else if(type==="chord")g.stringBeam(at,pos(detail));
       else if(type==="beam")g.beam(at,pos(detail));
       else if(type==="impact")g.vfx.impact(at,detail,yaw,step,arc);
@@ -616,6 +745,7 @@ export class Party {
     if (this.frozen) dt = 0;
     g.simClock += dt;
     g.hintT = Math.max(0, g.hintT - dt);
+    g.cutT = Math.max(0, g.cutT - dt);
     g.poseRage(dt);
     g.paintEyes();
     for (const unit of [...this.owned.values(), ...this.players.map((p) => p.hero)]) {
@@ -632,6 +762,7 @@ export class Party {
   }
   close() {
     const g = this.game;
+    this.letGo();
     g.active().teammate = false;
     g.active().goal = null;
     g.vfx.relay = null;

@@ -99,6 +99,18 @@ html[lang=en] .gauge i{transform-origin:left}
   padding:1px 9px 2px;border-radius:8px;border:1px solid #ffffff3d;background:#080d19eb;color:#fff4dc;
   font:800 14px/1.35 Cairo,system-ui,sans-serif;white-space:nowrap
 }
+/* The five strikes of the chain on the top rim of the Attack button. The last light is the finisher. */
+#combo-pips{--way:1;position:absolute;inset:0;z-index:3;pointer-events:none}
+html[dir=rtl] #combo-pips{--way:-1}
+#combo-pips s{
+  position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--ink);
+  background:#46506b;text-decoration:none;transform:rotate(calc(var(--at)*var(--way))) translateY(-56px)
+}
+#combo-pips s:nth-child(1){--at:-64deg}#combo-pips s:nth-child(2){--at:-33deg}#combo-pips s:nth-child(3){--at:-2deg}
+#combo-pips s:nth-child(4){--at:29deg}#combo-pips s:nth-child(5){--at:64deg;width:21px;height:21px;margin:-10.5px;border-radius:6px}
+#combo-pips .lit{background:#ffd84a;box-shadow:0 0 9px 2px #ffb52e}
+#combo-pips .now{background:#fff;box-shadow:0 0 12px 4px #ffd84a}
+#combo-pips .lit:last-child{background:#ff7a2e;box-shadow:0 0 14px 5px #ff7a2e}
 #btn-dodge em{font-size:13px;padding:0 7px 1px}
 #actions .act kbd{position:absolute;top:-4px;left:-4px;z-index:4;min-width:20px;padding:2px 4px;box-sizing:border-box;border-radius:6px;background:#080d19;border:1px solid #ffffff40;color:#ffe2a4;font:800 12px/1.2 system-ui;text-align:center}
 body.touch #actions .act kbd{display:none}

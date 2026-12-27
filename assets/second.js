@@ -148,7 +148,7 @@ export function castSecond(g,h){
   case "dragon":
    v.element("fire",target,p);v.shockwave(target,c,2.35);
    if(hit(primary,44,3)&&primary.alive&&!primary.node){
-    primary.burnOwner=h;
+    primary.burnOwner=h;primary.burnHand=h.hand;
     g.burn.set(primary.uid,Math.max(1.65,g.burn.get(primary.uid)||0));
    }
    for(const f of foes)if(f!==primary && g.dist(target,f.pos)<=2.35)hit(f,22,2,.12,target);
@@ -237,7 +237,7 @@ export function castSecond(g,h){
    for(const f of foes)hit(f,dist(f)>=3.5?62:24,dist(f)>=3.5?.7:5,.2);
    break;
   case "watar":
-   g.pluck(3);v.ring(p,c,.4,5,.5);
+   g.pluck(5);v.ring(p,c,.4,5,.5);
    for(const u of neighbours){
     u.cd=Math.max(0,u.cd-1.8);
     if(u!==h)g.stringBeam(p,u.pos);

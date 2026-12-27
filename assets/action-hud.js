@@ -39,4 +39,12 @@ export function meter(id,value,max){
   for(const el of [get(id),get(id+"-trail")])if(el&&el.dataset.scale!==scale){el.dataset.scale=scale;el.style.transform=scale}
   return share;
 }
+// Five lights over the Attack button, one for each strike of the chain. The last one is the finisher.
+let pipRow,shown=-1;
+export function comboPips(count){
+  pipRow??=[...get("combo-pips").children];
+  if(count===shown)return;
+  pipRow.forEach((pip,i)=>{pip.classList.toggle("lit",i<count);pip.classList.toggle("now",i===count-1)});
+  shown=count;
+}
 export function setFill(id,share){setVar(get(id),"--fill",Math.round(Math.max(0,Math.min(1,share))*100)+"%")}
