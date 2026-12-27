@@ -15,3 +15,8 @@ android/local.properties
 # Local Claude Code settings and QA captures stay on this machine.
 .claude/settings.local.json
 qa-screenshots/
+
+# Additional build artifact ignores
+*.aab
+*.apk
+android/app/build/
