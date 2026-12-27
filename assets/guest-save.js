@@ -1,9 +1,9 @@
 // Persist only existing progression records. Room state, controls, names, play traces
 // and live entities never enter sync. Treat currency, purchases and XP as one ledger.
-export const version="1.2.0";
+export const version="1.2.1";
 const keys=["wahaj-expedition-v1","wahaj-ii-embers","wahaj-best","wahaj-forge-v1","wahaj-journey-v1"];
 // wahaj-trace-v1 belongs to a removed mode. Older installs may still hold it, so a reset clears it.
-const localOnly=["wahaj-expedition-v1-backup","wahaj-errors-1","wahaj-season-1","wahaj-trace-v1","wahaj-profile","wahaj-friendly-podium-1","wahaj-open"];
+const localOnly=["wahaj-expedition-v1-backup","wahaj-errors-1","wahaj-season-1","wahaj-trace-v1","wahaj-profile","wahaj-friendly-podium-1","wahaj-open","wahaj-guest-v1","wahaj-guest-v1-backup"];
 const read=(storage,list)=>Object.fromEntries(list.map(k=>[k,storage.getItem(k)??null]));
 function apply(storage,records){
   const prior=read(storage,Object.keys(records)),written=[];
@@ -78,6 +78,128 @@ export function accountAdapter(storage,provider=null){
       if(!playerId)return false;
       if(!await provider.deleteAccount(playerId))return false;
       playerId=null;return true;
+    }
+  };
+}
+
+// ---------------------------------------------------------------- guest profile
+// One record says who plays on this device: a display name, a Reference ID that never changes,
+// the best Solo and Team rounds, and whether the quick guide was seen. It stays on the device.
+// An online service can later take card() as the public identity; everything else is already here.
+export const guestKey="wahaj-guest-v1";
+export const guestBackup=guestKey+"-backup";
+export const refPattern=/^#WHJ-[A-Z0-9]{4}$/;
+export const defaultNames=["راشد","نورة"];
+export const nameLimit=16;
+const crew={
+  ar:[["صقر","نمر","فهد","أسد","نسر","ذئب"],["شجاع","سريع","ذكي","لامع","قوي","مرح"]],
+  en:[["Brave","Swift","Happy","Lucky","Bright","Mighty"],["Falcon","Tiger","Panda","Lion","Eagle","Wolf"]]
+};
+// No vowels, so four random letters never spell a word. No 0, 1 or look-alike letters.
+const letters="BCDFGHJKLMNPQRSTVWXZ23456789";
+const chance=limit=>{
+  // Refuse the uneven tail of a byte, so every choice is equally likely.
+  const top=256-256%limit,byte=new Uint8Array(1);
+  do crypto.getRandomValues(byte);while(byte[0]>=top);
+  return byte[0]%limit;
+};
+export const newRef=(pick=chance)=>"#WHJ-"+Array.from({length:4},()=>letters[pick(letters.length)]).join("");
+export function newName(en=false,pick=chance){
+  const [first,second]=crew[en?"en":"ar"];
+  return first[pick(first.length)]+" "+second[pick(second.length)]+" "+(10+pick(90));
+}
+export const cleanName=text=>typeof text==="string"?
+  Array.from(text.replace(/[^\p{L}\p{M}\p{N}_ -]/gu,"").replace(/\s+/g," ").trim()).slice(0,nameLimit).join("").trim():"";
+const score=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1e6):0;
+const lane=run=>({round:score(run?.round),kills:score(run?.kills)});
+const counted=run=>[run?.round,run?.kills].every(n=>Number.isSafeInteger(n)&&n>=0);
+const better=(a,b)=>({round:Math.max(a.round,b.round),kills:Math.max(a.kills,b.kills)});
+function parseGuest(raw){
+  const g=JSON.parse(raw);
+  if(g?.version>1)throw Object.assign(Error("Guest from a newer release"),{newer:true});
+  const name=cleanName(g?.name);
+  if(g?.version!==1||!name||!refPattern.test(g.ref))throw Error("Unexpected guest");
+  return {whole:typeof g.guide==="boolean"&&counted(g.solo)&&counted(g.team),
+    guest:{version:1,name,ref:g.ref,guide:g.guide===true,solo:lane(g.solo),team:lane(g.team)}};
+}
+// Stands in for a blocked device storage: the name and results last until the page closes.
+function memory(){
+  const kept=new Map();
+  return {getItem:k=>kept.get(k)??null,setItem:(k,v)=>void kept.set(k,v)};
+}
+export function guestProfile(storage,{en=false,pick=chance}={}){
+  storage??=memory();
+  // The last good copy, or null when this device has none. Throws when it must not be replaced.
+  // A copy with missing fields counts only when neither copy is whole, so the player keeps the name and reference.
+  function stored(){
+    let partial=null;
+    for(const key of [guestKey,guestBackup]){
+      const raw=storage.getItem(key);
+      if(raw)try{
+        const {whole,guest}=parseGuest(raw);
+        if(whole)return guest;
+        partial??=guest;
+      }catch(error){if(error.newer)throw error}
+    }
+    return partial;
+  }
+  const erased=()=>[guestKey,guestBackup].every(k=>storage.getItem(k)==null);
+  function write(next){
+    const raw=JSON.stringify(next);
+    try{storage.setItem(guestKey,raw)}catch{return false}
+    // The save itself is done. A full device may still refuse the spare copy.
+    try{storage.setItem(guestBackup,raw)}catch{}
+    return true;
+  }
+  function first(){
+    const old=key=>{try{return JSON.parse(storage.getItem(key))}catch{return null}};
+    const typed=cleanName(old("wahaj-profile")?.name);
+    let played=false;
+    try{played=keys.some(k=>storage.getItem(k)!=null)}catch{}
+    return {version:1,name:typed&&!defaultNames.includes(typed)?typed:newName(en,pick),ref:newRef(pick),
+      // Someone who already played an older release knows the way and keeps their best round.
+      guide:played,solo:lane(old("wahaj-best")),team:lane()};
+  }
+  // `saved` means this guest is known to have been on the device, so its absence later is a reset.
+  let data=null,locked=false,saved=false;
+  try{data=stored();saved=!!data}catch{locked=true}
+  data??=first();
+  if(!locked&&write(data))saved=true; // Creates the record, or heals whichever copy was lost.
+  // Another tab may have saved since. Its name wins; best rounds and the guide only move forward.
+  function commit(change){
+    let base;
+    try{
+      base=stored();
+      // A reset in another tab removed or replaced this guest. A stale tab must not bring it back.
+      if(saved&&(base?base.ref!==data.ref:erased()))return false;
+    }catch{return false}
+    if(base?.ref===data.ref)base={...base,guide:base.guide||data.guide,solo:better(base.solo,data.solo),team:better(base.team,data.team)};
+    const next=change(base??data);
+    if(!write(next))return false;
+    data=next;saved=true;return true;
+  }
+  return {
+    get name(){return data.name},get ref(){return data.ref},get guide(){return data.guide},
+    best(mode){return {...data[mode]}},
+    // What other players may see.
+    card(){return {ref:data.ref,name:data.name}},
+    // The name as it was saved, or false when it is empty or could not be saved.
+    rename(text){
+      const name=cleanName(text);
+      if(!name)return false;
+      return name===data.name||commit(g=>({...g,name}))?data.name:false;
+    },
+    finishGuide(){
+      if(commit(g=>({...g,guide:true})))return true;
+      data={...data,guide:true};return false;
+    },
+    note(mode,run){
+      if(mode!=="solo"&&mode!=="team")return false;
+      const next=better(data[mode],lane(run));
+      if(next.round===data[mode].round&&next.kills===data[mode].kills)return true;
+      // A refused write keeps the result in memory. The next save carries it.
+      data={...data,[mode]:next};
+      return commit(g=>({...g,[mode]:better(g[mode],next)}));
     }
   };
 }

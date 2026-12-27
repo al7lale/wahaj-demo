@@ -169,9 +169,11 @@ export function setupSeason(g) {
     d.country = country.value;
     persist(d);
     const input = get("hero-name");
-    input.value = alias(nick.value) || "راشد";
+    g.setProfile(!!g.avatarIndex, nick.value, g.heroWeapon, g.arenaSize);
+    // Show the name that was really saved, here and on the home leaderboard.
+    input.value = nick.value = g.heroName;
     input.dataset.touched = "1";
-    g.setProfile(!!g.avatarIndex, input.value, g.heroWeapon, g.arenaSize);
+    g.paintHome?.();
   }
   let serial = 0;
   async function load() {

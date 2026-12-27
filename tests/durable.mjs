@@ -8,7 +8,7 @@ import {profile,backupKey} from "../assets/progression.js";
 import {readProgress,saveProgress,syncProgress} from "../assets/embers.js";
 import {claimGift,settleGift,giftOwed,daily} from "../assets/journey.js";
 import {bindPower} from "../assets/power-menu.js";
-import {resetGuest,accountAdapter} from "../assets/guest-save.js";
+import {resetGuest,accountAdapter,version} from "../assets/guest-save.js";
 import {continueGame,showContinue,ledger} from "../assets/season.js";
 import {productCatalog,openChests} from "../assets/store-service.js";
 import {goBack} from "../assets/back.js";
@@ -194,7 +194,7 @@ test("the store holds earned currencies only",async()=>{
 });
 test("the policy is finished and the parent summary is reachable from Settings",async()=>{
  const policy=await source("PRIVACY_1_6_DRAFT.html");
- for(const word of ["Wahj Studio","al7lale@gmail.com","December 25, 2026","1.2.0"])assert.ok(policy.includes(word),word);
+ for(const word of ["Wahj Studio","al7lale@gmail.com","December 25, 2026",version])assert.ok(policy.includes(word),word);
  assert.doesNotMatch(policy,/مسودة|المرآة|mirror|1\.0\.0|\[[^\]]+\]/i);
  assert.match(await source("index.html"),/id="privacy-settings"/);
  assert.doesNotMatch(await source("assets/player-panel.js"),/@gmail/);

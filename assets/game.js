@@ -48,6 +48,9 @@ import { setupRooms } from "./rooms.js";
 import {profile,available,award} from "./progression.js";
 import { emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
 import {setupPanels} from "./player-panel.js";
+import {guestProfile,cleanName} from "./guest-save.js";
+import {bindHomeBoard,noteRun} from "./home-board.js";
+import {bindGuide,wantsGuide} from "./guide.js";
 import { setupLobby } from "./lobby.js";
 const preferences = {
   ...tuningDefaults,
@@ -5763,6 +5766,7 @@ export class Wx {
     this.notice = setTimeout(() => (toast.hidden = true), 3200);
   }
   saveRecord() {
+    noteRun(this);
     let e = { round: 0, kills: 0 };
     try {
       e = { ...e, ...JSON.parse(localStorage.getItem("wahaj-best") || "{}") };
@@ -5777,7 +5781,8 @@ export class Wx {
       for (let t = 0; t < this.heroes.length; t++) this.heroes[t].root.visible = t === this.heroPick;
   }
   setProfile(e, t, n = this.heroWeapon, i = this.arenaSize) {
-    const r = t.trim().slice(0, 16) || (e ? "نورة" : "راشد");
+    // The guest record decides. A name it could not save is not used anywhere else either.
+    const r = this.guest ? this.guest.rename(t) || this.guest.name : cleanName(t) || (e ? "نورة" : "راشد");
     ((this.avatarIndex = this.heroPick = e ? 2 : 0),
       (this.heroName = r),
       (this.heroWeapon = n === "spear" || n === "axe" ? n : "sword"),
@@ -8116,6 +8121,9 @@ async function ev(s) {
       (Z.size === "mid" || Z.size === "large" || Z.size === "small") && (A = Z.size),
       typeof Z.name == "string" && Z.name.trim() && ((M.value = Z.name), (M.dataset.touched = "1")));
   } catch {}
+  // The guest profile owns the display name: one name in the lobby, in combat and in a room.
+  a.guest=guestProfile(storage,{en:english});
+  M.value=a.guest.name;M.dataset.touched="1";
   (P(),
     S(),
     Zh(),
@@ -8132,6 +8140,11 @@ async function ev(s) {
     }),
     M.addEventListener("input", () => {
       M.dataset.touched = "1";
+    }),
+    M.addEventListener("change", () => {
+      S();
+      M.value = a.guest.name;
+      a.paintHome?.();
     }),
     ge("#tower").addEventListener("click",()=>{
       const floor=a.account.refresh().floor||1;
@@ -8234,6 +8247,7 @@ async function ev(s) {
   setupPanels(a,classes,()=>u.releaseAll());
   a.tone=(...args)=>{Mr();xt(...args)};
   potionBelt(a);
+  bindHomeBoard(a,name=>{M.value=name;S()});
   const redraw = setupLobby(a, Bn, preferences, applyQuality, () => {
     Mr();
     Ye.ui();
@@ -8365,6 +8379,10 @@ async function ev(s) {
     if(welcome.open)return;
     pendingBattle=start;welcome.showModal();
   };
+  const guide=bindGuide(a,()=>{
+    // The guide replaces the longer camera window for a new player. Settings still has it.
+    seenIntro=true;try{localStorage.setItem(cameraChoice,"1")}catch{}
+  },()=>{if(!Na.has("room"))ge("#start").click()});
   const rooms = setupCoop(setupRooms(a, partyAPI(a), f, Mr), a, partyAPI(a), f, Mr);
   ge("#home").onclick = () => ge("#retitle").click();
   document.addEventListener("visibilitychange", () => {
@@ -8618,6 +8636,7 @@ async function ev(s) {
     requestAnimationFrame(de);
   };
   requestAnimationFrame(de);
+  if(wantsGuide(Na,a.guest,navigator.webdriver))guide.open();
   if (!Na.has("lightapp") && "serviceWorker" in navigator && !Na.has("debug")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }

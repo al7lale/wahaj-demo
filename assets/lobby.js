@@ -179,6 +179,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   }
   function redraw() {
     game.account.refresh();
+    game.paintHome?.();
     for(const card of get("classes").children){
       const id=card.dataset.key;
       card.classList.toggle("locked",!available(game,id));

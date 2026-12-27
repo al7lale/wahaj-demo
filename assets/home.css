@@ -1,0 +1,117 @@
+/* Home leaderboard: two short columns under the warrior, between the menu and the hero cards. */
+#home-board{--rows:4;position:absolute;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;padding:7px 8px 8px;color:#fff3dc;border:1.5px solid #ffbf6599;border-radius:16px;background:linear-gradient(170deg,#16223fe8,#0a1020f2);box-shadow:0 4px 18px #000a,inset 0 1px 0 #ffffff24;text-shadow:none}
+#home-board header{display:flex;align-items:center;gap:7px;min-height:28px;flex:none}
+#home-board .guest-name{flex:0 1 auto;min-width:0;font-weight:900;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe7a5}
+.guest-ref{flex:none;font:700 11px/1.4 ui-monospace,Consolas,monospace;color:#a9e6ff;white-space:nowrap}
+#home-board #guest-edit{position:relative;flex:none;width:28px;height:28px;min-height:0;margin:0;margin-inline-start:auto;padding:4px;border-radius:9px;border:1px solid #ffd45e88;background:#24365f;cursor:pointer;clip-path:none}
+/* A finger needs more room than the picture. */
+#home-board #guest-edit::before{content:"";position:absolute;inset:-9px}
+#guest-edit svg{display:block;width:100%;height:100%}
+.home-lanes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;min-height:0}
+.home-lane{min-width:0;display:flex;flex-direction:column;gap:3px}
+.home-lane h3{display:flex;align-items:center;justify-content:center;gap:5px;margin:0;font-size:14px;line-height:20px;font-weight:900;border-radius:8px;color:#fff;background:#a8691c}
+.home-lane[data-lane=team] h3{background:#14695f}
+.home-lane h3 .boost{width:18px;height:18px;flex:none}
+.home-lane ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.home-lane li{display:flex;align-items:center;gap:4px;box-sizing:border-box;height:31px;padding:0 4px;border-radius:8px;background:#ffffff0f;border:1px solid transparent}
+.home-lane li.mine{background:linear-gradient(90deg,#ffc13d4d,#ffc13d26);border-color:#ffd45e;box-shadow:0 0 9px #ffb93a55}
+.home-lane .rank{flex:none;width:19px;height:19px;border-radius:50%;box-sizing:border-box;border:1.5px solid #0b0718;background:#4a5d86;color:#fff;font:900 11px/16px system-ui;text-align:center}
+.home-lane .r1{background:#ffce43;color:#3a1c04}.home-lane .r2{background:#dbe8f8;color:#23304a}.home-lane .r3{background:#e09a5a;color:#321503}
+.home-lane .who{flex:1;min-width:0;display:flex;flex-direction:column;text-align:start}
+.home-lane .who bdi{font-size:12px;line-height:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-lane .who small{font-size:9.5px;line-height:11px;font-weight:700;color:#b9c7e4;white-space:nowrap;text-align:start}
+.home-lane .mine small{color:#a9e6ff;font-family:ui-monospace,Consolas,monospace}
+[dir=rtl] .home-lane .mine small{text-align:end}
+.home-lane li strong{flex:none;font-size:15px;font-weight:900;color:#ffe08a}
+
+/* Where the menu starts, and how far a cutout pushes the lobby past its own 7vw margin. */
+#title{--edge-top:max(10px,env(safe-area-inset-top));--edge-left:max(10px,env(safe-area-inset-left));--push-right:max(0px,env(safe-area-inset-right) - 7vw)}
+/* Wide: the gap below the warrior. Without a cutout its centre line is the one the picture uses in embers.css. */
+@media(orientation:landscape) and (min-height:611px){
+ #home-board{top:68dvh;left:calc(215px + 28.5vw + (var(--edge-left) - var(--push-right))/2);transform:translateX(-50%);width:min(460px,calc(57vw - 454px - var(--edge-left) - var(--push-right)))}
+}
+@media(orientation:landscape) and (min-height:611px) and (max-height:760px){.home-lane .away3{display:none}}
+/* The gap is narrower than two columns here, so the panel runs under the menu up to the hero cards. */
+@media(orientation:landscape) and (min-height:611px) and (max-width:1239px){
+ #title{--menu-height:min(560px,100dvh - 176px - var(--edge-top))}
+ #title .extras{height:var(--menu-height)}
+ #home-board{transform:none;left:var(--edge-left);top:calc(var(--edge-top) + var(--menu-height) + 9px);width:min(640px,calc(93vw - clamp(355px,36vw,560px) - 12px - var(--edge-left) - var(--push-right)))}
+ .home-lane .away3{display:none}
+}
+/* Short landscape screens have no gap at all: the menu gives up a strip at the bottom. */
+@media(orientation:landscape) and (max-height:610px){
+ #title{--strip:132px}
+ #title .menu-tile small{display:none}
+ #title .extras{height:calc(100dvh - 16px - var(--edge-top) - var(--strip))}
+ #home-board{left:var(--edge-left);bottom:10px;height:var(--strip);width:min(calc(45vw - max(3vw,env(safe-area-inset-right)) - var(--edge-left) - 10px),430px)}
+ .home-lane .away2,.home-lane .away3{display:none}
+}
+@media(orientation:landscape) and (max-height:470px){
+ #title{--strip:92px;--edge-top:max(8px,env(safe-area-inset-top))}
+ #title .extras{top:var(--edge-top);height:calc(100dvh - 12px - var(--edge-top) - var(--strip))}
+ #home-board{bottom:7px;width:min(calc(45vw - max(3vw,env(safe-area-inset-right)) - var(--edge-left) - 10px),39.5vw,345px);gap:2px;padding:3px 6px 4px}
+}
+/* Portrait has no free gap, so the panel takes its own row below the buttons. */
+@media(orientation:portrait){
+ #home-board{position:relative;padding:4px 7px 6px;gap:3px;text-align:start}
+ #home-board header{min-height:26px}
+ .home-lane .away2,.home-lane .away3{display:none}
+ .home-lane li{height:29px}
+ #title #best-line{display:none}
+ #title .choose{display:none}
+ #title #classes:has(.earned-class:not([hidden])){max-height:clamp(150px,calc(100dvh - 440px - var(--extras-height)),40dvh)}
+}
+@media(orientation:portrait) and (min-height:740px){
+ #title #classes:has(.earned-class:not([hidden])){max-height:clamp(calc(2 * clamp(84px,12.5vh,119px) + 6px),calc(100dvh - 440px - var(--extras-height)),calc(3 * var(--row) + 12px))}
+}
+
+/* One line per row where height is scarce. */
+@media(orientation:landscape) and (max-height:470px),(orientation:portrait) and (max-height:739px){
+ #home-board{border-radius:12px;gap:2px;padding:3px 6px 4px}
+ #home-board header{min-height:22px}#home-board .guest-name{font-size:13px;line-height:1.2}
+ #home-board #guest-edit{width:22px;height:22px;padding:3px}
+ .home-lane,.home-lane ol{gap:1px}.home-lane h3{font-size:11.5px;line-height:15px}.home-lane h3 .boost{width:14px;height:14px}
+ .home-lane li{height:20px;border-radius:6px;padding:0 4px}.home-lane .who{flex-direction:row;align-items:center;gap:5px}.home-lane .mine .who small{display:none}
+ .home-lane .rank{width:16px;height:16px;font-size:10px;line-height:13px}.home-lane li strong{font-size:13px}
+}
+@media(orientation:portrait) and (max-height:739px){#title #classes:has(.earned-class:not([hidden])){max-height:clamp(126px,calc(100dvh - 400px - var(--extras-height)),40dvh)}}
+
+#guest-card{width:min(92vw,340px);padding:16px;border:2px solid #ffd45e;border-radius:20px;background:radial-gradient(circle at 50% 0,#30508c,#101a35 75%)}
+#guest-card #guest-field{display:block;box-sizing:border-box;width:100%;min-height:50px;margin:6px 0;padding:4px 12px;border-radius:13px;border:2px solid #8ba8dc;background:#0b142b;color:#fff;font:800 19px/1.3 Cairo,system-ui,sans-serif;text-align:center}
+#guest-card .guest-ref{font-size:14px}
+#guest-card p{min-height:1.4em;margin:2px;color:#ffb6a6;font-weight:700}
+.guest-actions{display:flex;gap:9px}
+.guest-actions button{flex:1;min-height:50px;border-radius:15px;border:2px solid #8ba8dc;background:#223a6b;color:#fff;font:900 18px/1.1 Cairo,system-ui,sans-serif;cursor:pointer}
+.guest-actions .go,#guide-next{color:#3a1c04;border:2px solid #fff1b0;background:linear-gradient(#ffeaa0,#ffc13d 55%,#f0942a)}
+
+/* Quick guide: one picture, one short word, one big button. */
+#quick-guide[open]{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;width:min(94vw,480px);max-height:96dvh;padding:16px;border:3px solid #ffd45e;border-radius:26px;background:radial-gradient(circle at 50% 22%,#3a5fa6,#14213f 60%,#0b1226);overflow:hidden;font-family:Cairo,system-ui,sans-serif}
+#quick-guide::backdrop{background:#04081acc}
+#guide-skip{align-self:flex-end;min-height:44px;padding:4px 18px;border-radius:14px;border:2px solid #8ba8dc;background:#1b2b4d;color:#fff;font:800 16px/1.1 Cairo,system-ui,sans-serif;cursor:pointer}
+#guide-stage{display:flex;align-items:center;justify-content:center;gap:18px;width:100%;height:clamp(120px,30dvh,190px)}
+#guide-stage figure{position:relative;margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;min-width:0;justify-content:center}
+#guide-stage figure>svg{display:block;width:auto;height:auto;flex:0 1 auto;min-height:0;max-width:100%;aspect-ratio:1;height:clamp(86px,22dvh,140px)}
+#guide-stage .guide-stick{height:clamp(110px,27dvh,170px)}
+#guide-stage .to>svg{height:clamp(34px,9dvh,52px)}
+[dir=rtl] .guide-arrow{transform:scaleX(-1)}
+#guide-stage figcaption{font-weight:900;font-size:17px;line-height:1.2;color:#fff3c9}
+#guide-stage kbd{position:absolute;top:0;inset-inline-end:-6px;display:none;padding:2px 8px;border-radius:7px;background:#fff;color:#16223f;font:900 14px/1.3 system-ui;box-shadow:0 2px 0 #7d8cab}
+@media(hover:hover) and (pointer:fine){#guide-stage kbd{display:block}}
+#quick-guide #guide-word{margin:0;font-size:clamp(28px,7dvh,40px);line-height:1.15;font-weight:900;color:#ffe7a5}
+.guide-dots{display:flex;gap:8px}
+.guide-dots i{width:25px;height:25px;border-radius:50%;background:#2b3d68;color:#b9c7e4;font:900 14px/25px system-ui;text-align:center}
+.guide-dots .on{background:#ffc13d;color:#3a1c04}
+#guide-next{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:58px;border-radius:19px;font:900 24px/1.1 Cairo,system-ui,sans-serif;box-shadow:0 4px 0 #8c4a10;cursor:pointer}
+#guide-next .boost{width:36px;height:36px}
+#guide-next:focus-visible,#guide-skip:focus-visible,#guest-edit:focus-visible,.guest-actions button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.guide-knob{animation:guide-drag 1.8s ease-in-out infinite}
+#guide-stage .tap>svg{animation:guide-tap 1.2s ease-in-out infinite}#guide-stage .late>svg{animation-delay:.6s}
+#guide-stage .prize>svg{animation:guide-win 1.3s ease-in-out infinite}
+@keyframes guide-drag{0%,100%{transform:none}30%{transform:translate(0,-24px)}60%{transform:translate(22px,-8px)}80%{transform:translate(-18px,4px)}}
+@keyframes guide-tap{0%,60%,100%{transform:none}30%{transform:scale(.86)}}
+@keyframes guide-win{0%,100%{transform:none}50%{transform:translateY(-7px) scale(1.07)}}
+@media(orientation:landscape) and (max-height:470px){
+ #quick-guide[open]{display:grid;grid-template-columns:1.1fr 1fr;gap:8px 18px;width:min(94vw,640px);padding:14px 18px;justify-items:center;align-items:center}
+ #guide-stage{grid-row:1/5;height:min(220px,64dvh)}#guide-skip{justify-self:end;align-self:start}
+}
+@media(prefers-reduced-motion:reduce){.guide-knob,#guide-stage figure>svg{animation:none!important}}
