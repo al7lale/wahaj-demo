@@ -7,6 +7,21 @@ export const tuningDefaults={
   joystick:100, buttons:100, opacity:100, leftHand:false, insetX:0, insetY:0, zone:50,
   attackKey:"KeyJ", dodgeKey:"KeyK", skillKey:"KeyE", ultimateKey:"KeyQ", cameraKey:"KeyC",
 };
+// Pixels drawn per CSS pixel. Automatic quality never goes under this floor, whatever the render scale and
+// the pixel budget ask for. Safe mode and power saver are the player's own wish to draw less, and a fixed
+// preset keeps the scale that was chosen for it.
+export const ratioFloor=.75;
+export function renderRatio({level,ultra=false,adaptive,crisp=true,lowScale=1,resolution=100,device=1,width,height}){
+  const cap=level==="high" ? (ultra?2:1.75) : level==="medium" ? (adaptive&&crisp?1.5:1.18) :
+    adaptive ? Math.min(.84,Math.max(ratioFloor,.84*lowScale,224/Math.min(width,height))) : .84;
+  const budget=level==="high" ? (ultra?4600000:3100000) : level==="medium" ? 1700000 : 950000;
+  const fit=Math.sqrt(budget/Math.max(1,width*height));
+  const ratio=Math.min(cap,fit,Math.min(device||1,cap,fit)*resolution/100);
+  return adaptive ? Math.max(ratioFloor,ratio) : ratio;
+}
+// Smooth edges are fixed when a drawing surface is made. Only the two lighter presets, power saver and safe
+// mode go without.
+export const smoothEdges=(p,safe)=>["auto","high","ultra"].includes(p.quality)&&!p.thermal&&!safe;
 // One sample per 1.25 seconds. Fall back quickly on sustained pressure.
 // Repeated drops extend the recovery period so marginal GPUs do not hunt.
 export function qualityGovernor(){

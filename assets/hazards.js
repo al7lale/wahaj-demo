@@ -52,7 +52,7 @@ export function strikes(realm,layout,players,seed,wave){
 export function landscapeEvent(g){
   if(!Object.hasOwn(omens,g.realm))return null;
   if(g.phase!=="hunt" || g.training || g.challenge?.kind==="storm" ||
-      g.telegraphs.some(t=>!t.done) || (g.authoritative && !g.allowLandEvent))return "";
+      g.telegraphs.some(t=>t&&!t.done) || (g.authoritative && !g.allowLandEvent))return "";
   const heroes=g.party?g.party.players.map(p=>p.hero).filter(h=>h.alive):[g.pilot()];
   const areas=strikes(g.realm,g.layout,heroes,g.stageSeed,g.wave);
   if(!areas.length)return "";

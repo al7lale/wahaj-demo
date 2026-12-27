@@ -1,5 +1,9 @@
 import { Et as Geometry, yt as Attribute, ne as Mesh, _n as Ring, Dt as Box, cs as Gem, De as Basic, R as Vec, ie as Color, Tn as Sphere, on as Torus } from "./three-runtime.js";
 
+// Fights have this much more room in every direction than the drawn unit arena (radius 12.35):
+// 11% wider, 23% more floor. The floor, walls, spawns, landmarks and wave attacks all share it.
+export const arenaSpread=1.11;
+
 // Local XZ cells overlap by at least a boss diameter at every connection.
 // The floor, collision and route graph are derived from these same cells.
 const cells = {
@@ -64,7 +68,7 @@ export function groundWarning(scene,mesh) {
   const level=terrain.get(scene);
   if (!mesh || !level || level.alerts.has(mesh)) return;
   const original=mesh.geometry;
-  const params=original.parameters;
+  const params=original.parameters||{};
   const vertical=params.depth!==undefined;
   let surface;
   if (vertical) {
@@ -86,8 +90,10 @@ export function groundWarning(scene,mesh) {
     const axis=vertical?1:2;
     const yScale=m[axis*4+1];
     if (Math.abs(yScale)<1e-6) return;
+    // Only the height is bent here. A warning may reshape its own outline between frames, so read that live.
     for (let i=0;i<base.length;i+=3) {
-      const x=base[i]*m[0]+base[i+1]*m[4]+base[i+2]*m[8]+m[12];
+      const v=vertex.array, y=vertical?base[i+1]:v[i+1], z=vertical?v[i+2]:base[i+2];
+      const x=v[i]*m[0]+y*m[4]+z*m[8]+m[12];
       vertex.array[i+axis]=base[i+axis]+level.heightAt(x)/yScale;
     }
     vertex.needsUpdate=true;
@@ -149,6 +155,7 @@ export function buildArena(shape, radius=12.35) {
     return Math.hypot(p.x,p.z) <= radius-h+1e-7;
   }
   function clamp(p,h=0) {
+    const size = h;
     h = Math.min(h,1.4);
     if (boxes.length) {
       let best=Infinity, x=p.x,z=p.z;
@@ -169,7 +176,8 @@ export function buildArena(shape, radius=12.35) {
       for (const q of planes) ratio=Math.max(ratio,(q.u*p.x+q.v*p.z)/(q.d-h));
       p.x/=ratio; p.z/=ratio;
     } else {
-      const ratio = Math.max(1,Math.hypot(p.x,p.z)/(radius-h));
+      // The round floor has room for any body, so the whole body stays on it.
+      const ratio = Math.max(1,Math.hypot(p.x,p.z)/(radius-size));
       p.x/=ratio; p.z/=ratio;
     }
   }
@@ -288,7 +296,7 @@ const trialRadius={wind:1.55,souls:1.55,current:2.1,resonance:1.55,eclipse:1.85}
 // Keep a single warning and defer to the scheduled stage event and enemy attacks.
 function warn(g,c,pos) {
   if (c.elapsed<c.quietUntil || (g.eventT>0 && g.eventT<2.3)) return false;
-  if (g.telegraphs.some(t=>!t.done && (t.owner===warningOwner.uid || t.pos.distanceTo(pos)<4))) return false;
+  if (g.telegraphs.some(t=>t?.pos && !t.done && (t.owner===warningOwner.uid || t.pos.distanceTo(pos)<4))) return false;
   g.pushCircle(warningOwner,pos,1.85,2,g.threat(7),2);
   c.quietUntil=c.elapsed+3;
   return true;

@@ -202,3 +202,11 @@ html[dir=rtl] #details #second-name{padding:1px 2px 1px .55em;border-radius:9px 
   #topbar :is(#wave,#quota,#combo,#rage,#legend){height:34px;font-size:15px}
   #topbar #boss .nm{font-size:18px}#topbar .bossbar{height:17px}
 }
+
+/* A cornered boss: one short word under the boss frame, and a red frame until the fight ends. */
+#enrage{position:fixed;top:33%;left:50%;z-index:5;transform:translate(-50%,-6px) scale(.94);padding:5px 20px 6px;border-radius:12px;border:1px solid #ff8a7a;background:linear-gradient(180deg,#7d0716e8,#2c0409ec);color:#fff1ea;font:900 clamp(18px,3vw,28px)/1.35 Cairo,system-ui,sans-serif;text-shadow:0 2px 0 #3a0008,0 0 14px #ff5a4a;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .18s,transform .18s,visibility 0s .18s}
+#enrage.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .12s,transform .18s cubic-bezier(.2,1.6,.4,1)}
+#topbar #boss.enraged{border-color:#ff4a4a;box-shadow:0 0 0 1px #ff2a3a,0 0 14px #ff1c30b0,inset 0 1px 0 #ffffff24}
+#topbar #boss.enraged #bossHp{background:linear-gradient(180deg,#ffb0a0 0 16%,#ff2436 40%,#8a0016)}
+@media(orientation:portrait){#enrage{top:36%}}
+@media(prefers-reduced-motion:reduce){#enrage,#enrage.on{transition:none}}

@@ -4,6 +4,7 @@ import { classes } from "./embers.js";
 import { R as Vec, ie as Color } from "./three-runtime.js";
 import { missile, palette } from "./arts.js";
 import { teamSpec, botPressure } from "./rounds.js";
+import { telegraph, readWarning } from "./danger.js";
 const idle = () => ({ x: 0, y: 0, ult: -1 });
 const round = (value) => Math.round(value * 100) / 100;
 const point = (p) => [round(p.x), round(p.z)];
@@ -109,6 +110,7 @@ function unitView(unit) {
     alive: unit.alive,
     art: unit.art,
     evolved: unit.evolved,
+    ...(unit.enraged?{enraged:true}:{}),
   };
 }
 function applyUnit(unit, view) {
@@ -123,6 +125,9 @@ function applyUnit(unit, view) {
     unit.shields=view.shields;unit.gauge=view.gauge;unit.broken=view.broken;unit.title=view.title;
     unit.name=view.name;unit.hover=view.hover||0;
   }
+  unit.enraged = !!view.enraged && view.alive && view.team !== "ally";
+  // A fresh blow on the host squeezes the body here too.
+  if (unit.kind === "enemy" && view.flash > (unit.flash || 0) + .3) unit.squash = Math.max(unit.squash || 0, .7);
   unit.hp = view.hp;
   unit.maxHp = view.max;
   unit.scale = view.scale;
@@ -342,7 +347,7 @@ export class Party {
     const dodge =
       !rescue &&
       !player.cool &&
-      g.telegraphs.some((t) => !t.done && t.dur - t.t < 0.24 && g.dist(t.pos, h.pos) < t.radius + 0.45);
+      g.telegraphs.some((t) => telegraph(t) && !t.done && t.dur - t.t < 0.24 && g.dist(t.pos, h.pos) < t.radius + 0.45);
     if (dodge) {
       move = -1;
       player.cool = 2.4;
@@ -535,7 +540,8 @@ export class Party {
       units: [...g.enemies, ...g.allies].map(unitView),
       events: this.events.splice(0),
       warnings: g.telegraphs
-        .filter((t) => !t.done)
+        .map(telegraph)
+        .filter((t) => t && !t.done)
         .map((t) => [
           t.owner,
           t.kind,
@@ -545,6 +551,7 @@ export class Party {
           t.length,
           t.width,
           round(t.t / t.dur),
+          t.id,
         ]),
       shots: g.projectiles.map((p) => [p.kind || "orb", point(p.pos), p.friendly]),
       loot: [
@@ -595,6 +602,7 @@ export class Party {
     this.survival = number(frame.survival);
     this.spent = !!frame.spent;
     const victory = g.phase !== frame.phase && frame.phase === "celebrate";
+    if (frame.wave !== g.wave || frame.mode !== g.mode) g.enrageT = 0;
     const save = frame.wave !== g.wave || victory || frame.mode !== g.mode;
     g.assisted = !!frame.assisted;
     g.champion = frame.champion;
@@ -681,7 +689,9 @@ export class Party {
       keep.add(view.id);
       if (unit.alive && !view.alive && unit.team === "foe") g.fallEffect(unit);
       const joined=unit.team==="foe"&&view.team==="ally"&&!!unit.goal;
+      const angry = !!view.enraged && !unit.enraged && view.alive && view.team !== "ally";
       applyUnit(unit, view);
+      if (angry) g.showEnrage(unit);
       if(joined)g.showRecruit(unit);
       if(unit.badge)unit.badge.visible=!view.shieldOpen;
       (view.team === "ally" ? g.allies : g.enemies).push(unit);
@@ -691,10 +701,14 @@ export class Party {
         this.api.dispose(unit);
         this.owned.delete(key);
       }
+    // The alert belongs to an enraged enemy. It leaves with the rage, the boss or the boss's side.
+    if (g.enrageT > 0 && (g.mode !== "playing" || g.phase === "celebrate" ||
+        !g.enemies.some((u) => u.alive && u.enraged && u.team !== "ally"))) g.enrageT = 0;
     const marks = new Set();
-    this.incoming=frame.warnings;
-    for (const [owner, type, center, dir, radius, length, width, progress] of frame.warnings) {
-      const key = JSON.stringify([owner, type, center, dir]);
+    this.incoming=frame.warnings.map(readWarning).filter(Boolean);
+    for (const [owner, type, center, dir, radius, length, width, progress, id] of this.incoming) {
+      // Rings of one attacker may overlap exactly; an older host sends no number.
+      const key = id ?? JSON.stringify([owner, type, center, dir]);
       marks.add(key);
       if (!this.marks.has(key)) {
         const at = pos(center);
@@ -751,6 +765,7 @@ export class Party {
     g.simClock += dt;
     g.hintT = Math.max(0, g.hintT - dt);
     g.cutT = Math.max(0, g.cutT - dt);
+    g.enrageT = Math.max(0, g.enrageT - dt);
     g.poseRage(dt);
     g.paintEyes();
     for (const unit of [...this.owned.values(), ...this.players.map((p) => p.hero)]) {

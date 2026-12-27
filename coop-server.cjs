@@ -6,7 +6,7 @@ const { Wx, partyAPI, ox } = require("./assets/game.js");
 const power=require("./power-room.cjs");
 const {readKit,checkpoint}=require("./assets/raid.js");
 const routes=require("./coop-objectives.cjs");
-const { setStage } = require("./assets/arena.js");
+const { setStage, arenaSpread } = require("./assets/arena.js");
 const { Party, controls } = require("./assets/party.js");
 const { classes } = require("./assets/embers.js");
 const { alias } = require("./assets/season.js");
@@ -60,7 +60,7 @@ function gather(game) {
   }
   for (const ally of game.allies) if (ally.alive) ally.pos.set(0, 0, 0);
   for (const shot of game.projectiles) shot.life = 0;
-  for (const warning of game.telegraphs) warning.done = true;
+  for (const warning of game.telegraphs) if (warning) warning.done = true;
 }
 
 function beginStage(room) {
@@ -93,7 +93,7 @@ function beginStage(room) {
       stage.remaining=20;
       g.banner("✦","الصمود معًا","اصمدوا ٢٠ ثانية أو اهزموا الموجة",2);
     } else if (stage.variant==="shelter") {
-      stage.shelter={x:0,z:0,radius:8,warning:6};
+      stage.shelter={x:0,z:0,radius:8*arenaSpread,warning:6};
       g.banner("✦","دائرة الأمان","ابقوا في الدائرة الفيروزية قبل النبضة",3);
     }
     return;
@@ -114,6 +114,8 @@ function beginStage(room) {
       Object.assign(zone,{x:[reach,0,-reach,0][k],z:[0,reach,0,-reach][k],
         radius:stage.shape==="islands"?4.6:5});
     }
+    // Zones are drawn on the unit arena and grow with the floor they stand on.
+    for (const key of ["x","z","radius"]) zone[key]*=arenaSpread;
     routes.assign(zone,stage.variant,g.layout);
     stage.zones.push(zone);
   }

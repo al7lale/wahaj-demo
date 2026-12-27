@@ -69,7 +69,7 @@ export function finishWave(g){
  if(t.power&&g.payRound)g.payRound();
  else if(t.power)payWave(g);
  g.phase="celebrate";g.celebrateT=1.05;
- for(const a of g.telegraphs)a.done=true;
+ for(const a of g.telegraphs)if(a)a.done=true;
  for(const p of g.projectiles)p.life=0;
  for(const u of g.enemies){u.alive=false;u.dying=1.1;g.cancelThreats(u.uid)}
  if(t.power&&g.wave%10)g.banner("✦",say("راوند ","Round ")+g.wave+" ✓",t.paid?"+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" :coin:":"",.95,"done");

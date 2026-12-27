@@ -134,6 +134,9 @@ test("integrated solo journey, original hunt fallback and boss navigation", asyn
     for(let f=0;f<30&&boss.buried;f++)tick();
     assert.ok(!boss.buried,"boss must resurface");
     game.debugSlay();
+    // The mirror master parries every fourth quick light hit, and allies' hits count. One parry clears the
+    // count, so the very next hit must land.
+    if(boss.master===1&&game.phase==="boss")game.debugSlay();
     assert.equal(game.phase,"celebrate");
     game.advanceRound();
   }

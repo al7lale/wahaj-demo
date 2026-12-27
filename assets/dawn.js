@@ -6,6 +6,7 @@ import {en} from "./locale.js";
 import {plate} from "./dawn-scenes.js";
 import {boost,chip,dressCard} from "./boost-art.js";
 import {rich} from "./chest-art.js";
+import {arenaSpread} from "./arena.js";
 const say=(ar,eng)=>en?eng:ar;
 export const chapters=[
  ["gold",0,"rectangle","escort","القرية الخافتة","أعد النور والطفلة إلى القرية.","Dim village","Bring back the light and the girl."],
@@ -25,6 +26,8 @@ export const memories=[
  say("طيف أخفى الناجين في ظلّه حتى برد الرماد.","Tayf hid the survivors in shade until the ash cooled."),
  say("رأى وميض أول فجر من خلال شقّ في الظل.","Wameed saw dawn through a crack in the dark.")
 ];
+// The two lights of the mirror forest stand this far from the middle of the bridge.
+const pool=4*arenaSpread;
 const cyan=new Color("#65fff4"),gold=new Color("#ffce52"),violet=new Color("#af76ff");
 export function beginChapter(g){
  endTrail(g);
@@ -53,9 +56,9 @@ export function dawnTick(g,dt){
  if(s.pulse<=0){
    s.pulse=.7;
    if(s.road&&!s.found){g.vfx.ring(s.v,cyan,.2,1.15,.78);g.vfx.burst(s.v,cyan,4,2)}
-   if(g.wave===2)for(const x of [-4,4])g.vfx.ring(new Vec(x,0,0),(x>0)===light?gold:violet,1.7,2.9,.8);
+   if(g.wave===2)for(const x of [-pool,pool])g.vfx.ring(new Vec(x,0,0),(x>0)===light?gold:violet,1.7,2.9,.8);
  }
- if(g.wave===2 && Math.abs(Math.abs(h.pos.x)-4)<2.5&&Math.abs(h.pos.z)<2.3){
+ if(g.wave===2 && Math.abs(Math.abs(h.pos.x)-pool)<2.5&&Math.abs(h.pos.z)<2.3){
    if((h.pos.x>0)===light)h.hp=Math.min(h.maxHp,h.hp+dt*4);
    else h.cd=Math.max(0,h.cd-dt*.8);
  }

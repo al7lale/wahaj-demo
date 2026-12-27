@@ -24,6 +24,41 @@ export function edgeLight(material,role=neutral){
   material.needsUpdate=true;
 }
 
+// A tiny painted studio around the arena: sky, horizon and three soft lamps in the colours of the realm.
+// The renderer turns it into one small reflection map (32-pixel faces, about a third of a megabyte),
+// so steel and gold have something to mirror. Nothing is downloaded.
+const equirect=303;
+export function realmSky(scene,power=.42){
+  const c=document.createElement("canvas");c.width=128;c.height=64;
+  const ctx=c.getContext("2d");
+  let map=null,eclipse=false;
+  function lamp(x,y,r,color,alpha){
+    for(const wrap of [-128,0,128]){
+      const g=ctx.createRadialGradient(x+wrap,y,0,x+wrap,y,r);
+      g.addColorStop(0,color);g.addColorStop(1,color+"00");
+      ctx.globalAlpha=alpha;ctx.fillStyle=g;ctx.fillRect(x+wrap-r,y-r,2*r,2*r);
+    }
+    ctx.globalAlpha=1;
+  }
+  // Where a lamp stands in the picture: turn around the arena across, height above the floor down.
+  const spot=([x,y,z])=>[128*(Math.atan2(z,x)/(2*Math.PI)+.5),64*Math.acos(y/Math.hypot(x,y,z))/Math.PI];
+  return {
+    get texture(){return map},
+    paint(rig){
+      const sky=ctx.createLinearGradient(0,0,0,64),dark=color=>"#"+new Color(color).multiplyScalar(.34).getHexString();
+      sky.addColorStop(0,dark(rig.hemi[0]));sky.addColorStop(.46,"#"+new Color(rig.hemi[0]).multiplyScalar(.6).getHexString());
+      sky.addColorStop(.54,dark(rig.hemi[1]));sky.addColorStop(1,"#0c0a12");
+      ctx.fillStyle=sky;ctx.fillRect(0,0,128,64);
+      for(const [light,r] of [[rig.key,15],[rig.rim,13],[rig.fill,12]]){const [x,y]=spot(light[2]);lamp(x,y,r,light[0],1);lamp(x,y,r*.4,"#ffffff",.8)}
+      const next=new Texture(c);
+      next.colorSpace=SRGB;next.mapping=equirect;next.generateMipmaps=false;
+      map?.dispose();map=next;
+      scene.environment=next;this.dim(eclipse);
+    },
+    dim(on){eclipse=on;scene.environmentIntensity=on?power*.3:power}
+  };
+}
+
 // Compile all of the tile work into a single sRGB diffuse map once, off the frame loop.
 function mosaic(stone){
   const c=document.createElement("canvas");
@@ -241,8 +276,12 @@ export function shadowPool(scene,height){
   // Without them it stretches away from the light and carries the whole shadow.
   const dx=.6, dz=-.8;
   let long=false;
-  function shadow(actor){
-    if(!actor?.alive || !actor.root.visible || count>=limit)return;
+  // One shadow per body: the unit's own dark disc rests while this pool draws it, and returns when it does not.
+  function shadow(actor,on){
+    if(!actor)return;
+    const drawn=on && actor.alive && actor.root.visible && count<limit;
+    if(actor.blob)actor.blob.visible=!drawn;
+    if(!drawn)return;
     const w=(actor.radius||.46)*(long?1.25:1.45), l=w*(long?1.9:.95), i=count++*4;
     const lift=long?w*.85:w*.12, x=actor.pos.x+dx*lift, z=actor.pos.z+dz*lift, y=height(scene,actor.pos.x)+.026;
     const ax=dx*l, az=dz*l, bx=-dz*w, bz=dx*w;
@@ -252,12 +291,11 @@ export function shadowPool(scene,height){
   return (game,stretched=false)=>{
     long=stretched;
     count=0;
-    if(strength.value && !game.inspecting){
-      shadow(game.active());
-      for(const enemy of game.enemies)shadow(enemy);
-      for(const ally of game.allies)shadow(ally);
-      for(const remote of game.remoteFighters)shadow(remote.hero);
-    }
+    const on=!!strength.value && !game.inspecting;
+    shadow(game.active(),on);
+    for(const enemy of game.enemies)shadow(enemy,on);
+    for(const ally of game.allies)shadow(ally,on);
+    for(const remote of game.remoteFighters)shadow(remote.hero,on);
     pool.visible=count>0;
     geo.setDrawRange(0,count*6);
     pos.needsUpdate=true;

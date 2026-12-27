@@ -1,5 +1,11 @@
 import {R as V,ie as Color} from "./three-runtime.js";
 import {en} from "./locale.js";
+import {telegraph} from "./danger.js";
+import {arenaSpread} from "./arena.js";
+// A cornered boss moves through its patterns this much faster. The rate is fixed when a pattern
+// starts, so every warning in it keeps its own exact, readable length.
+export const rageRate=1.12;
+export const tempo=b=>b.enraged?rageRate:1;
 export const masters=["سلطان الكثبان","سيد الصدى","حارس الشظية","ملك الكسوف"];
 const titles=["Dune Sultan","Echo Lord","Shard Warden","Eclipse King"];
 export const masterName=(id,english)=>(english?titles:masters)[id];
@@ -17,7 +23,7 @@ export function arm(g,b,id){
  if(id===2){
   for(const side of [-1,1]){
     // Keep both mouths of the narrow crossing free.
-    const p=g.layout?.shape==="bridge"?new V(side*6,0,side*3.85):new V(side*3,0,0);
+    const p=g.layout?.shape==="bridge"?new V(side*6*arenaSpread,0,side*3.85*arenaSpread):new V(side*3*arenaSpread,0,0);
     g.placeStone(p);
   }
  }
@@ -62,7 +68,7 @@ export function metamorph(g,b){
  if(b.master===2){
   b.shields=3;b.broken=0;b.stagger=0;
   for(let i=0;i<3;i++){
-   const pos=point(new V(),i*2.094,4.7);
+   const pos=point(new V(),i*2.094,4.7*arenaSpread);
    g.crystal(pos,b);
   }
   g.banner("","حارس الشظية","حطّم البلورات الثلاث لفكّ الدرع",2,"shards");
@@ -71,14 +77,14 @@ export function metamorph(g,b){
 export function script(g,b,h){
  const id=b.master,plus=b.evolved,p=b.pos.clone(),dest=h.pos.clone();
  const a=Math.atan2(dest.x-p.x,dest.z-p.z),dist=g.dist(p,dest);
- const seq=b.sequence={elapsed:0,events:[],end:0};
+ const rate=tempo(b),seq=b.sequence={elapsed:0,events:[],end:0,rate};
  const at=(time,call)=>{seq.events.push({time,call});seq.end=Math.max(seq.end,time+.15)};
  const disk=(time,pos,size,damage,wait=.72)=>at(time,()=>{
-  g.clampPos(pos,.15);g.warnArea(b,pos,size,wait,damage);seq.end=Math.max(seq.end,time+wait);
+  g.clampPos(pos,.15);g.warnArea(b,pos,size,wait/rate,damage);seq.end=Math.max(seq.end,time+wait);
  });
  const slash=(time,start,angle,len,width,dmg,blink=false)=>{
   const end=point(start,angle,len);
-  at(time,()=>g.warnLine(b,start,end,width,.68,dmg));
+  at(time,()=>g.warnLine(b,start,end,width,.68/rate,dmg));
   at(time+.68,()=>{
    b.anim="attack";b.animT=0;
    if(blink){b.pos.copy(end);g.clampPos(b.pos,b.radius)}
@@ -96,9 +102,10 @@ export function script(g,b,h){
    b.buried=true;b.rig.visible=false;disk(0,dest,2.2,17,plus?.54:.76);
    at(plus?.54:.76,()=>{b.pos.copy(dest);g.clampPos(b.pos,b.radius);b.rig.visible=true;b.buried=false;g.vfx.dust(b.pos,16,4)});
   }else if(plus){
+   const wave=9*arenaSpread;
    for(const t of [0,1.35])at(t,()=>{
-    g.warnArea(b,p,1,.63,5);
-    at(t+.63,()=>g.telegraphs.push({kind:"ring",t:0,pos:p.clone(),radius:9,dur:1.55,dmg:g.threat(13),knock:3,owner:b.uid,visual:g.vfx.ringTelegraph(p,9)}));
+    g.warnArea(b,p,1,.63/rate,5);
+    at(t+.63,()=>g.telegraphs.push(telegraph({kind:"ring",pos:p,dir:{x:Math.sin(a),z:Math.cos(a)},radius:wave,dur:1.55/rate,dmg:g.threat(13,b),knock:3,owner:b.uid,visual:g.vfx.ringTelegraph(p,wave)})));
     seq.end=Math.max(seq.end,t+2.2);
    });
   }else for(const sign of [-1,1])for(let j=0;j<5;j++){
@@ -118,19 +125,19 @@ export function script(g,b,h){
   }
   const t=plus?.94:0,len=Math.min(10,dist+1.4);
   slash(t,p,a,len,1.8,15,true);
-  at(t+.68,()=>g.warnLine(b,p,point(p,a,len),2.2,1,12));
+  at(t+.68,()=>g.warnLine(b,p,point(p,a,len),2.2,1/rate,12));
   seq.end=t+1.72;
  }else if(id===2){
   if(!alternate){
    for(let j=0;j<3;j++)disk(j*.44,point(dest,a+j*2.09,j?2:0),1.68,13);
   }else{
    const angle=a-.72;
-   g.warnLine(b,p,point(p,angle,11),.84,.76,0);
+   g.warnLine(b,p,point(p,angle,11*arenaSpread),.84,.76/rate,0);
    seq.end=3.65;
    seq.laser={angle,p};
   }
  }else if(plus&&alternate){
-  g.warnArea(b,p,3.25,.8,23);seq.gravity=p;
+  g.warnArea(b,p,3.25,.8/rate,23);seq.gravity=p;
   for(let j=0;j<3;j++)at(1+j*.46,()=>{
    const origin=b.pos.clone(),to=g.pickTarget(b).pos;
    slash(seq.elapsed,origin,Math.atan2(to.x-origin.x,to.z-origin.z),Math.min(7,g.dist(origin,to)+1),1.4,10,true);
@@ -145,16 +152,18 @@ export function script(g,b,h){
 export function conduct(g,b,dt){
  b.broken=Math.max(0,(b.broken||0)-dt);
  if(b.master===2)b.hover=b.broken?0:.27+.08*Math.sin(g.simClock*3);
+ // A shield whose crystals are all gone, by whatever road, must never outlive them.
+ if(b.shields>0&&!g.enemies.some(u=>u.alive&&u.anchor===b)){b.shields=0;strain(g,b,100)}
  if(b.shields>0){b.vel.set(0,0,0);b.anim="idle";return true}
  const s=b.sequence;if(!s)return false;
- b.vel.set(0,0,0);b.animT+=dt;s.elapsed+=dt;
+ b.vel.set(0,0,0);b.animT+=dt;s.elapsed+=dt*(s.rate||1);
  for(const e of s.events)if(!e.fired&&s.elapsed>=e.time){e.fired=true;e.call()}
  if(s.gravity&&s.elapsed<.67)for(const h of g.friendlies()){
   if(h.anim!=="dodge")h.pos.lerp(s.gravity,Math.min(.06,dt*.62));
  }
  if(s.laser&&s.elapsed>.76){
   const {angle,p}=s.laser,dir=angle+(s.elapsed-.76)*1.09;
-  let reach=11;
+  let reach=11*arenaSpread;
   for(const pillar of g.stones||[]){
    const dx=pillar.x-p.x,dz=pillar.z-p.z;
    const r=dx*Math.sin(dir)+dz*Math.cos(dir);
@@ -166,7 +175,7 @@ export function conduct(g,b,dt){
   for(const h of g.friendlies()){
    const x=h.pos.x-p.x,z=h.pos.z-p.z,r=x*Math.sin(dir)+z*Math.cos(dir);
    if(r>0&&r<reach&&Math.abs(x*Math.cos(dir)-z*Math.sin(dir))<.51&&!cover(g,p,h.pos)&&!(s.hit>s.elapsed)){
-    g.hurtFriend(h,g.threat(15),2,p);s.hit=s.elapsed+.62;
+    g.hurtFriend(h,g.threat(15,b),2,p);s.hit=s.elapsed+.62;
    }
   }
  }

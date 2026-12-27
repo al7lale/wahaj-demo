@@ -4,19 +4,23 @@ import {createHands} from "./viewmodel.js";
 const modes=["classic","third","first"], start=Math.PI/4;
 // 100% on the zoom slider, per view. Saved zooms are measured from it, so it never moves.
 const unit={classic:13,third:6,first:0};
+// The floor grew by an arena spread of 1.11. A lens this much wider shows the same share of it from the same
+// distance: 2*atan(1.11*tan(fov/2)) of the old 40 and 58 degrees. First person keeps the hero's own eyes.
+const lens={classic:44,third:63,first:72}, oldLens={classic:40,third:58};
 // A fresh classic view stands further back: the hero and the ground around them fit at once.
 export const wideView=17.5;
 const defaults=mode=>({
   yaw:start, angle:mode==="classic"?40:mode==="third"?17:8,
   distance:mode==="classic"?wideView:unit[mode], locked:true,
-  fov:mode==="classic"?40:mode==="third"?58:72, horizontal:1,vertical:1,
+  fov:lens[mode], horizontal:1,vertical:1,
   invert:false, shoulder:.55, align:false, target:false, crosshair:true, shake:.4
 });
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const key="wahaj-camera-v2";
 const get=id=>document.getElementById(id);
 export function cameraRig(game,cam,renderer,input,debug,preferences) {
-  const canvas=renderer.domElement, pointers=new Set(), target=new Vec(), aim=new Vec();
+  let canvas=renderer.domElement;
+  const pointers=new Set(), target=new Vec(), aim=new Vec();
   let store={},mode="classic",hands,drag,dirty=true,timer,lockTarget,hitTime=0,hitAngle=0,jolt=0;
   try {store=JSON.parse(localStorage.getItem(key))||{};}catch{}
   if(modes.includes(store.mode)) mode=store.mode;
@@ -33,13 +37,15 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
       // The old untouched default was written down like a choice. Move it once to the wider one.
       else if(!store.wide&&Math.abs(d.distance-unit.classic)<.001)d.distance=wideView;
     }
+    // An untouched view follows the new framing once. A distance or a lens the player chose stays as it is.
+    if(store[id]&&!(store.wide>=2)&&id!=="first"&&Math.abs(d.distance-defaults(id).distance)<.001&&Math.abs(d.fov-oldLens[id])<.001)d.fov=lens[id];
     d.distance=id==="first"?0:clamp(d.distance,3,26);
     d.fov=clamp(d.fov,30,105);
   }
   let p=data[mode];
   function save(){
     clearTimeout(timer);
-    try{localStorage.setItem(key,JSON.stringify({...data,mode,wide:1,lang,siteLang:document.documentElement.lang}))}catch{}
+    try{localStorage.setItem(key,JSON.stringify({...data,mode,wide:2,lang,siteLang:document.documentElement.lang}))}catch{}
   }
   const angleMin=()=>mode==="classic"?18:mode==="third"?0:-70;
   const active=()=>game.mode==="playing"&&!game.paused&&!game.inspecting&&!dialog.open;
@@ -190,7 +196,6 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     clearTimeout(timer);timer=setTimeout(save,250);
   });
   }
-  bindOrbit(canvas,active);
   bindOrbit(stage,()=>preview&&dialog.open);
   const observer=new ResizeObserver(([entry])=>{
     if(!preview||!entry.contentRect.height)return;
@@ -198,14 +203,25 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     cam.updateProjectionMatrix();
   });
   observer.observe(stage);
-  canvas.addEventListener("wheel",e=>{
-    if(!active())return;
-    if(e.ctrlKey){e.preventDefault();return}
-    if(p.locked||mode==="first")return;
-    e.preventDefault();game.nudgeZoom(e.deltaY);
-  },{passive:false});
-  for(const name of ["gesturestart","gesturechange","gestureend"])
-    for(const node of [canvas,get("hud")])node.addEventListener(name,e=>{if(active())e.preventDefault()},{passive:false});
+  const still=node=>{for(const name of ["gesturestart","gesturechange","gestureend"])
+    node.addEventListener(name,e=>{if(active())e.preventDefault()},{passive:false})};
+  function bindCanvas(){
+    bindOrbit(canvas,active);
+    canvas.addEventListener("wheel",e=>{
+      if(!active())return;
+      if(e.ctrlKey){e.preventDefault();return}
+      if(p.locked||mode==="first")return;
+      e.preventDefault();game.nudgeZoom(e.deltaY);
+    },{passive:false});
+    still(canvas);
+  }
+  bindCanvas();still(get("hud"));
+  // A new drawing surface takes over: same view, same numbers, new canvas.
+  function attach(next){
+    renderer=next;canvas=next.domElement;
+    drag=null;hands=undefined;dirty=true;
+    bindCanvas();
+  }
   function relative(command){
     // The simulation expects axes in the original 45-degree basis.
     const delta=p.yaw-start, c=Math.cos(delta), s=Math.sin(delta);
@@ -325,5 +341,5 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     }
   }
   if(debug&&new URLSearchParams(location.search).has("camera")) diagnostics.hidden=false;
-  return {render,relative,dirty:()=>dirty,locked:()=>p.locked,preview:()=>preview&&dialog.open};
+  return {render,relative,attach,dirty:()=>dirty,locked:()=>p.locked,preview:()=>preview&&dialog.open};
 }

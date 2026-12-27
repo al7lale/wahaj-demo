@@ -12,34 +12,35 @@ import {bindChestPick} from "./chest-pick.js";
 import {bindFarm,drop,clearLoot} from "./loot.js";
 import {startTrial,finishWave,choose,bindTrials,colors,grade} from "./trials.js";
 import {seal,seals as marks,strike} from "./marks.js";
-import {arm,crown,cover,strain,bossDamage,metamorph,script,conduct,masters,masterName} from "./duels.js";
+import {arm,crown,cover,strain,bossDamage,metamorph,script,conduct,masters,masterName,tempo} from "./duels.js";
+import {telegraph,ringFront,ringReach,ringBand,sweepWarnings,clearWarning} from "./danger.js";
 import {planFor,enlist,tactics,charge,defend} from "./squad.js";
 import {spire, seals, chooseMove} from "./spire.js";
 import {dawn,dawnSkill,dawnPose,playChord,resonate,echoNote} from "./dawn-heroes.js";
 import {endTrail} from "./trail.js";
 import {chapters,beginChapter,finishChapter,mirror,dawnTick,bindDawn} from "./dawn.js";
 import {bindQuest} from "./quest.js";
-import {radiance,edgeLight,edgeTone,shadowPool} from "./radiance.js";
+import {radiance,edgeLight,edgeTone,shadowPool,realmSky} from "./radiance.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
 import { en as english, tr, localize, heroLabel } from "./locale.js";
 import {showFailure} from "./failure.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
-import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
+import { arenaSpread, arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { secondSkills, castSecond } from "./second.js";
 import { adorn, flourish, tendFinery, refit } from "./finery.js";
-import { weaponSeat } from "./seats.js";
+import { weaponSeat, weaponShape } from "./seats.js";
 import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
 import { potionBelt } from "./belt.js";
-import { tuningDefaults, setupTuning, secondKey, qualityGovernor } from "./tuning.js";
+import { tuningDefaults, setupTuning, secondKey, qualityGovernor, renderRatio, smoothEdges } from "./tuning.js";
 import { enemyMark, equipInsignia, trimWeapon } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { rigFor, carvedRelief, carvedFloor, carvedKerb, ambientMotes } from "./atmosphere.js";
 import { ringShapes, ringColors, ringPulse } from "./rings.js";
-import { SparkPool, MeshPool, BondAura, strikeBurst, jobStrike, energy, ribbonMaterial, shockMaterial, auraMaterial, bondBlue } from "./impact.js";
+import { SparkPool, MeshPool, ScorchPool, BladeTrails, BondAura, bandGeometry, shapeBand, strikeBurst, jobStrike, energy, ribbonMaterial, shockMaterial, auraMaterial, bondBlue } from "./impact.js";
 import { setupCoop } from "./coop.js";
 import { record, setupSeason, showContinue } from "./season.js";
 import { icon, iconOnce, milestone, costume } from "./journey.js";
@@ -467,6 +468,11 @@ const Ye = {
     roar() {
       (xt(0.7, 140, 48, "sawtooth", 0.12), en(0.7, 500, 90, 0.6, 0.2, "lowpass"));
     },
+    // A low growl under two rising steps: a warning, not a scream.
+    enrage() {
+      (xt(0.55, 92, 46, "sawtooth", 0.13), en(0.5, 420, 1500, 0.8, 0.16, "bandpass"),
+        xt(0.16, 311, 330, "square", 0.045, 0.06), xt(0.26, 440, 466, "square", 0.05, 0.2));
+    },
     ui() {
       xt(0.07, 740, 980, "sine", 0.05);
     },
@@ -834,6 +840,7 @@ function v_(s, stone) {
         paving.floorRune.value.set(rig.rune),
         kerb.kerbRune.value.set(rig.rune),
         edgeTone(rig.edge),
+        studioLight?.paint(rig),
         motes.style(rig.motes),
         Object.assign(d, { hemi: rig.hemi[2], amb: rig.ambient, sun: rig.key[1], rim: rig.rim[1], warm: rig.fill[1] }),
         pose(),
@@ -862,6 +869,7 @@ function v_(s, stone) {
     h.position.set(...rig.fill[2]);
   }
   function dim(on) {
+    studioLight?.dim(on);
     r.intensity = on ? d.hemi * 0.36 : d.hemi;
     o.intensity = on ? 0.05 : d.amb;
     a.intensity = on ? d.sun * 0.27 : d.sun;
@@ -869,6 +877,8 @@ function v_(s, stone) {
     h.intensity = on ? d.warm * 0.3 : d.warm;
   }
   const horizon = createHorizon(s, i, _, m);
+  const studioLight = Na.get("safe") === "1" ? null : realmSky(s);
+  studioLight?.paint(rig);
   radiance(M,stone,horizon,a,c,h,english,pose);
   return (
     {
@@ -899,7 +909,7 @@ function v_(s, stone) {
         }
       })(arenaView(M, I, x, seal)),
       setScale(G) {
-        const se = Math.max(1, Math.min(1.75, G));
+        const se = Math.max(1, Math.min(1.75 * arenaSpread, G));
         m.scale.set(se, 1, se);
         Object.assign(a.shadow.camera, { left: -l * se, right: l * se, top: l * se, bottom: -l * se });
         a.shadow.camera.updateProjectionMatrix();
@@ -1207,8 +1217,11 @@ const Ua = [
   ],
   hx = new on(0.4, 0.023, 5, 16),
   ux = new ie("#ffffff"),
-  impactAmber=new ie("#ff6b1c"),impactChip=new ie("#ffbe55"),impactRed=new ie("#e04427"),impactTint=new ie(),
+  impactAmber=new ie("#ff6b1c"),impactChip=new ie("#ffbe55"),impactRed=new ie("#e04427"),impactTint=new ie(),haloTone=new ie(),
   Hc = new ie();
+// Boss fury: when it starts, how much harder it hits, and its colour.
+const ranged = new Set(["mage", "ninja", "gunner", "archer", "wameed", "roots", "watar"]);
+const enrageAt = 0.15, enrageHit = 1.22, rageRed = new ie("#ff1026");
 let dx = 1;
 const fx = {
   swarmer: {
@@ -1688,14 +1701,24 @@ function bx() {
     weapon: new Qe(),
   };
 }
+// One slow beat, under once a second, shared by the red light and the red glow.
+const ragePulse = () => .5+.5*Math.sin(ringTime*5);
 function Sr(s, e) {
   if(s.mantle) drift(s,e);
   const foe=s.kind==="enemy"&&s.team!=="ally";
-  const t = foe ? s.flash*(s.skillFlash&&preferences.motion ? .62 : .28) : s.flash;
+  // A struck foe turns white-hot for about a tenth of a second, on its own body only. Blows that follow
+  // closely are softened (s.pop) so a fast chain never strobes.
+  const t = foe ? Math.max(0,Math.min(1,(s.flash-.5)*2.6))*(s.skillFlash ? .9 : .62)*(s.pop ?? 1)*(preferences.motion ? 1 : .4) : s.flash;
+  const rage = foe&&s.enraged&&s.alive ? .55+(preferences.motion ? .2*ragePulse() : 0) : 0;
   for (const n of s.mats) {
     const i = n.userData.baseEm,
       r = n.userData.baseEmI ?? 0;
-    i && (Hc.copy(i).lerp(foe?impactAmber:ux, t), n.emissive.copy(Hc), (n.emissiveIntensity = r + t * (n.userData.face ? 0.14 : 0.5)));
+    if (!i) continue;
+    Hc.copy(i);
+    let power = r;
+    if (rage && !n.userData.face) { Hc.lerp(rageRed, .8); power = Math.max(r, .12) + rage * .55; }
+    n.emissive.copy(Hc.lerp(ux, t));
+    n.emissiveIntensity = power + t * (n.userData.face ? 0.14 : foe ? 0.62 : 0.5);
   }
 }
 function br(s, e) {
@@ -1738,7 +1761,16 @@ function br(s, e) {
     s.actions.get(t)?.setEffectiveTimeScale(Ux(speed / (t === "Walking_A" ? 2.45 : 5.35), 0.68, 1.58));
   }
   (s.mixer.update(Math.max(0, e)), Ax(s));
+  if (s.squash) recoil(s, e);
   if(s.kind==="hero")tendFinery(s,e,!preferences.motion);
+}
+// A struck body is pressed down and wide, then springs back to its own size. It holds through an impact
+// freeze because no time passes there, and it only touches the drawn pose, never the collision body.
+function recoil(s, e) {
+  const k = s.squash * (s.enemyKind === "boss" ? .4 : 1) * (preferences.motion ? 1 : .35);
+  if (!s.alive) { s.squash = 0; s.pose.scale.setScalar(1); return; }
+  s.pose.scale.x *= 1 + .1 * k; s.pose.scale.z *= 1 + .1 * k; s.pose.scale.y *= 1 - .15 * k;
+  s.squash = s.squash < .02 ? 0 : s.squash * Math.exp(-13 * Math.max(0, e));
 }
 function wx(s) {
   // Every normal strike of a hero names its own clip. Second skills keep the class defaults below.
@@ -1962,6 +1994,7 @@ function At(s) {
   s.marker.material.color.setHex(ringColors[role]);
   s.marker.material.opacity=preferences.motion?ringPulse(role,ringTime,s.phase):1;
   s.rim.value.setHex(edgeRole[role]);
+  if(role==="boss"&&s.enraged&&s.alive)s.rim.value.copy(rageRed).multiplyScalar(preferences.motion?1.5+.7*ragePulse():1.7);
   if(friendly&&s.joinLeft>1.02)s.marker.material.color.lerp(Hc.setHex(before),(s.joinLeft-1.02)/.18);
   s.marker.scale.setScalar(1+rally);
   groundUnit(s,t);
@@ -2252,6 +2285,8 @@ function On(s, e, t) {
       l.root.add(halo);
     }
   }
+  l.enraged = l.raged = false;
+  l.enrageDamageMult = 1;
   return ((l.originWave = s), (l.originBoss = n), (l.title = r.title), (l.kit = r.kit), Rx(l, r, i), l);
 }
 const Xc = ["gold", "snow", "volcano", "forest", "desert"],
@@ -2450,6 +2485,7 @@ export class Wx {
   timeScale = 1;
   slowT = 0;
   hitStop = 0;
+  enrageT = 0;
   shake = 0;
   fovKick = 0;
   flash = 0;
@@ -2812,6 +2848,7 @@ export class Wx {
       ((t.hp = 1), this.damage(t, 90, e.pos, 0.4, 0.05, 3, 0, e.accent, null, !0));
   }
   update(e, t, n) {
+    sweepWarnings(this.telegraphs);
     this.flare=Math.max(0,(this.flare||0)-t);
     if (this.paused || this.reading) {
       this.syncHud();
@@ -2832,6 +2869,7 @@ export class Wx {
       (this.hurt = Math.max(0, this.hurt - t * 1.5)),
       this.cutT > 0 ? (this.cutT -= t) : this.bannerT > 0 && (this.bannerT -= t),
       this.hintT > 0 && (this.hintT -= t),
+      this.enrageT > 0 && (this.enrageT = Math.max(0, this.enrageT - t)),
       this.rageT > 0 && (this.rageT = Math.max(0, this.rageT - t)),
       this.soulT > 0 &&
         ((this.soulT = Math.max(0, this.soulT - t)),
@@ -3068,6 +3106,7 @@ export class Wx {
       this.vfx.ring(e.pos, new ie("#d7f6ff"), 0.12, 1.7, 0.26));
     // Also reward a dodge that actually clears the telegraphed area.
     for(const z of this.telegraphs){
+      if(!telegraph(z))continue;
       const left=z.dur-z.t;
       if(z.done||z.hit||z.evaded||z.delay>0||!(z.dmg>0)||left<=0||left>.25)continue;
       if(z.kind==="circle"?this.dist(e.pos,z.pos)<=z.radius+e.radius*.42:z.kind==="line"&&this.playerInLine(z,e)){
@@ -3438,16 +3477,11 @@ export class Wx {
           drift = (n.drift || 0) * (n.side ?? 1);
         ((e.vel.x += Ee.x * i + (drift && Ee.z * drift)),
           (e.vel.z += Ee.z * i - (drift && Ee.x * drift)),
-          n.finisher &&
-            (this.vfx.ring(e.pos, e.accent, 0.3, Math.min(2.4, n.range * 0.7), 0.24),
-            (this.hitStop = Math.max(this.hitStop, 0.035)),
-            (this.shake = Math.min(0.55, this.shake + 0.14)),
-            this.vfx.spark(vt(e.pos, 1.2), new ie("#ffe7a8"))),
           n.kind === "heavy" && this.vfx.dust(e.pos, 6, 0.7));
       }
       if (
         (n.hop > 0 && (e.hop = Math.sin(Math.min(1, n.t / n.end) * Math.PI) * n.hop),
-        !n.hit && n.t >= n.wind && ((n.hit = !0), this.arcHit(e, n), n.kind === "heavy"))
+        !n.hit && n.t >= n.wind && ((n.hit = !0), this.strikeArc(e, n), n.kind === "heavy"))
       ) {
         this.forward(e.yaw, Ee);
         const i = e.pos.clone().addScaledVector(Ee, 1.15);
@@ -3465,6 +3499,22 @@ export class Wx {
         (e.swing = null),
         (e.anim === "attack" || e.anim === "heavy") && (e.anim = "idle"));
     }
+  }
+  // A swing through empty air stays light. Weight is only felt when something was really struck.
+  strikeArc(e, n) {
+    const before = this.landed || 0;
+    this.arcHit(e, n);
+    if ((this.landed || 0) === before) return;
+    if (n.finisher) this.punch(e.pos, e.accent, Math.min(2.4, n.range * .7));
+    else if (n.kind === "heavy") this.punch(e.pos, e.accent, 2.1, .06, .1);
+  }
+  // Same rule for a slam around the hero. Returns whether it connected.
+  slamHit(e, tint, size, seconds, shake, ...hit) {
+    const before = this.landed || 0;
+    this.radialHit(e, ...hit);
+    if ((this.landed || 0) === before) return false;
+    this.punch(e.pos, tint, size, seconds, shake);
+    return true;
   }
   spearWake(h){
     if(h.skillHits===0)this.vfx.signature("lance",h.pos.clone(),h.yaw);
@@ -3499,13 +3549,11 @@ export class Wx {
             e.skillT >= 0.4 &&
             ((e.skillHits = 1),
             e.hitSet.clear(),
-            this.radialHit(e, 5.65, 69, 8, 0.55, 3, 0),
+            this.slamHit(e, e.accent, 3, .065, .2, 5.65, 69, 8, 0.55, 3, 0),
             this.vfx.shockwave(e.pos, e.accent, 5.65),
             this.vfx.ring(e.pos,e.accent,1.1,5.65,.31),
             this.vfx.dust(e.pos,12,1.5),
-            this.vfx.element("quake", e.pos, e.pos),
-            (this.hitStop = Math.max(this.hitStop, 0.06)),
-            (this.shake = Math.min(0.8, this.shake + 0.2))),
+            this.vfx.element("quake", e.pos, e.pos)),
           e.skillT > 0.62 && this.endSkill(e));
         return;
       }
@@ -3536,10 +3584,8 @@ export class Wx {
           e.skillT >= 0.42 &&
           ((e.skillHits = 1),
           e.hitSet.clear(),
-          this.radialHit(e, 4.7, 46, 8.5, 0.6, 3, 8),
+          this.slamHit(e, e.accent, 2.8, .07, .22, 4.7, 46, 8.5, 0.6, 3, 8),
           this.vfx.shockwave(e.pos, e.accent, 4.7),
-          (this.hitStop = Math.max(this.hitStop, 0.07)),
-          (this.shake = Math.min(0.9, this.shake + 0.22)),
           Ye.skill("slam")),
         e.skillT > 0.66 && this.endSkill(e));
       return;
@@ -3627,14 +3673,15 @@ export class Wx {
       (e.vel.z *= Math.exp(-8 * t)),
       !this.finisherBoom && e.animT >= 0.16)
     ) {
-      ((this.finisherBoom = !0), e.hitSet.clear(), this.radialHit(e, 4.8, 38, 5, 0.32, 3, 0));
       const tint = new ie(Bn(this.activeUlt).color);
+      ((this.finisherBoom = !0), e.hitSet.clear(), this.slamHit(e, tint, 3, .075, .16, 4.8, 38, 5, 0.32, 3, 0));
       (this.vfx.ring(e.pos, tint, 0.2, 4.8, 0.4),
         this.vfx.burst(e.pos, tint, 14, 5),
         xt(.21,175,59,"sine",.085),
         this.vfx.ring(e.pos,Ar,.15,2.1,.2),
-        (this.hitStop = Math.max(this.hitStop, 0.04)),
-        (this.shake = Math.min(0.7, this.shake + 0.26)),
+        this.vfx.halo?.(e.pos, tint, 5.2, .5),
+        this.vfx.scar?.(e.pos, tint, 2.6),
+        (this.shake = Math.min(0.7, this.shake + 0.1)),
         (this.flash = 1));
     }
     e.animT > 0.72 && ((e.anim = "idle"), (e.hop = 0), (e.superArmor = !1), (this.finisherBoom = !1));
@@ -3690,6 +3737,9 @@ export class Wx {
       power: swing.power,
       accent: this.bladeTint(hero),
       pierce: swing.pierce || 0,
+      finisher: !!swing.finisher,
+      // Every shot of one swing shares this, so the whole volley lands its weight once.
+      blow: swing.finisher ? (swing.blow ??= { spent: false }) : null,
       struck: null,
     });
   }
@@ -3849,6 +3899,11 @@ export class Wx {
     if(e.driven&&t>0)e.iFrame=Math.max(e.iFrame,.42);
     if(d&&e.chained&&!(t=chainGuard(this,e,t)))return;
     ((e.hp -= t), (e.flash = 1));
+    if (d && t > 0) {
+      this.landed = (this.landed || 0) + 1;
+      e.pop = this.simClock - (e.popAt ?? -9) > .3 ? 1 : .5;
+      if (e.pop === 1) e.popAt = this.simClock;
+    }
     if(u && d && t>0 && source?.customTrail)flourish(this,source,e);
     if(this.training && this.livePractice && e===this.active() && e.hp<=0){
       e.hp=e.maxHp;e.iFrame=1.25;
@@ -3878,7 +3933,8 @@ export class Wx {
       const y = t >= 30;
       const kind = u && this.legend ? this.legend.element : u && source?.job ? jobStrike(source.job) : c ?? "blade";
       e.skillFlash=!!(u&&technique&&y);
-      ((this.hitStop = Math.max(this.hitStop, u ? (e.skillFlash?.045:y || g ? 0.041 : 0.018) : 0)),
+      e.squash = Math.max(e.squash || 0, y || g ? 1 : .55);
+      (u && this.freeze(e.skillFlash ? .045 : y || g ? .041 : .018, !!(y || g)),
         g
           ? ((this.poke = 0.08), (this.pokeAmp = 0.12))
           : (this.shake = Math.min(0.27, this.shake + (y ? 0.075 : 0.028))),
@@ -3916,6 +3972,33 @@ export class Wx {
     ((e.kind === "hero" || e.driven) && t > 0 && (this.glow = Math.min(this.glow, 4)),
       e.hp <= 0 && this.kill(e, source, hand));
   }
+  // Impact freeze. Only a blow that really landed asks for one. A strike that hits a crowd, or a skill that
+  // ticks, freezes once and then waits, and a shared fight keeps every freeze very short.
+  freeze(seconds, heavy = false) {
+    const now = this.simClock, key = heavy ? "nextHeavyStop" : "nextLightStop";
+    const hold = this.party || this.authoritative ? Math.min(.045, seconds) : seconds;
+    if (now < (this[key] || 0)) {
+      // The very blow that froze the fight turned out to weigh more: only the difference is added, and the
+      // rest keeps running from the first moment.
+      if (heavy && this.heavyAt === now && hold > this.heavyFor) {
+        this.hitStop += hold - this.heavyFor;
+        this.heavyFor = hold;
+      }
+      return;
+    }
+    this[key] = now + (heavy ? .16 : .07);
+    if (heavy) { this.heavyAt = now; this.heavyFor = hold; }
+    this.hitStop = Math.max(this.hitStop, hold);
+  }
+  // The last strike of a chain, a slam or an ultimate connected: the one place its full weight is shown.
+  punch(pos, tint, size, seconds = .07, shake = .14) {
+    this.freeze(seconds, true);
+    this.shake = Math.min(.8, this.shake + shake);
+    this.vfx.ring(pos, tint, .3, size, .24);
+    this.vfx.spark(vt(pos, 1.2), new ie("#ffe7a8"));
+    this.vfx.halo?.(pos, tint, size * 1.25, .26);
+    this.vfx.scar?.(pos, tint, size * .55);
+  }
   fallEffect(e) {
     if (preferences.splatter) this.vfx.droplets(e.pos);
     this.vfx.ring(e.pos, e.accent, 0.15, 1.25, 0.23);
@@ -3934,6 +4017,7 @@ export class Wx {
   kill(e, source, hand = this.handOf(source)) {
     if (!e.alive) return;
     if(boons.rise(this,e))return;
+    if(e.enraged){this.calmBoss(e);if(!this.enemies.some(u=>u.enraged&&u.alive))this.enrageT=0}
     if(e.prize){
       const q=this.trial.encounter,won=q.won;
       prize.resolve(this,e,xt,bossVoice);
@@ -4065,6 +4149,7 @@ export class Wx {
   }
   defeatHero() {
     this.party?.letGo();
+    this.endRage();
     record(this);
     const e = this.active();
     ((e.alive = !1),
@@ -4213,12 +4298,15 @@ export class Wx {
     this.drawLink(from,to,"#67ffb4",1,.55);
   }
   warnArea(u,p,r,dur,dmg){
-    this.pushCircle(u,p,r,dur,this.threat(dmg),3);Ye.telegraph();
+    this.pushCircle(u,p,r,dur,this.threat(dmg,u),3);Ye.telegraph();
   }
   warnLine(u,p,to,width,dur,dmg){
-    const dir=to.clone().sub(p),length=Math.max(.1,dir.length());dir.normalize();
-    this.telegraphs.push({kind:"line",t:0,dur,pos:p.clone(),dir,radius:0,width,length,
-      dmg:dmg?this.threat(dmg):0,knock:3,owner:u.uid,visual:this.vfx.lineTelegraph(p,dir,length,width,0)});
+    const dir=to.clone().sub(p).setY(0),length=Math.max(.1,dir.length());
+    // Aimed at its own feet, the strike goes where the attacker is looking.
+    if(dir.lengthSq()<1e-8)dir.set(Math.sin(u.yaw||0),0,Math.cos(u.yaw||0));
+    dir.normalize();
+    this.telegraphs.push(telegraph({kind:"line",dur,pos:p,dir,width,length,
+      dmg:dmg?this.threat(dmg,u):0,knock:3,owner:u.uid,visual:this.vfx.lineTelegraph(p,dir,length,width,0)}));
     Ye.telegraph();
   }
   updateEnemies(e) {
@@ -4229,7 +4317,7 @@ export class Wx {
         continue;
       }
       if ((t.flash > 0 && (t.flash = Math.max(0, t.flash - e * 4.5)), t.enemyKind === "boss")) {
-        (this.updateBoss(t, e), (t.pos.x += t.vel.x * e), (t.pos.z += t.vel.z * e));
+        (this.tickEnrage(t), this.updateBoss(t, e), (t.pos.x += t.vel.x * e), (t.pos.z += t.vel.z * e));
         continue;
       }
       if(t.node){
@@ -4472,14 +4560,14 @@ export class Wx {
       e.vel.set(0,0,0);e.anim="hit";return;
     }
     if(e.master!=null&&conduct(this,e,t))return;
-    if (e.elite && e.ai !== "intro" && (e.pulse -= t) <= 0) {
+    if (e.elite && e.ai !== "intro" && (e.pulse -= t * tempo(e)) <= 0) {
       e.pulse = (e.elite === 2 ? 5.6 : 7.2) - (e.evolved ? 1.4 : 0);
       const target = this.pickTarget(e);
       const count = e.elite + (e.evolved ? 1 : 0);
       for (let k = 0; k < count; k++) {
         const pos = target.pos.clone();
         pos.x += k === 0 ? 0 : k === 1 ? 2.7 : -2.7;
-        this.pushCircle(e, pos, 1.78, 1.28 + k * 0.22, this.threat(15), 3);
+        this.pushCircle(e, pos, 1.78, (1.28 + k * 0.22) / tempo(e), this.threat(15, e), 3);
       }
       this.vfx.popup(vt(e.pos, 2), "صدع البرج");
     }
@@ -4491,25 +4579,25 @@ export class Wx {
       for(let j=0;j<4;j++){
         const zone=center.clone();
         if(j){zone.x+=Math.cos(j*2.094)*4;zone.z+=Math.sin(j*2.094)*4;}
-        if(this.layout?.contains(zone,1))this.pushCircle(e,zone,1.35,1.7+j*.23,this.threat(12),2);
+        if(this.layout?.contains(zone,1))this.pushCircle(e,zone,1.35,(1.7+j*.23)/tempo(e),this.threat(12,e),2);
       }
     }
     // Finish a telegraphed spire pattern before the phase burst.
     if (!e.evolved && e.hp <= e.maxHp * 0.5 &&
-        (!e.spire || (e.moves && e.ai!=="windup" && !this.telegraphs.some(zone=>zone.owner===e.uid&&!zone.done)))) {
+        (!e.spire || (e.moves && e.ai!=="windup" && !this.telegraphs.some(zone=>zone?.owner===e.uid&&!zone.done)))) {
       e.evolved = true;
       e.title = e.master==null?"الصورة المحرّرة":(english?"Phase II · ":"التحوّل · ")+e.title;
       e.scale *= 1.12;
       e.poise = 4;
       this.cancelThreats(e.uid);
-      e.marker.getObjectByName("boss-ring").material.color.set("#ff3737");
+      e.marker.getObjectByName("boss-ring")?.material.color.set("#ff3737");
       for (const mat of e.mats) {
-        mat.userData.baseEm.copy(e.accent);
+        mat.userData.baseEm?.copy(e.accent);
         mat.userData.baseEmI = mat.userData.face ? 0 : 0.16;
       }
       this.vfx.shockwave(e.pos, e.accent, 4);
       this.banner("تحوّل الزعيم", e.name, "احذر دائرة الانفجار", 1.25);
-      this.pushCircle(e, e.pos, 4, 1.16, this.threat(18), 6);
+      this.pushCircle(e, e.pos, 4, 1.16, this.threat(18, e), 6);
       if(e.spire){e.ai="recover";e.aiT=0;e.vel.set(0,0,0)}
       e.recoverFor=1.4;
       if(e.master!=null)metamorph(this,e);
@@ -4565,6 +4653,32 @@ export class Wx {
       else this.startBossAttack(e,n);
     }
   }
+  // Once per fight, at the last 15% of its life, a boss turns red, hits 22% harder and acts 12% faster.
+  tickEnrage(e) {
+    if (e.raged || this.mode !== "playing" || !e.alive || e.team === "ally" || !(e.hp > 0) || e.hp > e.maxHp * enrageAt) return;
+    // `raged` stays for the whole fight, so rage that was calmed never starts a second time.
+    e.enraged = e.raged = true;
+    e.enrageDamageMult = enrageHit;
+    this.showEnrage(e);
+  }
+  // Show only: a joined screen calls it too.
+  showEnrage(e) {
+    this.enrageT = 1.7;
+    this.shake = Math.min(0.5, this.shake + 0.18);
+    this.vfx.ring(e.pos, rageRed, 0.4, 4.2, 0.5);
+    this.vfx.ring(e.pos, rageRed, 0.3, 2.6, 0.36);
+    this.vfx.halo?.(e.pos, rageRed, 4.2, 0.5);
+    Ye.enrage();
+  }
+  calmBoss(e) {
+    e.enraged = false;
+    e.enrageDamageMult = 1;
+  }
+  // Every rage in the arena ends here: the damage, the red edge and the words on the screen.
+  endRage() {
+    for (const e of this.enemies) if (e.enraged) this.calmBoss(e);
+    this.enrageT = 0;
+  }
   circleTarget(b,speed,dt){
     const sign=(b.moves||0)%2?1:-1;
     b.vel.set(Math.cos(b.yaw),0,-Math.sin(b.yaw)).multiplyScalar(speed*.61*sign);
@@ -4586,6 +4700,7 @@ export class Wx {
     this.forward(e.yaw,Ee);
     e.wind=[.84,.91,1.14,1,1.06][n]*i;
     if(e.spire)e.wind=Math.max(.86,e.wind*e.spire.windScale);
+    e.wind/=tempo(e);
     e.vel.set(0,0,0);
     if(n===4){
       e.attack="seals";
@@ -4594,7 +4709,7 @@ export class Wx {
         const mark=t.pos.clone();
         mark.x+=area.x;mark.z+=area.z;
         if(!this.layout||this.layout.contains(mark,0))
-          this.pushCircle(e,mark,area.radius,e.wind+area.delay,this.threat(15),3);
+          this.pushCircle(e,mark,area.radius,e.wind+area.delay/tempo(e),this.threat(15,e),3);
       }
       e.recoverFor+=Math.max(.35,...pattern.map(area=>area.delay));
     }else if(n===3){
@@ -4614,7 +4729,7 @@ export class Wx {
         o = 6.4,
         a = 3.3,
         l = 2.2;
-      this.telegraphs.push({
+      this.telegraphs.push(telegraph({
         kind: "line",
         t: 0,
         dur: e.wind,
@@ -4623,7 +4738,7 @@ export class Wx {
         radius: l,
         length: o,
         width: a,
-        dmg: this.threat(22),
+        dmg: this.threat(22, e),
         knock: 6.2,
         owner: e.uid,
         resolved: !1,
@@ -4631,7 +4746,7 @@ export class Wx {
         hit: !1,
         band: 0,
         visual: this.vfx.lineTelegraph(e.pos, r, o, a, l),
-      });
+      }));
     } else if (n === 1) {
       e.attack = "leap";
       const r = t.pos.clone();
@@ -4640,7 +4755,7 @@ export class Wx {
         this.clampPos(r, 1.1),
         e.from.copy(e.pos),
         e.to.copy(r),
-        this.telegraphs.push({
+        this.telegraphs.push(telegraph({
           kind: "circle",
           t: 0,
           dur: e.wind,
@@ -4649,7 +4764,7 @@ export class Wx {
           radius: 3.2,
           length: 0,
           width: 0,
-          dmg: this.threat(26),
+          dmg: this.threat(26, e),
           knock: 7,
           owner: e.uid,
           resolved: !1,
@@ -4657,19 +4772,19 @@ export class Wx {
           hit: !1,
           band: 0,
           visual: this.vfx.circleTelegraph(r, 3.2),
-        }));
+        })));
     } else
       ((e.attack = "ring"),
-        this.telegraphs.push({
+        this.telegraphs.push(telegraph({
           kind: "ring",
           t: 0,
           dur: e.wind,
           pos: e.pos.clone(),
           dir: Ee.clone(),
-          radius: 7.5,
+          radius: 7.5 * arenaSpread,
           length: 0,
           width: 0,
-          dmg: this.threat(16),
+          dmg: this.threat(16, e),
           knock: 4.5,
           owner: e.uid,
           resolved: !1,
@@ -4677,8 +4792,8 @@ export class Wx {
           hit: !1,
           band: 0,
           delay:.55,
-          visual: this.vfx.ringTelegraph(e.pos, 7.5),
-        }));
+          visual: this.vfx.ringTelegraph(e.pos, 7.5 * arenaSpread),
+        })));
     (Ye.telegraph(), this.vfx.warn(vt(e.pos, 2.4)));
   }
   tickBossWindup(e, t) {
@@ -4703,7 +4818,7 @@ export class Wx {
     if (!(e.aiT < i)) {
       if (e.attack === "cast") {
         e.aim?.dispose();e.aim=null;
-        const o = this.threat(12);
+        const o = this.threat(12, e);
         const spread = e.evolved ? 2 : 1;
         for (let a = -spread; a <= spread; a++) {
           const l = new R(Math.sin(e.yaw + a * 0.3), 0, Math.cos(e.yaw + a * 0.3));
@@ -4715,7 +4830,7 @@ export class Wx {
     }
   }
   pushCircle(e, t, n, i, r, o) {
-    this.telegraphs.push({
+    this.telegraphs.push(telegraph({
       kind: "circle",
       t: 0,
       dur: i,
@@ -4732,28 +4847,29 @@ export class Wx {
       hit: !1,
       band: 0,
       visual: this.vfx.circleTelegraph(t, n, e.uid),
-    });
+    }));
   }
   paintWarning(t){
     t.heavy??=t.dmg>0&&this.enemies.some(unit=>unit.uid===t.owner&&unit.enemyKind==="boss");
     t.visual.set(Math.min(1,t.t/Math.max(.05,t.dur)),t.heavy);
   }
   updateTelegraphs(e) {
-    for (const t of this.telegraphs)
+    for (const t of sweepWarnings(this.telegraphs))
       if (!t.done)
         if (t.delay>0) {t.visual.prepare?.(1-t.delay/.55);t.delay-=e;}
         else if (((t.t += e), this.paintWarning(t), t.kind === "ring")) {
-          const i = Math.max(.35, Math.min(1, t.t / t.dur) * t.radius);
+          const i = ringFront(t.t / t.dur, t.radius);
           // Each team member crosses the wave independently. A dodge also consumes that crossing.
           const crossed = t.crossed ??= new Set();
-          for (const r of this.friendlies()) {
-            if (crossed.has(r) || Math.abs(this.dist(r.pos, t.pos) - i) >= .74) continue;
+          // A wave without any damage is only a picture: it never staggers anyone.
+          if (t.dmg > 0) for (const r of this.friendlies()) {
+            if (crossed.has(r) || Math.abs(this.dist(r.pos, t.pos) - i) >= ringReach) continue;
             crossed.add(r);
             this.hurtFriend(r, t.dmg, t.knock, t.pos);
           }
           t.t >= t.dur && (t.done = !0);
         } else t.t >= t.dur && ((t.done = !0), this.resolveSnap(t));
-    this.telegraphs = this.telegraphs.filter((t) => (t.done ? (t.visual.dispose(), !1) : !0));
+    this.telegraphs = this.telegraphs.filter((t) => (!telegraph(t) || t.done ? (clearWarning(t), !1) : !0));
   }
   resolveSnap(e) {
     if (e.kind === "circle")
@@ -4877,8 +4993,9 @@ export class Wx {
           }
           if(i.kind==="seed"&&first.boundUntil>this.simClock)i.dmg=Math.round(i.dmg*1.25);
           const linked=i.kind==="note"&&shooter.job==="watar"?resonate(attacker,shooter,first,i):null;
-          const before=first.hp;
+          const before=first.hp,landed=attacker.landed||0;
           attacker.damage(first, i.dmg, i.pos, i.knock, 0.14, i.power, 0, i.accent, null, true, true,shooter,i.technique,i.hand);
+          if(i.blow&&!i.blow.spent&&(attacker.landed||0)>landed){i.blow.spent=true;attacker.punch(first.pos,i.accent,1.7,.055,.1)}
           if(linked&&first.hp<before)echoNote(attacker,shooter,first,before-first.hp,linked,i.hand);
           if(i.kind==="crystal" && first.alive && first.team!=="ally"){
             const frost=this.frost.get(first.uid)??{t:0,freeze:0,stacks:0};
@@ -4964,8 +5081,8 @@ export class Wx {
     for (const e of this.enemies) e.alive && this.clampPos(e.pos, e.radius);
   }
   clampPos(e, t) {
-    if (this.layout && (this.layout.shape !== "circle"||t>=.9)) return this.layout.clamp(e, t);
-    const n = this.arenaRadius() - Math.min(t * 0.45, 1.4),
+    if (this.layout) return this.layout.clamp(e, t);
+    const n = this.arenaRadius() - t,
       i = Math.hypot(e.x, e.z);
     if (i > n) {
       const r = n / i;
@@ -5001,6 +5118,7 @@ export class Wx {
   clearCombat() {
     this.sanctum?.removeFromParent();
     if(this.spark)this.spark.visible=false;
+    this.enrageT=0;
     this.clearStones();this.rankSeed=0;this.nextStrike=0;this.lastNode=null;
     if(this.prepared){wr(this.prepared);this.prepared=null;}
     this.gauntlet = null;
@@ -5008,7 +5126,7 @@ export class Wx {
     this.allies = [];
     for (const e of this.enemies) (e.aim?.dispose(), wr(e));
     this.enemies = [];
-    for (const e of this.telegraphs) e.visual.dispose();
+    for (const e of this.telegraphs) clearWarning(e);
     this.telegraphs = [];
     for (const e of this.projectiles) this.dropOrb(e);
     ((this.projectiles = []),
@@ -5021,7 +5139,7 @@ export class Wx {
     this.vfx.clear();
   }
   cancelThreats(e) {
-    for (const n of this.telegraphs) n.owner === e && (n.done = !0);
+    for (const n of this.telegraphs) n?.owner === e && (n.done = !0);
     const t = this.enemies.find((n) => n.uid === e);
     t && ((t.ai = "recover"), (t.aiT = 0), (t.hop = 0), (t.attack = ""), t.aim?.dispose(), (t.aim = null));
   }
@@ -5089,6 +5207,14 @@ export class Wx {
         ? (e.root.rotation.z = -n * 0.3)
         : (e.root.rotation.x = n * 0.36);
   }
+  // The blade leaves light only while it is cutting. Casters and shooters have no edge to follow.
+  traceBlade(h) {
+    if (!h.alive || !h.root.visible || !h.grip || ranged.has(h.job) || !["attack", "heavy", "skill", "finisher"].includes(h.anim)) return;
+    const n = h.swing;
+    if (n ? n.t < n.wind * .3 || n.t > n.wind + n.active : h.animT > .5) return;
+    const shape = weaponShape(h.grip);
+    shape && this.vfx.trail?.(h, shape, this.bladeTint(h), n?.finisher || h.anim === "finisher" || n?.kind === "heavy" ? 1.25 : .85);
+  }
   poseAll(e) {
     this.tickHype();
     ringTime=(ringTime+e)%3600;
@@ -5105,8 +5231,9 @@ export class Wx {
       Sr(n, this.simClock);
       At(n);
       this.lean(n);groundUnit(n,n.root.rotation.x);
+      this.traceBlade(n);
     }
-    for (const n of this.heroes) n.root.visible && (n.victoryTime=this.phase==="celebrate"?(n.victoryTime||0)+e:0, br(n, e), Sr(n, this.simClock), At(n), this.lean(n),groundUnit(n,n.root.rotation.x),boons.tendWares(n,this.simClock,!preferences.motion));
+    for (const n of this.heroes) n.root.visible && (n.victoryTime=this.phase==="celebrate"?(n.victoryTime||0)+e:0, br(n, e), Sr(n, this.simClock), At(n), this.lean(n),groundUnit(n,n.root.rotation.x),boons.tendWares(n,this.simClock,!preferences.motion), this.traceBlade(n));
     for (const n of this.enemies) (t(n), br(n, e), Sr(n, this.simClock), At(n));
   }
   syncHud() {
@@ -5156,7 +5283,7 @@ export class Wx {
       (this.hud.skillCd = e.cd),
       (this.hud.skillCdMax = e.cdMax),
       (this.hud.boss = n
-        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name:n.prize?"⏱ "+Math.max(0,Math.ceil(this.trial.encounter.end-this.trial.time))+" · "+n.name:n.name, prize:n.prize, title:n.broken>0?(english?"Guard broken":"كسر التوازن"):n.shields>0?(english?"Crystals ":"بلورات ")+n.shields:n.prize?(english?"Skip +3":"تخطي +٣"):n.title || "زعيم الدائرة", hp: Math.max(0, n.hp), max: n.maxHp }
+        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name:n.prize?"⏱ "+Math.max(0,Math.ceil(this.trial.encounter.end-this.trial.time))+" · "+n.name:n.name, prize:n.prize, enraged:!!n.enraged, title:n.broken>0?(english?"Guard broken":"كسر التوازن"):n.shields>0?(english?"Crystals ":"بلورات ")+n.shields:n.prize?(english?"Skip +3":"تخطي +٣"):n.title || "زعيم الدائرة", hp: Math.max(0, n.hp), max: n.maxHp }
         : null),
       (this.hud.banner =
         this.bannerT > 0 ? { kicker: this.bannerK, big: this.bannerB, sub: this.bannerS, icon: this.bannerI } : null),
@@ -5359,7 +5486,7 @@ export class Wx {
       // Preserve recruited allies. Completing a rescue clears the scene without a kill reward.
       for(const foe of this.enemies){this.cancelThreats(foe.uid);foe.alive=false;foe.dying=1.06;}
       for(const shot of this.projectiles)shot.life=0;
-      for(const warning of this.telegraphs)warning.done=true;
+      for(const warning of this.telegraphs)if(warning)warning.done=true;
       this.phase="celebrate";this.celebrateT=1;
       Ye.win();finishChapter(this,skipScene);return;
     }
@@ -5433,6 +5560,7 @@ export class Wx {
   recruitBoss(e) {
     if(!this.shard?.peace)this.earnTechnique(40);
     this.clearStones();
+    this.calmBoss(e);this.endRage();
     e.sequence=null;e.buried=false;e.rig.visible=true;e.hover=0;
     for(const u of this.enemies)if(u.anchor===e||u.escort===e.uid){u.alive=false;u.dying=1.1;this.cancelThreats(u.uid)}
     if(this.trial){
@@ -5466,7 +5594,7 @@ export class Wx {
     for (const map of [this.chill, this.frost, this.shock, this.burn]) map.delete(e.uid);
     this.award(this.realm === "mirage" || this.realm === "abyss" ? 4 : 2);
     this.saveRecord();
-    for (const attack of this.telegraphs) attack.done = true;
+    for (const attack of this.telegraphs) if (attack) attack.done = true;
     for (const orb of this.projectiles) orb.life = 0;
     this.unlockSuit(this.wave);
     const roster = this.allies.filter((ally) => ally.alive && !ally.driven);
@@ -5676,6 +5804,7 @@ export class Wx {
     }
   }
   applyRound(e, restoring = false) {
+    this.vfx.settle?.();
     this.growRun(e);
     this.squadPlan=planFor(this,e);
     const slot = this.planIndex(e);
@@ -5925,8 +6054,9 @@ export class Wx {
     if(this.trial)return Math.min(20,4+Math.floor(e*.7));
     return (e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3)) + (this.party?.pressure(e).quota ?? 0);
   }
-  threat(e) {
-    return Math.max(1, Math.round(e * (this.party?.pressure().hit ?? 1) * (this.trial?.power?this.trial.hit*rounds.teamSpec((this.party?.players.length||1)-1).hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?1.1:1))));
+  // The one who attacks may add its own fury: a boss below its last sliver hits harder.
+  threat(e, owner) {
+    return Math.max(1, Math.round(e * (owner?.enrageDamageMult ?? 1) * (this.party?.pressure().hit ?? 1) * (this.trial?.power?this.trial.hit*rounds.teamSpec((this.party?.players.length||1)-1).hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?1.1:1))));
   }
   claimFoes() {
     const e = this.enemies.filter((r) => r.alive && r.team !== "ally"),
@@ -6211,7 +6341,7 @@ export class Wx {
     return this.potions.length;
   }
   arenaMul() {
-    return this.arenaSize === "large" ? 1.75 : this.arenaSize === "mid" ? 1.35 : 1;
+    return arenaSpread * (this.arenaSize === "large" ? 1.75 : this.arenaSize === "mid" ? 1.35 : 1);
   }
   arenaRadius() {
     if(this.shard?.road)return 38;
@@ -6230,7 +6360,7 @@ export class Wx {
   }
   attackRate(e) {
     const t = this.frost.get(e.uid);
-    return t && t.freeze > 0 ? 0 : t && t.t > 0 ? 0.65 : 1;
+    return (t && t.freeze > 0 ? 0 : t && t.t > 0 ? 0.65 : 1) * tempo(e);
   }
   imprintLegend(e, hand) {
     const t = this.legend;
@@ -6916,7 +7046,7 @@ export class Wx {
     const n = t.pos.clone(),
       i = this.vfx.circleTelegraph(n, 2.4);
     (i.set(0.55),
-      this.telegraphs.push({
+      this.telegraphs.push(telegraph({
         kind: "circle",
         t: 0.7,
         dur: 4,
@@ -6933,7 +7063,7 @@ export class Wx {
         hit: !0,
         band: 0,
         visual: i,
-      }));
+      })));
   }
   poseRings() {
     (this.clearCombat(),
@@ -7363,12 +7493,15 @@ const Jx = new R(0, 1, 0),
   th = new R(),
   Ho = new R(),
   Ar = new ie("#fff6e4");
-class Qx {
+// Exported for the tests, which measure the drawn warnings.
+export class Qx {
   constructor(e, t, n) {
     this.sparks = new SparkPool(e);
     this.ribbons = new MeshPool(e, ribbonMaterial, energy.sweep, 10);
     this.shocks = new MeshPool(e, shockMaterial, energy.shock, 14);
     this.aura = new BondAura(e);
+    this.scorch = new ScorchPool(e, groundHeight);
+    this.blades = new BladeTrails(e);
     this.surface = document.querySelector("#c");
     ((this.scene = e),
       (this.camera = t),
@@ -7489,6 +7622,7 @@ class Qx {
   element(kind, position, source) {
     this.relay?.(kind, [position.x, position.z], [source.x, source.z]);
     const effect = elementalFX(kind, position, source);
+    if (effect.color != null) this.halo(position, haloTone.set(effect.color), 2.6, .32);
     this.scene.add(effect.root);
     this.arts.push(effect);
     while (this.arts.length > (this.limit === 9 ? 9 : 17)) this.arts.shift().dispose();
@@ -7499,6 +7633,7 @@ class Qx {
   nums = [];
   circleGeo = new ls(1, 40);
   ringGeo = new _n(0.86, 1, 48);
+  bands = []; // resting ring outlines, reused by the next wave
   orbGeo = new Tn(0.22, 12, 10);
   bladeGeo = new Dt(0.055, 0.016, 1);
   // Link the shared programs behind the title screen instead of on the first hit.
@@ -7510,6 +7645,8 @@ class Qx {
       this.warm.add(pair(energy.sweep, ribbonMaterial()), pair(energy.shock, shockMaterial()),
         pair(this.aura.column.geometry, this.aura.column.material), pair(this.aura.seal.geometry, this.aura.seal.material),
         new Qa(this.sparks.points.geometry, this.sparks.points.material),
+        pair(this.scorch.geometry, this.scorch.mesh.material), pair(this.blades.geometry, this.blades.mesh.material),
+        pair(this.bands[0] ?? (this.bands[0] = bandGeometry()), new De({ transparent: true, depthWrite: false, side: at, blending: $t, toneMapped: false, vertexColors: true })),
         pair(this.orbGeo, new We()), pair(this.orbGeo, new We({ side: at })));
     }
     renderer.compile(this.warm, this.camera, this.scene);
@@ -7530,6 +7667,8 @@ class Qx {
     pixelScale = n;
     this.sparks.update(e, n, this.camera.aspect);
     this.aura.update(e, this.sparks);
+    this.scorch.update(e);
+    this.blades.update(e);
     for (
       this.glow.scale.value = n, this.dusts.scale.value = n, this.glow.update(e), this.dusts.update(e);
       this.items.length > (this.limit ?? 16);
@@ -7574,7 +7713,23 @@ class Qx {
     for (const e of this.nums) e.el.remove();
     this.nums.length = 0;
     this.sparks.clear();
+    this.scorch.clear();
+    this.blades.clear();
     this.aura.stop();
+  }
+  // Soft light around a hot core. It lives in the spark pool, so it adds no draw call.
+  halo(p, tint, size = 3, life = .3) {
+    if (!preferences.effects) return;
+    this.sparks.emit(p.x, (p.y || 0) + .8 + groundHeight(this.scene, p.x), p.z, 0, 0, 0, preferences.motion ? life : life * .7, 0, 1, Math.min(5.5, size), 5, tint);
+  }
+  // A burnt mark on the floor under a heavy blow.
+  scar(p, tint, size = 1.2) {
+    if (preferences.effects) this.scorch.stamp(p.x, p.z, Math.min(3, size), tint, 2.2 + Math.min(3, size) * .6);
+  }
+  // A new stage has a clean floor.
+  settle() { this.scorch.clear(); this.blades.clear(); }
+  trail(owner, shape, tint, power) {
+    if (preferences.motion && preferences.effects) this.blades.follow(owner, shape, tint, power);
   }
   // `roll` tips the blade path: 0 is level, about 1 is a rising or falling cut.
   slash(e, t, n, i, r, o, roll = 0) {
@@ -7677,6 +7832,7 @@ class Qx {
       this.ring(e, Ar, 0.2, n * 0.72, 0.3),
       this.burst(e, t, 18, 7),
       this.dust(e, 10, 1.4));
+    if (n >= 2) { this.scar(e, t, n * .48); this.halo(e, t, n * 1.1, .34); }
   }
   lightningStrike(x, z) {
     this.element("bolt", new R(x, 0, z), new R(x, 0, z));
@@ -7696,6 +7852,8 @@ class Qx {
         },
         dispose: () => this.pillars.give(i),
       }),
+      this.halo(e, t, 5.5, .7),
+      this.scar(e, t, 2.9),
       this.burst(e, t, 36, 9),
       this.burst(new R(e.x, 1.2, e.z), Ar, 16, 6));
   }
@@ -7726,6 +7884,7 @@ class Qx {
     impactTint.copy(impactAmber);
     if(Number.isFinite(tint))impactTint.setHex(tint);
     strikeBurst(this.sparks,p,angle,{kind,tint:impactTint,heavy,calm:!preferences.motion||this.limit===9&&!heavy});
+    if(heavy)this.halo(p,impactTint,2.4,.2);
     const count=preferences.motion?(heavy?6:3):2;
     for(let j=0;j<count;j++){
       const a=angle+(Math.random()-.5)*2.65,r=(heavy?6:4)*(.5+Math.random()*.6);
@@ -7946,28 +8105,44 @@ class Qx {
         side: at,
         blending: $t,
         toneMapped: !1,
+        vertexColors: !0,
       }),
-      i = new ne(this.ringGeo, n);
-    return (
-      (i.rotation.x = -Math.PI / 2),
-      i.position.set(e.x, 0.1, e.z),
-      this.scene.add(i),
-      groundWarning(this.scene, i),
-      {
-        prepare(p){
-          i.scale.setScalar(1.45-p);
-          n.color.setHex(0xffcb48);
-        },
-        set: (r) => {
-          n.color.setHex(0xff3a22);
-          const o = Math.max(0.35, r * t);
-          (i.scale.set(o, o, 1), (n.opacity = 0.9 * (1 - r * 0.25)));
-        },
-        dispose: () => {
-          (this.scene.remove(i), n.dispose());
-        },
-      }
-    );
+      band = this.bands.pop() ?? bandGeometry(),
+      i = new ne(band, n);
+    let live = true;
+    // The outline changes size by itself, so it is never judged by an old bounding sphere.
+    i.name = "Ring warning";
+    i.frustumCulled = false;
+    i.rotation.x = -Math.PI / 2;
+    i.position.set(e.x, 0.1, e.z);
+    this.scene.add(i);
+    groundWarning(this.scene, i);
+    const visual = {
+      mesh: i,
+      prepare(p){
+        const size = 1.45 - p;
+        shapeBand(i.geometry, size * .86, size * .93, size);
+        n.color.setHex(0xffcb48);
+      },
+      // The painted band is exactly the strip that hurts.
+      set: (r) => {
+        const front = ringFront(r, t), [inner, outer] = ringBand(front);
+        shapeBand(i.geometry, inner, front, outer);
+        n.color.setHex(0xff3a22);
+        n.opacity = 0.9 * (1 - r * 0.25);
+      },
+      dispose: () => {
+        if (!live) return;
+        live = false;
+        // Leaving the scene also hands the flat outline back on a terraced floor.
+        this.scene.remove(i);
+        n.dispose();
+        if (this.bands.length < 8) this.bands.push(band);
+        else band.dispose();
+      },
+    };
+    visual.set(0);
+    return visual;
   }
   tether(ray,from,duration=.55,tick=()=>{}){
     this.arts.push({root:{position:from,name:"squad-link"},color:"#67ffb4",life:duration,max:duration,tick,dispose:()=>ray.dispose()});return true;
@@ -8035,24 +8210,31 @@ if (typeof document !== "undefined") {
 // Some mobile drivers link the skinning program but draw no fragments. Probe the
 // hero's torso asynchronously at spawn. Never wait on the GPU or read back a frame.
 function characterRenderer(renderer) {
-  const gl = renderer.getContext();
+  let gl;
   let fallback = Na.get("safe") === "1",
     target,
     query,
     misses = 0,
     verified = false;
   const point = new R();
-  renderer.debug.onShaderError = (context, program, vertex) => {
-    console.warn("Shader link error", context.getProgramInfoLog(program));
-    if (context.getShaderSource(vertex)?.includes("#define USE_SKINNING")) fallback = true;
-  };
   function reset() {
     if (query && !gl.isContextLost() && gl.isQuery(query)) gl.deleteQuery(query);
     query = target = null;
     misses = 0;
     verified = false;
   }
-  renderer.domElement.addEventListener("webglcontextrestored", reset);
+  // Also called with a new surface. A phone that needed the fallback keeps it.
+  function attach(next) {
+    if (gl) reset();
+    renderer = next;
+    gl = next.getContext();
+    next.debug.onShaderError = (context, program, vertex) => {
+      console.warn("Shader link error", context.getProgramInfoLog(program));
+      if (context.getShaderSource(vertex)?.includes("#define USE_SKINNING")) fallback = true;
+    };
+    next.domElement.addEventListener("webglcontextrestored", reset);
+  }
+  attach(renderer);
   document.addEventListener("visibilitychange", reset);
   function probe(hero) {
     if (target !== hero) {
@@ -8117,7 +8299,7 @@ function characterRenderer(renderer) {
     }
     positions.needsUpdate = true;
   }
-  return (scene, hero) => {
+  const draw = (scene, hero) => {
     if (!fallback && hero.alive && hero.root.visible) probe(hero);
     if (!fallback) return;
     if (renderer.domElement.dataset.characters !== "cpu") renderer.domElement.dataset.characters = "cpu";
@@ -8125,19 +8307,30 @@ function characterRenderer(renderer) {
     scene.updateMatrixWorld(true);
     scene.traverseVisible(bake);
   };
+  draw.attach = attach;
+  return draw;
 }
 async function ev(s) {
   localize(classes,al,tree);
-  let e;
-  try {
-    e = new v0({
-      canvas: s,
-      antialias: ["high","ultra"].includes(preferences.quality) && Na.get("safe") !== "1",
+  let e, smooth = smoothEdges(preferences, Na.get("safe") === "1");
+  const makeRenderer = (canvas, antialias) => {
+    const made = new v0({
+      canvas,
+      antialias,
       alpha: !1,
       powerPreference: "high-performance",
       failIfMajorPerformanceCaveat: !1,
       preserveDrawingBuffer: !1,
     });
+    made.outputColorSpace = gt;
+    made.toneMapping = rh;
+    made.toneMappingExposure = 1.02;
+    made.shadowMap.enabled = !0;
+    made.shadowMap.type = ih;
+    return made;
+  };
+  try {
+    e = makeRenderer(s, smooth);
   } catch(error) {
     console.error(error);
     showFailure("graphics");
@@ -8148,12 +8341,7 @@ async function ev(s) {
     return;
   }
   (e.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)),
-    e.setSize(window.innerWidth, window.innerHeight, !1),
-    (e.outputColorSpace = gt),
-    (e.toneMapping = rh),
-    (e.toneMappingExposure = 1.02),
-    (e.shadowMap.enabled = !0),
-    (e.shadowMap.type = ih));
+    e.setSize(window.innerWidth, window.innerHeight, !1));
   const t = new M0(),
     n = new kt(sl, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 220);
   n.position.set(zt.x, zt.y, zt.z);
@@ -8281,6 +8469,9 @@ async function ev(s) {
     }));
   let autoLevel = window.devicePixelRatio > 2 ? "medium" : "high";
   let lowScale = 1;
+  // On dense phone screens automatic quality draws up to 1.5 pixels per unit. The first step down under
+  // load is a softer picture, never fewer lights or shadows.
+  let crisp = true;
   let sampleStart = 0, frames = 0;
   const governor=qualityGovernor();
   // Windows WebKit can detach a presented WebGL surface on buffer resize.
@@ -8295,11 +8486,8 @@ async function ev(s) {
     const level = Na.get("safe")==="1" || preferences.thermal ? "low" :
       preferences.quality==="auto" ? autoLevel : ultra ? "high" : preferences.quality;
     const adaptive = preferences.quality==="auto" && !preferences.thermal && Na.get("safe")!=="1";
-    const cap = level === "high" ? (ultra?2:1.75) : level === "medium" ? 1.18 :
-      adaptive ? Math.min(.84, Math.max(.84*lowScale, 224/Math.min(innerWidth,innerHeight))) : .84;
-    const budget = level === "high" ? (ultra?4600000:3100000) : level === "medium" ? 1700000 : 950000;
-    const ratio = Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(budget / Math.max(1,innerWidth * innerHeight)));
-    const dpr=Math.min(cap,ratio*preferences.resolution/100,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)));
+    const dpr = renderRatio({level,ultra,adaptive,crisp,lowScale,resolution:preferences.resolution,
+      device:window.devicePixelRatio,width:innerWidth,height:innerHeight});
     if(fixedSurface) {
       if(!fixedSide) {
         fixedSide=Math.max(1,Math.round(Math.sqrt(innerWidth*innerHeight)*dpr));
@@ -8309,6 +8497,7 @@ async function ev(s) {
     } else if(e.getPixelRatio()!==dpr)e.setPixelRatio(dpr);
     e.shadowMap.enabled = level !== "low" && preferences.shadows;
     i.setQuality(level);
+    o.scorch.capacity = level === "low" || !preferences.effects ? 5 : o.scorch.count;
     o.limit = level === "low" || !preferences.effects ? 9 : ultra ? 20 : 16;
     const scale = Math.min(preferences.particles/100,level==="low"?.45:1);
     for(const pool of [o.glow,o.dusts]) {
@@ -8340,11 +8529,14 @@ async function ev(s) {
     if(!step)return;
     // Only scale the drawing buffer on sustained overload. The UI stays at CSS
     // resolution. Recover in smaller steps after a longer stable period.
-    if (autoLevel==="low" && step<0 && fps<40 && lowScale>.72) {
-      lowScale=Math.max(.72,lowScale-.14);
+    if (autoLevel==="low" && step<0 && fps<40 && lowScale>.9) {
+      lowScale=.75/.84;
       applyQuality();
     } else if (autoLevel==="low" && step>0 && lowScale<1) {
       lowScale=Math.min(1,lowScale+.14);
+      applyQuality();
+    } else if (autoLevel==="medium" && crisp === (step<0)) {
+      crisp = !crisp;
       applyQuality();
     } else if (step<0 && autoLevel !== "low") {
       autoLevel = autoLevel === "high" ? "medium" : "low";
@@ -8680,11 +8872,8 @@ async function ev(s) {
   ae();Vo();
   let lastUI = -100,nextFrame=0;
   let contextLost=false;
-  s.addEventListener("webglcontextlost", event=>{
-    event.preventDefault();
-    contextLost=true;
-    u.releaseAll();
-    // Detach r170 disposal listeners while their original context is lost.
+  function releaseGraphics(){
+    // Detach r170 disposal listeners while their original context is lost or about to go.
     // Three recreates GPU buffers from the same CPU arrays when drawing resumes.
     const resources=new Set();
     t.traverse(node=>{
@@ -8697,16 +8886,63 @@ async function ev(s) {
         for(const value of Object.values(material))if(value?.isTexture)resources.add(value);
       }
     });
+    if(t.environment)resources.add(t.environment);
     for(const resource of resources)resource.dispose();
-  });
-  s.addEventListener("webglcontextrestored",()=>{
-    contextLost=false;
-    cssWidth=cssHeight=0;viewportDirty=true;a.snapCam=true;redrawZoom=true;
-  });
+  }
+  function watchSurface(canvas){
+    canvas.addEventListener("webglcontextlost", event=>{
+      if(canvas!==s)return;
+      event.preventDefault();
+      contextLost=true;
+      u.releaseAll();
+      releaseGraphics();
+    });
+    canvas.addEventListener("webglcontextrestored",()=>{
+      if(canvas!==s)return;
+      contextLost=false;
+      cssWidth=cssHeight=0;viewportDirty=true;a.snapCam=true;redrawZoom=true;
+    });
+  }
+  watchSurface(s);
+  // Edge smoothing belongs to the drawing surface itself. When a setting flips it, a fresh canvas takes the
+  // place of the old one between two frames: same scene, same camera, same page. The old surface is freed.
+  function renewSurface(wanted){
+    smooth=wanted; // asked once per change, also when the device refuses a second surface
+    const canvas=s.cloneNode(false);
+    let next;
+    try{next=makeRenderer(canvas,wanted)}catch(error){console.warn("The drawing surface was kept",error);return}
+    const old=e,before=s;
+    releaseGraphics();
+    s=canvas;e=next;
+    before.replaceWith(canvas);
+    canvas.addEventListener("contextmenu",event=>event.preventDefault());
+    watchSurface(canvas);
+    o.surface=canvas;
+    drawCharacters.attach(next);
+    view.attach(next);
+    studio=undefined;
+    warmedShadows=undefined;fixedSide=0;
+    old.dispose();
+    old.forceContextLoss();
+    cssWidth=cssHeight=0;redrawZoom=true;
+    ae();
+  }
+  // One bad frame must never stop the game: the next frame is always asked for. Each different error is
+  // reported once, so the on-device log still shows it.
+  const known = new Set();
   const de = (Z) => {
-    if(contextLost){H=Z;requestAnimationFrame(de);return}
+    try { drawFrame(Z); } catch (error) {
+      const text = String(error?.stack || error);
+      if (known.size < 20 && !known.has(text)) { known.add(text); console.error(error); }
+    }
+    requestAnimationFrame(de);
+  };
+  const drawFrame = (Z) => {
+    if(contextLost){H=Z;return}
+    const wanted=smoothEdges(preferences,Na.get("safe")==="1");
+    if(wanted!==smooth)renewSurface(wanted);
     const cap = preferences.thermal ? 30 : preferences.cap;
-    if(cap && Z<nextFrame-.75){requestAnimationFrame(de);return}
+    if(cap && Z<nextFrame-.75)return;
     if(cap)nextFrame=nextFrame && Z-nextFrame<1000/cap ? nextFrame+1000/cap : Z+1000/cap;
     const Re = Math.min(0.1, (Z - H) / 1e3);
     if (((H = Z), !document.hidden)) {
@@ -8722,7 +8958,6 @@ async function ev(s) {
         }
         if(view.preview())renderPreview(Re);
         u.endFrame();
-        requestAnimationFrame(de);
         return;
       }
       if (!a.paused) pause.classList.remove("adjusting");
@@ -8732,7 +8967,6 @@ async function ev(s) {
           view.render(0, t);
         }
         u.endFrame();
-        requestAnimationFrame(de);
         return;
       }
       if (!a.paused && !a.inspecting) monitor(Z);
@@ -8762,7 +8996,6 @@ async function ev(s) {
         lastUI = Z;
       }
     }
-    requestAnimationFrame(de);
   };
   requestAnimationFrame(de);
   if(wantsGuide(Na,a.guest,navigator.webdriver))guide.open();
@@ -8909,6 +9142,8 @@ function nv(s, e) {
       : s.shard?.road?s.shard.label:challengeLabel(s) || `${english?"Enemies":"الوحوش"}: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
     ge("#boss").classList.toggle("prize",!!t.boss?.prize),
     ge("#boss").classList.toggle("on", !!t.boss && t.mode === "playing"),
+    ge("#boss").classList.toggle("enraged", !!t.boss?.enraged),
+    ge("#enrage").classList.toggle("on", s.enrageT > 0 && t.mode === "playing" && !t.showEnd),
     t.boss &&
       (hudText(ge("#bossName"),t.boss.name),
       hudText(ge("#bossTitle"),tr(t.boss.title)===t.boss.name?"":tr(t.boss.title)),

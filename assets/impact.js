@@ -3,13 +3,13 @@
 // is evaluated from its own progress so slow motion and hit-stop stay exact.
 import {
   Et as Geometry, yt as Attribute, Yn as Shader, Qa as Points, ne as Mesh, Qe as Group,
-  ie as Color, R as Vec, at as DoubleSide, $t as Additive
+  ie as Color, R as Vec, at as DoubleSide, $t as Additive, xn as Box
 } from "./three-runtime.js";
 
 const tau = Math.PI * 2;
 const white = new Color("#fffaf0");
 
-// shape: 0 streak, 1 star flash, 2 soft glow, 3 faceted shard, 4 ring.
+// shape: 0 streak, 1 star flash, 2 soft glow, 3 faceted shard, 4 ring, 5 wide halo behind a hot core.
 // Each element moves differently, so it reads even without its colour.
 export const strikes = {
   blade: { core:"#fff6da", body:null,      shape:0, lift:.55, speed:7.5, gravity:12,  drag:3.2, size:.36, life:.24 },
@@ -68,6 +68,8 @@ export class SparkPool {
             d.x *= aspect;
             vAngle = dot(d, d) > 1e-9 ? atan(d.y, d.x) : 0.;
           }
+          // A halo sits behind its core in brightness but not in depth, so the floor never cuts it in half.
+          if (look.y > 4.5) { vec4 near = projectionMatrix * (view + vec4(0., 0., look.x * .5, 0.)); gl_Position.z = near.z / max(.01, near.w) * gl_Position.w; }
           float grow = look.y > .5 && look.y < 1.5 ? .55 + .45 * smoothstep(0., .25, t) : 1. - .45 * t;
           gl_PointSize = min(220., look.x * grow * pixels / max(.8, -view.z));
         }`,
@@ -91,8 +93,10 @@ export class SparkPool {
           } else if (vShape < 3.5) {
             float facet = abs(q.x) * 1.25 + abs(q.y) * 2.7;
             a = smoothstep(.5, .44, facet) * (q.y > 0. ? 1. : .55); hot = smoothstep(.12, .0, abs(q.y)) * a * .7;
-          } else {
+          } else if (vShape < 4.5) {
             a = smoothstep(1., .9, r) * smoothstep(.68, .86, r); hot = a * .4;
+          } else {
+            a = max(0., 1. - r); a *= a * .5; hot = 0.;
           }
           float fade = 1. - vAge * vAge;
           if (a * fade < .004) discard;
@@ -281,6 +285,217 @@ export class MeshPool {
   }
   dispose() { for (const mesh of this.spare) mesh.material.dispose(); this.spare.length = 0; }
 }
+
+// ------------------------------------------------------------- ground scorch
+// Burnt marks with cooling embers. Every mark on the floor is one quad of one mesh: a single draw call.
+export class ScorchPool {
+  constructor(scene, height = () => 0, count = 14) {
+    Object.assign(this, { scene, height, count, capacity: count, next: 0, clock: 0, until: -1 });
+    this.xyz = new Float32Array(count * 12);
+    this.born = new Float32Array(count * 12);
+    this.tone = new Float32Array(count * 12);
+    const uv = [], index = [];
+    for (let i = 0; i < count; i++) {
+      uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+      index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 3);
+    }
+    const geometry = (this.geometry = new Geometry());
+    for (const [name, array, n] of [["position", this.xyz, 3], ["born", this.born, 3], ["tone", this.tone, 3], ["uv", new Float32Array(uv), 2]])
+      geometry.setAttribute(name, new Attribute(array, n));
+    geometry.setIndex(index);
+    this.uniforms = { clock: { value: 0 } };
+    this.mesh = new Mesh(geometry, new Shader({
+      uniforms: this.uniforms, transparent: true, depthWrite: false, premultipliedAlpha: true, side: DoubleSide, toneMapped: false,
+      vertexShader: `
+        attribute vec3 born, tone; varying vec2 vUv; varying vec3 vTone; varying float vAge, vSeed; uniform float clock;
+        void main() {
+          vUv = uv * 2. - 1.; vTone = tone; vSeed = born.z; vAge = (clock - born.x) / max(.001, born.y);
+          gl_Position = vAge < 0. || vAge >= 1. ? vec4(2., 2., 2., 1.) : projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        }`,
+      fragmentShader: `${noise}
+        varying vec2 vUv; varying vec3 vTone; varying float vAge, vSeed;
+        void main() {
+          float r = length(vUv);
+          if (r > 1.) discard;
+          float n = grain(vUv * 3.4 + vSeed) * .65 + grain(vUv * 9. - vSeed) * .35;
+          float soot = smoothstep(1., .3, r + (n - .5) * .7) * (1. - smoothstep(.55, 1., vAge));
+          // Embers glow in the cracks and cool long before the soot fades.
+          float crack = smoothstep(.09, .0, abs(n - .5)) * smoothstep(.95, .2, r);
+          float heat = max(0., 1. - vAge * 2.4);
+          vec3 tone = linearToOutputTexel(vec4(vTone, 1.)).rgb;
+          float a = soot * .52;
+          gl_FragColor = vec4(vec3(.035, .025, .04) * a + tone * crack * heat * heat * 1.1, a);
+        }`,
+    }));
+    this.mesh.name = "Ground scorch";
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+    this.mesh.renderOrder = -6;
+    scene.add(this.mesh);
+  }
+  stamp(x, z, radius, color, life = 3.4) {
+    if (!(radius > 0) || !Number.isFinite(x) || !Number.isFinite(z)) return;
+    const i = this.next, turn = i * 2.4, c = Math.cos(turn) * radius, s = Math.sin(turn) * radius;
+    this.next = (i + 1) % Math.max(1, Math.min(this.count, this.capacity));
+    [[-c + s, -s - c], [c + s, s - c], [c - s, s + c], [-c - s, -s + c]].forEach(([u, v], k) => {
+      const at = (i * 4 + k) * 3;
+      this.xyz[at] = x + u; this.xyz[at + 1] = this.height(this.scene, x + u) + 0.034; this.xyz[at + 2] = z + v;
+      this.born[at] = this.clock; this.born[at + 1] = life; this.born[at + 2] = i * 7.3 + 1;
+      this.tone[at] = color.r; this.tone[at + 1] = color.g; this.tone[at + 2] = color.b;
+    });
+    this.until = Math.max(this.until, this.clock + life);
+    this.dirty = true;
+  }
+  get live() { return this.clock < this.until; }
+  update(dt) {
+    this.clock += dt;
+    if (!this.live && this.clock > 600) this.clear();
+    this.uniforms.clock.value = this.clock;
+    this.mesh.visible = this.live;
+    if (!this.dirty) return;
+    this.dirty = false;
+    for (const name of ["position", "born", "tone"]) this.geometry.attributes[name].needsUpdate = true;
+  }
+  clear() { this.born.fill(0); this.clock = 0; this.until = -1; this.next = 0; this.dirty = true; this.mesh.visible = false; }
+  dispose() { this.mesh.removeFromParent(); this.geometry.dispose(); this.mesh.material.dispose(); }
+}
+
+// ------------------------------------------------------------- travelling ring warning
+// A flat band whose two edges are moved to where the wave really hurts. The middle row is its bright front.
+const around = 64, edge = [0.42, 1, 0.42];
+export function bandGeometry() {
+  const geometry = new Geometry(), tone = [], index = [];
+  for (let row = 0; row < 3; row++) for (let i = 0; i <= around; i++) {
+    tone.push(edge[row], edge[row], edge[row]);
+    if (row && i) { const at = row * (around + 1) + i, down = at - around - 1; index.push(down - 1, at - 1, at, down - 1, at, down); }
+  }
+  geometry.setAttribute("position", new Attribute(new Float32Array(3 * 3 * (around + 1)), 3));
+  geometry.setAttribute("color", new Attribute(new Float32Array(tone), 3));
+  geometry.setIndex(index);
+  return geometry;
+}
+// Rewrites the same buffer; nothing is allocated.
+const turns = Array.from({ length: around + 1 }, (_, i) => [Math.cos((i * tau) / around), Math.sin((i * tau) / around)]);
+export function shapeBand(geometry, inner, front, outer) {
+  const spots = geometry.attributes.position, xyz = spots.array;
+  let at = 0;
+  for (let row = 0; row < 3; row++) {
+    const r = row === 0 ? inner : row === 1 ? front : outer;
+    for (let i = 0; i <= around; i++, at += 3) { xyz[at] = turns[i][0] * r; xyz[at + 1] = turns[i][1] * r; }
+  }
+  spots.needsUpdate = true;
+}
+
+// ------------------------------------------------------------- blade trails
+// The path the real blade took: its edge is sampled in world space every frame and drawn as a smooth
+// strip. All trails share one mesh and one draw call, with room for a full team of four.
+const samples = 10, between = 3, rows = (samples - 1) * between + 1;
+const bladeBox = new Box(), toShape = new Group().matrix.clone(), partToShape = toShape.clone();
+const lengths = new WeakMap(), still = new Vec(), spot = new Vec();
+// How far the drawn weapon reaches from the hand, measured once per weapon, ornaments left out.
+export function bladeReach(shape) {
+  if (lengths.has(shape)) return lengths.get(shape);
+  bladeBox.makeEmpty();
+  shape.updateWorldMatrix(true, true);
+  toShape.copy(shape.matrixWorld).invert();
+  const visit = node => {
+    if (node.name === "weapon-seat") return;
+    const spots = node.isMesh && node.geometry?.attributes.position;
+    if (spots) {
+      // Straight from the part into the weapon's own space. A box turned on the way would grow at every turn,
+      // so the points themselves are measured, once.
+      partToShape.multiplyMatrices(toShape, node.matrixWorld);
+      for (let i = 0; i < spots.count; i++) bladeBox.expandByPoint(spot.fromBufferAttribute(spots, i).applyMatrix4(partToShape));
+    }
+    for (const child of node.children) visit(child);
+  };
+  visit(shape);
+  const reach = bladeBox.isEmpty() || !Number.isFinite(bladeBox.max.y) ? 0 : Math.max(0.2, bladeBox.max.y);
+  lengths.set(shape, reach);
+  return reach;
+}
+export class BladeTrails {
+  constructor(scene, slots = 4) {
+    this.life = 0.15;
+    this.slots = Array.from({ length: slots }, () => ({ owner: null, seen: false, points: [], tint: new Color(), power: 1 }));
+    const total = slots * rows * 2, index = [];
+    this.xyz = new Float32Array(total * 3);
+    this.tone = new Float32Array(total * 4);
+    for (let s = 0; s < slots; s++) for (let i = 1; i < rows; i++) {
+      const at = (s * rows + i) * 2;
+      index.push(at - 2, at - 1, at, at, at - 1, at + 1);
+    }
+    const geometry = (this.geometry = new Geometry());
+    geometry.setAttribute("position", new Attribute(this.xyz, 3));
+    geometry.setAttribute("tone", new Attribute(this.tone, 4));
+    geometry.setIndex(index);
+    this.mesh = new Mesh(geometry, new Shader({
+      transparent: true, depthWrite: false, blending: Additive, side: DoubleSide, toneMapped: false,
+      vertexShader: "attribute vec4 tone; varying vec4 vTone; void main() { vTone = tone; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: "varying vec4 vTone; void main() { if (vTone.a < .004) discard; gl_FragColor = vec4(linearToOutputTexel(vec4(vTone.rgb, 1.)).rgb, vTone.a); }",
+    }));
+    this.mesh.name = "Blade trails";
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+    this.mesh.renderOrder = 6;
+    scene.add(this.mesh);
+  }
+  // Called once per frame while a weapon is cutting. `shape` is the drawn weapon in the hand.
+  follow(owner, shape, tint, power = 1) {
+    const reach = bladeReach(shape);
+    if (!reach) return;
+    const slot = this.slots.find(s => s.owner === owner) ?? this.slots.find(s => !s.points.length);
+    if (!slot) return;
+    if (slot.owner !== owner) { slot.owner = owner; slot.points.length = 0; }
+    shape.updateWorldMatrix(true, false);
+    slot.tint.copy(tint);
+    slot.power = power;
+    // An impact freeze holds the blade, so the cut behind it has to stay as it is.
+    if (slot.points[0] && still.set(0, reach, 0).applyMatrix4(shape.matrixWorld).distanceTo(slot.points[0].tip) < 0.004) return;
+    const spare = slot.points.length >= samples ? slot.points.pop() : { base: new Vec(), tip: new Vec(), age: 0 };
+    spare.base.set(0, reach * 0.42, 0).applyMatrix4(shape.matrixWorld);
+    spare.tip.set(0, reach, 0).applyMatrix4(shape.matrixWorld);
+    spare.age = 0;
+    // A blink or a new round is a jump, not a cut.
+    if (slot.points[0]?.tip.distanceTo(spare.tip) > 3.2) slot.points.length = 0;
+    slot.points.unshift(spare);
+  }
+  update(dt) {
+    let any = false;
+    for (const [s, slot] of this.slots.entries()) {
+      for (const p of slot.points) p.age += dt;
+      while (slot.points.length && slot.points.at(-1).age > this.life) slot.points.pop();
+      const n = slot.points.length;
+      if (!n) slot.owner = null;
+      if (n > 1) any = true;
+      for (let i = 0; i < rows; i++) {
+        const at = (s * rows + i) * 2;
+        if (n < 2) { this.tone[at * 4 + 3] = this.tone[at * 4 + 7] = 0; continue; }
+        const f = Math.min(n - 1, i / between), k = Math.min(n - 2, Math.floor(f)), t = f - k;
+        const a = slot.points[Math.max(0, k - 1)], b = slot.points[k], c = slot.points[k + 1], d = slot.points[Math.min(n - 1, k + 2)];
+        const fade = Math.max(0, 1 - (b.age + (c.age - b.age) * t) / this.life) * (i / between > n - 1 ? 0 : 1);
+        for (const [side, key] of [[0, "base"], [1, "tip"]]) {
+          const v = (at + side) * 3, w = (at + side) * 4;
+          this.xyz[v] = curve(a[key].x, b[key].x, c[key].x, d[key].x, t);
+          this.xyz[v + 1] = curve(a[key].y, b[key].y, c[key].y, d[key].y, t);
+          this.xyz[v + 2] = curve(a[key].z, b[key].z, c[key].z, d[key].z, t);
+          // White-hot along the edge, the hero's own colour towards the hand.
+          const hot = side ? 0.55 : 0;
+          this.tone[w] = slot.tint.r + (1 - slot.tint.r) * hot;
+          this.tone[w + 1] = slot.tint.g + (1 - slot.tint.g) * hot;
+          this.tone[w + 2] = slot.tint.b + (1 - slot.tint.b) * hot;
+          this.tone[w + 3] = side ? Math.min(1, fade * fade * 0.8 * slot.power) : 0;
+        }
+      }
+    }
+    if (!any && !this.mesh.visible) return;
+    this.mesh.visible = any;
+    this.geometry.attributes.position.needsUpdate = this.geometry.attributes.tone.needsUpdate = true;
+  }
+  clear() { for (const slot of this.slots) { slot.owner = null; slot.points.length = 0; } this.mesh.visible = false; }
+  dispose() { this.mesh.removeFromParent(); this.geometry.dispose(); this.mesh.material.dispose(); }
+}
+const curve = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 
 // ------------------------------------------------------------- ally bond aura
 function columnGeometry() {

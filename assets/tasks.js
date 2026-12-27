@@ -6,6 +6,7 @@ import {R as Vec} from "./three-runtime.js";
 import {en} from "./locale.js";
 import {batch,materials} from "./trail-world.js";
 import {strain} from "./duels.js";
+import {arenaSpread} from "./arena.js";
 import {chainBreak} from "./freed.js";
 
 const k=Math.SQRT1_2,tau=Math.PI*2,say=(ar,eng)=>en?eng:ar;
@@ -316,7 +317,7 @@ export function arenaTick(g,dt){
   }
   if(a.t>=a.next){
    a.next=a.t+4.6;
-   if(raiders.length<maxShades){const w=a.cycle++*2.4,p=new Vec(m.p.x+Math.sin(w)*7.5,0,m.p.z+Math.cos(w)*7.5);g.clampPos(p,.8);const u=g.spawnEnemy("swarmer",p.x,p.z);u.raider=a.bait;u.stagger=.8;g.vfx.ring(u.pos,u.accent,.2,1.6,.5)}
+   if(raiders.length<maxShades){const w=a.cycle++*2.4,p=new Vec(m.p.x+Math.sin(w)*7.5*arenaSpread,0,m.p.z+Math.cos(w)*7.5*arenaSpread);g.clampPos(p,.8);const u=g.spawnEnemy("swarmer",p.x,p.z);u.raider=a.bait;u.stagger=.8;g.vfx.ring(u.pos,u.accent,.2,1.6,.5)}
   }
   if(a.life>0){
    const biting=raiders.filter(e=>e.pos.distanceTo(m.p)<2.3).length;
