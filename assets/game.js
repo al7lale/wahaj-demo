@@ -28,7 +28,8 @@ import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
 import { arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { secondSkills, castSecond } from "./second.js";
-import { adorn, flourish, tendFinery } from "./finery.js";
+import { adorn, flourish, tendFinery, refit } from "./finery.js";
+import { weaponSeat } from "./seats.js";
 import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
 import { potionBelt } from "./belt.js";
@@ -51,6 +52,7 @@ import {setupPanels} from "./player-panel.js";
 import {guestProfile,cleanName} from "./guest-save.js";
 import {bindHomeBoard,noteRun} from "./home-board.js";
 import {bindGuide,wantsGuide} from "./guide.js";
+import {conductor,trackFor,hold} from "./music.js";
 import { setupLobby } from "./lobby.js";
 const preferences = {
   ...tuningDefaults,
@@ -144,8 +146,7 @@ function a_() {
     ((nn = new s()),
       (Xn = nn.createGain()),
       (Xn.gain.value = Ti ? 0 : preferences.master / 200),
-      Xn.connect(masterChain(nn)),
-      (musicTime = nn.currentTime));
+      Xn.connect(masterChain(nn)));
   } catch {
     nn = null;
   }
@@ -191,10 +192,10 @@ function l_() {
     localStorage.getItem("wahaj-mute") === "1" && il(!0);
   } catch {}
 }
-function en(s, e, t, n, i, r = "bandpass", o = 0, level=preferences.effectsLevel) {
+function en(s, e, t, n, i, r = "bandpass", o = 0, level=preferences.effectsLevel, out=Xn) {
   i *= level/100;
   const a = nn,
-    l = Xn;
+    l = out;
   if (!a || !l) return;
   if (!vr) {
     vr = a.createBuffer(1, a.sampleRate, a.sampleRate);
@@ -217,11 +218,12 @@ function en(s, e, t, n, i, r = "bandpass", o = 0, level=preferences.effectsLevel
     u.connect(l),
     c.start(d, Math.random() * 0.4),
     c.stop(d + s + 0.05));
+  if (l !== Xn) hold(l, c, u);
 }
-function xt(s, e, t, n, i, r = 0, level=preferences.effectsLevel) {
+function xt(s, e, t, n, i, r = 0, level=preferences.effectsLevel, out=Xn) {
   i *= level/100;
   const o = nn,
-    a = Xn;
+    a = out;
   if (!o || !a) return;
   const l = o.createOscillator();
   l.type = n;
@@ -236,6 +238,7 @@ function xt(s, e, t, n, i, r = 0, level=preferences.effectsLevel) {
     c.connect(a),
     l.start(h),
     l.stop(h + s + 0.05));
+  if (a !== Xn) hold(a, l, c);
 }
 // A pair of detuned vocal folds, filtered into vowel bands. Keep voices on the mute bus.
 function bossVoice(defeated, wave) {
@@ -284,36 +287,44 @@ function bossVoice(defeated, wave) {
     en(duration, 1300, 290, 1.2, 0.08, "bandpass", delay);
   }
 }
+// Paused here, or held by the host's pause.
+const halted = game => game.paused || !!game.party?.frozen;
 // Short adaptive Hijaz phrases. Schedule against the audio clock to avoid frame jitter.
 let airTime=0;
 function ambience(game) {
-  if(!nn || Ti || game.paused || game.mode!=="playing" || nn.currentTime<airTime || !preferences.ambience)return;
+  if(!nn || Ti || halted(game) || game.mode!=="playing" || nn.currentTime<airTime || !preferences.ambience)return;
   const [a,b,interval]=({gold:[450,250,2.7],snow:[1100,380,2.3],volcano:[120,56,1.35],forest:[760,1540,2.1],desert:[300,860,3.2],sky:[850,1700,3],castle:[140,350,3.7],ocean:[270,100,2],cavern:[1540,1950,2.2],cosmic:[700,80,4]})[game.realm]||[170,280,3];
   en(interval,a,b,1.6,.075,"bandpass",0,preferences.ambience);
   if(game.realm==="forest")xt(.24,1350,1840,"sine",.026,.5,preferences.ambience);
   airTime=nn.currentTime+interval;
 }
-let musicTime = 0,
-  beat = 0;
 const melody = [0, 7, 12, 13, 16, 13, 12, 7, 8, 7, 5, 4, 1, 4, 1, 0];
-function score(game) {
-  if (!nn || Ti || !preferences.music || game.paused || game.mode !== "playing" || nn.state !== "running")
-    return;
-  const intense = game.phase === "boss" || game.stormT > 0;
-  const period = intense ? 0.22 : 0.32;
-  if (musicTime < nn.currentTime) musicTime = nn.currentTime;
-  while (musicTime < nn.currentTime + 0.09) {
-    const delay = musicTime - nn.currentTime;
+let maestro, scored;
+// One round step. The boss theme lives in music.js.
+function roundStep(beat, delay, out) {
+    const game = scored, intense = game.stormT > 0, period = intense ? 0.22 : 0.32;
     const root = game.eclipseOn ? 98 : game.realm === "snow" ? 130.81 : 110;
     const pitch = root * 2 ** (melody[beat % 16] / 12);
-    if (beat % 2 === 0 || intense) xt(0.54, pitch * 2, pitch * 1.995, "triangle", 0.064, delay, preferences.musicLevel);
+    if (beat % 2 === 0 || intense) xt(0.54, pitch * 2, pitch * 1.995, "triangle", 0.064, delay, preferences.musicLevel, out);
     if (beat % 4 === 0) {
-      xt(1.38, root / 2, root / 2, "sine", 0.12, delay, preferences.musicLevel);
-      xt(0.19, 132, 44, "sine", 0.19, delay, preferences.musicLevel);
-    } else if (intense && beat % 2 === 1) en(0.075, 850, 260, 0.8, 0.064, "bandpass", delay, preferences.musicLevel);
-    beat++;
-    musicTime += period;
-  }
+      xt(1.38, root / 2, root / 2, "sine", 0.12, delay, preferences.musicLevel, out);
+      xt(0.19, 132, 44, "sine", 0.19, delay, preferences.musicLevel, out);
+    } else if (intense && beat % 2 === 1) en(0.075, 850, 260, 0.8, 0.064, "bandpass", delay, preferences.musicLevel, out);
+    return period;
+}
+function score(game) {
+  scored = game;
+  if (!nn || Ti || !preferences.music || halted(game) || nn.state !== "running") return maestro?.hush();
+  maestro ??= conductor({
+    now: () => nn.currentTime,
+    bus() { const g = nn.createGain(); g.gain.value = 0; g.connect(Xn); return g; },
+    play([voice, time, from, to, level], delay, out) {
+      if (voice === "noise") en(time, from, to, 0.9, level, "bandpass", delay, preferences.musicLevel, out);
+      else xt(time, from, to, voice, level, delay, preferences.musicLevel, out);
+    },
+    round: roundStep,
+  });
+  maestro.play(trackFor(game));
 }
 function artSound(kind) {
   const notes = {
@@ -4309,7 +4320,7 @@ export class Wx {
     if(!h.customTrail && colors[this.account.state.tint])h.trail=new ie(colors[this.account.state.tint]);
     const glow=h.trail??h.accent;
     for(const hand of ["handslotr","handslotl"]){
-      const grip=h.rig.getObjectByName(hand)?.getObjectByName("chosen-weapon");
+      const grip=weaponSeat(h,hand);
       if(!grip)continue;
       for(let k=0;k<level;k++){
         const m=new ne(Kt.shard,Mn(glow,.85));m.material.userData.forged=true;
@@ -6430,6 +6441,10 @@ export class Wx {
     this.onZoom?.(t);
     return t;
   }
+  // The camera rig replaces this with the framing of the view in use.
+  resetZoom() {
+    return this.setZoom(1);
+  }
   backToTitle() {
     clearLoot(this);this.trial=null;
     endTrail(this);this.dawn=false;this.shard=null;this.reading=false;this.story=false;this.tower=false;
@@ -8344,6 +8359,7 @@ async function ev(s) {
     const radius=(fit.portrait?2.35:tall?4.8:4.1)*Math.max(1,s.height/s.width);
     cam.aspect=s.width/s.height;cam.fov=39;cam.updateProjectionMatrix();
     return {
+      refit:(id,values)=>refit(h,id,values),
       // `turn` moves the hero instead of the camera, so hats and glasses can be seen following the head.
       render(angle,dt,turn=0){
         h.yaw=turn;br(h,dt);Sr(h,0);At(h);boons.tendWares(h,studioTime+=dt,!preferences.motion);
@@ -8382,7 +8398,7 @@ async function ev(s) {
   const guide=bindGuide(a,()=>{
     // The guide replaces the longer camera window for a new player. Settings still has it.
     seenIntro=true;try{localStorage.setItem(cameraChoice,"1")}catch{}
-  },()=>{if(!Na.has("room"))ge("#start").click()});
+  },()=>{if(!Na.has("room"))ge("#start").click()},()=>ge("#dawn").click());
   const rooms = setupCoop(setupRooms(a, partyAPI(a), f, Mr), a, partyAPI(a), f, Mr);
   ge("#home").onclick = () => ge("#retitle").click();
   document.addEventListener("visibilitychange", () => {
@@ -8429,7 +8445,7 @@ async function ev(s) {
       const range = panel.querySelector("input");
       range.value = Math.round(100 / distance);
       panel.querySelector("output").textContent = range.value + "%";
-      panel.querySelector("button:last-child").textContent = english ? (saved?"Save":"Save failed") : saved ? "حفظ" : "تعذّر الحفظ";
+      panel.querySelector('[data-action="zoom-save"]').textContent = english ? (saved?"Save":"Save failed") : saved ? "حفظ" : "تعذّر الحفظ";
     }
     if (a.paused) redrawZoom = true;
     return saved;
@@ -8437,12 +8453,18 @@ async function ev(s) {
   a.onZoom(a.zoomUser);
   for (const panel of panels) {
     const range = panel.querySelector("input");
-    const [reset, save] = panel.querySelectorAll("button");
+    const action = name => panel.querySelector('[data-action="zoom-' + name + '"]');
+    const save = action("save"), resume = action("resume");
     range.oninput = () => {
       if (a.paused) pause.classList.add("adjusting");
       a.setZoom(100 / Number(range.value));
     };
-    reset.onclick = () => a.setZoom(1);
+    action("default").onclick = () => a.resetZoom();
+    // Every zoom change is already saved, so this only leaves the preview and plays on.
+    if (resume) resume.onclick = () => {
+      pause.classList.remove("adjusting");
+      ge("#resume").click();
+    };
     save.onclick = () => {
       if (a.onZoom(a.zoomUser)) save.textContent = english?"Saved ✓":"تم الحفظ ✓";
       pause.classList.remove("adjusting");
@@ -8583,6 +8605,8 @@ async function ev(s) {
     const Re = Math.min(0.1, (Z - H) / 1e3);
     if (((H = Z), !document.hidden)) {
       if(viewportDirty)ae();
+      // Also on the menu and while paused, where it falls silent.
+      score(a);
       if (a.mode === "title") {
         sampleStart = frames = 0;
         if (!a.booted) {
@@ -8608,7 +8632,6 @@ async function ev(s) {
       if (!a.paused && !a.inspecting) monitor(Z);
       else sampleStart = frames = 0;
       ambience(a);
-      score(a);
       const Be = view.relative(u.snapshot());
       Be.mute && (Mr(), Dc(), Vo());
       const X = a.paused ? 0 : Re;
@@ -9087,6 +9110,7 @@ function ov(s) {
     setWeapon: (t) => s.debugWeapon(t),
     arm: (t) => s.debugArm(t),
     zoom: s.zoomUser,
+    get music() { return maestro?.track || ""; },
     cam: s.camDist,
     setZoom: (t) => s.setZoom(t),
     rage: s.rageT,

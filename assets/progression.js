@@ -1,5 +1,5 @@
 import {openChests} from "./store-service.js";
-import {customize} from "./finery.js";
+import {customize,setFit,tidyFits} from "./finery.js";
 import {operate} from "./gear.js";
 import {openPick} from "./prizes.js";
 import {trade,tidy} from "./wares.js";
@@ -55,6 +55,7 @@ export function profile(storage,clock=dayNumber){
     // The same limits as the ember record, or a settled day would read back as unpaid.
     if(s.gift!==undefined&&!["day","streak","embers"].every(k=>count(s.gift?.[k])))delete s.gift;
     if(s.market!==undefined)s.market=tidy(s.market);
+    if(s.fits!==undefined)s.fits=tidyFits(s.fits,classes);
     s.weapon=Math.min(5,s.weapon);s.skill=Math.min(5,s.skill);
     return s;
   }
@@ -112,6 +113,8 @@ export function profile(storage,clock=dayNumber){
     customize(job,slot,id,price){
       return Object.hasOwn(classes,job)&&commit(s=>customize(s,job,slot,id,price));
     },
+    // Size and angle of a worn piece, for this hero only. null restores the original placement.
+    fit(job,id,values){return Object.hasOwn(classes,job)&&commit(s=>setFit(s,job,id,values))},
     openChests(job,request){return Object.hasOwn(classes,job)&&commit(s=>openChests(s,job,request))},
     gear(job,action){return Object.hasOwn(classes,job)&&commit(s=>operate(s,job,action))},
     pickChest(job,id){return Object.hasOwn(classes,job)&&commit(s=>openPick(s,job,id))},

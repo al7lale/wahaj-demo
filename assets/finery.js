@@ -1,4 +1,5 @@
 import {forge,fitHeadgear} from "./insignia.js";
+import {weaponSeat,cleanFit,isPlain,plainFit,seatFit,unseat} from "./seats.js";
 import {We as Standard,ne as Mesh,ie as Color,at as DoubleSide,De as Basic} from "./three-runtime.js";
 
 // Stable identifiers. Purchased once per profile, mixed independently on every hero.
@@ -44,6 +45,36 @@ export function customize(state,job,slot,id,price){
  }
  state.styles={...state.styles,[job]:{...state.styles?.[job],[slot]:id}};
  return true;
+}
+
+// How this hero wears one piece: size in percent, tilt and turn in degrees. Only looks change.
+export const wearable=id=>{const item=index.get(id);return !!item&&item.slot!=="flash"};
+export const fitOf=(state,job,id)=>wearable(id)?cleanFit(index.get(id).slot,Object.hasOwn(state.fits||{},job)?state.fits[job][id]:null):{...plainFit};
+export function tidyFits(raw,jobs){
+ const kept={};
+ if(raw&&typeof raw==="object")for(const job of Object.keys(raw)){
+  if(!Object.hasOwn(jobs,job)||!raw[job]||typeof raw[job]!=="object")continue;
+  for(const id of Object.keys(raw[job])){
+   if(!wearable(id))continue;
+   const fit=cleanFit(index.get(id).slot,raw[job][id]);
+   if(!isPlain(fit))(kept[job]??={})[id]=fit;
+  }
+ }
+ return kept;
+}
+// `raw` null puts the piece back where it was made to sit.
+export function setFit(state,job,id,raw){
+ if(!wearable(id))return false;
+ const mine={...state.fits?.[job]},fit=cleanFit(index.get(id).slot,raw);
+ if(isPlain(fit))delete mine[id];else mine[id]=fit;
+ state.fits={...state.fits,[job]:mine};
+ if(!Object.keys(mine).length)delete state.fits[job];
+ return true;
+}
+// Move a piece that is already on the hero, without building the hero again.
+export function refit(hero,id,fit){
+ const item=index.get(id);
+ if(wearable(id))for(const part of hero.finishing||[])if(part.name==="style-"+id)seatFit(part,item.slot,cleanFit(item.slot,fit),hero.job==="shadow");
 }
 
 const meshes=new Map(),gold=0xffd879,white=0xfcfeff;
@@ -178,7 +209,7 @@ function clearTwinkles(hero){
 }
 // shine: play the equip sparkle. Used by the fitting room, never at the start of a battle.
 export function adorn(hero,state,preview,shine=false){
- for(const part of hero.finishing||[]){part.removeFromParent();part.material.dispose()}
+ for(const part of hero.finishing||[]){unseat(part);part.material.dispose()}
  clearTwinkles(hero);
  hero.finishing=[];hero.customTrail=null;hero.nextStyleFx=0;hero.sway=null;hero.shineT=0;
  const chosen=slot=>index.get(preview?.slot===slot?preview.id:worn(state,hero.job,slot));
@@ -194,8 +225,7 @@ export function adorn(hero,state,preview,shine=false){
      if(!preview)continue;
    }
    for(const mount of socket[slot]){
-     let bone=hero.rig.getObjectByName(mount);
-     if(slot==="blade")bone=bone?.getObjectByName("chosen-weapon");
+     const bone=slot==="blade"?weaponSeat(hero,mount):hero.rig.getObjectByName(mount);
      if(!bone)continue;
      const material=new Standard({vertexColors:true,side:DoubleSide,metalness:.18,roughness:slot==="lens"?.24:.46,
        emissive:item.trim,emissiveIntensity:slot==="flash"?.53:slot==="lens"?.04:.1});
@@ -210,6 +240,7 @@ export function adorn(hero,state,preview,shine=false){
      part.scale.setScalar(size);
      part.userData.rest={slot,size,y:part.position.y,x:part.rotation.x,glow:material.emissiveIntensity};
      bone.add(part);hero.finishing.push(part);
+     if(wearable(id))seatFit(part,slot,fitOf(state,hero.job,id),hero.job==="shadow");
      if(shine&&preview?.slot===slot){
        hero.shineT=.8;
        const wide=slot==="hat"||slot==="lens"?.62:slot==="flash"?.9:.3,up=slot==="hat"?.95:slot==="lens"?.42:slot==="blade"?.4:0;

@@ -19,10 +19,10 @@ const dir=process.env.GUEST_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+"
   const words=[];
   for(let i=0;i<3;i++){
    words.push(await p.textContent("#guide-word"));await p.waitForTimeout(150);await shot(p,tag+"-guide"+(i+1));
-   const out=await p.evaluate(()=>[...document.querySelectorAll("#quick-guide,#quick-guide button,#guide-stage svg:not(svg svg),#guide-word,#guide-stage figcaption")].filter(e=>{const r=e.getBoundingClientRect(),b=document.querySelector("#quick-guide").getBoundingClientRect();return r.left<b.left-1||r.right>b.right+1||r.top<b.top-1||r.bottom>b.bottom+1||r.top<0||r.bottom>innerHeight}).map(e=>e.id||e.tagName));
+   const out=await p.evaluate(()=>[...document.querySelectorAll("#quick-guide,#quick-guide button,#guide-stage svg:not(svg svg),#guide-word,#guide-stage figcaption")].filter(e=>e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect(),b=document.querySelector("#quick-guide").getBoundingClientRect();return r.left<b.left-1||r.right>b.right+1||r.top<b.top-1||r.bottom>b.bottom+1||r.top<0||r.bottom>innerHeight}).map(e=>e.id||e.tagName));
    assert.deepEqual(out,[],tag+" step "+(i+1));if(i<2)await p.tap("#guide-next");
   }
-  assert.deepEqual(words,ar?["تحرّك","اضرب","اهزم الزعيم"]:["Move","Attack","Beat the boss"]);
+  assert.deepEqual(words,ar?["تحرّك","اضرب","حرّر الحارس"]:["Move","Attack","Free the guardian"]);
   await p.tap("#guide-next");await p.waitForSelector("body.playing #btn-light");
   assert.ok(!await p.isVisible("#view-welcome"),"nothing stands between the guide and the fight");
   const [main,spare]=await stored(p);assert.deepEqual(main,spare);assert.equal(main.guide,true);assert.match(main.ref,/^#WHJ-[A-Z0-9]{4}$/);
@@ -61,12 +61,17 @@ const dir=process.env.GUEST_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+"
   if(cut)await (await p.context().newCDPSession(p)).send("Emulation.setSafeAreaInsetsOverride",{insets:cut});
   await p.goto(url+"?debug=1&lang="+lang);await ready(p);
   await p.evaluate(()=>{for(const k of ["wahaj-guest-v1","wahaj-guest-v1-backup"]){const g=JSON.parse(localStorage[k]);Object.assign(g,{name:"Mighty Falcon 42",solo:{round:9,kills:1},team:{round:5,kills:1}});localStorage[k]=JSON.stringify(g)}});
-  await p.reload();await ready(p);await p.waitForTimeout(200);await shot(p,lang+w+"x"+h+(cut?"-cut"+Object.values(cut).join("-"):""));
+  await p.reload();await ready(p);
+  // Short screens: also with a saved run, which adds a button.
+  if(h<360)await p.evaluate(run=>{document.getElementById("continue").hidden=!run},w!==640);
+  await p.waitForTimeout(200);await shot(p,lang+w+"x"+h+(cut?"-cut"+Object.values(cut).join("-"):""));
   const r=await p.evaluate(()=>{
    const box=e=>{const {left,top,right,bottom}=e.getBoundingClientRect();return {left,top,right,bottom,id:e.id||e.className}},all=s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent&&!e.hidden).map(box);
    const panel=document.getElementById("home-board"),b=box(panel),hit=o=>o.left<b.right-1&&o.right>b.left+1&&o.top<b.bottom-1&&o.bottom>b.top+1;
    const inside=[...panel.querySelectorAll("header>*,h3,li,li>*")].filter(e=>e.offsetParent).map(box);
-   return {b,touching:all(".menu-tile,#classes,#details,.play-options button,.lobby nav button,.lobby>header").filter(hit).map(o=>o.id),
+   // Where the menu scrolls, only the part of a button inside it is on the screen.
+   const menu=document.querySelector("#title .extras"),edge=getComputedStyle(menu).overflowY==="auto"&&innerWidth>innerHeight?menu.getBoundingClientRect().bottom:Infinity;
+   return {b,edge,touching:all(".menu-tile,#classes,#details,.play-options button,.lobby nav button,.lobby>header").map(o=>o.id&&document.getElementById(o.id)?.closest(".extras")?{...o,bottom:Math.min(o.bottom,edge)}:o).filter(hit).map(o=>o.id),
     spill:inside.filter(o=>o.left<b.left||o.right>b.right||o.top<b.top||o.bottom>b.bottom).map(o=>o.id),
     columns:all(".home-lane"),mine:panel.querySelectorAll(".mine").length,rows:all(".home-lane li").length,tiles:all(".menu-tile").map(o=>o.bottom-o.top)};
   });
@@ -80,13 +85,27 @@ const dir=process.env.GUEST_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+"
   assert.ok(r.b.left>=0&&r.b.right<=w,at);if(h>=600||w>h)assert.ok(r.b.bottom<=h,at+" "+r.b.bottom);
   const [one,two]=r.columns;assert.ok(Math.abs(one.top-two.top)<1&&(one.right<=two.left||two.right<=one.left),at+" side by side");
   assert.ok(r.tiles.every(t=>t>=44),at);
+  if(h<360){
+   assert.ok(r.edge<=r.b.top,at+" menu ends above the leaderboard");
+   const over=await p.evaluate(()=>{
+    const menu=document.querySelector("#title .extras"),tiles=[...menu.querySelectorAll(".menu-tile")].filter(e=>e.offsetParent),bad=[];
+    const top=(e,r=e.getBoundingClientRect())=>e.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2));
+    const boxes=tiles.map(e=>[e.id,e.getBoundingClientRect()]);
+    boxes.forEach(([a,x],i)=>boxes.slice(i+1).forEach(([b,y])=>{if(x.left<y.right-1&&x.right>y.left+1&&x.top<y.bottom-1&&x.bottom>y.top+1)bad.push(a+" over "+b)}));
+    for(const id of ["dawn","next-hero","continue"]){const e=document.getElementById(id);if(e.offsetParent&&!top(e))bad.push(id+" not in sight at first")}
+    for(const y of [0,1e4]){menu.scrollTop=y;if(!top(document.getElementById("guest-edit")))bad.push("pencil covered")}
+    for(const e of tiles){e.scrollIntoView({block:"nearest"});if(!top(e))bad.push(e.id+" out of reach")}
+    menu.scrollTop=0;return bad;
+   });
+   assert.deepEqual(over,[],at);
+  }
   // The warrior's face and chest end at 58% of the height, where the picture starts to fade.
   if(w>h&&h>610)assert.ok(r.b.top>=.58*h,at);
   await p.context().close();
  };
  try{
   await Promise.all([firstVisit("ar",844,390),firstVisit("en",390,844),firstVisit("ar",1280,800)]);
-  const screens=[[1280,800],[1440,900],[960,540],[390,844],[1280,720],[844,390],[1024,768],[1180,820],[1920,1080],[360,640],[768,1024],[667,375]].flatMap(([w,h])=>["ar","en"].map(l=>[l,w,h]));
+  const screens=[[1280,800],[1440,900],[960,540],[390,844],[1280,720],[844,390],[1024,768],[1180,820],[1920,1080],[360,640],[768,1024],[667,375],[568,320],[640,340],[740,359]].flatMap(([w,h])=>["ar","en"].map(l=>[l,w,h]));
   while(screens.length)await Promise.all(screens.splice(0,4).map(s=>place(...s)));
   const cuts=[[1280,800],[960,540],[1180,820],[844,390]].flatMap(([w,h])=>[{top:0,left:48,right:0},{top:40,left:48,right:48}].flatMap(c=>["ar","en"].map(l=>[l,w,h,c])));
   while(cuts.length)await Promise.all(cuts.splice(0,4).map(s=>place(...s)));

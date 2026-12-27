@@ -8,7 +8,7 @@ import {sheet} from "./wares.js";
 import {en,tr} from "./locale.js";
 import {boost,dressCard,chip} from "./boost-art.js";
 import {rich} from "./chest-art.js";
-import {dressMenu,tile,bindUnlock} from "./menu.js";
+import {dressMenu,tile,bindUnlock,bindHome} from "./menu.js";
 import {heroFace} from "./portraits.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
 import { dayNumber, claimGift, settleGift, giftOwed, daily, costume, icon } from "./journey.js";
@@ -110,6 +110,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     get("classes").append(card);
   }
   select(Object.hasOwn(classes, preferences.job) && available(game,preferences.job) ? preferences.job : "warrior");
+  bindHome(game,classes);
   function gifts() {
     // Embers from a gift whose second write was refused are paid as soon as the device saves again.
     settleGift(state,game.account,saveProgress);
@@ -180,6 +181,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   function redraw() {
     game.account.refresh();
     game.paintHome?.();
+    game.paintSun();
+    game.paintNext();
     for(const card of get("classes").children){
       const id=card.dataset.key;
       card.classList.toggle("locked",!available(game,id));

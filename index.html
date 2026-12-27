@@ -213,7 +213,7 @@
         <section class="zoom-panel">
           <label for="pause-zoom">تقريب الحلبة <output>100%</output></label>
           <div class="zoom-track" dir="ltr"><span dir="auto">تبعيد</span><input type="range" min="23" max="433" value="100" id="pause-zoom"><span dir="auto">تقريب</span></div>
-          <div><button type="button">افتراضي</button><button type="button">حفظ</button></div>
+          <div class="zoom-actions"><button type="button" data-action="zoom-default">افتراضي</button><button type="button" data-action="zoom-resume" class="zoom-go">متابعة اللعب</button><button type="button" data-action="zoom-save">حفظ</button></div>
         </section>
         <button type="button" id="layout-open">توزيع الأزرار</button>
         <button id="route-pause" hidden>✦ الغنائم والعتاد</button>
@@ -243,7 +243,7 @@
 
     <progress id="model-progress" aria-label="تحميل المجسمات" value="0" max="10"></progress>
     <main id="title" class="on">
-      <div class="extras">
+      <div class="menu-room"><div class="extras">
         <button type="button" id="dawn">طور القصّة</button>
         <button type="button" id="power-mode">القوة والتحدي</button>
         <button type="button" id="tower">برج الزعماء</button>
@@ -256,7 +256,8 @@
         <button type="button" id="open-gifts">هدية اليوم</button>
         <button type="button" id="open-league">نتائجي</button>
         <button type="button" id="continue" hidden></button>
-      </div>
+        <button type="button" id="next-hero" hidden></button>
+      </div></div>
       <dialog id="chronicle" aria-labelledby="chron-name">
           <h2 id="chron-name"></h2><p id="chron-speech"></p><p id="chron-goal"></p><div id="chron-actions"></div>
         </dialog>
@@ -267,7 +268,9 @@
         <nav id="market-tabs"></nav>
         <div id="bazaar">
           <aside id="fit"><h3></h3><div id="fit-stage"><canvas id="fitting" width="360" height="360"></canvas>
+            <button type="button" id="fit-tune" hidden></button>
             <button type="button" id="turn-fit">تدوير</button></div>
+            <div id="fit-tools" hidden></div>
             <dl id="fit-stats" hidden></dl>
           </aside>
           <div id="stall"><nav id="fashion-tabs"></nav><section id="shelves"></section></div>
@@ -445,7 +448,7 @@
         <section class="zoom-panel">
           <label for="menu-zoom">تقريب الحلبة <output>100%</output></label>
           <div class="zoom-track" dir="ltr"><span dir="auto">تبعيد</span><input type="range" min="23" max="433" value="100" id="menu-zoom"><span dir="auto">تقريب</span></div>
-          <div><button type="button">افتراضي</button><button type="button">حفظ</button></div>
+          <div><button type="button" data-action="zoom-default">افتراضي</button><button type="button" data-action="zoom-save">حفظ</button></div>
         </section>
         <label class="setting"
           >جودة الرسم<select id="quality">

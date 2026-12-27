@@ -3,7 +3,8 @@
 import {wardrobe,costume} from "./journey.js";
 import {available,quests,prices,dailyCoins} from "./progression.js";
 import {classes} from "./embers.js";
-import {catalog,ranges,worn} from "./finery.js";
+import {catalog,ranges,worn,wearable,fitOf} from "./finery.js";
+import {fitRules,fitSteps,cleanFit,isPlain} from "./seats.js";
 import {wares,ware,rarities,sheet,wearOf,fitted,removed,isWorn,deals,dealPrice,stockLimit,rerollLimit,rerollPrice} from "./wares.js";
 import {wareIcon,forgeIcon,garmentIcon,styleRarity,glyph,coin,gem} from "./ware-art.js";
 import {chestArt,chestKind,rich} from "./chest-art.js";
@@ -37,6 +38,7 @@ export function setupMarket(game,redraw){
   const get=id=>document.getElementById(id),dialog=get("market"),wallet=game.account;
   const main=get("shelves"),message=get("receipt"),canvas=get("fitting"),rail=get("market-tabs");
   const calm=()=>globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  let studio,frame=0,last=0,angle=.35,idle=0;
   let tab="style",slot="suit",front=true,previewId=0,detail="",picked=null,prize=null,noteTimer;
   const saved=txt("تعذر الحفظ. لم يتم الخصم.","Save failed. No coins spent.");
 
@@ -62,6 +64,55 @@ export function setupMarket(game,redraw){
   }
   get("closet").onclick=()=>open(tab==="quests"?"style":"quests");
 
+  // -------------------------------------------- size and angle of a worn piece
+  // Looks only, kept per hero and piece. Each tap is saved at once, so leaving never loses it.
+  const board=get("bazaar"),tune=get("fit-tune"),tools=get("fit-tools"),rows={};
+  let tuning=false;
+  tune.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg><span></span>';
+  tune.querySelector("span").textContent=txt("تخصيص","Customize");
+  const fit=()=>fitOf(wallet.state,game.discipline,detail);
+  const limits=key=>{const rule=fitRules[slot];return key==="size"?[70,140]:key==="tilt"?rule.tilt:[-rule.turn,rule.turn]};
+  for(const [key,ar,eng] of [["size","الحجم","Size"],["tilt","الميل","Tilt"],["turn","الدوران","Rotate"]]){
+    const line=el(tools,"div","fit-row");line.dataset.fit=key;el(line,"span","",txt(ar,eng));
+    const nudge=sign=>{
+      const b=el(line,"button","",sign<0?"−":"+");b.type="button";b.dataset.step=sign;
+      b.setAttribute("aria-label",(key==="size"?sign<0?txt("تصغير","Smaller"):txt("تكبير","Bigger"):txt(ar,eng)+(sign<0?" −":" +")));
+      b.onclick=()=>{const now=fit();keepFit({...now,[key]:now[key]+sign*fitSteps[key]})};return b;
+    };
+    const less=nudge(-1),value=el(line,"output");value.dir="ltr";
+    rows[key]={less,value,more:nudge(1)};
+  }
+  const ends=el(tools,"div","fit-done"),original=el(ends,"button","",txt("افتراضي","Default")),done=el(ends,"button","",txt("تم","Done"));
+  original.type=done.type="button";original.id="fit-default";done.id="fit-close";
+  original.onclick=()=>keepFit(null);
+  done.onclick=()=>tuneMode(false);
+  tune.onclick=()=>tuneMode(true);
+  function drawFit(){
+    const now=fit();original.disabled=isPlain(now);
+    for(const [key,line] of Object.entries(rows)){
+      const [low,high]=limits(key);
+      line.value.textContent=now[key]+(key==="size"?"%":"°");line.less.disabled=now[key]<=low;line.more.disabled=now[key]>=high;
+    }
+  }
+  function keepFit(values){
+    if(!wallet.fit(game.discipline,detail,values&&cleanFit(slot,values))){say(txt("تعذر الحفظ","Could not save"),true);return}
+    studio?.refit(detail,fit());studio?.render(angle,.03);drawFit();
+    game.tone?.(.05,values?700:520,values?860:780,"sine",.04);
+  }
+  function tuneMode(on){
+    tuning=on&&tab==="style"&&wearable(detail);
+    board.classList.toggle("tuning",tuning);tools.hidden=!tuning;tune.hidden=tuning||tab!=="style"||!wearable(detail);
+    if(tuning){drawFit();idle=0;angle=front?.3:.3+Math.PI}
+  }
+  // Drag the picture to look around the hero.
+  // The preview loop draws the newest angle once per screen frame, however many moves arrive in between.
+  let grip=null,dragged=false;
+  canvas.addEventListener("pointerdown",e=>{if(e.button===0&&!grip){grip={id:e.pointerId,x:e.clientX};canvas.setPointerCapture?.(e.pointerId)}});
+  canvas.addEventListener("pointermove",e=>{if(grip?.id!==e.pointerId||!studio)return;angle-=(e.clientX-grip.x)*.012;grip.x=e.clientX;dragged=true});
+  for(const end of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(end,e=>{if(grip?.id===e.pointerId)grip=null});
+  // Back leaves the adjustment first, then the shop.
+  dialog.addEventListener("cancel",e=>{if(tuning){e.preventDefault();tuneMode(false)}});
+
   function open(key){
     tab=key;front=true;picked=null;prize=null;say("");
     previewId=wallet.equipped(game.discipline,game.progress);
@@ -73,8 +124,7 @@ export function setupMarket(game,redraw){
   }
 
   // -------------------------------------------------------- hero preview
-  let studio,frame=0,last=0,angle=.35,idle=0;
-  function stop(){cancelAnimationFrame(frame);frame=0;studio?.dispose();studio=null}
+  function stop(){cancelAnimationFrame(frame);frame=0;dragged=false;studio?.dispose();studio=null}
   // fit: a costume or accessory being tried on. The hero stays put and looks around instead of spinning.
   function stage(wear,fit){
     stop();
@@ -83,19 +133,19 @@ export function setupMarket(game,redraw){
     last=performance.now();studio.render(angle,.03);
     const spin=now=>{
       if(!dialog.open||!studio)return stop();
-      if(now-last>=48){
-        const dt=Math.min(.1,(now-last)/1000);last=now;
+      if(dragged||now-last>=48){
+        const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;dragged=false;
         // Leave the renderer alone while another window covers the market.
         if(!document.querySelector("#armory[open],#chests[open]")){
-          if(!calm()){if(fit)idle+=dt;else angle+=dt*.45}
-          studio.render(angle,dt,fit?Math.sin(idle*1.4)*.34:0);
+          if(!calm()&&!tuning&&!grip){if(fit)idle+=dt;else angle+=dt*.45}
+          studio.render(angle,dt,fit&&!tuning?Math.sin(idle*1.4)*.34:0);
         }
       }
       frame=requestAnimationFrame(spin);
     };
     frame=requestAnimationFrame(spin);
   }
-  dialog.addEventListener("close",()=>{stop();say("");dialog.querySelector(".fanfare")?.remove()});
+  dialog.addEventListener("close",()=>{stop();tuneMode(false);say("");dialog.querySelector(".fanfare")?.remove()});
   // Chests and gear can open over the market and change gold, bags and equipped pieces.
   for(const id of ["chests","armory"])get(id).addEventListener("close",()=>{
     if(dialog.open&&!document.querySelector("#armory[open],#chests[open]"))paint();
@@ -108,6 +158,7 @@ export function setupMarket(game,redraw){
     for(const card of main.querySelectorAll(".look"))card.classList.toggle("preview",card.dataset.style===id);
     title(classes[game.discipline].name+" · "+(style?label(style):txt("الأصل","Original")));turnLabel();
     stage(undefined,{finishing:{slot,id},portrait:slot==="lens"||slot==="hat"});
+    tuneMode(tuning);
   }
   function show(id){
     previewId=id;
@@ -447,6 +498,7 @@ export function setupMarket(game,redraw){
     for(const button of bar.children)button.setAttribute("aria-pressed",String(slot===button.dataset.slot));
     main.replaceChildren();
     if(tab==="quests")stop();
+    detail="";tuneMode(false);
     sections[tab]();
     main.scrollTop=keep;
   }

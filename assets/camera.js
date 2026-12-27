@@ -2,9 +2,13 @@ import {R as Vec} from "./three-runtime.js";
 import {dangerLevel} from "./danger.js";
 import {createHands} from "./viewmodel.js";
 const modes=["classic","third","first"], start=Math.PI/4;
+// 100% on the zoom slider, per view. Saved zooms are measured from it, so it never moves.
+const unit={classic:13,third:6,first:0};
+// A fresh classic view stands further back: the hero and the ground around them fit at once.
+export const wideView=17.5;
 const defaults=mode=>({
   yaw:start, angle:mode==="classic"?40:mode==="third"?17:8,
-  distance:mode==="classic"?13:mode==="third"?6:0, locked:true,
+  distance:mode==="classic"?wideView:unit[mode], locked:true,
   fov:mode==="classic"?40:mode==="third"?58:72, horizontal:1,vertical:1,
   invert:false, shoulder:.55, align:false, target:false, crosshair:true, shake:.4
 });
@@ -23,14 +27,19 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
       const v=store[id]?.[k];
       if(typeof v===typeof d[k] && (typeof v==="boolean"||Number.isFinite(v))) d[k]=v;
     }
-    if(!store[id] && id==="classic") d.distance*=game.zoomUser;
+    if(id==="classic"){
+      // A zoom kept by an old release, before this record existed.
+      if(!store[id]){if(game.zoomUser!==1)d.distance=unit.classic*game.zoomUser}
+      // The old untouched default was written down like a choice. Move it once to the wider one.
+      else if(!store.wide&&Math.abs(d.distance-unit.classic)<.001)d.distance=wideView;
+    }
     d.distance=id==="first"?0:clamp(d.distance,3,26);
     d.fov=clamp(d.fov,30,105);
   }
   let p=data[mode];
   function save(){
     clearTimeout(timer);
-    try{localStorage.setItem(key,JSON.stringify({...data,mode,lang,siteLang:document.documentElement.lang}))}catch{}
+    try{localStorage.setItem(key,JSON.stringify({...data,mode,wide:1,lang,siteLang:document.documentElement.lang}))}catch{}
   }
   const angleMin=()=>mode==="classic"?18:mode==="third"?0:-70;
   const active=()=>game.mode==="playing"&&!game.paused&&!game.inspecting&&!dialog.open;
@@ -71,7 +80,7 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
       else {el.value=p[k];el.nextElementSibling.value=+p[k].toFixed(2)}
     }
     if(!first){
-      game.zoomUser=p.distance/defaults(mode).distance;
+      game.zoomUser=p.distance/unit[mode];
       game.onZoom(game.zoomUser);
     }
     dirty=true;
@@ -146,11 +155,12 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
   get("view-close").onclick=()=>dialog.close();
   game.setZoom=value=>{
     if(mode!=="first"){
-      p.distance=clamp(value*defaults(mode).distance,3,26);
+      p.distance=clamp(value*unit[mode],3,26);
       sync();save();
     }
     return game.zoomUser;
   };
+  game.resetZoom=()=>mode==="first"?game.zoomUser:game.setZoom(defaults(mode).distance/unit[mode]);
   build();
   const stop=e=>{
     pointers.delete(e.pointerId);

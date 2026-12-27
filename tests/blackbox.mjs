@@ -77,7 +77,7 @@ test("all hero weapons mount, both blades follow sockets, online kit values matc
    assert.ok(g.account.gear(job,{type:"equip",id}));
    g.startPractice(job,true);
    const h=g.active(),fx=h.gearMeshes.filter(m=>m.name==="gear-4");
-   assert.ok(fx.length>=1,job);assert.ok(fx.every(x=>x.parent.name==="chosen-weapon"));
+   assert.ok(fx.length>=1,job);assert.ok(fx.every(x=>x.parent.name==="weapon-seat"&&x.parent.parent.parent.name==="chosen-weapon"));
    if(job==="falcon")assert.equal(fx.length,2);
    assert.ok(h.bonus.atk>=.14);assert.ok(h.gearMeshes.some(m=>m.name==="gear-mythic-aura"));
    assert.equal(readKit(packKit(g)).power,h.bonus.score);

@@ -5,6 +5,9 @@ import {en} from "./locale.js";
 export const isRoute=id=>/^power(1|11|21|31)$/.test(id);
 export const tierOf=n=>Math.min(3,Math.floor((n-1)/10));
 export const target=n=>[100,210,340,480][tierOf(n)]+(n<=30&&(n-1)%10>=5?50:0)+Math.max(0,n-31)*4;
+// Which Power Rounds end in a boss. Team clients only know the round number, so this never needs the round's setup.
+export const mainBoss=n=>n>0&&n%10===0,miniBoss=n=>n>=21&&n%10===5;
+export const bossRound=n=>mainBoss(n)||miniBoss(n);
 export const goal=n=>4+2*tierOf(n)+Math.floor(((n-1)%10)/3)+(n>5?1:0);
 // Keep tier anchors at 1, 11, 21, 31. Insert a second step halfway through each tier.
 export function combatSpec(n,r){
@@ -37,7 +40,7 @@ export function entry(g){
 export const teamSpec=allies=>allies>0?{mob:1+.7*allies,boss:1+1.05*allies,hit:1.18+.13*allies,quota:2*allies}:{mob:1,boss:1,hit:1,quota:0};
 export function spec(n,r){
  const tier=tierOf(n),extra=Math.min(2,Math.max(0,n-40)*.028);
- const main=n%10===0,mini=n>=21&&n%10===5;
+ const main=mainBoss(n),mini=miniBoss(n);
  const mod=n<=10?"":r<.18?"rush":r<.35?"double":"";
  return {tier,main,mini,mod,life:[1,1.75,2.95,4.9][tier]+extra,
    hit:[1,1.5,2.2,3.35][tier]+extra*.45,speed:[1,1.11,1.2,1.32][tier]*(mod==="rush"?1.14:1),

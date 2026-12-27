@@ -5,6 +5,8 @@ import {rich} from "./chest-art.js";
 import {available,prices} from "./progression.js";
 import {claimedDays} from "./journey.js";
 import {en} from "./locale.js";
+import {heroFace} from "./portraits.js";
+import {bindSun} from "./sun.js";
 
 const say=(ar,eng)=>en?eng:ar,by=id=>document.getElementById(id);
 const make=(parent,tag,cls="",text="")=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
@@ -60,6 +62,34 @@ export function unlockPlan(game,key){
  // A closed hero is never shown as finished: reaching a round is not the same as winning it.
  const have=Math.max(0,Math.min(available(game,key)?goal:goal-1,Math.floor(read(game))||0));
  return {icon,target,goal,have,text:say(ar,eng),mode:modeName(target),price:prices[key]||0};
+}
+// The closed hero the player is closest to. Equal progress goes to the shorter goal.
+export function nextHero(game){
+ let best=null;
+ for(const key of Object.keys(unlocks))if(!available(game,key)){
+  const plan=unlockPlan(game,key),near=plan.have/plan.goal;
+  if(!best||near>best.near||near===best.near&&plan.goal<best.plan.goal)best={key,plan,near};
+ }
+ return best&&{key:best.key,...best.plan};
+}
+// The sun over the Story button and the next hero to open, both redrawn with the menu.
+export function bindHome(game,classes){
+ bindSun(game,{classes,title:say(entries.dawn[2],entries.dawn[3])});
+ const btn=by("next-hero");btn.classList.add("menu-tile","hero-next");
+ game.paintNext=()=>{
+  const next=nextHero(game);
+  btn.hidden=!next;if(!next)return;
+  const name=classes[next.key].name;
+  btn.replaceChildren(heroFace(next.key));btn.dataset.job=next.key;btn.dataset.target=next.target;
+  const words=make(btn,"span","next-words");
+  make(words,"b","",name);
+  const goal=make(words,"span","next-goal");make(goal,"small","",say("البطل القادم","Next hero"));goal.append(next.text);
+  const line=make(words,"span","next-line"),meter=make(line,"span","next-meter");
+  make(meter,"i").style.width=100*next.have/next.goal+"%";make(line,"strong","",next.have+"/"+next.goal).dir="ltr";
+  btn.insertAdjacentHTML("beforeend",boost(next.icon));
+  btn.setAttribute("aria-label",say("البطل القادم: ","Next hero: ")+name+" · "+next.text+" · "+next.have+"/"+next.goal);
+  btn.onclick=()=>by(next.target).click();
+ };
 }
 export function bindUnlock(game,{classes,sigil,face,practice,bought}){
  const card=by("unlock-card"),close=by("lock-close"),goal=by("lock-goal"),icons=by("lock-icons");

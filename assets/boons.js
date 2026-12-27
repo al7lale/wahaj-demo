@@ -2,6 +2,7 @@
 // Solo only. Party and server rounds keep their own balance, and their heroes are left alone.
 import {wearOf,totals,ware} from "./wares.js";
 import {en} from "./locale.js";
+import {weaponShape} from "./seats.js";
 import {
   Et as Geometry, yt as Attribute, Yn as Shader, ne as Mesh, Qe as Group, ie as Color, R as Vec,
   at as DoubleSide, $t as Additive
@@ -102,7 +103,10 @@ function shellGeometry(hero,shape){
   const position=[],normals=[];
   shape.updateMatrixWorld(true);
   inverse.copy(shape.matrixWorld).invert();
-  shape.traverse(part=>{
+  // The weapon's own silhouette only. Ornaments change between heroes and saves, this shell is shared.
+  const own=[],collect=part=>{if(part.name==="weapon-seat")return;own.push(part);part.children.forEach(collect)};
+  collect(shape);
+  own.forEach(part=>{
     const g=part.isMesh&&part.geometry,pos=g?.attributes.position,nor=g?.attributes.normal;
     if(!pos||!nor||part.isSkinnedMesh)return;
     local.multiplyMatrices(inverse,part.matrixWorld);
@@ -152,7 +156,7 @@ export function dressWares(hero,wear){
   const weapon=ware(wear?.weapon),aura=ware(wear?.aura);
   if(weapon){
     for(const hand of ["handslotr","handslotl"]){
-      const shape=hero.rig.getObjectByName(hand)?.getObjectByName("chosen-weapon")?.children[0];
+      const shape=weaponShape(hero.rig.getObjectByName(hand)?.getObjectByName("chosen-weapon"));
       const geometry=shape&&shellGeometry(hero,shape);
       if(!geometry)continue;
       const glow=new Mesh(geometry,shellMaterial(weapon));

@@ -37,7 +37,7 @@ const { chromium }=require("playwright"),assert=require("node:assert/strict"),se
  for(const value of values){
  await p.tap("#btn-pause");await p.waitForSelector("#pause-zoom",{timeout:4000});await labels("pause",["تبعيد","تقريب"]);
  await p.fill("#pause-zoom",String(value));
- await p.tap("#pause .zoom-panel button:last-child");await p.tap("#resume");await check(mode,value);
+ await p.tap('#pause [data-action="zoom-save"]');await p.tap("#resume");await check(mode,value);
  }
  }
  await p.reload();await ready();await p.tap("#open-options");
