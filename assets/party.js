@@ -5,12 +5,16 @@ import { R as Vec, ie as Color } from "./three-runtime.js";
 import { missile, palette } from "./arts.js";
 import { teamSpec, botPressure } from "./rounds.js";
 import { telegraph, readWarning } from "./danger.js";
+import { available } from "./progression.js";
+import { bonds, shroud, validSlot } from "./shadow.js";
+import { en } from "./locale.js";
 const idle = () => ({ x: 0, y: 0, ult: -1 });
 const round = (value) => Math.round(value * 100) / 100;
 const point = (p) => [round(p.x), round(p.z)];
 const pos = ([x, z]) => new Vec(x, 0, z);
 const number = (v) => (Number.isFinite(v) ? v : 0);
 const jobs = new Set(Object.keys(classes));
+const orbTones = { foe: new Color("#edff69"), friend: new Color("#65dbff"), bonds: bonds.map((b) => new Color(b.accent)) };
 // Seconds a fallen player has to pick a teammate before the healthiest one is handed over.
 export const takeoverWait = 2.5;
 // One-off screen effects a controller keeps to itself, unless the player is the one steering it.
@@ -111,6 +115,7 @@ function unitView(unit) {
     art: unit.art,
     evolved: unit.evolved,
     ...(unit.enraged?{enraged:true}:{}),
+    ...(unit.team==="ally"&&validSlot(unit.shadowSlot)?{shadowSlot:unit.shadowSlot}:{}),
   };
 }
 function applyUnit(unit, view) {
@@ -142,9 +147,16 @@ function applyUnit(unit, view) {
   unit.art = view.art;
   unit.evolved = view.evolved;
   unit.team = view.team;
+  // An older host sends no slot. Its guardian still gets the look, in the first colour.
+  if (unit.kind === "enemy" && unit.enemyKind === "boss" && view.team === "ally") {
+    const slot = validSlot(view.shadowSlot) ? view.shadowSlot : 0;
+    if (unit.shadowSlot !== slot) shroud(unit, slot);
+  }
 }
 // Count the current round: the refill happens after winning, never on entry.
 export const roundsToHeal = wave => 5 - ((wave - 1) % 5);
+// With bots, the player's own fallen hero comes back only after a round whose number divides by five.
+export const returnRound = wave => Math.ceil(wave / 5) * 5;
 export class Party {
   survival = 0;
   spent = false;
@@ -157,6 +169,7 @@ export class Party {
     this.api = api;
     this.slot = slot;
     this.bots = !!bots && !slot && !replica && !game.authoritative;
+    this.closed = false;
     this.owned = new Map();
     this.marks = new Map();
     this.events = [];
@@ -232,12 +245,61 @@ export class Party {
   isHuman(player) {
     return !player.bot || player.index === this.steer;
   }
-  // Teammates the player may take over right now: only bots, only while their own hero is down.
+  // Offline with bots nobody picks the player's own hero up: it waits for the milestone round.
+  waits(player) {
+    return this.bots && player.index === this.slot && !player.hero.alive;
+  }
+  // Is anyone standing whom the player may move? Offline that is their own hero or a bot of a hero they own.
+  // Online every living player counts.
+  hasControllableSurvivor() {
+    return this.players.some((p) => p.hero.alive && (!this.bots || !p.bot || available(this.game, p.hero.job)));
+  }
+  // Nobody is left to play as. Any rescue under way stops here, so nothing brings the team back behind the end screen.
+  surrender() {
+    const locked = this.players.some((p) => p.hero.alive);
+    this.survival = 0;
+    for (const p of this.players) {
+      p.aid = 0;
+      p.helper = undefined;
+    }
+    this.letGo();
+    this.game.defeatHero(!locked ? "" : en ? "No unlocked hero left to control" : "لم يبقَ بطل مفتوح تتحكم به");
+  }
+  // The milestone round is won. Called right after its boss falls, or its last foe where it has no boss.
+  milestone() {
+    const player = this.players[this.slot], g = this.game;
+    if (!this.waits(player) || g.mode !== "playing" || g.phase !== "celebrate" || g.wave % 5) return false;
+    if (g.gauntlet && g.gauntlet.index + 1 < g.gauntlet.total) return false;
+    const near = (this.steer != null ? this.lead : this.players.find((p) => p.hero.alive))?.hero.pos;
+    this.letGo();
+    this.stand(player);
+    if (near) {
+      player.hero.pos.set(near.x + 1.2, 0, near.z);
+      g.clampPos(player.hero.pos, player.hero.radius);
+    }
+    g.snapCam = true;
+    g.vfx.ring(player.hero.pos, player.hero.accent, 0.2, 2.6, 0.5);
+    g.vfx.spawnText(player.hero.pos, en ? "Your hero is back!" : "عاد بطلك!", "dmg ally-join", 1.6, player.hero);
+    g.syncHud();
+    return true;
+  }
+  stand(player) {
+    const { hero, controller } = player;
+    this.game.resetHero(hero, true);
+    hero.iFrame = 1.6;
+    player.aid = 0;
+    player.rescued = false;
+    player.input = idle();
+    controller.buf = null;
+    controller.chainT = 0;
+    controller.chainStep = 0;
+  }
+  // Teammates the player may take over right now: only bots of heroes they own, only while their own hero is down.
   choices() {
     const g = this.game;
     this.free.length = 0;
     if (this.bots && g.mode === "playing" && g.phase !== "celebrate" && !this.players[this.slot].hero.alive)
-      for (const p of this.players) if (p.bot && p.hero.alive) this.free.push(p);
+      for (const p of this.players) if (p.bot && p.hero.alive && available(g, p.hero.job)) this.free.push(p);
     return this.free;
   }
   suggested(list = this.choices()) {
@@ -252,6 +314,7 @@ export class Party {
     this.steer = index;
     const { hero, controller } = next;
     hero.teammate = false;
+    hero.steered = true;
     if (!hero.swing && hero.anim !== "skill" && hero.anim !== "finisher") hero.hand = undefined;
     next.input = idle();
     controller.buf = null;
@@ -274,6 +337,7 @@ export class Party {
     const { hero, controller } = this.lead, g = this.game;
     this.feel();
     hero.teammate = true;
+    hero.steered = false;
     if (!hero.swing && hero.anim !== "skill" && hero.anim !== "finisher") hero.hand = undefined;
     this.lead.input = idle();
     controller.buf = null;
@@ -329,7 +393,7 @@ export class Party {
       h = player.hero,
       c = player.controller;
     const foe = g.nearestFoe(h.pos, 100);
-    const down = this.players.find((p) => !p.hero.alive && !p.rescued);
+    const down = this.players.find((p) => !p.hero.alive && !p.rescued && !this.waits(p));
     const medic =
       down &&
       this.players
@@ -374,6 +438,7 @@ export class Party {
     };
   }
   rescue(player, helper) {
+    if (this.waits(player)) return false;
     const h = player.hero;
     if (player.index === this.slot) this.letGo();
     this.game.resetHero(h, true);
@@ -387,14 +452,16 @@ export class Party {
     player.controller.chainStep = 0;
     helper.revives++;
     this.game.vfx.ring(h.pos, h.accent, 0.2, 2.2, 0.48);
+    return true;
   }
   aidTeam(dt) {
     const g = this.game;
     if (g.mode !== "playing" || g.phase === "celebrate") return;
+    if (this.bots && !this.hasControllableSurvivor()) return this.surrender();
     const up = this.players.filter((p) => p.hero.alive);
     if (!up.length) return;
-    const fallen = this.players.filter((p) => !p.hero.alive);
-    if (up.length === 1 && !this.spent) {
+    const fallen = this.players.filter((p) => !p.hero.alive && !this.waits(p));
+    if (up.length === 1 && fallen.length && !this.spent) {
       this.survival = Math.min(6, this.survival + dt);
       if (this.survival >= 5.9999) {
         this.spent = true;
@@ -433,12 +500,15 @@ export class Party {
         player.input = idle();
         continue;
       }
+      const cd = hero.cd, second = hero.secondCd || 0, storm = c.stormT;
       c.rageT = Math.max(0, c.rageT - real);
       c.tickUltimate(real);
       c.note(input, dt);
       c.updateHero(dt, input);
       c.pullVortex(dt);
       c.tickMeteors(dt);
+      // A bot that has just fired a skill or its ultimate says so once. The player's own casts already have their cues.
+      if (player.bot && player.index !== this.steer && (hero.cd > cd || (hero.secondCd || 0) > second || c.stormT > storm)) this.game.assistCue(hero);
       player.input = { x: input.x, y: input.y, lightHeld: input.lightHeld, ult: -1 };
     }
   }
@@ -464,13 +534,15 @@ export class Party {
   }
   finishRound(cleared) {
     const full = cleared > 0 && roundsToHeal(cleared) === 1;
-    this.revive(full);
+    this.revive(full, this.bots && !full);
     return full;
   }
-  revive(full = true) {
-    this.letGo();
+  // `wait` keeps the player's own fallen hero down, and the teammate they are playing in their hands.
+  revive(full = true, wait = false) {
+    const absent = wait && this.waits(this.players[this.slot]) ? this.players[this.slot] : null;
+    if (!absent || !this.lead.hero.alive) this.letGo();
     const up = this.players.filter((p) => p.hero.alive);
-    if (up.length === 1 && !this.spent) up[0].revives += this.players.length - 1;
+    if (up.length === 1 && !this.spent) up[0].revives += this.players.length - 1 - (absent ? 1 : 0);
     this.spent = false;
     this.survival = 0;
     for (const p of this.players) {
@@ -480,6 +552,12 @@ export class Party {
     }
     for (const player of this.players) {
       const h = player.hero;
+      if (player === absent) {
+        // The body does not follow the team into the next arena.
+        h.root.visible = false;
+        player.input = idle();
+        continue;
+      }
       if (!h.alive) {
         this.game.resetHero(h, true);
         // A downed teammate can rejoin, but field rescue still gives more health.
@@ -553,7 +631,8 @@ export class Party {
           round(t.t / t.dur),
           t.id,
         ]),
-      shots: g.projectiles.map((p) => [p.kind || "orb", point(p.pos), p.friendly]),
+      // A guardian's bolt adds its colour slot. Everything else keeps the three fields an older guest knows.
+      shots: g.projectiles.map((p) => [p.kind || "orb", point(p.pos), p.friendly, ...(p.friendly && validSlot(p.bond) ? [p.bond] : [])]),
       loot: [
         ...g.potions.map((p) => [p.kind, point(p.pos)]),
         ...g.drops.map((p) => ["legend", point(p.pos)]),
@@ -730,20 +809,27 @@ export class Party {
       }
     const images = frame.shots.concat(frame.loot);
     while (g.projectiles.length > images.length) g.dropOrb(g.projectiles.pop());
-    for (const [index, [type, coords, friendly]] of images.entries()) {
+    for (const [index, [type, coords, side, slot]] of images.entries()) {
+      // An older host sends no slot, and a wild number means none.
+      const friendly = !!side, bond = friendly && validSlot(slot) ? slot : null;
       let shot = g.projectiles[index];
-      if (!shot || shot.kind !== type) {
+      if (shot && shot.kind === type && (shot.friendly !== friendly || shot.bond !== bond) && type === "orb" && g.vfx.paintOrb) {
+        g.vfx.paintOrb(shot.mesh, bond != null ? orbTones.bonds[bond] : friendly ? orbTones.friend : orbTones.foe);
+        shot.friendly = friendly;
+        shot.bond = bond;
+      }
+      if (!shot || shot.kind !== type || shot.friendly !== friendly || shot.bond !== bond) {
         if (shot) g.dropOrb(shot);
         const color = {
           legend: "#ffae31",
           heal: "#6eff86",
           power: "#fff46b",
-          orb: friendly ? "#65dbff" : "#edff69",
+          orb: bond != null ? orbTones.bonds[bond] : friendly ? orbTones.friend : orbTones.foe,
         }[type];
-        const mesh = ["star","crystal","pulse","seed","note","arrow","shell"].includes(type) ? missile(type) : g.vfx.makeOrb(new Color(color));
+        const mesh = ["star","crystal","pulse","seed","note","arrow","shell"].includes(type) ? missile(type, bond != null ? orbTones.bonds[bond] : undefined) : g.vfx.makeOrb(new Color(color));
         if (type === "legend") mesh.scale.set(1.3, 3, 1.3);
         g.scene.add(mesh);
-        shot = g.projectiles[index] = { kind: type, mesh };
+        shot = g.projectiles[index] = { kind: type, mesh, friendly, bond };
       }
       shot.mesh.position.copy(pos(coords)).setY(type === "heal" || type === "power" ? 0.6 : 1);
     }
@@ -781,6 +867,8 @@ export class Party {
     g.syncHud();
   }
   close() {
+    if (this.closed) return;
+    this.closed = true;
     const g = this.game;
     this.letGo();
     g.active().teammate = false;
@@ -795,7 +883,15 @@ export class Party {
     }
     for (const mark of this.marks.values()) mark.dispose();
     this.marks.clear();
+    // The copies a guest drew of the host's world: their bodies, bolts and smoke leave with the party.
+    const copies = new Set(this.owned.values()), mine = (unit) => !copies.has(unit);
+    for (const unit of copies) this.api.dispose(unit);
+    g.enemies = g.enemies.filter(mine);
+    g.allies = g.allies.filter(mine);
     this.owned.clear();
+    for (const shot of g.projectiles) g.dropOrb(shot);
+    g.projectiles = [];
+    g.vfx.smoke?.clear?.();
     g.remoteFighters = [];
     g.party = null;
   }

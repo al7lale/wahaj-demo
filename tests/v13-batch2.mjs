@@ -49,7 +49,9 @@ test("tapping chains too, waiting starts over, and a dodge cuts any strike short
  }
 });
 
-const team=(roster=["warrior","mage","archer","ninja"])=>{const g=run(roster[0]),party=new Party(g,partyAPI(g),roster,0,true);calm(g);return {g,party}};
+// Only heroes the player owns can be taken over.
+const unlock=(g,roster)=>{g.gunnerUnlocked=true;for(const job of roster)g.account.state.unlocks[job]=true};
+const team=(roster=["warrior","mage","archer","ninja"])=>{const g=run(roster[0]),party=new Party(g,partyAPI(g),roster,0,true);unlock(g,roster);calm(g);return {g,party}};
 // Down for this round, so the bots do not revive the player in the middle of a check.
 const fall=(g,party,index=0,forRound=true)=>{const p=party.players[index];p.hero.hp=0;p.hero.alive=false;p.rescued=forRound};
 const step=(g,n,input)=>{for(let i=0;i<n;i++){calm(g);tick(g,1,input)}};
@@ -96,11 +98,12 @@ test("waiting hands over the healthiest bot, and so does losing the one being pl
  fall(g,party,2);wait(7);assert.equal(party.steer,null);assert.deepEqual(party.choices().map(p=>p.index),[1,3]);
  wait(Math.ceil(takeoverWait*60));assert.equal(party.steer,3);
 });
-test("a steered bot can revive the player's own hero, who then takes over again",()=>{
+test("nobody can pick up the player's own hero before the milestone, not even the steered bot",()=>{
  const {g,party}=team();fall(g,party,0,false);party.take(1);
  for(const p of party.players.slice(2)){p.hero.pos.set(12,0,12)}
  const own=g.active();party.lead.hero.pos.copy(own.pos);party.botInput=()=>({...idle});
- let n=0;while(!own.alive&&n++<240)step(g,1);assert.ok(own.alive);assert.equal(party.steer,null);assert.equal(g.pilot(),own);assert.equal(g.helm(),g);assert.equal(party.players[1].revives,1);
+ step(g,240);assert.ok(!own.alive);assert.equal(party.steer,1);assert.equal(party.players[1].revives,0);
+ g.wave=5;g.phase="celebrate";assert.ok(party.milestone());assert.ok(own.alive);assert.equal(party.steer,null);g.phase="hunt";assert.equal(g.pilot(),own);assert.equal(g.helm(),g);
  assert.ok(party.players[1].hero.teammate&&!own.teammate);assert.equal(g.hud.heroName,own.name);
  const from=own.pos.clone();own.anim="idle";step(g,20,{...idle,x:1});assert.ok(own.pos.distanceTo(from)>.5);assert.ok(finite(own));
 });
@@ -153,16 +156,16 @@ test("an exploding shell, a burn and an ultimate keep their owner too",()=>{
  for(const human of [true,false]){
   // take(3) either ends the player's turn on the bot under test, or starts a turn on someone else.
   const swap=party=>assert.ok(party.take(human?3:1));
-  {const g=run("warrior"),party=new Party(g,partyAPI(g),["warrior","mage","gunner","ninja"],0,true);calm(g);
+  {const g=run("warrior"),party=new Party(g,partyAPI(g),["warrior","mage","gunner","ninja"],0,true);unlock(g,["gunner"]);calm(g);
    const boss=bossOnly(g);party.botInput=()=>({...idle});party.players.forEach((p,i)=>p.hero.pos.set(i*2-3,0,-6));boss.pos.set(0,0,3);fall(g,party);
    if(human)party.take(2);loose(party.players[2]);if(human)swap(party);else party.take(2);
    boss.hp=1;settle(g,()=>g.phase==="celebrate",60);assert.deepEqual(g.bossKill,{index:2,human},"shell")}
-  {const g=run("warrior"),party=new Party(g,partyAPI(g),["warrior","mage","dragon","ninja"],0,true);calm(g);
+  {const g=run("warrior"),party=new Party(g,partyAPI(g),["warrior","mage","dragon","ninja"],0,true);unlock(g,["dragon"]);calm(g);
    const boss=bossOnly(g),bot=party.players[2];party.botInput=()=>({...idle});party.players.forEach((p,i)=>p.hero.pos.set(i*2-3,0,-6));boss.pos.set(1,0,-3.6);fall(g,party);
    if(human)party.take(2);bot.controller.startSecond();assert.ok(g.burn.get(boss.uid)>0);if(human)swap(party);else party.take(2);
    boss.hp=1;settle(g,()=>g.phase==="celebrate",60);assert.deepEqual(g.bossKill,{index:2,human},"burn")}
   for(const job of ["mage","lancer","heavy"]){
-   const g=run("warrior"),party=new Party(g,partyAPI(g),["warrior","archer",job,"ninja"],0,true);calm(g);
+   const g=run("warrior"),party=new Party(g,partyAPI(g),["warrior","archer",job,"ninja"],0,true);unlock(g,["archer"]);calm(g);
    const boss=bossOnly(g),bot=party.players[2];party.botInput=()=>({...idle});party.players.forEach((p,i)=>p.hero.pos.set(i*2-3,0,-3));boss.pos.set(1,0,0);fall(g,party);
    if(human)party.take(2);bot.controller.ultCharge[0]=100;bot.controller.tryUlt(0);bot.hero.anim="idle";if(human)swap(party);else party.take(2);
    boss.hp=1;settle(g,()=>g.phase==="celebrate",240);assert.deepEqual(g.bossKill,{index:2,human},job+" ultimate");assert.equal(cheered(g),human)}
@@ -178,7 +181,7 @@ test("Dragon and Shadow ultimates that kill on the first touch still bring the c
  }
 });
 test("an ultimate stays with its caster when the player moves on",()=>{
- const g=run("shadow"),party=new Party(g,partyAPI(g),["shadow","mage","archer","ninja"],0,true);calm(g);
+ const g=run("shadow"),party=new Party(g,partyAPI(g),["shadow","mage","archer","ninja"],0,true);unlock(g,["archer"]);calm(g);
  const boss=bossOnly(g),own=g.active(),bot=party.players[2].hero;party.botInput=()=>({...idle});
  own.pos.set(0,0,0);boss.pos.set(0,0,2.5);g.ultCharge[0]=100;g.tryUlt(0);
  fall(g,party);assert.ok(party.take(2));bot.hp=500;boss.hp=1e6;

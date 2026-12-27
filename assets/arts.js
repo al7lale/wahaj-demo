@@ -74,10 +74,11 @@ const lash=contour(t=>{
  const x=Math.sin(t*tau)*.24,w=.078-.05*t;
  return [[x-w,t*1.18,0],[x+w,t*1.18,0]];
 },20);
-export function missile(type) {
+// `tint` replaces the coloured part: the shot of a guardian flies in its bond colour.
+export function missile(type, tint) {
   const root = new Group();
   root.name = type;
-  const color = type==="note"?"#ff6896":type==="seed"?"#95f540":type==="shell"?"#ff7526":type === "star" ? "#c497ff" : "#55faff";
+  const color = tint ?? (type==="note"?"#ff6896":type==="seed"?"#95f540":type==="shell"?"#ff7526":type === "star" ? "#c497ff" : "#55faff");
   const bright = new Flat({ color: "#f8feff", side: DoubleSide, toneMapped: false });
   const aura = new Flat({ color, side: DoubleSide, toneMapped: false });
   if(type==="note"){

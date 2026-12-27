@@ -49,6 +49,11 @@
 }
 #coop-hud .team-face,#pick-grid .bot-face{display:block;margin:0 auto 3px;width:clamp(45px,14vh,70px);max-width:100%;aspect-ratio:1;border-radius:10px;background:url(./guild-portraits.webp) 0 0/500% 200% no-repeat}
 #coop-hud .team-face.starter,#pick-grid .bot-face.starter{background-image:url(./champions.webp);background-size:300% 200%}
+#pick-grid .bot-lock{display:block;margin-top:2px;padding:1px 6px;border-radius:7px;background:#4b3410;color:#ffdc89;font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap}
+#bot-picker .bot-only{border-style:dashed;border-color:#d2a657}
+#pick-warning{flex:none;margin:0;padding:4px 9px;border-radius:9px;background:#3a2c12;color:#ffe3b0;font-size:13px;line-height:1.35;text-align:start}
+#pick-warning.alone{background:#5a1d1d;color:#ffe1da;font-weight:700}
+#pick-warning[hidden]{display:none}
 #pick-grid [aria-pressed=true],#pick-slots button:enabled{border-color:#6cf8d3;background:#115052}
 #pick-grid [aria-pressed=true]::after{content:attr(data-order);position:absolute;top:2px;right:2px;width:21px;line-height:21px;border-radius:50%;background:#79ffda;color:#082038;font-weight:bold}
 @media(max-width:680px){#pick-grid{grid-template-columns:repeat(4,1fr)}#bot-picker button{font-size:12px}}

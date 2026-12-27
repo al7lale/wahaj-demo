@@ -12,7 +12,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.goto(url+"?debug=1&seed=5&lang="+lang);await p.waitForSelector("#start:enabled",{state:"attached"});return p;
  };
  const bots=async p=>{
-  await p.tap("#open-room");await p.tap("#bots");await p.tap("#pick-random");await p.tap("#pick-go");
+  await p.tap("#open-room");await p.tap("#bots");// Heroes a new player owns: only those can be taken over.
+  for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
+  for(const job of ["ninja","mage","heavy"])await p.tap('#pick-grid [data-hero="'+job+'"]');
+  await p.tap("#pick-go");
   if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForSelector("body.coop #btn-light");await p.waitForFunction(()=>window.inspectRun&&inspectRun().party);
  };
  // Nobody dies by accident and no round ends in the middle of a check.
@@ -78,11 +81,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   // The bar is drawn at most every 32 ms, a little after the rules change.
   await p.waitForFunction(()=>[...document.querySelectorAll("#takeover [data-slot]")].filter(e=>e.offsetWidth).length===2);
   await p.waitForFunction(()=>inspectRun().party.steer>1);
-  // The hero stands up again.
-  await p.evaluate(()=>{const t=inspectRun().party;t.rescue(t.players[0],t.lead)});
+  // Nobody may simply pick the hero up. The boss of the milestone round falls, and control comes home.
+  assert.equal(await p.evaluate(()=>{const t=inspectRun().party;return t.rescue(t.players[0],t.lead)}),false);assert.ok(await steer(p)>1);
+  await p.evaluate(()=>{const g=inspectRun();g.wave=5;g.applyRound(5);g.phase="hunt";g.beginBoss();const b=g.enemies.find(u=>u.enemyKind==="boss"&&u.alive);b.shields=0;g.kill(b,g.pilot())});
   await p.waitForFunction(()=>inspectRun().party.steer===null);await p.waitForSelector("#takeover",{state:"hidden"});
   // calm() refills health between frames, so the screen may be one frame behind. It has to catch up.
   await p.waitForFunction(()=>{const g=inspectRun();return g.pilot()===g.active()&&g.active().alive&&g.hud.heroHp===g.active().hp&&!g.active().teammate});
+  // The victory pause ends first: during it nobody is offered, and the round change lifts the team.
+  await p.waitForFunction(()=>{const g=inspectRun();return g.wave===6&&g.phase!=="celebrate"});
   // A new run in the same party clears it too.
   await fall(p);await p.waitForSelector("#takeover:visible");await p.tap('#takeover [data-slot="3"]');assert.equal(await steer(p),3);
   await p.evaluate(()=>inspectRun().startRun());await p.waitForSelector("#takeover",{state:"hidden"});assert.equal(await steer(p),null);

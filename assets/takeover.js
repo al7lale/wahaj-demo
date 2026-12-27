@@ -47,8 +47,8 @@ export function bindTakeover(game){
   text(title,steering?(en?"You are ":"أنت الآن ")+classes[party.lead.hero.job].name:en?"Tap a hero to play!":"اضغط على بطل والعب!");
   text(count,steering?"":String(Math.max(1,Math.ceil(takeoverWait-party.waitT))));
   for(const c of cards){
-   const {hero,index}=c.player,share=Math.max(0,Math.min(1,hero.hp/Math.max(1,hero.maxHp))),pressed=String(index===party.steer);
-   if(c.btn.hidden===hero.alive)c.btn.hidden=!hero.alive;
+   const {hero,index}=c.player,ready=list.includes(c.player),share=Math.max(0,Math.min(1,hero.hp/Math.max(1,hero.maxHp))),pressed=String(index===party.steer);
+   if(c.btn.hidden===ready)c.btn.hidden=!ready;
    if(c.btn.getAttribute("aria-pressed")!==pressed)c.btn.setAttribute("aria-pressed",pressed);
    if(c.share!==share){c.share=share;c.fill.style.transform="scaleX("+share.toFixed(3)+")";c.btn.classList.toggle("low",share<=.25)}
   }

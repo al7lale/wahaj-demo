@@ -5,7 +5,7 @@ import {en} from "./locale.js";
 import {boost,chip} from "./boost-art.js";
 import {chestArt,chestTint,tierChest} from "./chest-art.js";
 import {waiting} from "./prizes.js";
-import {skipFits,payWave} from "./trials.js";
+import {skipFits,skipHeld,heldText,payWave} from "./trials.js";
 const say=(ar,eng)=>en?eng:ar;
 const by=id=>document.getElementById(id);
 const mark=(btn,icon)=>{btn.insertAdjacentHTML("afterbegin",boost(icon));return btn};
@@ -199,13 +199,14 @@ export function bindPower(g,launch){
 
  // The road to the chests, always in view: ten beads that fill up, and the prize at the end.
  const track=node(by("wave").parentElement,"div","","round-track");by("wave").after(track);track.hidden=true;
- const skip=button(by("wave").parentElement,"",()=>{const t=g.trial;if(!t?.power)return;t.skip=!t.skip;g.syncRoute(true)});
+ const skip=button(by("wave").parentElement,"",()=>{const t=g.trial;if(!t?.power)return;const held=skipHeld(g);if(held){t.skip=false;g.notify(heldText(held))}else t.skip=!t.skip;g.syncRoute(true)});
  skip.id="route-skip";skip.hidden=true;skip.innerHTML=boost("ticket")+'<b dir="ltr">+3</b>';track.after(skip);
  let seen="";
  g.syncRoute=force=>{
    const t=g.trial,on=!!t?.power&&g.mode==="playing";
    const cards=on&&!g.authoritative?skipCount(g.account.state.gear):0;
-   const stamp=on?[g.wave,g.phase==="celebrate",cards,!!t.skip].join():"";
+   const held=cards?skipHeld(g):0;
+   const stamp=on?[g.wave,g.phase==="celebrate",cards,!!t.skip,held].join():"";
    if(stamp===seen&&!force)return;
    seen=stamp;track.hidden=!on;skip.hidden=!cards||!skipFits(g.wave);
    if(!on)return;
@@ -213,7 +214,8 @@ export function bindPower(g,launch){
    track.style.setProperty("--tint",chestTint(kind));
    track.innerHTML=Array.from({length:10},(_,i)=>'<i class="'+(i<filled?"done":i===step?"now":"")+'"></i>').join("")+chestArt(kind);
    track.setAttribute("aria-label",step+1+"/10");track.setAttribute("role","img");
-   skip.setAttribute("aria-pressed",String(!!t.skip));
-   skip.setAttribute("aria-label",say("تخطَّ ٣ راوندات بعد هذا","Skip 3 rounds after this one"));
+   skip.setAttribute("aria-pressed",String(!!t.skip&&!held));skip.setAttribute("aria-disabled",String(!!held));
+   skip.title=held?heldText(held):"";
+   skip.setAttribute("aria-label",held?heldText(held):say("تخطَّ ٣ راوندات بعد هذا","Skip 3 rounds after this one"));
  };
 }

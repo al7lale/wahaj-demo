@@ -25,7 +25,7 @@ export function seal(el,key){
  el.innerHTML=sigil(key,2);
 }
 export function strike(g,h,x,j){
- const p=x.pos,v=g.vfx,c=h.accent,a=Math.atan2(p.x-h.pos.x,p.z-h.pos.z);
+ const p=x.pos,v=g.vfx,c=g.attackTone(h),a=Math.atan2(p.x-h.pos.x,p.z-h.pos.z);
  switch(h.job){
  case "watar":g.stringBeam(h.pos,p);v.ring(p,c,.12,1.5+j*.38,.31);v.ring(p,c,.1,.78,.22);break;
  case "shadow":v.slash(p,a+j*.72,c,4.7,2.8,2);if(j===0)v.ring(p,c,2.6,.1,.4);break;

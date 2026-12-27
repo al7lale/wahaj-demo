@@ -7,6 +7,7 @@ import {run,saved} from "./harness.mjs";
 import {partyAPI} from "../assets/game.js";
 import {Party} from "../assets/party.js";
 import {ringColors} from "../assets/rings.js";
+import {bonds} from "../assets/shadow.js";
 import {catalog,shapeOf,adorn,tendFinery} from "../assets/finery.js";
 import {shape,attach} from "../assets/regalia.js";
 import {boost,boosts,boostTint} from "../assets/boost-art.js";
@@ -18,7 +19,7 @@ import {profile,available} from "../assets/progression.js";
 import {tr} from "../assets/locale.js";
 
 const read=file=>readFile(new URL("../"+file,import.meta.url),"utf8");
-const shapeKey=unit=>{const list=[];unit.rig.traverseVisible(m=>{if(m.isMesh&&!/^gear-|crown|crest/.test(m.name))list.push(m.geometry.attributes.position.count)});return list.sort((a,b)=>a-b).join()};
+const shapeKey=unit=>{const list=[];unit.rig.traverseVisible(m=>{if(m.isMesh&&!/^gear-|crown|crest|shadow-eyes/.test(m.name))list.push(m.geometry.attributes.position.count)});return list.sort((a,b)=>a-b).join()};
 const svgOk=(svg,name)=>{
   assert.match(svg,/^<svg [^]*<\/svg>$/,name);assert.doesNotMatch(svg,/NaN|undefined|PAINT_/,name);
   const ids=new Set([...svg.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]));
@@ -99,6 +100,18 @@ function beat(g,wave=1){
   g.kill(boss,g.active());
   return {boss,before};
 }
+// Every recruit wears the Shadow Summon look: dark body, coloured edge, burning eyes on the head.
+function summoned(ally,slot,label){
+  assert.equal(ally.shadowSlot,slot,label+" slot");assert.equal(ally.shadow.amount.value,1,label+" shroud");
+  assert.equal(ally.shadow.accent.value.getHex(),bonds[slot].accent,label+" edge");
+  let eyes=0;
+  ally.rig.traverse(m=>{
+    if(!m.isMesh||m.name==="shadow-eyes")return void(m.name==="shadow-eyes"&&(eyes++,assert.equal(m.parent,ally.rig.getObjectByName("head"),label)));
+    if(/Eyes/.test(m.name)){eyes++;assert.ok(m.visible&&m.material.emissiveIntensity>=2,label+" eyes");return}
+    if(m.material.isMeshStandardMaterial)assert.equal(m.material.shadowLook,ally.shadow,label+" "+m.name);
+  });
+  assert.equal(eyes,1,label+" one pair of eyes");assert.equal(ally.root.getObjectByName("eye-glow").visible,false,label);
+}
 function sameBody(ally,before,label){
   assert.equal(ally.rig,before.rig,label);assert.equal(ally.root,before.root,label);
   assert.ok(ally.rig.visible&&ally.pose.visible,label);
@@ -114,7 +127,7 @@ test("a recruited boss keeps its model, size and name in solo, with a blue ring 
     assert.ok(g.allies.includes(boss)&&boss.team==="ally","wave "+wave);
     boss.joinLeft=0; // the red ring fades to blue during the join animation
     g.poseAll(.016);sameBody(boss,before,"wave "+wave);
-    assert.equal(boss.marker.material.color.getHex(),ringColors.ally);
+    assert.equal(boss.marker.material.color.getHex(),ringColors.ally);summoned(boss,0,"wave "+wave);
     const bar=g.enemyViews().find(v=>v.ally);
     assert.ok(bar&&bar.max===boss.maxHp);assert.ok(g.enemyViews().every(v=>v.ally||!v.teammate));
     looks.add(before.look+"/"+before.accent+"/"+before.name);
@@ -126,7 +139,7 @@ test("the same holds for a squad",()=>{
   new Party(g,partyAPI(g),["warrior","mage"],0,true,false,[],null);
   const {boss,before}=beat(g,2);
   assert.ok(g.allies.includes(boss));boss.joinLeft=0;g.poseAll(.016);sameBody(boss,before,"squad");
-  assert.equal(boss.marker.material.color.getHex(),ringColors.ally);
+  assert.equal(boss.marker.material.color.getHex(),ringColors.ally);summoned(boss,0,"squad");
   const view=g.party.snapshot().units.find(u=>u.id===boss.uid);
   assert.equal(view.team,"ally");assert.ok(Math.abs(view.scale-before.scale)<.02,"guests draw it at full size");
 });
@@ -138,6 +151,7 @@ test("a saved run brings back the same ally",()=>{
   assert.ok(again.resumeRun(again.checkpoint())!==false);
   const ally=again.allies.find(a=>a.enemyKind==="boss"||a.originBoss===boss.originBoss);
   assert.ok(ally);assert.equal(ally.name,name);assert.equal(ally.scale,scale);assert.equal(shapeKey(ally),look);
+  again.poseAll(.016);summoned(ally,0,"resumed");assert.ok(!ally.joinShown,"no second celebration");
 });
 
 // ------------------------------------------------------------------ 4 the mirror trace mode is gone

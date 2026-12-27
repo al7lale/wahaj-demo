@@ -21,7 +21,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  const names=[];
  for(const id of ['mage','archer','falcon']){
    const card=p.locator('#pick-grid [data-hero="'+id+'"]');
-   names.push(await card.textContent());await card.tap();assert(await p.isEnabled("#pick-go"));
+   names.push(await card.evaluate(n=>n.childNodes[1].textContent));await card.tap();assert(await p.isEnabled("#pick-go"));
  }
  const cards=await p.locator('#pick-grid button').evaluateAll(nodes=>nodes.map(n=>{
    const {top,bottom}=n.getBoundingClientRect();return {top,bottom,overflow:n.scrollHeight-n.clientHeight}

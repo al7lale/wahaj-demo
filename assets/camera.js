@@ -246,6 +246,7 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     if(along<-.25 || along>length-.38)return;
     const radius=Math.max(.62*actor.scale,actor.radius);
     if(offset.lengthSq()-along*along>radius*radius)return;
+    game.vfx.smoke?.veil?.(actor);
     for(const part of actor.root.children){
       if(!part.visible||part===actor.blob||part===actor.marker)continue;
       blocked.push(part);
@@ -317,13 +318,14 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
       arrow.style.transform="rotate("+(hitTime>0?p.yaw-hitAngle:bearing)+"rad)";
     }
     const visible=hero.root.visible;
-    if(first)hero.root.visible=false;else occlusion(hero);
+    if(first){hero.root.visible=false;game.vfx.smoke?.veil?.(hero)}else occlusion(hero);
     renderer.info.autoReset=false;renderer.info.reset();
     const cut=blocked.length;
     try{renderer.render(scene,cam)}finally{
       hero.root.visible=visible;
       for(const mesh of blocked)mesh.visible=true;
       blocked.length=0;
+      game.vfx.smoke?.unveil?.();
     }
     if(first&&hero.alive)(hands??=createHands())(renderer,hero,cam.aspect);
     dirty=false;

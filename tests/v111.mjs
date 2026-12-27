@@ -13,7 +13,7 @@ function recruit(){
   game.advanceRound();
   return {game,boss};
 }
-test("possessed solo ally renders through every ancestor, white ring, both cooldowns, 420ms protection",()=>{
+test("possessed solo ally renders through every ancestor, amber ring, both cooldowns, 420ms protection",()=>{
   const {game:g,boss:b}=recruit();
   assert.ok(b.pose.visible&&b.rig.visible);
   g.kill(g.active());g.chooseSoul(b.uid);g.poseAll(.016);
@@ -22,7 +22,8 @@ test("possessed solo ally renders through every ancestor, white ring, both coold
   b.rig.traverseVisible(m=>{if(m.isMesh)meshes++});
   assert.ok(meshes>0);
   for(let m=b.rig;m;m=m.parent)assert.equal(m.visible,true,m.name);
-  assert.equal(b.marker.material.color.getHex(),0xffffff);
+  assert.equal(b.marker.material.color.getHex(),0xffb830);
+  assert.ok(b.shadowSlot===0&&b.shadow.amount.value===1,"the Shadow Summon look stays");
   assert.equal(b.marker.getObjectByName("boss-ring").visible,false);
   const source=b.pos.clone();source.x++;
   const hp=b.hp;

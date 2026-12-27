@@ -5,10 +5,11 @@
 //   enemy   orange  segmented band
 //   boss    red     band plus an outer crown of fangs ("boss-ring")
 //   ally    blue    band with an outer ring of rays
+//   control amber   chevron band inside a broken outer hoop: the teammate or guardian the player is moving
 import { Et as Geometry, yt as Attribute } from "./three-runtime.js";
 
 const tau = Math.PI * 2;
-export const ringColors = { player: 0xffffff, ally: 0x2185ff, enemy: 0xff8518, boss: 0xff242c };
+export const ringColors = { player: 0xffffff, ally: 0x2185ff, enemy: 0xff8518, boss: 0xff242c, control: 0xffb830 };
 
 function builder() {
   const position = [], tone = [];
@@ -67,6 +68,15 @@ function player() {
   for (const angle of [0, Math.PI / 2, Math.PI]) dart(angle, 0.725, 0.81, 0.055);
   return build();
 }
+function control() {
+  const { band, dart, build } = builder();
+  band(profile(0.5, 0.67, 0.7), 48);
+  dart(-Math.PI / 2, 0.74, 1.2, 0.2);
+  for (const angle of [0, Math.PI / 2, Math.PI]) dart(angle, 0.73, 0.9, 0.08);
+  // Four long arcs with clear gaps. No other ring on the floor has them.
+  band([[0.9, 1, 0], [0.93, 0, 0.7], [0.95, 1, 1], [1.03, 1, 1], [1.05, 0, 0.7], [1.08, 1, 0.45], [1.28, 1, 0]], 48, i => (i % 12 < 3 ? 0 : 1));
+  return build();
+}
 function enemy() {
   const { band, build } = builder();
   band(profile(0.505, 0.665, 0.6), 48, i => (i % 12 < 1 ? 0.3 : 1));
@@ -92,7 +102,7 @@ function ally() {
   return build();
 }
 
-export const ringShapes = { player: player(), enemy: enemy(), boss: boss(), ally: ally(), fangs: fangs() };
+export const ringShapes = { player: player(), enemy: enemy(), boss: boss(), ally: ally(), control: control(), fangs: fangs() };
 
 // Breathing glow. Bosses beat fast and hard, everyone else stays calm so the
 // player's ring is the steadiest thing on the floor.
@@ -101,6 +111,7 @@ export function ringPulse(role, clock, phase = 0) {
     const beat = Math.max(0, Math.sin(clock * 5.2 + phase));
     return 0.78 + 0.22 * beat * beat;
   }
+  if (role === "control") return 0.86 + 0.14 * Math.sin(clock * 5 + phase);
   if (role === "ally") return 0.92 + 0.08 * Math.sin(clock * 2.6 + phase);
   return role === "enemy" ? 0.94 : 1;
 }

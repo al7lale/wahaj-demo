@@ -1,5 +1,6 @@
 import {tierLabel,skipCount,roundGold} from "./gear.js";
 import {en} from "./locale.js";
+import {returnRound} from "./party.js";
 const say=(ar,eng)=>en?eng:ar;
 export const cards={
  // [picture, number, Arabic, English, full sentence in Arabic and English]
@@ -39,7 +40,8 @@ export function claim(g,key){
 }
 export function next(g,skip=0){
  const t=g.trial,h=g.active(),cleared=g.wave;
- g.clearCombat();t.mines=[];g.wave+=1+skip;g.phase="hunt";g.kills=0;g.killGoal=g.goalFor(g.wave);
+ if(skip&&skipHeld(g))skip=0;
+ g.clearCombat(true);t.mines=[];g.wave+=1+skip;g.phase="hunt";g.kills=0;g.killGoal=g.goalFor(g.wave);
  g.burn.clear();g.chill.clear();g.frost.clear();g.shock.clear();
  h.reflection=null;h.iFrame=.8;
  // Challenge rounds flow into each other: the hero keeps running from the same spot.
@@ -84,6 +86,12 @@ export function finishWave(g){
  }
 }
 export const skipFits=wave=>wave%10>0&&wave%10<=7;
+// The milestone round a skip would jump over while the player's own hero waits for it, or 0 when the way is free.
+export function skipHeld(g,wave=g.wave){
+ const team=g.party,due=returnRound(wave);
+ return team?.waits(team.players[team.slot])&&due>wave&&due<=wave+3?due:0;
+}
+export const heldText=due=>say("احتفظنا ببطاقة التخطي: بطلك يرجع بعد الجولة "+due,"Skip card kept: your hero returns after Round "+due);
 // The tenth round is down: open the reward chests, then hand control back to the menu.
 function finishTier(g){
  const t=g.trial,cleared=g.wave;
@@ -110,8 +118,10 @@ export function choose(g){
      }
      // Ten rounds run without a stop. An armed skip card jumps three of them.
      if(cleared%10){
-       const v=g.account.state.gear;
-       const jump=t.skip&&skipFits(cleared)&&skipCount(v)&&g.account.gear(g.discipline,{type:"skip",wave:cleared,receipt:v.spent||0});
+       const v=g.account.state.gear,held=t.skip&&skipHeld(g);
+       // The promise comes first. The card is not spent, and it has to be armed again.
+       if(held){t.skip=false;g.notify(heldText(held))}
+       const jump=t.skip&&skipFits(cleared)&&skipCount(v)&&g.account.gear(g.discipline,{type:"skip",wave:cleared,receipt:v.spent||0,held:!!skipHeld(g,cleared)});
        if(jump)t.skip=false;
        if(!jump||(cleared+3)%10)return next(g,jump?3:0);
        g.wave=cleared+3;

@@ -197,15 +197,25 @@ export function setupRooms(game, api, startUi, unlock) {
     return en ? chosen.length + (chosen.length === 1 ? " bot" : " bots") :
       ["", "رفيق واحد", "رفيقان", "٣ رفاق"][chosen.length];
   }
+  // A hero the player has not unlocked still fights as a bot, but can never be taken over.
+  const locked = (job) => !available(game, job);
+  const lockName = (job) => classes[job].name + " — " + (en ? "bot only, unlock to control" : "بوت فقط، افتحه للتحكم");
   function drawParty() {
+    const alone = chosen.length > 0 && chosen.every(locked), some = chosen.some(locked), note = get("pick-warning");
+    const words = alone ? (en ? "⚠ No backup you can control: if your hero falls, the run ends. Add an unlocked ally." : "⚠ ما عندك بديل تتحكم به: إذا سقط بطلك تنتهي الجولة. أضف رفيقاً مفتوحاً.")
+      : some ? (en ? "🔒 Bot only: this ally fights for you, but you can't take control until you unlock it." : "🔒 بوت فقط: يقاتل معك، ولا تتحكم به حتى تفتحه.") : "";
+    note.hidden = !words;
+    note.classList.toggle("alone", alone);
+    if (note.textContent !== words) note.textContent = words;
     get("pick-count").textContent = chosen.length ? partyLabel() : (en ? "1–3 bots" : "١–٣ رفاق");
     get("pick-go").disabled = !chosen.length;
     get("pick-go").textContent = (en?"Start adventure":"ابدأ المغامرة") + (chosen.length ? " ("+chosen.length+")" : "");
     get("pick-slots").replaceChildren(...[0,1,2].map(i=>{
       const slot = document.createElement("button"), job = chosen[i];
       slot.disabled = !job;
-      slot.textContent = job ? classes[job].name + " ×" : "＋ " + (i+1);
-      if(job) slot.setAttribute("aria-label",(en?"Remove ":"إزالة ")+classes[job].name);
+      slot.textContent = job ? (locked(job) ? "🔒 " : "") + classes[job].name + " ×" : "＋ " + (i+1);
+      slot.classList.toggle("bot-only", !!job && locked(job));
+      if(job) slot.setAttribute("aria-label",(en?"Remove ":"إزالة ")+(locked(job) ? lockName(job) : classes[job].name));
       slot.onclick = () => { chosen.splice(i,1); drawParty(); };
       return slot;
     }));
@@ -221,7 +231,7 @@ export function setupRooms(game, api, startUi, unlock) {
   game.pickBots=(route=null)=>{
     selectedRoute=route;
     if (session || game.party || picker.open) return;
-    availableBots = Object.keys(classes).filter(job => job !== game.discipline&&(!route||available(game,job)));
+    availableBots = Object.keys(classes).filter(job => job !== game.discipline);
     chosen = [];
     try {
       const saved = JSON.parse(localStorage.getItem(selectionKey()));
@@ -238,6 +248,15 @@ export function setupRooms(game, api, startUi, unlock) {
       face.style.cssText = tile.style.cssText;
       card.dataset.hero = job;
       card.append(face,classes[job].name);
+      if (locked(job)) {
+        const badge = document.createElement("small");
+        badge.className = "bot-lock";
+        badge.textContent = en ? "🔒 Bot only" : "🔒 بوت فقط";
+        card.classList.add("bot-only");
+        card.append(badge);
+        card.setAttribute("aria-label", lockName(job));
+        card.title = lockName(job);
+      }
       card.onclick = () => {
         const i = chosen.indexOf(job);
         if(i>=0) chosen.splice(i,1);

@@ -16,6 +16,7 @@ const watch=(g,vfx=g.vfx)=>{
 const ready=g=>{g.ultCharge[0]=100;g.stormT=0;g.active().hp=g.active().maxHp=99999};
 const team=()=>{
  const g=run("warrior"),party=new Party(g,partyAPI(g),["warrior","mage","archer","ninja"],0,true);
+ g.account.state.unlocks.archer=true; // only heroes the player owns can be taken over
  for(const p of party.players)p.hero.hp=p.hero.maxHp=99999;
  return {g,party,...watch(g)};
 };

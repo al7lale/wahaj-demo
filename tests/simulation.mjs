@@ -578,12 +578,19 @@ test("four heroes: rescuer, last stand, score replication and one boss until it 
   client.close();
   team.close();
 });
-test("bot trio plays without a network, rescues host and lands killing blows", () => {
+test("bot trio plays without a network, leaves the host down, rescues its own and lands killing blows", () => {
   const g = run(),
     team = new Party(g, partyAPI(g), ["warrior", "heavy", "mage", "ninja"], 0, true);
   g.kill(g.active());
-  tick(g, 400);
-  assert.ok(g.active().alive);
+  const bot = team.players[3];
+  g.kill(bot.hero);
+  bot.hero.pos.copy(team.players[1].hero.pos);
+  for (let i = 0; i < 400; i++) {
+    for (const p of team.players.slice(1, 3)) p.hero.hp = p.hero.maxHp;
+    tick(g, 1);
+  }
+  assert.ok(!g.active().alive);
+  assert.ok(bot.rescued || bot.hero.alive);
   assert.ok(team.players.slice(1).some((p) => p.revives > 0));
   tick(g, 600);
   assert.ok(team.players.slice(1).some((p) => p.kills > 0));

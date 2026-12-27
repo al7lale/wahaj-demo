@@ -153,6 +153,7 @@
 .round-track .chest-art{width:28px;height:28px;margin:-4px -3px -4px 1px}
 #route-skip{display:inline-flex;align-items:center;gap:3px;min-height:36px;padding:1px 9px;border-radius:12px;border:2px solid #ff8a3c;background:#3a1f16;color:#ffe3b0;font:inherit;font-weight:900;pointer-events:auto;cursor:pointer}
 #route-skip .boost{width:28px;height:28px}
+#route-skip[aria-disabled=true]{opacity:.55;border-style:dashed}
 #route-skip[aria-pressed=true]{background:#ff8a3c;color:#1c0a02;box-shadow:0 0 14px #ff8a3c}
 
 /* ------------------------------------------------------------ pick your chests */

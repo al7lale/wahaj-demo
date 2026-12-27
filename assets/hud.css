@@ -210,3 +210,5 @@ html[dir=rtl] #details #second-name{padding:1px 2px 1px .55em;border-radius:9px 
 #topbar #boss.enraged #bossHp{background:linear-gradient(180deg,#ffb0a0 0 16%,#ff2436 40%,#8a0016)}
 @media(orientation:portrait){#enrage{top:36%}}
 @media(prefers-reduced-motion:reduce){#enrage,#enrage.on{transition:none}}
+/* The fallen-hero cue sits under the team panel on an upright screen. */
+@media(orientation:portrait) and (max-width:700px){body.coop #banner.hero-down{top:222px!important}}

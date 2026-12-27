@@ -70,7 +70,7 @@ function slide(game,h,d){
  }
 }
 export function dawnSkill(g,h,dt){
- const t=h.skillT,p=h.pos,c=h.accent,v=g.vfx;
+ const t=h.skillT,p=h.pos,c=g.attackTone(h),v=g.vfx;
  const pulse=(r,d,k=1)=>{
   h.hitSet.clear();
   v.ring(p,c,.18,r,.31);

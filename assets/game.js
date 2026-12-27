@@ -20,7 +20,8 @@ import {dawn,dawnSkill,dawnPose,playChord,resonate,echoNote} from "./dawn-heroes
 import {endTrail} from "./trail.js";
 import {chapters,beginChapter,finishChapter,mirror,dawnTick,bindDawn} from "./dawn.js";
 import {bindQuest} from "./quest.js";
-import {radiance,edgeLight,edgeTone,shadowPool,realmSky} from "./radiance.js";
+import {ShadowSmoke,bonds,eyeResources,flareTime,freeSlot,settleSlots,shade,shroud,shrouded,tendShadow,unshroud,validSlot} from "./shadow.js";
+import {radiance,edgeLight,still,edgeTone,shadowPool,realmSky} from "./radiance.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
 import { en as english, tr, localize, heroLabel } from "./locale.js";
@@ -58,6 +59,7 @@ import { setupLobby } from "./lobby.js";
 import {answers,callGap,calls,cheers,praise,voiceNotes} from "./hype.js";
 import {bindCutIn,stripTime} from "./cutin.js";
 import {bindTakeover} from "./takeover.js";
+import {returnRound} from "./party.js";
 import {bindFreed} from "./freed.js";
 import {chainGuard,markOf,markSaved,veiled} from "./tasks.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
@@ -1552,6 +1554,7 @@ function ol(s, e, t) {
     marker: h,
     mats: o,
     rim: { value: new ie(edgeRole.enemy) },
+    shadow: shade(),
     accent: l,
     pos: new R(),
     vel: new R(),
@@ -1677,11 +1680,11 @@ function Sx(s, e, t, n) {
   _s(s);
 }
 // Silhouette light by allegiance. Applied to every lit part, gear included.
-const edgeRole = { player: 0xfff0cf, ally: 0x55b0ff, enemy: 0xff9a52, boss: 0xff4034 };
+const edgeRole = { player: 0xfff0cf, control: 0xffd48a, ally: 0x55b0ff, enemy: 0xff9a52, boss: 0xff4034 };
 function rimLight(unit) {
   if (!unit?.rim) return;
   unit.root.traverse((part) => {
-    if (part.isMesh) for (const material of [part.material].flat()) edgeLight(material, unit.rim);
+    if (part.isMesh) for (const material of [part.material].flat()) edgeLight(material, unit.rim, unit.shadow && (/Eyes/.test(part.name) ? { ...unit.shadow, amount: still } : unit.shadow));
   });
 }
 function _s(s) {
@@ -1953,6 +1956,7 @@ function Ax(s) {
       (i.rotation.z = Math.sin(s.walk * 1.1) * 0.018 + (s.pose?.rotation.y || 0)*.32));
   }
 }
+const bondTones=bonds.map(b=>new ie(b.accent));
 let ringTime=0;
 const flatDisc=new an().setFromAxisAngle(Oo,-Math.PI/2), ringUp=new R(0,1,0), ringTurn=new an();
 function groundUnit(s,tilt){
@@ -1986,17 +1990,17 @@ function At(s) {
   if(s.elementBand)s.elementBand.visible=i&&s.team!=="ally";
   const friendly=!s.driven&&(s.teammate || s.team==="ally"&&s.kind!=="hero");
   const o=s.enemyKind==="boss"&&!friendly&&!s.driven;
-  // A possessed spirit is the player, whatever body it wears.
+  // The body the player borrows, a guardian or a bot, stands on the amber ring. Never on a blue one.
   const before=s.enemyKind==="boss"?ringColors.boss:ringColors.enemy;
-  const role=s.driven?"player":friendly?"ally":s.kind==="hero"?"player":s.enemyKind==="boss"?"boss":"enemy";
+  const role=s.driven||s.steered?"control":friendly?"ally":s.kind==="hero"?"player":s.enemyKind==="boss"?"boss":"enemy";
   s.marker.geometry=ringShapes[role];
-  s.marker.renderOrder=role==="player"?4:3;
+  s.marker.renderOrder=role==="player"||role==="control"?4:3;
   s.marker.material.color.setHex(ringColors[role]);
   s.marker.material.opacity=preferences.motion?ringPulse(role,ringTime,s.phase):1;
   s.rim.value.setHex(edgeRole[role]);
   if(role==="boss"&&s.enraged&&s.alive)s.rim.value.copy(rageRed).multiplyScalar(preferences.motion?1.5+.7*ragePulse():1.7);
   if(friendly&&s.joinLeft>1.02)s.marker.material.color.lerp(Hc.setHex(before),(s.joinLeft-1.02)/.18);
-  s.marker.scale.setScalar(1+rally);
+  s.marker.scale.setScalar((1+rally)*(role==="control"?1.1+(preferences.motion?.05*Math.sin(ringTime*5+s.phase):0):1));
   groundUnit(s,t);
   if((friendly||s.driven)&&s.kind==="enemy"){
     const badge=s.allyBadge??=s.root.getObjectByName("status-pip");
@@ -2021,17 +2025,37 @@ function At(s) {
     }
   }
 }
+// Several roads can lead here for the same unit, and its parts share materials and one skeleton.
+// The unit is taken apart once, and each thing it owns is released once.
 function wr(s) {
-  (s.mixer?.stopAllAction(),
-    s.root.removeFromParent(),
-    s.root.traverse((e) => {
-      const t = e;
-      if (!t.isMesh) return;
-      t.skeleton?.dispose();
-      t.cpuSkin?.geometry.dispose();
-      const n = Array.isArray(t.material) ? t.material : [t.material];
-      for (const i of n) (i.userData.owned || i.userData.forged || t.name === "cape-sway") && i.dispose();
-    }));
+  if (s.disposed) return;
+  s.disposed = true;
+  unshroud(s);
+  s.mixer?.stopAllAction();
+  s.root.removeFromParent();
+  const own = new Set();
+  s.root.traverse((e) => {
+    if (!e.isMesh) return;
+    if (e.skeleton) own.add(e.skeleton);
+    if (e.cpuSkin) own.add(e.cpuSkin.geometry);
+    for (const i of [e.material].flat()) if (i.userData.owned || i.userData.forged || e.name === "cape-sway") own.add(i);
+  });
+  for (const resource of own) resource.dispose();
+}
+// Everything the drawing surface holds for these trees, each thing once. Used when the surface is lost or renewed.
+export function graphicsResources(...roots) {
+  const resources = new Set(eyeResources());
+  for (const root of roots) root?.traverse(node => {
+    if(node.geometry) resources.add(node.geometry);
+    if(node.skeleton?.boneTexture)resources.add(node.skeleton.boneTexture);
+    if(node.shadow?.map) {resources.add(node.shadow.map);node.shadow.map=null}
+    if(!node.material)return;
+    for(const material of [node.material].flat()) {
+      resources.add(material);
+      for(const value of Object.values(material))if(value?.isTexture)resources.add(value);
+    }
+  });
+  return resources;
 }
 const bn = [
     {
@@ -2287,7 +2311,9 @@ function On(s, e, t) {
   }
   l.enraged = l.raged = false;
   l.enrageDamageMult = 1;
-  return ((l.originWave = s), (l.originBoss = n), (l.title = r.title), (l.kit = r.kit), Rx(l, r, i), l);
+  // Collar, mask and crest get the edge light here, while the boss is prepared, so joining the team later
+  // compiles nothing in the middle of a fight.
+  return ((l.originWave = s), (l.originBoss = n), (l.title = r.title), (l.kit = r.kit), Rx(l, r, i), rimLight(l), l);
 }
 const Xc = ["gold", "snow", "volcano", "forest", "desert"],
   qc = {
@@ -2682,6 +2708,7 @@ export class Wx {
     this.story=!!story && !training && !this.party;
     endTrail(this);this.dawn=!!dawn&&this.story;this.shard=null;this.reading=false;
     if(this.story)this.nextRunSeed=2026;
+    this.defeatReason = "";
     this.assisted = false;
     this.season = new Date().toISOString().slice(0, 7);
     this.champion = -1;
@@ -3182,7 +3209,7 @@ export class Wx {
       pilot.hitSet.clear();
       const dragon=pilot.job==="dragon";
       if(dragon)this.vfx.signature("dragon",pilot.pos.clone(),pilot.yaw);
-      else this.vfx.slash(pilot.pos,pilot.yaw,pilot.accent,6.28,5.35,2);
+      else this.vfx.slash(pilot.pos,pilot.yaw,this.attackTone(pilot),6.28,5.35,2);
       if(dragon)this.lineHit(pilot,8,2.1,63,6);else this.radialHit(pilot,5.35,72,4,.28,2,0);
     }
     pilot.anim = "finisher";
@@ -3300,8 +3327,8 @@ export class Wx {
     if (e === "gravity") {
       if(native&&hero.job==="heavy")this.vfx.element("quake",this.vortexPos,hero.pos);
       if(native&&hero.job==="madar"){
-        this.vfx.ring(this.vortexPos,hero.accent,3.65,.15,.36);
-        this.vfx.slash(this.vortexPos,this.stormT*4,hero.accent,3,3.5,2);
+        this.vfx.ring(this.vortexPos,this.attackTone(hero),3.65,.15,.36);
+        this.vfx.slash(this.vortexPos,this.stormT*4,this.attackTone(hero),3,3.5,2);
       }
       this.crushTick();
       return;
@@ -3358,9 +3385,9 @@ export class Wx {
         this.vfx.reflection(n,n.pos,.28);
         n.pos.copy(lure.pos);this.clampPos(n.pos,n.radius);
         n.iFrame=Math.max(.12,n.iFrame);
-        this.vfx.shockwave(n.pos,n.accent,3.15);
+        this.vfx.shockwave(n.pos,this.attackTone(n),3.15);
         for(const f of this.enemies)if(f.alive&&f.team!=="ally"&&this.dist(n.pos,f.pos)<=3.15)
-          this.damage(f,43,n.pos,3,.24,2,0,n.accent,null,true,true,n,undefined,lure.hand);
+          this.damage(f,43,n.pos,3,.24,2,0,this.attackTone(n),null,true,true,n,undefined,lure.hand);
       }
       ((n.flash = Math.max(0, n.flash - e * 4.5)),
         n.iFrame > 0 && (n.iFrame -= e),
@@ -3460,11 +3487,11 @@ export class Wx {
       if (((n.t += t), (e.animT = n.t), !n.fx && n.t >= n.wind)) {
         ((n.fx = !0),
           e.job==="samurai"&&this.vfx.slash(e.pos,e.yaw+.15*n.side,new ie("#fff1c7"),n.arc*.92,n.range*.93,n.side>0?0:1),
-          e.job==="tide"&&this.vfx.whip(e.pos,e.yaw,e.accent,n.range,n.step),
+          e.job==="tide"&&this.vfx.whip(e.pos,e.yaw,this.attackTone(e),n.range,n.step),
           !["mage", "ninja","gunner","archer","wameed","roots","tide","watar"].includes(e.job) &&
             this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.side < 0 ? 1 : 0, n.tilt),
-          (n.twin||n.back)&&this.vfx.slash(e.pos,n.back?e.yaw+Math.PI:e.yaw,e.accent,Math.min(4.6,n.arc),n.range,n.side<0?0:1,n.tilt||.3),
-          n.wave&&this.vfx.shockwave(e.pos,e.accent,Math.min(3.2,n.range)),
+          (n.twin||n.back)&&this.vfx.slash(e.pos,n.back?e.yaw+Math.PI:e.yaw,this.attackTone(e),Math.min(4.6,n.arc),n.range,n.side<0?0:1,n.tilt||.3),
+          n.wave&&this.vfx.shockwave(e.pos,this.attackTone(e),Math.min(3.2,n.range)),
           e.job==="watar"
             ? this.pluck(n.step)
             : e.job === "mage"
@@ -3485,7 +3512,7 @@ export class Wx {
       ) {
         this.forward(e.yaw, Ee);
         const i = e.pos.clone().addScaledVector(Ee, 1.15);
-        this.vfx.shockwave(i, e.accent, 2.15);
+        this.vfx.shockwave(i, this.attackTone(e), 2.15);
       }
       if(n.follow && n.t>=n.wind+n.follow && !n.second){
         this.throwMissile(e,n,0);n.second=true;
@@ -3505,8 +3532,8 @@ export class Wx {
     const before = this.landed || 0;
     this.arcHit(e, n);
     if ((this.landed || 0) === before) return;
-    if (n.finisher) this.punch(e.pos, e.accent, Math.min(2.4, n.range * .7));
-    else if (n.kind === "heavy") this.punch(e.pos, e.accent, 2.1, .06, .1);
+    if (n.finisher) this.punch(e.pos, this.attackTone(e), Math.min(2.4, n.range * .7));
+    else if (n.kind === "heavy") this.punch(e.pos, this.attackTone(e), 2.1, .06, .1);
   }
   // Same rule for a slam around the hero. Returns whether it connected.
   slamHit(e, tint, size, seconds, shake, ...hit) {
@@ -3519,10 +3546,10 @@ export class Wx {
   spearWake(h){
     if(h.skillHits===0)this.vfx.signature("lance",h.pos.clone(),h.yaw);
     if(h.skillHits<4 && h.skillT>=h.skillHits*.075){
-      this.vfx.slash(h.pos,h.yaw+(h.skillHits%2?.09:-.09),h.accent,.4,4,0);
+      this.vfx.slash(h.pos,h.yaw+(h.skillHits%2?.09:-.09),this.attackTone(h),.4,4,0);
       h.skillHits++;
     }
-    if(h.skillT>.32)this.vfx.shockwave(h.pos,h.accent,2.4);
+    if(h.skillT>.32)this.vfx.shockwave(h.pos,this.attackTone(h),2.4);
   }
   updateSkill(e, t) {
     if (((e.skillT += t), (e.animT = e.skillT), e.kind === "hero" || e.driven)) {
@@ -3537,7 +3564,7 @@ export class Wx {
           (e.vel.z = yn(e.vel.z, Ee.z * 18, t, 10)),
           this.lineHit(e, 5.2, .9, 40, 5.6),
           e.job==="lancer"&&e.skillT>.32&&this.radialHit(e,2.4,19,6,.26,2,0),
-          e.job==="lancer"?this.spearWake(e):Math.random() < 0.45 && this.vfx.slash(e.pos, e.yaw, e.accent, 0.4, 2.6, 0),
+          e.job==="lancer"?this.spearWake(e):Math.random() < 0.45 && this.vfx.slash(e.pos, e.yaw, this.attackTone(e), 0.4, 2.6, 0),
           e.skillT > 0.32 && this.endSkill(e));
         return;
       }
@@ -3549,9 +3576,9 @@ export class Wx {
             e.skillT >= 0.4 &&
             ((e.skillHits = 1),
             e.hitSet.clear(),
-            this.slamHit(e, e.accent, 3, .065, .2, 5.65, 69, 8, 0.55, 3, 0),
-            this.vfx.shockwave(e.pos, e.accent, 5.65),
-            this.vfx.ring(e.pos,e.accent,1.1,5.65,.31),
+            this.slamHit(e, this.attackTone(e), 3, .065, .2, 5.65, 69, 8, 0.55, 3, 0),
+            this.vfx.shockwave(e.pos, this.attackTone(e), 5.65),
+            this.vfx.ring(e.pos,this.attackTone(e),1.1,5.65,.31),
             this.vfx.dust(e.pos,12,1.5),
             this.vfx.element("quake", e.pos, e.pos)),
           e.skillT > 0.62 && this.endSkill(e));
@@ -3564,15 +3591,15 @@ export class Wx {
           ((e.skillHits = 1),
           e.hitSet.clear(),
           this.radialHit(e, 3.35, 26, e.job==="warrior"?1.1:4.6, 0.2, 2, 0),
-          e.job==="warrior"&&this.vfx.slash(e.pos,e.yaw+Math.PI,e.accent,3.05,3.35,0),
-          this.vfx.slash(e.pos, e.yaw, e.accent, 3.05, 2.35, 1)),
+          e.job==="warrior"&&this.vfx.slash(e.pos,e.yaw+Math.PI,this.attackTone(e),3.05,3.35,0),
+          this.vfx.slash(e.pos, e.yaw, this.attackTone(e), 3.05, 2.35, 1)),
         e.skillHits === 1 &&
           e.skillT >= 0.28 &&
           ((e.skillHits = 2),
           e.hitSet.clear(),
           this.radialHit(e, 3.85, 34, 6, 0.3, 2, 0),
-          e.job==="warrior"&&(this.vfx.shockwave(e.pos,e.accent,3.85),this.vfx.slash(e.pos,e.yaw,e.accent,3.2,3.85,1),Ye.swing(true,2)),
-          this.vfx.slash(e.pos, e.yaw + Math.PI, e.accent, 3.05, 2.45, 2)),
+          e.job==="warrior"&&(this.vfx.shockwave(e.pos,this.attackTone(e),3.85),this.vfx.slash(e.pos,e.yaw,this.attackTone(e),3.2,3.85,1),Ye.swing(true,2)),
+          this.vfx.slash(e.pos, e.yaw + Math.PI, this.attackTone(e), 3.05, 2.45, 2)),
         e.skillT > 0.42 && this.endSkill(e));
       return;
     }
@@ -3584,8 +3611,8 @@ export class Wx {
           e.skillT >= 0.42 &&
           ((e.skillHits = 1),
           e.hitSet.clear(),
-          this.slamHit(e, e.accent, 2.8, .07, .22, 4.7, 46, 8.5, 0.6, 3, 8),
-          this.vfx.shockwave(e.pos, e.accent, 4.7),
+          this.slamHit(e, this.attackTone(e), 2.8, .07, .22, 4.7, 46, 8.5, 0.6, 3, 8),
+          this.vfx.shockwave(e.pos, this.attackTone(e), 4.7),
           Ye.skill("slam")),
         e.skillT > 0.66 && this.endSkill(e));
       return;
@@ -3598,7 +3625,7 @@ export class Wx {
       const o = e.skillHits;
       (e.hitSet.clear(),
         this.radialHit(e, i[o], r[o], o === 2 ? 5.2 : 2.6, 0.18, 2, 5),
-        this.vfx.ring(e.pos, e.accent, 0.35, i[o], 0.32),
+        this.vfx.ring(e.pos, this.attackTone(e), 0.35, i[o], 0.32),
         (e.skillHits += 1));
     }
     e.skillT > 0.68 && this.endSkill(e);
@@ -3616,12 +3643,12 @@ export class Wx {
         hero.skillHits++;
         const foe = this.nearestFoe(hero.pos, 7);
         if (foe) {
-          this.vfx.burst(hero.pos, hero.accent, 9, 2);
+          this.vfx.burst(hero.pos, this.attackTone(hero), 9, 2);
           hero.pos.copy(foe.pos);
           hero.pos.x += hero.skillHits % 2 ? 1.1 : -1.1;
           this.aimAssist(hero, 0.05, false);
           this.throwMissile(hero, { range: 5, dmg: 12, knock: 1, power: 1 }, 0);
-          this.damage(foe, 14, hero.pos, 1, 0.16, 2, 0, hero.accent, null, true, true);
+          this.damage(foe, 14, hero.pos, 1, 0.16, 2, 0, this.attackTone(hero), null, true, true);
         }
       }
     } else if (!hero.skillHits && time >= 0.32) {
@@ -3629,32 +3656,32 @@ export class Wx {
       if(hero.job==="archer"){
         const center=(this.nearestFoe(hero.pos,14)??hero).pos.clone();
         this.vfx.signature("rain",center,0);
-        this.vfx.ring(center,hero.accent,.25,3.6,.52);
+        this.vfx.ring(center,this.attackTone(hero),.25,3.6,.52);
         for(const foe of [...this.enemies])if(foe.alive && foe.team!=="ally" && this.dist(foe.pos,center)<=3.6)
-          this.damage(foe,56,center,1,.26,2,0,hero.accent,null,true,true);
+          this.damage(foe,56,center,1,.26,2,0,this.attackTone(hero),null,true,true);
       }else if(hero.job==="dragon"){
         this.vfx.signature("wave",hero.pos.clone(),hero.yaw);
         this.lineHit(hero,6,2,62,6);
       }else if(hero.job==="shadow"){
         hero.drainEnd=this.simClock+4;
         this.vfx.popup(vt(hero.pos,2.3),english?"Drain · 4s":"امتصاص الحياة ٤ ث");
-        this.vfx.slash(hero.pos,hero.yaw,hero.accent,Math.PI*2,4.4,2);
+        this.vfx.slash(hero.pos,hero.yaw,this.attackTone(hero),Math.PI*2,4.4,2);
         this.radialHit(hero,4.4,49,2,.35,2,0);
       }else if(hero.job==="gunner"){
         for(const offset of [-.28,0,.28])this.throwMissile(hero,{range:14,dmg:31,knock:3,power:2},offset);
       }else if (hero.job === "mage") {
         const center = (this.nearestFoe(hero.pos, 11) ?? hero).pos.clone();
-        this.vfx.shockwave(center, hero.accent, 4.4);
+        this.vfx.shockwave(center, this.attackTone(hero), 4.4);
         this.vfx.element("ice", center, hero.pos);
         for (const foe of this.enemies)
           if (foe.alive && this.dist(foe.pos, center) < 4.4) {
             this.frost.set(foe.uid, { t: 2, stacks: 1, freeze: foe.enemyKind === "boss" ? 0.48 : 1.1 });
             this.cancelThreats(foe.uid);
             if(foe.enemyKind!=="boss")this.vfx.freezeShell(foe,1.1);
-            this.damage(foe, 48, center, 0.4, 0.25, 2, 0, hero.accent, null, true, true);
+            this.damage(foe, 48, center, 0.4, 0.25, 2, 0, this.attackTone(hero), null, true, true);
           }
       } else {
-        this.vfx.slash(hero.pos, hero.yaw, hero.accent, Math.PI * 2, 4, 2);
+        this.vfx.slash(hero.pos, hero.yaw, this.attackTone(hero), Math.PI * 2, 4, 2);
         this.radialHit(hero, 4, hero.parried ? 126 : 55, 6, 0.4, 3, 0);
         if (hero.parried) this.vfx.popup(vt(hero.pos, 2), "ردّ الفجر");
       }
@@ -3697,7 +3724,7 @@ export class Wx {
       c < -0.2 ||
         c > t + o.radius ||
         h > n ||
-        (e.hitSet.add(o.uid), this.damage(o, i, e.pos, r, 0.16, 1, 0, e.accent, null, e.job==="shadow"||e.job==="dragon", !0));
+        (e.hitSet.add(o.uid), this.damage(o, i, e.pos, r, 0.16, 1, 0, this.attackTone(e), null, e.job==="shadow"||e.job==="dragon", !0));
     }
   }
   aimAssist(e, t, n) {
@@ -3714,11 +3741,11 @@ export class Wx {
     const sx = Math.cos(facing) * side, sz = -Math.sin(facing) * side;
     const angle =
       offset + (target && side ? Math.atan2(target.pos.x - hero.pos.x - sx, target.pos.z - hero.pos.z - sz) : facing);
-    const mesh = missile(kind),
+    const mesh = missile(kind, shrouded(hero) ? this.attackTone(hero) : undefined),
       speed = kind==="note"?20:kind==="pulse"?22:kind==="seed"?19:kind === "star" ? 19 : kind==="crystal"?16:14;
     const pos = hero.pos.clone().setY(kind==="crystal"?1.35:1);
     pos.x += sx; pos.z += sz;
-    if(kind==="crystal")this.vfx.ring(pos,hero.accent,.08,.57,.16);
+    if(kind==="crystal")this.vfx.ring(pos,this.attackTone(hero),.08,.57,.16);
     mesh.position.copy(pos);
     this.scene.add(mesh);
     this.projectiles.push({
@@ -3736,6 +3763,7 @@ export class Wx {
       knock: swing.knock,
       power: swing.power,
       accent: this.bladeTint(hero),
+      bond: shrouded(hero) ? hero.shadowSlot : null,
       pierce: swing.pierce || 0,
       finisher: !!swing.finisher,
       // Every shot of one swing shares this, so the whole volley lands its weight once.
@@ -3752,10 +3780,10 @@ export class Wx {
     }
     if(e.job==="mirror" && e.reflection?.until>this.simClock && e.reflection.echoes<3){
       const copy=e.reflection;copy.echoes++;
-      this.vfx.slash(copy.pos,-e.yaw,e.accent,6.28,2.55,copy.echoes%2);
+      this.vfx.slash(copy.pos,-e.yaw,this.attackTone(e),6.28,2.55,copy.echoes%2);
       for(const f of this.enemies)
         if(f.alive&&f.team!=="ally"&&this.dist(copy.pos,f.pos)<2.55)
-          this.damage(f,Math.round(t.dmg*.52),copy.pos,.35,.1,1,0,e.accent,null,true,true,e);
+          this.damage(f,Math.round(t.dmg*.52),copy.pos,.35,.1,1,0,this.attackTone(e),null,true,true,e);
     }
     if (t.quake) this.vfx.element("quake", e.pos, e.pos);
     for (const n of this.enemies) {
@@ -3781,7 +3809,7 @@ export class Wx {
         t.stagger,
         t.power,
         t.gain,
-        e.accent,
+        this.attackTone(e),
         null,
         !0,
         e.kind === "hero" || e.driven,
@@ -3794,7 +3822,7 @@ export class Wx {
         e.hitSet.has(l.uid) ||
         (this.dist(e.pos, l.pos) <= t + l.radius * 0.75 &&
           (e.hitSet.add(l.uid),
-          this.damage(l, n, e.pos, i, r, o, a, e.accent, e.element, !0, e.kind === "hero" || e.driven)));
+          this.damage(l, n, e.pos, i, r, o, a, this.attackTone(e), e.element, !0, e.kind === "hero" || e.driven)));
   }
   damage(e, t, n, i, r, o, a, l, c = null, h = !0, u = !1, source = this.active(), technique = source?.anim==="skill"||source?.swing?.kind==="heavy"&&!!source.swing.second, hand = this.handOf(source)) {
     if (!e.alive || ((e.kind === "hero" || e.driven) && e.iFrame > 0)) return;
@@ -3833,7 +3861,7 @@ export class Wx {
     if((e.kind==="hero"||e.driven)&&e.job==="warrior"&&e.sunWard>0&&this.simClock<e.sunUntil&&t>0){
       const block=Math.min(t,e.sunWard);
       e.sunWard-=block;t-=block;
-      this.vfx.ring(e.pos,e.accent,.5,1.65,.21);
+      this.vfx.ring(e.pos,this.attackTone(e),.5,1.65,.21);
       this.vfx.popup(vt(e.pos,1.85),(english?"Blocked ":"صدّ ")+block);
       xt(.17,620,330,"triangle",.11);xt(.12,1090,920,"sine",.04);
       if(!t)return;
@@ -4039,9 +4067,12 @@ export class Wx {
       if (scorer) scorer.kills++;
     }
     if (e.kind === "enemy" && e.enemyKind === "boss" && e.team === "foe") {
+      // The run was already lost in this very frame. A bot's last blow must not win the round afterwards.
+      if (this.party?.bots && this.mode === "defeat") return;
       drop(this,e,true,xt);
       this.recruitBoss(e);
       this.cheerBoss(source, hand);
+      this.party?.milestone();
       return;
     }
     if (e.alive) {
@@ -4068,7 +4099,10 @@ export class Wx {
         e.kind === "hero")
       ) {
         if (this.party) {
-          if (!this.party.players.some((p) => p.hero.alive)) this.defeatHero();
+          // Settled at once, before any rescue or last stand: teammates the player may not control do not count.
+          if (!this.party.hasControllableSurvivor()) this.party.surrender();
+          else if (this.party.waits({ hero: e, index: this.party.players.findIndex((p) => p.hero === e) }))
+            this.banner(e.name, english ? "Your hero is down" : "سقط بطلك", this.returnCue(), 2.4);
           else this.banner(e.name, "سقط بطل", "اقترب للإنعاش", 1.2);
           return;
         }
@@ -4100,6 +4134,9 @@ export class Wx {
         e.enemyKind !== "boss" && this.maybeDropPotion(e.pos),
         this.phase === "hunt" && !(this.dawn&&(this.challenge||this.shard?.road)) && this.kills >= this.killGoal && this.beginBoss());
     }
+  }
+  returnCue(named = false) {
+    return (named ? (english ? "Hero back after R" : "بطلك يرجع بعد الجولة ") : (english ? "Returns after Round " : "يرجع بعد الجولة ")) + returnRound(this.wave);
   }
   offerSoul(e) {
     const t = this.allies.filter((n) => n.alive);
@@ -4147,7 +4184,9 @@ export class Wx {
       i.vel.set(0, 0, 0),
       this.banner("روح البوس", n.name, "أكمل هذه الدائرة", 1.3));
   }
-  defeatHero() {
+  // `reason` is a short sentence in the player's language. The end screen repeats it.
+  defeatHero(reason = "") {
+    this.defeatReason = reason;
     this.party?.letGo();
     this.endRage();
     record(this);
@@ -4158,8 +4197,14 @@ export class Wx {
       this.saveRecord(),
       (this.mode = "defeat"),
       (this.endDelay = 0.7),
-      this.banner("سقوط", "انتهت الدائرة", "", 1.2),
+      this.banner("سقوط", "انتهت الدائرة", reason, reason ? 2.6 : 1.2),
       Ye.lose());
+  }
+  // The fight is torn down while a spirit is borrowed or being chosen. No reward and no quarter of health.
+  dropSoul() {
+    if (this.possessed) this.possessed.driven = false;
+    this.possessed = null;
+    this.soulT = 0;
   }
   releaseSoul() {
     const e = this.possessed;
@@ -4170,6 +4215,8 @@ export class Wx {
       (this.possessed = null),
       (this.allies = this.allies.filter((i) => i !== e)),
       wr(e));
+    // The recruit that was waiting for this guardian's colour takes it now.
+    settleSlots(this.allies);
     const n = this.active();
     return (
       (n.alive = !0),
@@ -4204,7 +4251,12 @@ export class Wx {
         const o = r.children[0];
         o && o.material.color.set(i);
       };
-    for (const n of this.allies) t(n, "#6dcaff");
+    // Guardians have eyes of their own, on the head. The loose pair would only drift beside it.
+    for (const n of this.allies) {
+      if (!shrouded(n)) { t(n, "#6dcaff"); continue; }
+      const loose = n.root.getObjectByName("eye-glow");
+      if (loose) loose.visible = false;
+    }
     for (const n of this.enemies) t(n, n.team === "ally" ? "#6dcaff" : "#ff3b3b");
   }
   tryDamagePlayer(e, t, n) {
@@ -4902,7 +4954,9 @@ export class Wx {
       : Math.abs(n * -e.dir.z + i * e.dir.x) < e.width * 0.5 + t.radius * 0.5;
   }
   launch(e, t, n, i) {
-    const r = this.vfx.makeOrb(new ie("#d6ff6a"));
+    // A guardian's bolt carries its bond colour from the orb to the trail and the hit.
+    const ally = this.allies.find((unit) => unit.uid === i), tint = ally ? this.bondTone(ally).clone() : null;
+    const r = this.vfx.makeOrb(tint ?? new ie("#d6ff6a"));
     (r.position.copy(e),
       this.scene.add(r),
       this.projectiles.push({
@@ -4913,7 +4967,9 @@ export class Wx {
         life: 2.5,
         mesh: r,
         owner: i,
-        friendly: this.allies.some((ally) => ally.uid === i),
+        friendly: !!ally,
+        bond: shrouded(ally) ? ally.shadowSlot : null,
+        tint,
       }));
   }
   interceptBolt(h,bolt){
@@ -4921,8 +4977,8 @@ export class Wx {
        h.swing.t<=h.swing.wind+.07&&this.simClock>=(h.deflectReady??0)&&
        bolt.vel.x*Math.sin(h.yaw)+bolt.vel.z*Math.cos(h.yaw)<0){
       h.deflectReady=this.simClock+1.25;
-      this.vfx.spark(bolt.pos,h.accent);
-      this.vfx.ring(h.pos,h.accent,.6,1.48,.16);
+      this.vfx.spark(bolt.pos,this.attackTone(h));
+      this.vfx.ring(h.pos,this.attackTone(h),.6,1.48,.16);
       return;
     }
     const dmg=h.job==="heavy"?Math.max(1,Math.round(bolt.dmg*.75)):bolt.dmg;
@@ -5025,7 +5081,7 @@ export class Wx {
       ((i.life -= e),
         i.pos.addScaledVector(i.vel, e),
         i.mesh.position.set(i.pos.x, 0.95 + groundHeight(this.scene, i.pos.x), i.pos.z),
-        Math.random() < 0.7 && this.vfx.spark(i.mesh.position, n));
+        Math.random() < 0.7 && this.vfx.spark(i.mesh.position, i.tint ?? n));
       const r = i.friendly;
       let o = !1;
       if (r)
@@ -5034,13 +5090,13 @@ export class Wx {
             l.team === "ally" ||
             (this.dist(l.pos, i.pos) <= i.radius + l.radius * 0.65 &&
               ((o = !0),
-              this.damage(l, i.dmg, i.pos, 2.2, 0.12, 1, 0, new ie("#9ad7ff"), null, !1, false, null)));
+              this.damage(l, i.dmg, i.pos, 2.2, 0.12, 1, 0, i.tint ?? bondBlue, null, !1, false, null)));
       else
         for (const l of this.friendlies())
           this.dist(l.pos, i.pos) <= i.radius + l.radius * 0.7 &&
             ((o = !0), this.interceptBolt(l,i));
       const a = Math.hypot(i.pos.x, i.pos.z) > this.arenaRadius() + 0.4;
-      o || a || i.life <= 0 ? (this.vfx.burst(i.pos, n, 8, 3), this.dropOrb(i)) : t.push(i);
+      o || a || i.life <= 0 ? (this.vfx.burst(i.pos, i.tint ?? n, 8, 3), this.dropOrb(i)) : t.push(i);
     }
     this.projectiles = t;
   }
@@ -5098,7 +5154,9 @@ export class Wx {
         wr(n);
         return false;
       });
+    const guardians = this.allies.length;
     ((this.enemies = e(this.enemies)), (this.allies = e(this.allies)));
+    if (this.allies.length < guardians) settleSlots(this.allies);
   }
   fitBotGear(h){applyGear(this,h);rimLight(h)}
   // New clothes for the hero who is already in a run. Gear goes on afterwards: a hat changes the helm.
@@ -5115,7 +5173,10 @@ export class Wx {
       this.vfx.burst(h.pos,new ie(h.bootGlow),2,1.2);
     }
   }
-  clearCombat() {
+  // `between` is the step from one round to the next: the player keeps the teammate they are steering.
+  clearCombat(between = false) {
+    this.dropSoul();
+    if (!between) this.party?.letGo();
     this.sanctum?.removeFromParent();
     if(this.spark)this.spark.visible=false;
     this.enrageT=0;
@@ -5224,8 +5285,9 @@ export class Wx {
     };
     for (const n of this.allies) {
       if(n.joinLeft)n.joinLeft=Math.max(0,n.joinLeft-e);
-      t(n);br(n,e);Sr(n,this.simClock);At(n);
+      t(n);br(n,e);Sr(n,this.simClock);At(n);tendShadow(n,e,!preferences.motion);
     }
+    this.vfx.smoke?.tend?.(this.allies,e,pixelScale);
     for (const { hero: n } of this.remoteFighters) {
       br(n, e);
       Sr(n, this.simClock);
@@ -5295,6 +5357,7 @@ export class Wx {
       (this.hud.time = this.fightTime),
       (this.hud.endTitle = this.trial&&this.hud.win?"✦ "+this.trial.grade:this.hud.win&&this.dawn?(english?"Balance restored":"عاد التوازن"):this.hud.win&&this.tower?(english?"Tower conquered":"بطل البرج"):this.hud.win?(english?"The forge is free":"تحرّر المسبك"):"هزيمة"),
       (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?(english?"Loot save failed":"تعذّر حفظ بعض الغنائم"):(english?"Key · ":"مفتاح · ")+[2,4,8,14][this.trial.tier]+(english?" shards · ":" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?this.wave+" · "+Math.floor(this.trial.time)+"s · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?(english?"Save failed":"تعذّر الحفظ"):this.ending==="share"?(english?"Every home carries a spark.":"في كل بيت شعلة، وفي ظلها ذكرى."):(english?"Two wardens watch over the night.":"صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?(english?"30 / 30 · Madar unlocked":"٣٠ / ٣٠ · انفتح مدار"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
+    if (this.mode === "defeat" && this.defeatReason) this.hud.endSub = this.defeatReason + " · " + this.hud.endSub;
   }
   nearestFoe(e, t) {
     let n = null,
@@ -5474,7 +5537,7 @@ export class Wx {
     if(q?.foe)return;
     if(q?.pending&&this.trial.time>q.start)return prize.summon(this,On,xt,bossVoice);
     if(this.trial?.power&&!this.trial.main&&!this.trial.mini&&this.enemies.some(u=>u.alive&&u.hunter))return;
-    if(this.trial?.power?!this.trial.main&&!this.trial.mini:(this.trial?.id==="survival"||this.trial?.loot)&&this.wave%3)return finishWave(this);
+    if(this.trial?.power?!this.trial.main&&!this.trial.mini:(this.trial?.id==="survival"||this.trial?.loot)&&this.wave%3){finishWave(this);this.party?.milestone();return}
     clearLandscapeEvent(this);
     if(this.dawn&&(this.wave===1||this.wave===3)&&!this.shard?.duel){
       if(this.narrate&&this.shard&&!this.shard.asked){
@@ -5536,6 +5599,7 @@ export class Wx {
       arm(this,i,id);
     }
     if(this.dawn)mirror(this,i);
+    rimLight(i);
     const r = this.biomeLabel(this.wave);
     (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), bossVoice(false, this.wave));
   }
@@ -5624,6 +5688,7 @@ export class Wx {
       wr(e);
     } else {
       this.allies.push(e);
+      settleSlots(this.allies);
       this.recruited++;
       this.showRecruit(e);
     }
@@ -5921,6 +5986,12 @@ export class Wx {
         (v.offer && !Dx.has(v.offer))
       )
         return null;
+      // Older saves have no slot. A wrong or repeated one is dropped, and the guardian gets the next free colour.
+      const taken = new Set();
+      for (const member of v.team) {
+        if (validSlot(member.shadowSlot) && !taken.has(member.shadowSlot)) taken.add(member.shadowSlot);
+        else delete member.shadowSlot;
+      }
       return v;
     } catch {
       return null;
@@ -5930,6 +6001,7 @@ export class Wx {
     if(this.story||this.tower||this.trial)return;
     if (this.party || this.training || this.wave < 2 || this.mode !== "playing") return;
     this.saveRecord();
+    settleSlots(this.allies);
     const save = {
       stageSeed: this.stageSeed,
       wave: this.wave,
@@ -5945,7 +6017,7 @@ export class Wx {
       drops: this.legendDrops,
       defeated: this.defeated,
       recruited: this.recruited,
-      team: this.allies.filter((x) => x.alive).map((x) => ({ wave: x.originWave, id: x.originBoss, realm:x.originRealm, master:x.master })),
+      team: this.allies.filter((x) => x.alive).map((x) => ({ wave: x.originWave, id: x.originBoss, realm:x.originRealm, master:x.master, shadowSlot:x.shadowSlot })),
     };
     try {
       localStorage.setItem("wahaj-journey-v1", JSON.stringify(save));
@@ -5978,12 +6050,15 @@ export class Wx {
     this.offerId = v.offer || null;
     this.legendDrops = v.drops;
     if (v.legend) this.equipLegend(v.legend.element, v.legend.tier);
+    const kept = v.team.map((x) => x.shadowSlot);
     for (const [i, member] of v.team.entries()) {
       const ally = On(member.wave, this.lib, member.id);
       if (lateIds.includes(member.realm)) mantle(ally, member.realm);
       if (Number.isInteger(member.master) && masters[member.master]) crown(this, ally, member.master);
       ally.team = "ally";
-      this.fitAlly(ally);
+      // A guardian without a saved colour must not take one that a later guardian has saved.
+      this.fitAlly(ally, member.shadowSlot ?? [0, 1, 2].find((n) => !kept.includes(n)));
+      kept[i] = ally.shadowSlot;
       ally.pos.set((i - 1) * 2.3, 0, 2.4);
       this.scene.add(ally.root);
       this.allies.push(ally);
@@ -6001,8 +6076,12 @@ export class Wx {
       this.notify("✦ فُتح زي " + reward.name + (persisted ? " · جهّزه من الهدايا" : " · تعذّر الحفظ"));
     }
   }
-  fitAlly(e) {
-    // The recruit is the very boss that was beaten: same model, crest, weapon, name and size.
+  fitAlly(e, slot = freeSlot(this.allies, e)) {
+    // The recruit is the very boss that was beaten: same model, crest, weapon, name and size,
+    // now wearing the smoke, edge and eyes of a Shadow Summon in the colour of its slot.
+    // While a borrowed guardian still holds the third colour, the recruit waits for it until that one leaves.
+    if (validSlot(slot)) shroud(e, slot);
+    else e.awaitsSlot = true;
     // Only its footprint shrinks, so a friendly giant never pushes the hero around.
     e.radius = Math.min(0.79, e.radius);
     e.speed = Math.min(5.4, e.speed * 1.35);
@@ -6150,6 +6229,7 @@ export class Wx {
         if (a && p > 4.6 && p < 8.4 && i.aiT > 1.05) {
           ((i.aiT = 0), (i.anim = "attack"), (i.yaw = Math.atan2(r.pos.x - i.pos.x, r.pos.z - i.pos.z)));
           const g = new R(r.pos.x - i.pos.x, 0, r.pos.z - i.pos.z);
+          this.assistStrike(i);
           this.launch(vt(i.pos, 1.25), g.normalize(), solo?13:16, i.uid);
         } else
           !a &&
@@ -6159,11 +6239,41 @@ export class Wx {
             (i.anim = "attack"),
             (i.atkStep = 1),
             (i.yaw = Math.atan2(r.pos.x - i.pos.x, r.pos.z - i.pos.z)),
-            this.damage(r, solo?14:18, i.pos, 2.4, 0.14, 1, 0, i.accent, null, !1, false, null),
-            this.vfx.slash(i.pos, i.yaw, i.accent, 1.2, 1.6, 0));
+            this.damage(r, solo?14:18, i.pos, 2.4, 0.14, 1, 0, this.bondTone(i), null, !1, false, null),
+            this.assistStrike(i) ? this.vfx.slash(i.pos, i.yaw, this.bondTone(i), 2.4, 2.3, 1) : this.vfx.slash(i.pos, i.yaw, this.bondTone(i), 1.2, 1.6, 0));
     }
     this.spreadAllies();
     this.fuseAllies(e);
+  }
+  // The colour of everything a guardian throws. Its own accent may be the red or orange of a boss.
+  bondTone(unit) {
+    return shrouded(unit) ? bondTones[unit.shadowSlot] : bondBlue;
+  }
+  // The colour of a blow, whoever moves the body. A guardian the player has borrowed still fights in its bond
+  // colour, not in the red or orange it wore as a boss. unit.accent itself never changes.
+  attackTone(unit) {
+    return shrouded(unit) ? this.bondTone(unit) : unit.accent;
+  }
+  // Every fourth blow of a guardian is its signature. It hits as hard as the others; it only shows.
+  assistStrike(unit) {
+    unit.blows = (unit.blows || 0) + 1;
+    if (unit.blows % 4) return false;
+    this.assistCue(unit);
+    return true;
+  }
+  // An assist, in under half a second: the edge flares, one ring leaves the feet, sparks rise from the crest and
+  // two short notes sound. Only pooled effects, no text.
+  assistCue(unit) {
+    if (unit.assistAt > this.simClock) return;
+    unit.assistAt = this.simClock + .9;
+    const tone = this.bondTone(unit);
+    unit.flareT = flareTime;
+    this.vfx.ring(unit.pos, tone, .3, unit.enemyKind === "boss" ? 2.4 : 1.7, .28);
+    this.vfx.crest?.(unit, tone);
+    if (this.nextAssistNote > this.simClock) return;
+    this.nextAssistNote = this.simClock + .7;
+    xt(.11, 620, 930, "triangle", .045);
+    xt(.16, 930, 1240, "sine", .035, .07);
   }
   fuseAllies(dt) {
     if (this.phase === "celebrate") return;
@@ -6179,7 +6289,7 @@ export class Wx {
       first = pair[index],
       second = pair[(index + 1) % pair.length],
       type = resonance(first, second);
-    for (const ally of [first, second]) this.vfx.ring(ally.pos, ally.accent, 0.12, 2, 0.4);
+    for (const ally of [first, second]) this.assistCue(ally);
     this.vfx.popup(vt(hero.pos, 2), type);
     if (type === "شمس الشفاء") {
       for (const ally of this.friendlies())
@@ -6191,7 +6301,7 @@ export class Wx {
         if (foe.alive && this.dist(target.pos, foe.pos) < 4.8) {
           if (freeze) this.chill.set(foe.uid, 2.4);
           this.vfx.element(freeze ? "ice" : "bolt", foe.pos, hero.pos);
-          this.damage(foe, freeze ? 25 : 52, hero.pos, 2, 0.2, 2, 0, first.accent, null, false, false, null);
+          this.damage(foe, freeze ? 25 : 52, hero.pos, 2, 0.2, 2, 0, this.bondTone(first), null, false, false, null);
         }
     }
     this.fusionIndex = (this.fusionIndex + 1) % pair.length;
@@ -6351,6 +6461,7 @@ export class Wx {
     (this.onSize(this.arenaMul()), (this.snapCam = !0));
   }
   bladeTint(e) {
+    if (shrouded(e)) return this.bondTone(e);
     return e.trail??(this.legend ? new ie(Gt[this.legend.element]) : e.accent);
   }
   legendTitle(e = this.legend) {
@@ -7501,6 +7612,7 @@ export class Qx {
     this.shocks = new MeshPool(e, shockMaterial, energy.shock, 14);
     this.aura = new BondAura(e);
     this.scorch = new ScorchPool(e, groundHeight);
+    this.smoke = new ShadowSmoke(e);
     this.blades = new BladeTrails(e);
     this.surface = document.querySelector("#c");
     ((this.scene = e),
@@ -7645,7 +7757,7 @@ export class Qx {
       this.warm.add(pair(energy.sweep, ribbonMaterial()), pair(energy.shock, shockMaterial()),
         pair(this.aura.column.geometry, this.aura.column.material), pair(this.aura.seal.geometry, this.aura.seal.material),
         new Qa(this.sparks.points.geometry, this.sparks.points.material),
-        pair(this.scorch.geometry, this.scorch.mesh.material), pair(this.blades.geometry, this.blades.mesh.material),
+        pair(this.scorch.geometry, this.scorch.mesh.material), new Qa(this.smoke.geometry, this.smoke.points.material), pair(this.blades.geometry, this.blades.mesh.material),
         pair(this.bands[0] ?? (this.bands[0] = bandGeometry()), new De({ transparent: true, depthWrite: false, side: at, blending: $t, toneMapped: false, vertexColors: true })),
         pair(this.orbGeo, new We()), pair(this.orbGeo, new We({ side: at })));
     }
@@ -7716,8 +7828,19 @@ export class Qx {
     this.scorch.clear();
     this.blades.clear();
     this.aura.stop();
+    this.smoke.clear();
   }
   // Soft light around a hot core. It lives in the spark pool, so it adds no draw call.
+  // Six sparks off the crest of an assisting ally.
+  crest(unit, tint) {
+    if (!preferences.effects) return;
+    const y = unit.root.position.y + 1.95 * unit.scale, few = !preferences.motion || this.limit === 9;
+    this.halo(unit.pos, tint, 2.4, .26);
+    for (let k = 0; k < (few ? 2 : 6); k++) {
+      const a = k * Math.PI / 3 + unit.yaw;
+      this.sparks.emit(unit.root.position.x, y, unit.root.position.z, Math.sin(a) * 2.2, 2.6, Math.cos(a) * 2.2, .34, 5, 2, .42, 0, tint);
+    }
+  }
   halo(p, tint, size = 3, life = .3) {
     if (!preferences.effects) return;
     this.sparks.emit(p.x, (p.y || 0) + .8 + groundHeight(this.scene, p.x), p.z, 0, 0, 0, preferences.motion ? life : life * .7, 0, 1, Math.min(5.5, size), 5, tint);
@@ -8174,6 +8297,10 @@ export class Qx {
       }
     );
   }
+  // A guest reuses its bolts. One that changes sides or guardian changes both of its colours.
+  paintOrb(orb, tint) {
+    for (const part of orb.children) part.material.color.copy(tint);
+  }
   makeOrb(e) {
     const t = new Qe(),
       n = new ne(this.orbGeo, new De({ color: e, toneMapped: !1 })),
@@ -8209,6 +8336,7 @@ if (typeof document !== "undefined") {
 }
 // Some mobile drivers link the skinning program but draw no fragments. Probe the
 // hero's torso asynchronously at spawn. Never wait on the GPU or read back a frame.
+const bakedShade=new ie();
 function characterRenderer(renderer) {
   let gl;
   let fallback = Na.get("safe") === "1",
@@ -8291,7 +8419,11 @@ function characterRenderer(renderer) {
     const source=mesh.material;
     copy.material.opacity=source.opacity;
     copy.material.color.copy(source.color);
-    if(source.emissive)copy.material.color.lerp(source.emissive, Math.min(.45,source.emissiveIntensity*.3));
+    // No edge light without the lit program. The body colour and a share of the bond colour carry the look instead.
+    const look=source.shadowLook, shadow=look?.amount.value||0;
+    if(shadow)copy.material.color.lerp(bakedShade.copy(look.body.value).lerp(look.accent.value,.09),shadow);
+    if(source.emissive&&shadow<1)copy.material.color.lerp(source.emissive, Math.min(.45,source.emissiveIntensity*.3));
+    if(shadow===1&&source.emissiveIntensity>(source.userData.baseEmI||0)+.01)copy.material.color.lerp(look.core.value,Math.min(.6,source.emissiveIntensity-(source.userData.baseEmI||0)));
     const positions = copy.geometry.attributes.position;
     for (let i = 0; i < positions.count; i++) {
       mesh.getVertexPosition(i, point);
@@ -8500,6 +8632,7 @@ async function ev(s) {
     o.scorch.capacity = level === "low" || !preferences.effects ? 5 : o.scorch.count;
     o.limit = level === "low" || !preferences.effects ? 9 : ultra ? 20 : 16;
     const scale = Math.min(preferences.particles/100,level==="low"?.45:1);
+    o.smoke.limit(preferences.thermal || !preferences.effects ? 0 : o.smoke.count*scale);
     for(const pool of [o.glow,o.dusts]) {
       pool.capacity=Math.max(1,Math.floor(pool.parts.length*scale));
       pool.i%=pool.capacity;
@@ -8875,17 +9008,8 @@ async function ev(s) {
   function releaseGraphics(){
     // Detach r170 disposal listeners while their original context is lost or about to go.
     // Three recreates GPU buffers from the same CPU arrays when drawing resumes.
-    const resources=new Set();
-    t.traverse(node=>{
-      if(node.geometry) resources.add(node.geometry);
-      if(node.skeleton?.boneTexture)resources.add(node.skeleton.boneTexture);
-      if(node.shadow?.map) {resources.add(node.shadow.map);node.shadow.map=null}
-      if(!node.material)return;
-      for(const material of [node.material].flat()) {
-        resources.add(material);
-        for(const value of Object.values(material))if(value?.isTexture)resources.add(value);
-      }
-    });
+    // The boss prepared for the next fight has been compiled but stands in no scene yet.
+    const resources=graphicsResources(t,a.prepared?.root);
     if(t.environment)resources.add(t.environment);
     for(const resource of resources)resource.dispose();
   }
@@ -9020,10 +9144,12 @@ function inspectHero(game,camera,renderer,studio) {
 function teamBoard(game) {
   const team = game.party;
   if (!team) return;
-  const pending = team.players.filter((p) => !p.hero.alive && !p.rescued);
+  const pending = team.players.filter((p) => !p.hero.alive && !p.rescued && !team.waits(p));
   const text =
     team.survival > 0
       ? english ? "Hold on " + Math.ceil(6 - team.survival) + "s · the team returns" : "اصمد " + Math.ceil(6 - team.survival) + " ث · تعود الفرقة"
+      : team.waits(team.players[team.slot])
+        ? "" // the team panel says when, see team-vitals.js
       : team.steer != null
         ? team.players[team.slot].rescued ? "" : english ? "Go to + to revive your hero" : "اقترب من + لإنعاش بطلك"
       : !game.active().alive
@@ -9082,6 +9208,7 @@ function aidMarkers(game, camera, point) {
       !p ||
       p.hero.alive ||
       p.rescued ||
+      team.waits(p) ||
       team.survival > 0 ||
       game.phase === "celebrate" ||
       game.mode !== "playing";
@@ -9265,6 +9392,7 @@ function nv(s, e) {
     // The strip has the top of the screen to itself. The banner waits and then plays its full time.
     ge("#banner").classList.toggle("on", !!t.banner && !(s.cutT > 0)),
     ge("#banner").classList.toggle("solo-focus",s.soloAdventure()&&t.mode==="playing"&&!t.boss),
+    ge("#banner").classList.toggle("hero-down",!!t.banner&&!!s.party?.waits(s.party.players[s.party.slot])&&t.banner.sub===s.returnCue()),
     ge("#banner").classList.toggle("ally-joined",!!t.banner&&(t.banner.kicker+t.banner.big).includes("انضم لفريقك!")),
     ge("#banner").classList.toggle("round-title",!!s.trial?.power&&!t.boss),
     ge("#banner").classList.toggle("chapter",!!s.story && !t.boss),

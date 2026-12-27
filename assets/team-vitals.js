@@ -47,7 +47,7 @@ export function teamVitals(game) {
   observer.observe(meta);
   observer.observe(bar);
   window.addEventListener("resize",position);
-  let current, rows, en, lastWave;
+  let current, rows, en, lastWave, lastWaiting = false;
   game.syncTeam = () => {
     const team = game.party;
     if (!team || game.mode !== "playing") {
@@ -66,6 +66,7 @@ export function teamVitals(game) {
       current = team;
       lastHealth = 1;
       lastWave = 0;
+      lastWaiting = false;
       hud.setAttribute("aria-label",en ? "Team health" : "صحة الفريق");
       rows = team.players.filter(p => p.index !== team.slot).map(p => makeRow(p,en));
       list.replaceChildren(...rows.map(r => r.row));
@@ -74,11 +75,14 @@ export function teamVitals(game) {
       hud.hidden = false;
       position();
     }
-    if (game.wave !== lastWave) {
+    // While the player's own hero is down, the same countdown says when they stand up again.
+    const waiting = !!team.waits?.(team.players[team.slot]);
+    if (game.wave !== lastWave || waiting !== lastWaiting) {
       lastWave = game.wave;
+      lastWaiting = waiting;
       const left = roundsToHeal(lastWave);
       hud.dataset.remaining = left;
-      setText(header.lastChild, left === 1
+      setText(header.lastChild, waiting ? game.returnCue(true) : left === 1
         ? (en ? "Heal after this round" : "الشفاء بنهاية الجولة")
         : en ? "Heal in "+left+" rounds" : left === 2 ? "الشفاء بعد جولتين" : "الشفاء بعد "+left+" جولات");
     }

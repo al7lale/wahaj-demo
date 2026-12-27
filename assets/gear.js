@@ -135,7 +135,8 @@ export function operate(s,job,a){
    return true;
  }
  if(a.type==="skip"){
-   if(!Number.isSafeInteger(a.wave)||a.wave<1||a.wave>b.highest||
+   // `held`: the caller found a revival milestone in the way. The card stays unspent.
+   if(a.held||!Number.isSafeInteger(a.wave)||a.wave<1||a.wave>b.highest||
      !skipCount(v)||a.receipt!==(v.spent||0))return false;
    for(let n=a.wave+1;n<=a.wave+3;n++){
      const tier=Math.min(3,Math.floor((n-1)/10));

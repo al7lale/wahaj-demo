@@ -4,23 +4,58 @@ import {hi as Texture,gt as SRGB,ne as Mesh,Et as Geometry,yt as Attr,De as Basi
 const strength={value:1}, backdrop={value:new Color("#8fdcff")}, neutral={value:new Color("#ffe3bd")};
 // The light behind the characters follows the realm; allegiance tints it per unit.
 export function edgeTone(color){backdrop.value.set(color)}
-export function edgeLight(material,role=neutral){
-  if(!material?.isMeshStandardMaterial||material.onBeforeCompile?.edge)return;
+// Shadow Summon uniforms of a unit that has none, and of parts that must keep their own light, such as eyes.
+export const still={value:0};
+const plain={amount:still,body:{value:new Color(0)},accent:{value:new Color(0)},core:{value:new Color(0)}};
+// One stable key: every lit character material shares a single program, whichever unit it belongs to.
+const edgeKey=()=>"wahaj-edge-shadow-1";
+// A material keeps the first unit it was lit for. `rebind` hands it to another one: the uniforms are pointed at
+// the new holders, the program stays the same and nothing is compiled again.
+export function edgeLight(material,role=neutral,shadow=plain,rebind=false){
+  if(!material?.isMeshStandardMaterial)return;
+  if(material.onBeforeCompile?.edge){
+    if(rebind)material.onBeforeCompile.aim(role,shadow);
+    return;
+  }
+  let uniforms=null;
+  const point=()=>{
+    if(!uniforms)return;
+    uniforms.wahajRole=role;
+    uniforms.shadowAmount=shadow.amount;
+    uniforms.shadowBody=shadow.body;
+    uniforms.shadowAccent=shadow.accent;
+    uniforms.shadowCore=shadow.core;
+  };
   const patch=shader=>{
-    shader.uniforms.wahajEdge=strength;
-    shader.uniforms.wahajSky=backdrop;
-    shader.uniforms.wahajRole=role;
-    shader.fragmentShader="uniform float wahajEdge;\nuniform vec3 wahajSky, wahajRole;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
+    uniforms=shader.uniforms;
+    uniforms.wahajEdge=strength;
+    uniforms.wahajSky=backdrop;
+    point();
+    shader.fragmentShader="uniform float wahajEdge, shadowAmount;\nuniform vec3 wahajSky, wahajRole, shadowBody, shadowAccent, shadowCore;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
       float edge = 1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
       // A soft wrap plus a tight outline, both strongest on upward-facing edges.
       float lift = smoothstep(-.75,.6,normal.y+normal.x*.3);
       float outline = edge*edge*edge;
       vec3 rim = mix(wahajSky,wahajRole,smoothstep(-.5,.5,normal.x));
+      // What the lamps alone gave this pixel. The cloak is lit by it, never by the comparison button's edge.
+      vec3 bare = outgoingLight;
       outgoingLight += wahajEdge * rim * (outline*(.3+1.05*lift) + smoothstep(.72,.95,edge)*lift*.42);
+      // A recruited guardian: folds of dark smoke and a coloured edge. It replaces the light instead of adding
+      // to it, and it does not listen to the light comparison button, so allegiance always reads the same.
+      if (shadowAmount > 0.0) {
+        float lit = min(1.0,dot(bare,vec3(.2126,.7152,.0722)));
+        float fold = .5+.5*sin(vViewPosition.y*5.0+normal.x*4.0+normal.y*3.0);
+        vec3 smoke = shadowBody*(.45+1.1*lit+.3*fold)+shadowAccent*lit*lit*.07;
+        float fresnel = edge*edge*edge;
+        vec3 cloak = smoke+shadowAccent*fresnel*(.95+.45*lift)+shadowCore*smoothstep(.74,.98,edge)*.6;
+        outgoingLight = mix(outgoingLight,cloak,shadowAmount);
+      }
       #include <opaque_fragment>`);
   };
   patch.edge=true;
+  patch.aim=(nextRole,nextShadow)=>{role=nextRole;shadow=nextShadow;point()};
   material.onBeforeCompile=patch;
+  material.customProgramCacheKey=edgeKey;
   material.needsUpdate=true;
 }
 
