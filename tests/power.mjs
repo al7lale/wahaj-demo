@@ -4,7 +4,7 @@ import {run,tick,saved} from "./harness.mjs";
 import {Party} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
 import {bag,generate} from "../assets/gear.js";
-import {spec,goal,target} from "../assets/rounds.js";
+import {spec,goal,target,botPressure} from "../assets/rounds.js";
 import {buildArena,shapes,steer} from "../assets/arena.js";
 import {watch} from "../assets/pursuit.js";
 
@@ -140,7 +140,8 @@ test("actual silver scaling and live phase change on round 20, with and without 
    if(grouped)new Party(g,partyAPI(g),["warrior","ninja","mage","heavy"],0,true,false,[],"power11");
    g.clearCombat();g.wave=20;g.applyRound(20);g.beginBoss();
    const b=g.enemies.find(u=>u.enemyKind==="boss");
-   assert.equal(b.maxHp,Math.round(2081*(grouped?4.15:1)));
+   // Alone the boss is untouched. A squad whose player can take over a bot also meets the spare-life weight.
+   assert.equal(b.maxHp,grouped?Math.round(2081*4.15*botPressure(20,3).boss):2081);
    b.ai="chase";b.hp=Math.floor(b.maxHp*.49);g.updateBoss(b,.02);assert.ok(b.evolved);
    g.active().iFrame=60;tick(g,150);assert.ok(b.alive&&g.layout.contains(b.pos,b.radius));
  }

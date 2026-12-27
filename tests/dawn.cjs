@@ -27,9 +27,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
    assert.ok(await p.isVisible('#quest b')&&await p.isVisible('#quest-pin span'));
    await p.evaluate(async()=>{
      const g=inspectRun(),h=g.pilot(),s=g.shard;
-     for(const step of s.steps){
-       if(step===s.steps[2]){h.pos.copy(s.v);await new Promise(requestAnimationFrame)}
-       h.pos.copy(step.p);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+     // Tasks take real time: stay with the arrow until each one is done.
+     const end=performance.now()+40000;
+     while(s.road&&s.index<s.steps.length){
+       if(performance.now()>end)throw Error("stuck at "+s.index);
+       if(s.index===2&&!s.found){h.pos.copy(s.v);await new Promise(requestAnimationFrame)}
+       h.iFrame=100;h.pos.copy(s.steps[s.index].p);await new Promise(requestAnimationFrame);
      }
      if(!s.found)throw Error("missed memory");
      // The tower light has its short moment before the scene changes.

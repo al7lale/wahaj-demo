@@ -45,7 +45,7 @@ const dir=process.env.KIDS_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".
    const bar=await p.locator("#hud-more").boundingBox();
    assert.ok(card.x>=bar.x+bar.width||card.y>=bar.y+bar.height,"guide card stays clear of the buttons");
    await shot(p,tag+"-road");
-   await p.evaluate(async()=>{const g=inspectRun(),s=g.shard;g.pilot().iFrame=99;for(const step of s.steps){g.pilot().pos.copy(step.p);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}});
+   await p.evaluate(async()=>{const g=inspectRun(),s=g.shard;g.pilot().iFrame=99;const end=performance.now()+25000;while(s.road&&s.index<s.steps.length){if(performance.now()>end)throw Error("stuck at "+s.index);g.pilot().iFrame=99;g.pilot().pos.copy(s.steps[s.index].p);await new Promise(requestAnimationFrame)}});
    await p.waitForTimeout(900);await shot(p,tag+"-light");
    await p.waitForFunction(()=>!inspectRun().shard?.road);await p.context().close();
   }));

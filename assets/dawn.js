@@ -1,4 +1,6 @@
-import {openTrail,walk,guideOf} from "./trail.js";
+import {openTrail,walk,guideOf,endTrail,resumeTrail} from "./trail.js";
+import {arenaTick,armArena,clearArena,forget,mark,markOf,markSaved} from "./tasks.js";
+import {celebrateFreed,freedTime} from "./freed.js";
 import {ie as Color,R as Vec} from "./three-runtime.js";
 import {en} from "./locale.js";
 import {plate} from "./dawn-scenes.js";
@@ -25,14 +27,26 @@ export const memories=[
 ];
 const cyan=new Color("#65fff4"),gold=new Color("#ffce52"),violet=new Color("#af76ff");
 export function beginChapter(g){
+ endTrail(g);
+ // A retry goes back to the last milestone. Every other start walks the whole chapter.
+ const from=g.resumeStory?markOf(g,g.wave):0,ok=markSaved(g,g.wave);g.resumeStory=false;
  const c=chapters[g.wave-1],v=new Vec(g.wave%2?4:-4,0,1);
  g.layout.clamp(v,1);
  g.shard={v,elapsed:0,pulse:0,peace:false,found:!!(g.account.state.memories&(1<<(g.wave-1)))};
  openTrail(g,g.shard);g.eventT=0;
+ if(from){
+  g.shard.resumed=from;g.shard.kept={n:from,ok};resumeTrail(g,g.shard,from);
+  if(from<5)g.banner(ok?say("نقطة الحفظ","Checkpoint"):say("لم يُحفظ التقدّم","Progress not saved"),say("نكمل من هنا!","On we go!"),c[en?6:4],1.6,ok?"flag":"play");
+  return;
+ }
+ mark(g,0);
  g.narrate?.(c[en?6:4],stories[g.wave-1],guideOf(g.wave).map(([icon,label])=>[icon,"",label]),[[say("انطلق","Begin"),()=>{}]],plate(g.wave));
 }
 export function dawnTick(g,dt){
  const s=g.shard,h=g.pilot();
+ if(s?.freed){s.freed.tick(dt);if(s.freed?.done)s.freed=null}
+ // The scene waits until the broken chains have been seen.
+ if(s?.after&&(s.after.t-=dt)<=0){const {run}=s.after;s.after=null;run();return}
  if(!s||g.mode!=="playing"||g.phase==="celebrate"||!h.alive)return;
  s.elapsed+=dt;s.pulse-=dt;
  const light=Math.floor(s.elapsed/5)%2===0;
@@ -51,8 +65,10 @@ export function dawnTick(g,dt){
    g.banner(ok?"+10 :gem:":say("تعذر الحفظ","Save failed"),say("راوي المنارات","Keeper"),memories[g.wave-1],3);
  }
  if(s.road)walk(g,s,h,dt);
+ else if(g.phase==="boss")arenaTick(g,dt);
 }
 export function mirror(g,boss){
+ armArena(g,boss);
  if(g.wave===4){boss.name=say("قيد الكسوف","Eclipse bond");return}
  if(g.wave!==2)return;
  boss.name=say("حارس المرآة","Mirror warden");
@@ -80,9 +96,23 @@ function scene(g,decision,onExit){
  show(0);
 }
 export function finishChapter(g,skipScene=false){
+ const s=g.shard,boss=s?.arena?.boss,at=(boss?boss.pos:g.pilot().pos).clone();
+ if(s)clearArena(g,s);
+ // The road is won: keep it now, tell the story after the celebration.
+ if(g.wave<4&&g.narrate){
+  const decision=s?.peace?"peace":"fight",ok=g.account.dawnWin(g.wave,decision);
+  s.won={decision,ok};forget(g,g.wave);
+ }
+ if(s)celebrateFreed(g,at);
+ g.bannerT=0;
+ // Without a page there is no scene to wait for.
+ if(!g.narrate||!s)return tellEnding(g,skipScene);
+ g.celebrateT=1e6;s.after={t:freedTime,run:()=>{g.hideFreed?.();tellEnding(g,skipScene)}};
+}
+function tellEnding(g,skipScene){
  const done=(decision,skip=skipScene)=>{
-   const ok=g.account.dawnWin(g.wave,decision);
-   g.storySaved=ok;
+   const ok=g.shard?.won?g.shard.won.ok:g.account.dawnWin(g.wave,decision);
+   g.storySaved=ok;forget(g,g.wave);
    const exit=()=>{
    if(g.wave===4){
      g.ending=decision;g.phase="complete";g.mode="victory";g.endDelay=0;g.syncHud();
@@ -156,7 +186,19 @@ export function bindDawn(game,start){
      else if(done){state.innerHTML=boost("done");card.setAttribute("aria-label",name+" ✓")}
      else{state.innerHTML=boost("play");card.setAttribute("aria-label",say("العب ","Play ")+name)}
      card.append(state);
-     card.onclick=()=>{menu.close();start(n)};
+     // A chapter left half way offers its milestone first.
+     const kept=open?markOf(game,n):0,safe=markSaved(game,n);
+     if(kept)card.dataset.kept=kept;
+     // The flag means "saved". A place held only in memory can go on, but promises nothing.
+     if(kept&&safe){const flag=make("span","tale-kept");flag.innerHTML=boost("flag");card.append(flag)}
+     card.onclick=()=>{
+       menu.close();
+       if(!kept)return start(n);
+       game.narrate(name,safe?say("هل نكمل من نقطة الحفظ؟","Continue from the checkpoint?"):say("هل نكمل؟ لم يُحفظ تقدّمك على الجهاز.","Continue? This progress is not saved on the device."),null,[
+        [say("أكمل","Continue"),()=>start(n,true),{icon:safe?"flag":"play",number:Math.min(5,kept)+"/5"}],
+        [say("من البداية","From the start"),()=>start(n),{icon:"replay"}],
+        [say("عودة","Back"),()=>{},{icon:"back",small:true}]],plate(n));
+     };
      return card;
    }));
    const found=memories.filter((_,i)=>s.memories&(1<<i)).length,gift=make("span","tale-gift");

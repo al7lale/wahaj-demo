@@ -14,7 +14,7 @@ android {
         applicationId 'com.wahjstudio.wahj'
         minSdk 28
         targetSdk 36
-        versionCode 7
+        versionCode 8
         versionName releaseVersion
     }
     compileOptions {

@@ -38,6 +38,12 @@ export function entry(g){
 }
 // A squad brings more swords, so the arena answers: tougher foes, harder hits and a longer hunt.
 export const teamSpec=allies=>allies>0?{mob:1+.7*allies,boss:1+1.05*allies,hit:1.18+.13*allies,quota:2*allies}:{mob:1,boss:1,hit:1,quota:0};
+// Offline a fallen player goes on as one of the bots, so a team of four has four human lives. The answer
+// starts at nothing in round 1 and grows with the rounds and the number of spare lives. Never used solo or online.
+export function botPressure(n,bots){
+ const lives=bots>0?.4+.2*Math.min(3,bots):0,climb=Math.min(1,Math.sqrt(Math.max(0,n-1)/24))*lives;
+ return {mob:1+.34*climb,boss:1+.5*climb,hit:1+.24*climb,quota:Math.floor(3.4*climb),extra:climb>=.55?1:0};
+}
 export function spec(n,r){
  const tier=tierOf(n),extra=Math.min(2,Math.max(0,n-40)*.028);
  const main=mainBoss(n),mini=miniBoss(n);

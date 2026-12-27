@@ -57,6 +57,8 @@ import { setupLobby } from "./lobby.js";
 import {answers,callGap,calls,cheers,praise,voiceNotes} from "./hype.js";
 import {bindCutIn,stripTime} from "./cutin.js";
 import {bindTakeover} from "./takeover.js";
+import {bindFreed} from "./freed.js";
+import {chainGuard,markOf,markSaved,veiled} from "./tasks.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
 const preferences = {
   ...tuningDefaults,
@@ -2804,6 +2806,7 @@ export class Wx {
     ((e.hp = e.maxHp), (e.iFrame = 0.5));
     const t = this.enemies.find((n) => n.alive&&!n.node);
     if(t?.shields)for(const c of this.enemies)if(c.anchor===t)this.kill(c,e);
+    if(t)t.chained=false;
     !t ||
       this.mode !== "playing" ||
       ((t.hp = 1), this.damage(t, 90, e.pos, 0.4, 0.05, 3, 0, e.accent, null, !0));
@@ -3750,6 +3753,8 @@ export class Wx {
       t=bossDamage(this,e,source,t,u&&(source?.swing?.kind==="heavy"||source?.swing?.breaksGuard||source?.anim==="skill"));
       if(t<=0)return;
     }
+    // A Story guardian is veiled until its chapter's own trick opens it.
+    if(d&&e.exposed!==undefined)t=veiled(this,e,t);
     if(u&&d&&e.weakUntil>this.simClock)t=Math.round(t*1.16);
     if(u&&d&&e.role){
       t=defend(this,e,source,t,this.counterTime>0||o>=2||source?.anim==="skill"||source?.anim==="finisher"||source?.swing?.breaksGuard);
@@ -3842,6 +3847,7 @@ export class Wx {
     }
     if (e === (this.party?.game ?? this).pilot()) this.onLocalHit?.(n.x-e.pos.x,n.z-e.pos.z);
     if(e.driven&&t>0)e.iFrame=Math.max(e.iFrame,.42);
+    if(d&&e.chained&&!(t=chainGuard(this,e,t)))return;
     ((e.hp -= t), (e.flash = 1));
     if(u && d && t>0 && source?.customTrail)flourish(this,source,e);
     if(this.training && this.livePractice && e===this.active() && e.hp<=0){
@@ -5174,6 +5180,7 @@ export class Wx {
     return n;
   }
   pickTarget(e) {
+    if(e.raider)return e.raider;
     if(e.enemyKind!=="boss"){
       if(e.zone&&!e.zone.open&&this.party&&this.squadPlan){
         let local,closest=Infinity;
@@ -5248,12 +5255,17 @@ export class Wx {
     if (this.tower || this.mode !== "playing" || this.shotHold) return;
     if (this.phase === "hunt" && this.gauntlet?.kind==="rush") return this.beginBoss();
     if (this.phase === "boss") {
+      // With spare lives in the team, a late Power boss calls one helper at a time.
+      if (this.trial?.power && this.party?.pressure().extra && this.simClock >= (this.nextHelper || 0)) {
+        this.nextHelper = this.simClock + 9;
+        if (!this.enemies.some((h) => h.alive && !h.node && h.enemyKind !== "boss")) this.spawnTrash();
+      }
       if (this.wave < 2 || this.dawn||this.trial) return;
       const a = this.enemies.filter((h) => h.alive && h.enemyKind !== "boss").length,
         l = Math.min(
           this.roundMod === "assault" ? 4 : 3,
           1 + Math.floor(this.wave / 2) + (this.roundMod === "assault" ? 1 : 0),
-        );
+        ) + (this.party?.pressure().extra ?? 0);
       let c = 0;
       for (; a + c < l;) (this.spawnTrash(), (c += 1));
       return;
@@ -5266,7 +5278,8 @@ export class Wx {
       i = this.arenaSize === "large" ? 2 : this.arenaSize === "mid" ? 1 : 0,
       // Larger parties face one earlier reinforcement, within the original cap and kill goal.
       pressure = this.party?.players.length >= 3 ? 1 : 0,
-      r = Math.min(7 + i, 3 + this.wave + n + i + pressure, Math.max(0, t));
+      push = this.party?.pressure().extra ?? 0,
+      r = Math.min(7 + i + push, 3 + this.wave + n + i + pressure + push, Math.max(0, t));
     let o = 0;
     for (; e + o < r;) (this.spawnTrash(), (o += 1));
   }
@@ -5312,6 +5325,14 @@ export class Wx {
     this.prepared=unit;
     renderer.compile(unit.root,camera,this.scene);
   }
+  // A hollow double of a Story guardian. One blow bursts it.
+  mirrorImage(boss){
+    const u=On(this.wave,this.lib,boss.originBoss);
+    u.enemyKind="double";u.node=true;u.name=boss.name;u.hp=u.maxHp=24;u.radius=.7;u.scale=boss.scale*.94;
+    u.pos.copy(boss.pos).multiplyScalar(-.8);this.clampPos(u.pos,u.radius);u.yaw=boss.yaw;
+    this.scene.add(u.root);this.enemies.push(u);At(u);this.vfx.ring(u.pos,u.accent,.2,2,.5);
+    return u;
+  }
   takeBoss(){
     const idx=(this.bossIndex(this.wave)??this.wave-1)+(this.gauntlet?.index??0);
     const unit=this.prepared;
@@ -5343,6 +5364,7 @@ export class Wx {
       Ye.win();finishChapter(this,skipScene);return;
     }
     this.phase = "boss";
+    this.nextHelper = this.simClock + 9;
     this.champion = -1;
     for (const p of this.party?.players || []) p.contribution = 0;
     const e = this.friendlies().find((unit) => unit.kind === "hero") ?? this.pilot(),
@@ -5898,13 +5920,13 @@ export class Wx {
     } catch {}
   }
   goalFor(e) {
-    if(this.trial?.power)return rounds.goal(e)+rounds.teamSpec((this.party?.players.length||1)-1).quota;
+    if(this.trial?.power)return rounds.goal(e)+rounds.teamSpec((this.party?.players.length||1)-1).quota+(this.party?.pressure(e).quota??0);
     if(this.trial?.loot)return 3+e+this.trial.tier;
     if(this.trial)return Math.min(20,4+Math.floor(e*.7));
-    return e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3);
+    return (e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3)) + (this.party?.pressure(e).quota ?? 0);
   }
   threat(e) {
-    return Math.max(1, Math.round(e * (this.trial?.power?this.trial.hit*rounds.teamSpec((this.party?.players.length||1)-1).hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?1.1:1))));
+    return Math.max(1, Math.round(e * (this.party?.pressure().hit ?? 1) * (this.trial?.power?this.trial.hit*rounds.teamSpec((this.party?.players.length||1)-1).hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?1.1:1))));
   }
   claimFoes() {
     const e = this.enemies.filter((r) => r.alive && r.team !== "ally"),
@@ -8150,6 +8172,7 @@ async function ev(s) {
     (a.onGlow = (Z, Re, Be) => i.setGlow(Z, Re, Be)));
   a.onUltimate = bindCutIn(() => !preferences.motion).show;
   bindTakeover(a);
+  bindFreed(a,classes);
   const l = document.querySelector("#stickzone"),
     c = document.querySelector("#stick"),
     h = c?.querySelector("i");
@@ -8248,8 +8271,14 @@ async function ev(s) {
       a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun();f()});
     })),
     ge("#again").addEventListener("click", () => confirmSolo(()=>{
+      // A lost chapter goes on from its last milestone. A won one starts over.
+      a.resumeStory=a.dawn&&a.mode==="defeat";
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,a.story,a.tower,a.dawn?a.wave:0,a.trial?.id), f(), _.classList.remove("on"));
-    },a.soloAdventure())));
+    },a.soloAdventure())),
+    ge("#replay-chapter").addEventListener("click", () => {
+      a.resumeStory=false;
+      (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,true,false,a.wave), f(), _.classList.remove("on"));
+    }));
   let autoLevel = window.devicePixelRatio > 2 ? "medium" : "high";
   let lowScale = 1;
   let sampleStart = 0, frames = 0;
@@ -8330,7 +8359,12 @@ async function ev(s) {
   bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a,xt);bindPower(a,launchTrial);bindChestPick(a,xt,Mr);bindPodium(a);bindChests(a,xt,Mr);
   a.bestRound=()=>{try{return JSON.parse(localStorage.getItem("wahaj-best"))?.round||0}catch{return 0}};
   bindQuest(a,n,preferences);a.questSound=i=>[0,4,7].forEach((step,j)=>xt(.2,523*2**((step+i*2)/12),523*2**((step+i*2)/12),"triangle",.11,j*.07));
-  bindDawn(a,chapter=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
+  a.freeSound=()=>{
+    // Metal snaps, then the fanfare of a new friend.
+    for(let i=0;i<5;i++){en(.09,5200-i*420,1500,1.4,.17,"bandpass",i*.055);xt(.16,1900-i*230,700,"square",.035,i*.055)}
+    xt(.5,88,38,"sine",.24,.3);bondFanfare();
+  };
+  bindDawn(a,(chapter,resume=false)=>a.beforeBattle(()=>{a.resumeStory=resume;Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
   setupPanels(a,classes,()=>u.releaseAll());
   a.tone=(...args)=>{Mr();xt(...args)};
   potionBelt(a);
@@ -9010,6 +9044,7 @@ function nv(s, e) {
     (ge("#hurt").style.opacity = String(Math.min(0.68, t.hurt))),
     (ge("#slow").style.opacity = s.timeScale < 0.95 ? "1" : "0"),
     ge("#end").classList.toggle("on", t.showEnd),
+    storyRetry(s, t),
     t.showEnd &&
       ((ge("#endTitle").textContent = tr(t.endTitle)),
       rich(ge("#endSub"), tr(t.endSub)),
@@ -9017,6 +9052,17 @@ function nv(s, e) {
       (ge("#stBoss").textContent = String(t.recruited)),
       (ge("#stKills").textContent = String(t.defeated)),
       Zh()));
+}
+// After a lost chapter the main button says where it goes on, and a second one starts it over.
+function storyRetry(s, t) {
+  const kept = t.showEnd && s.dawn && !t.win ? markOf(s, s.wave) : 0, main = ge("#again"), over = ge("#replay-chapter"), safe = !!kept && markSaved(s, s.wave), key = t.showEnd ? kept + (kept && !safe ? "!" : "") : "";
+  if (main.dataset.kept === key) return;
+  main.dataset.kept = key;
+  main.dataset.label ||= main.textContent;
+  over.hidden = !kept;
+  over.textContent = english ? "Start chapter over" : "ابدأ الفصل من جديد";
+  if (kept) main.innerHTML = boost(safe ? "flag" : "play") + "<span></span>", main.lastChild.textContent = (safe ? english ? "Continue from checkpoint " : "أكمل من نقطة الحفظ " : english ? "Continue, not saved " : "أكمل، لم يُحفظ ") + Math.min(5, kept) + "/5";
+  else if (key) main.textContent = main.dataset.label;
 }
 function Zh() {
   let s = { round: 0, kills: 0 };

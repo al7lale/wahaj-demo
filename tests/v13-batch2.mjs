@@ -92,7 +92,8 @@ test("waiting hands over the healthiest bot, and so does losing the one being pl
  const keep=()=>{const hp=[0,500,90000,3000];for(const p of party.players)if(p.hero.alive)p.hero.hp=hp[p.index]};
  const wait=n=>{for(let i=0;i<n;i++){for(const e of g.enemies)e.hp=e.maxHp=1e9;keep();tick(g,1)}};
  wait(20);assert.equal(party.steer,null);wait(Math.ceil(takeoverWait*60));assert.equal(party.steer,2);
- fall(g,party,2);wait(2);assert.equal(party.steer,null);assert.deepEqual(party.choices().map(p=>p.index),[1,3]);
+ // A strike may freeze the picture for up to five frames (0.08 s) before the fall is noticed.
+ fall(g,party,2);wait(7);assert.equal(party.steer,null);assert.deepEqual(party.choices().map(p=>p.index),[1,3]);
  wait(Math.ceil(takeoverWait*60));assert.equal(party.steer,3);
 });
 test("a steered bot can revive the player's own hero, who then takes over again",()=>{

@@ -3,7 +3,7 @@ import { record } from "./season.js";
 import { classes } from "./embers.js";
 import { R as Vec, ie as Color } from "./three-runtime.js";
 import { missile, palette } from "./arts.js";
-import { teamSpec } from "./rounds.js";
+import { teamSpec, botPressure } from "./rounds.js";
 const idle = () => ({ x: 0, y: 0, ult: -1 });
 const round = (value) => Math.round(value * 100) / 100;
 const point = (p) => [round(p.x), round(p.z)];
@@ -191,6 +191,10 @@ export class Party {
     }
     game.syncHud();
   }
+  // The extra weight of an offline team whose player can take over a bot. Neutral in every online party.
+  pressure(wave = this.game.wave) {
+    return botPressure(wave, this.bots ? this.players.length - 1 : 0);
+  }
   scaleEnemy(foe) {
     // More pursuit and endurance; attack windups stay the same. The challenge has its own, steeper table.
     const allies = this.players.length - 1;
@@ -198,7 +202,8 @@ export class Party {
     const squad = this.game.trial?.power && teamSpec(allies);
     const amount = squad ? (boss ? squad.boss : squad.mob) : 1 + allies * (boss ? 0.86 : 0.48);
     if (!boss) foe.speed *= 1 + 0.015 * allies;
-    foe.hp = foe.maxHp = Math.round(foe.maxHp * amount);
+    const push = this.pressure();
+    foe.hp = foe.maxHp = Math.round(foe.maxHp * amount * (boss ? push.boss : push.mob));
   }
   input(index, input) {
     const player = this.players[index];

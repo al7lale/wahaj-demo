@@ -20,6 +20,8 @@ async function check(variant,seed){
    // Leave time for screenshots. Isolate the alternate routes from combat clears.
    stage.remaining=95;
    for(const npc of [...g.allies,...g.enemies])npc.iFrame=npc.stagger=120;
+   // iFrame protects heroes only. The held attack on a crystal must not fell a monster that stands beside it.
+   for(const foe of g.enemies)foe.hp=foe.maxHp=1e6;
    const alive=()=>g.enemies.filter(e=>e.alive&&e.team==="foe").length;
    const count=alive(),earned=g.earned;
    const goals=stage.zones.slice();

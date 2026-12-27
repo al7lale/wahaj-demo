@@ -53,6 +53,15 @@ export function profile(storage,clock=dayNumber){
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>
       (Object.hasOwn(classes,job)||["sana","sakhr","nada"].includes(job))&&Number.isSafeInteger(id)&&(id>=0&&id<=1000000||s.owned[id])));
     // The same limits as the ember record, or a settled day would read back as unpaid.
+    // Where a Story chapter was left: 1-4 a stop of the road, 5 the arena door, 6 the duel.
+    // Every chapter keeps its own place. An older save held a single {chapter,step} instead.
+    const old=s.path,paths={};
+    for(let n=1;n<=s.chapter;n++){
+      const step=[s.paths?.[n],old?.chapter===n?old.step:0].find(x=>Number.isInteger(x)&&x>=1&&x<=6);
+      if(step)paths[n]=step;
+    }
+    delete s.path;
+    if(Object.keys(paths).length)s.paths=paths;else delete s.paths;
     if(s.gift!==undefined&&!["day","streak","embers"].every(k=>count(s.gift?.[k])))delete s.gift;
     if(s.market!==undefined)s.market=tidy(s.market);
     if(s.fits!==undefined)s.fits=tidyFits(s.fits,classes);
@@ -166,6 +175,15 @@ export function profile(storage,clock=dayNumber){
         return true;
       });
     },
+    path(chapter){return data.paths?.[chapter]||0},
+    trail(chapter,step){
+      if(!step&&!this.path(chapter))return true;
+      return commit(s=>{
+        if(![1,2,3,4].includes(chapter)||chapter>s.chapter||!Number.isInteger(step)||step<0||step>6)return false;
+        if(step)(s.paths??={})[chapter]=step;else if(s.paths)delete s.paths[chapter];
+        return true;
+      });
+    },
     dawnWin(chapter,decision){
       return commit(s=>{
         if(![1,2,3,4].includes(chapter)||chapter>s.chapter)return false;
@@ -177,6 +195,7 @@ export function profile(storage,clock=dayNumber){
         }
         if(chapter===2&&decision==="peace")s.owned[-5]=true;
         if(chapter===4)s.ending=decision;
+        if(s.paths)delete s.paths[chapter];
         s.chapter=Math.min(4,Math.max(s.chapter,chapter+1));
         return true;
       });
