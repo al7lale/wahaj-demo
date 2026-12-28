@@ -36,7 +36,7 @@ const server = require("../lan.cjs")();
     await page.tap("#gifts .accept");
     await home.tap(page,"#open-options");
     await page.selectOption("#quality", "low");
-    await page.check("#splatter");
+    assert.equal(await page.locator("#splatter").count(), 0);
     await page.tap("#options .accept");
     await home.tap(page,'[data-key="ninja"]');
     await home.tap(page,"#start");

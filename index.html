@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="./assets/home.css" />
     <link rel="stylesheet" href="./assets/hype.css" />
     <link rel="stylesheet" href="./assets/picker.css" />
+    <link rel="stylesheet" href="./assets/guardian.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -48,7 +49,7 @@
       <label><input type="checkbox" id="language-hide"><span>عدم الإظهار مرة أخرى <small lang="en">Don’t show again</small></span></label>
     </dialog>
     <dialog id="chests" class="forge-panel" aria-labelledby="chest-title">
-      <header><strong id="chest-title"></strong><button id="chest-equip"></button><button id="chest-close" aria-label="Close">×</button></header>
+      <header><strong id="chest-title"></strong><button id="chest-equip"></button><button id="chest-close" aria-label="إغلاق">×</button></header>
       <strong id="guarantee"></strong><div id="coffers"></div>
     </dialog>
     <dialog id="power-hub" class="forge-panel route-panel"></dialog>
@@ -56,7 +57,7 @@
     <dialog id="podium" class="forge-panel route-panel" aria-labelledby="podium-heading"></dialog>
     <dialog id="round-loot" class="forge-panel route-panel"></dialog>
     <dialog id="armory" class="forge-panel" aria-labelledby="kit-wallet">
-      <header><select id="kit-hero" aria-label="البطل"></select><strong id="kit-wallet"></strong><button id="kit-close" aria-label="Close">×</button></header>
+      <header><select id="kit-hero" aria-label="البطل"></select><strong id="kit-wallet"></strong><button id="kit-close" aria-label="إغلاق">×</button></header>
       <section id="kit-body">
         <div id="kit-model"><canvas id="kit-view" width="420" height="420"></canvas><button id="kit-turn">↻</button><div id="kit-slots"></div></div>
         <div id="kit-bag"><nav id="kit-tabs"></nav><div id="kit-items"></div></div><div id="kit-info" role="status"></div>
@@ -93,7 +94,7 @@
       <div id="view-panel">
       <header><strong data-ar="الكاميرا" data-en="Camera"></strong>
         <button id="view-language">ع / EN</button><button id="view-close"><b aria-hidden="true">✓</b> <span data-ar="حفظ" data-en="Save">حفظ</span></button></header>
-      <select id="view-mode" aria-label="Camera mode"></select>
+      <select id="view-mode" aria-label="وضع الكاميرا"></select>
       <div id="view-fields"></div>
       <footer><button id="view-reset" data-ar="توسيط" data-en="Recenter"></button>
         <button id="view-default" data-ar="استعادة الافتراضي" data-en="Defaults"></button></footer>
@@ -212,8 +213,9 @@
       <div class="card">
         <h3>إيقاف</h3>
         <div id="run-info"></div>
+        <div id="pause-blessings"></div>
         <div class="team-board" id="pause-board"></div>
-        <button class="open-camera">إعدادات الكاميرا · Camera</button>
+        <button class="open-camera">إعدادات الكاميرا</button>
         <section class="zoom-panel">
           <label for="pause-zoom">تقريب الحلبة <output>100%</output></label>
           <div class="zoom-track" dir="ltr"><span dir="auto">تبعيد</span><input type="range" min="23" max="433" value="100" id="pause-zoom"><span dir="auto">تقريب</span></div>
@@ -221,9 +223,13 @@
         </section>
         <button type="button" id="layout-open">توزيع الأزرار</button>
         <button id="route-pause" hidden>✦ الغنائم والعتاد</button>
-        <button id="resume" class="pri" type="button">متابعة اللعب</button>
-        <button id="restart" type="button">إعادة من الدائرة 1</button>
-        <button id="retitle" type="button">العودة لاختيار الفئة</button>
+        <div class="pause-main">
+          <button id="resume" class="pri" type="button" data-icon="play">متابعة اللعب</button>
+          <button id="pause-sound" type="button"><i aria-hidden="true"></i><span></span><small></small></button>
+          <button id="pause-voice" type="button"><i aria-hidden="true"></i><span></span><small></small></button>
+          <button id="restart" type="button" data-icon="replay">من جديد</button>
+          <button id="retitle" type="button" data-icon="home">الرئيسية</button>
+        </div>
       </div>
     </div>
 
@@ -254,6 +260,7 @@
           <div class="epithet" lang="ar" dir="rtl">وهج</div>
           <small class="build-badge" dir="ltr"></small>
         </header>
+        <button type="button" id="open-book" aria-haspopup="dialog"></button>
         <div class="play-options">
           <button type="button" id="continue" hidden></button>
           <button type="button" id="start" disabled>جارٍ التحميل…</button>
@@ -292,6 +299,7 @@
           <button type="button" id="open-league">نتائجي</button>
         </div>
       </dialog>
+      <dialog id="guardian-book" class="home-sheet" aria-labelledby="book-heading"></dialog>
       <dialog id="hero-picker" aria-labelledby="hero-heading">
         <header><strong id="hero-heading"></strong></header>
         <div id="classes"></div>
@@ -446,13 +454,14 @@
           <button id="s-mid" class="weap" type="button">وسط</button>
           <button id="s-large" class="weap" type="button">كبيرة</button>
         </div>
-        <button class="open-camera">إعدادات الكاميرا · Camera</button>
+        <button class="open-camera">إعدادات الكاميرا</button>
         <div class="player-links">
           <button id="feedback-settings" type="button" aria-haspopup="dialog"></button>
           <button id="account-settings" type="button" aria-haspopup="dialog"></button>
           <button id="privacy-settings" type="button" aria-haspopup="dialog"></button>
         </div>
         <button type="button" id="options-layout" class="arrange">توزيع الأزرار</button>
+        <button type="button" id="tutorial-replay">🎓 درس سريع</button>
         <section class="zoom-panel">
           <label for="menu-zoom">تقريب الحلبة <output>100%</output></label>
           <div class="zoom-track" dir="ltr"><span dir="auto">تبعيد</span><input type="range" min="23" max="433" value="100" id="menu-zoom"><span dir="auto">تقريب</span></div>
@@ -464,12 +473,11 @@
             <option value="low">اقتصادية</option>
             <option value="medium">متوسطة</option>
             <option value="high">عالية</option>
-            <option value="ultra">فائقة · Ultra</option>
+            <option value="ultra">فائقة</option>
           </select></label
         >
         <div id="tuning"></div>
         <label class="setting voice-setting"><span><span>أصوات الشخصيات</span><small id="voices-note"></small></span><input type="checkbox" id="voices" checked aria-describedby="voices-note" /></label>
-        <label class="setting">رذاذ دم كرتوني<input type="checkbox" id="splatter" /></label>
         <label class="setting">الموسيقى<input type="checkbox" id="music" checked /></label>
         <label class="setting">شرارة · الرفيق<input type="checkbox" id="spirit" checked /></label>
         <label class="setting">حركة المؤثرات<input type="checkbox" id="motion" checked /></label>

@@ -462,7 +462,7 @@ export function setupMarket(game,redraw){
         ["tayf","مدينة الرماد","Ash city"],["wameed","٤ ذكريات","Four memories"],["madar","الطابق ٣٠","Floor 30"]])
         row(classes[id].name,txt(ar,eng),available(game,id)?"✓":"🔒");
       const buy=(id,cost)=>()=>settle(wallet.buy(id,cost),()=>{say(txt("تم الشراء","Purchased"));game.tone?.(.3,440,1320,"triangle",.09)});
-      for(const [id,rule] of [["archer",txt("٧ أيام متتالية أو بالعملات","7 consecutive days or coins")],["dragon",txt("أكمل الجولة ١٠","Clear round 10")],["shadow",txt("أكمل الجولة ١٥ أو بالعملات","Clear round 15 or coins")]]){
+      for(const [id,rule] of [["archer",txt("هدية ٧ أيام أو بالعملات","7 daily gifts or coins")],["dragon",txt("أكمل الجولة ١٠","Clear round 10")],["shadow",txt("أكمل الجولة ١٥ أو بالعملات","Clear round 15 or coins")]]){
         const cost=prices[id],owned=available(game,id);
         row(classes[id].name,rule,owned?"✓":cost?cost+" :coin:":"🔒",!owned&&cost&&state.coins>=cost?buy(id,cost):null);
       }

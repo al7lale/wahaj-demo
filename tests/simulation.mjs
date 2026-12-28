@@ -444,7 +444,7 @@ test("weekly calendar, duplicate claim after reload and missed day", () => {
   }
   assert.equal(state.points, 13);
   assert.ok(!claim(state, 20099));
-  assert.equal(daily(state, 20108).streak, 1);
+  assert.equal(daily(state, 20108).streak, 8);
   assert.equal(daily(state, 20107).slot, 0);
   assert.equal(milestone(state, 2), null);
   assert.deepEqual(milestone(state, 3), costume(1));

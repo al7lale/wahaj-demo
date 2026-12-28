@@ -5,7 +5,7 @@ const isOpen=(p,id)=>p.evaluate(id=>!!document.getElementById(id)?.open,id);
 // Leaves the home screen with nothing open above it, except the window that is needed next.
 async function clear(p,keep,how){
  if(keep!=="hero-picker"&&await isOpen(p,"hero-picker"))await p[how]("#hero-back");
- for(const id of ["modes-sheet","board-sheet"])if(id!==keep&&await isOpen(p,id))await p[how]("#"+id+" .sheet-close");
+ for(const id of ["modes-sheet","board-sheet","guardian-book"])if(id!==keep&&await isOpen(p,id))await p[how]("#"+id+" .sheet-close");
 }
 // how: "tap" on touch screens, "click" where the page has no touch.
 async function tap(p,target,how="tap"){

@@ -1,3 +1,4 @@
+import {tr} from "./locale.js";
 // Opt-in audio mesh. Only the PeerJS IDs supplied for this match may call.
 export function voiceChat(peer, ids, button, notify) {
   let stream = null,
@@ -24,7 +25,7 @@ export function voiceChat(peer, ids, button, notify) {
     call.on("stream", (remote) => {
       audio.srcObject = remote;
       audio.play().catch(() => {
-        notify("المس الشاشة لتشغيل الصوت");
+        notify(tr("المس الشاشة لتشغيل الصوت"));
         document.addEventListener("pointerdown", () => audio.play().catch(() => {}), { once: true });
       });
     });
@@ -48,7 +49,7 @@ export function voiceChat(peer, ids, button, notify) {
   button.onclick = async () => {
     if (stream) return stop();
     if (
-      !confirm("تشغيل الميكروفون ومشاركة صوتك مع لاعبي الغرفة؟ شغّله مع من تثق بهم فقط. اضغط مجددًا لإيقافه.")
+      !confirm(tr("تشغيل الميكروفون ومشاركة صوتك مع لاعبي الغرفة؟ شغّله مع من تثق بهم فقط. اضغط مجددًا لإيقافه."))
     )
       return;
     button.disabled = true;
@@ -65,10 +66,10 @@ export function voiceChat(peer, ids, button, notify) {
       button.textContent = "🎙●";
       button.setAttribute("aria-pressed", "true");
       for (const id of allowed) wire(peer.call(id, stream));
-      notify("الميكروفون يعمل · يحتاج رفاقك لتشغيله أيضًا");
+      notify(tr("الميكروفون يعمل · يحتاج رفاقك لتشغيله أيضًا"));
     } catch {
       stop();
-      notify("تعذّر تشغيل الميكروفون. تحقّق من الإذن");
+      notify(tr("تعذّر تشغيل الميكروفون. تحقّق من الإذن"));
     } finally {
       button.disabled = false;
     }

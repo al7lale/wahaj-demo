@@ -62,7 +62,7 @@ export function dressMenu(){
 }
 // A window left open behind a fight would block every touch, so each way into play closes them all.
 export function closeSheets(){
- for(const id of ["modes-sheet","board-sheet","hero-picker","unlock-card"])if(by(id).open)by(id).close();
+ for(const id of ["modes-sheet","board-sheet","guardian-book","hero-picker","unlock-card"])if(by(id).open)by(id).close();
 }
 const digits=n=>{let c=0;for(;n;n>>=1)c+=n&1;return c};
 // What opens each closed hero: picture, home button, goal, progress, words.
@@ -74,7 +74,7 @@ export const unlocks={
  tayf:["book","dawn",3,g=>g.account.state.cleared,"أنهِ الفصل 3","Finish chapter 3"],
  roots:["book","dawn",4,g=>g.account.state.cleared,"أنهِ الفصل 4","Finish chapter 4"],
  wameed:["shards","dawn",4,g=>digits(g.account.state.memories),"اجمع 4 ذكريات","Find 4 memories"],
- archer:["gift","open-gifts",7,g=>claimedDays(g.progress),"خذ هديتك 7 أيام متتالية","Claim 7 days in a row"],
+ archer:["gift","open-gifts",7,g=>claimedDays(g.progress),"خذ هديتك 7 أيام","Claim 7 daily gifts"],
  dragon:["boss","start",10,g=>g.bestRound?.()??0,"اهزم زعيم الجولة 10","Beat the round 10 boss"],
  shadow:["boss","start",15,g=>g.bestRound?.()??0,"اهزم زعيم الجولة 15","Beat the round 15 boss"],
  gunner:["hammer","story",3,g=>g.gunnerUnlocked?3:0,"أنهِ فصول المسبك الثلاثة","Finish all 3 Forge chapters"]

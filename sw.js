@@ -1,5 +1,5 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "132";
+const CACHE = PREFIX + "140";
 const PRECACHE = [
   "./assets/chest-art.js", "./assets/chest-pick.js", "./assets/prizes.js", "./assets/portraits.js", "./assets/trail-world.js", "./assets/tasks.js", "./assets/freed.js", "./assets/quest.js", "./assets/menu.js", "./assets/treasure.css", "./assets/story.css", "./assets/menu.css",
   "./assets/player-panel.js", "./assets/guest-save.js", "./assets/home-board.js", "./assets/guide.js", "./assets/sun.js", "./assets/music.js", "./assets/seats.js", "./assets/hype.js", "./assets/cutin.js", "./assets/combos.js", "./assets/takeover.js", "./assets/hype.css", "./assets/home.css",
@@ -63,6 +63,7 @@ const PRECACHE = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
+  "./assets/aim.js", "./assets/boss-cues.js", "./assets/blessings.js", "./assets/coach.js", "./assets/guardian-book.js", "./assets/guardian.css",
   "./assets/voice-clips.js", "./assets/picker.js", "./assets/picker.css",
   "./assets/vc-warrior-call-ar.mp3", "./assets/vc-warrior-call-en.mp3", "./assets/vc-warrior-cheer-ar.mp3", "./assets/vc-warrior-cheer-en.mp3", "./assets/vc-warrior-ult-ar.mp3", "./assets/vc-warrior-ult-en.mp3",
   "./assets/vc-ninja-call-ar.mp3", "./assets/vc-ninja-call-en.mp3", "./assets/vc-ninja-cheer-ar.mp3", "./assets/vc-ninja-cheer-en.mp3", "./assets/vc-ninja-ult-ar.mp3", "./assets/vc-ninja-ult-en.mp3",

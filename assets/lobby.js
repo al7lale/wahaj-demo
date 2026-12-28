@@ -21,6 +21,10 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   const state = game.progress;
   for(const row of document.querySelectorAll("#stats [data-pic]"))row.insertAdjacentHTML("afterbegin",boost(row.dataset.pic));
   dressMenu();
+  for(const button of document.querySelectorAll(".pause-main [data-icon]")){
+    const name=document.createElement("span");name.textContent=button.textContent.trim();
+    button.innerHTML='<i aria-hidden="true">'+boost(button.dataset.icon)+"</i>";button.append(name);
+  }
   const remember = () => {
     try {
       localStorage.setItem("wahaj-ii-options", JSON.stringify(preferences));
@@ -125,7 +129,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     star.classList.toggle("unclaimed",!prize.claimed);
     get("open-modes").classList.toggle("unclaimed",!prize.claimed);
     tile("open-gifts",(en?"Day ":"اليوم ")+(prize.slot+1)+(prize.claimed?" ✓":""));
-    get("streak").textContent = en ? "Day "+prize.streak+" · Return tomorrow to keep your streak" : "اليوم " + prize.streak + " · ارجع بكرة لتحافظ على السلسلة";
+    get("streak").textContent = en ? "Day "+prize.streak+" · Missed a day? No problem!" : "اليوم " + prize.streak + " · فاتك يوم؟ عادي!";
     get("days").replaceChildren();
     [1, 1, 2, 1, 2, 2, 4].forEach((amount, i) => {
       const cell = document.createElement("div");
@@ -189,6 +193,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     game.account.refresh();
     game.paintHome?.();
     game.paintSun();
+    game.paintBook?.();
     game.paintNext();
     for(const card of get("classes").children){
       const id=card.dataset.key;
@@ -270,7 +275,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     applyQuality();
     remember();
   };
-  for (const key of ["music", "motion", "spirit", "voices", "splatter", "fps-toggle"]) {
+  for (const key of ["music", "motion", "spirit", "voices", "fps-toggle"]) {
     const el = get(key);
     el.checked = preferences[key];
     el.onchange = () => {

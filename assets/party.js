@@ -181,7 +181,7 @@ export class Party {
     for (const [index, job] of roster.entries()) {
       const hero = index === slot ? game.active() : api.hero(job, profiles[index]?.girl);
       hero.pos.set([0, 1.9, -1.9, 0][index], 0, index === 3 ? 2.15 : 0);
-      hero.name = (bots && index ? "بوت " : "") + (index + 1) + " · " + classes[job].name;
+      hero.name = (bots && index ? (en ? "Bot " : "بوت ") : "") + (index + 1) + " · " + classes[job].name;
       hero.teammate = index !== slot;
       if(bots&&hero.teammate&&game.trial?.power){game.fitBotGear(hero);hero.hp=hero.maxHp}
       const controller = index === slot ? game : slot || replica ? null : fighter(game, hero);

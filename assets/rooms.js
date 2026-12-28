@@ -1,5 +1,5 @@
 import {available} from "./progression.js";
-import { en } from "./locale.js";
+import { en, tr } from "./locale.js";
 import { voiceChat } from "./voice.js";
 import { ledger, alias, flag } from "./season.js";
 import { classes } from "./embers.js";
@@ -18,7 +18,7 @@ export function setupRooms(game, api, startUi, unlock) {
   const local = document.querySelector('meta[name="wahaj-lan"]');
   if (local)
     get("room-network").textContent =
-      "غرفة محلية · افتحوا رابط المضيف على شبكة واي فاي موثوقة. يتوقف اللعب عند إغلاق الخادم.";
+      tr("غرفة محلية · افتحوا رابط المضيف على شبكة واي فاي موثوقة. يتوقف اللعب عند إغلاق الخادم.");
   const dialog = get("room"),
     status = get("room-status"),
     invite = get("invite"),
@@ -28,7 +28,7 @@ export function setupRooms(game, api, startUi, unlock) {
     wasPaused = false;
   function show(message) {
     status.textContent = message;
-    get("room-role").textContent = "فئتك · " + classes[game.discipline].name;
+    get("room-role").textContent = (en ? "Your hero · " : "فئتك · ") + classes[game.discipline].name;
     if (!dialog.open) dialog.showModal();
   }
   function close() {
@@ -65,7 +65,7 @@ export function setupRooms(game, api, startUi, unlock) {
     list(team);
     get("begin-room").hidden = team.length < 2;
     status.textContent =
-      team.length === 1 ? "شارك الرمز مع ثلاثة أصدقاء كحد أقصى" : "الفريق جاهز · " + team.length + " / 4";
+      team.length === 1 ? tr("شارك الرمز مع ثلاثة أصدقاء كحد أقصى") : tr("الفريق جاهز") + " · " + team.length + " / 4";
     for (const conn of s.links) conn.send({ type: "lobby", team });
   }
   function identity() {
@@ -93,9 +93,9 @@ export function setupRooms(game, api, startUi, unlock) {
   function connect(s, conn) {
     const drop = () => {
       if (session !== s) return;
-      if (!s.host) return fail(s, "انقطع الاتصال بالمضيف أو الغرفة ممتلئة. جرّب رمزًا جديدًا.");
+      if (!s.host) return fail(s, tr("انقطع الاتصال بالمضيف أو الغرفة ممتلئة. جرّب رمزًا جديدًا."));
       if (!s.links.includes(conn)) return;
-      if (game.party) return fail(s, "انقطع اتصال أحد اللاعبين وانتهت الجولة الجماعية.");
+      if (game.party) return fail(s, tr("انقطع اتصال أحد اللاعبين وانتهت الجولة الجماعية."));
       s.links = s.links.filter((c) => c !== conn);
       waiting(s);
     };
@@ -110,7 +110,7 @@ export function setupRooms(game, api, startUi, unlock) {
       if (s.host) waiting(s);
       else {
         clearTimeout(s.timer);
-        status.textContent = "تم الاتصال · بانتظار بدء الجولة";
+        status.textContent = tr("تم الاتصال · بانتظار بدء الجولة");
       }
     });
     conn.on("data", (data) => {
@@ -125,7 +125,7 @@ export function setupRooms(game, api, startUi, unlock) {
         } else if (data.type === "frame") game.party.receive(data);
       } catch (error) {
         console.warn(error);
-        fail(s, "تعذّرت مزامنة اللعبة. تأكدوا من استخدام النسخة نفسها.");
+        fail(s, tr("تعذّرت مزامنة اللعبة. تأكدوا من استخدام النسخة نفسها."));
       }
     });
   }
@@ -134,11 +134,11 @@ export function setupRooms(game, api, startUi, unlock) {
     unlock();
     const key = host ? code() : codeBox.value.trim().toUpperCase();
     if (key.length !== 8 || ![...key].every((c) => alphabet.includes(c)))
-      return show("أدخل رمز الغرفة من ثمانية أحرف أو أرقام.");
+      return show(tr("أدخل رمز الغرفة من ثمانية أحرف أو أرقام."));
     const s = (session = { host, links: [], size: game.arenaSize });
     get("room-actions").hidden = true;
-    status.textContent = "جارٍ الاتصال…";
-    const unavailable = () => fail(s, "تعذّر الاتصال. تحقّق من الإنترنت والرمز أو جرّب شبكة أخرى.");
+    status.textContent = tr("جارٍ الاتصال…");
+    const unavailable = () => fail(s, tr("تعذّر الاتصال. تحقّق من الإنترنت والرمز أو جرّب شبكة أخرى."));
     s.timer = setTimeout(unavailable, 20000);
     try {
       const Peer = local
@@ -184,7 +184,7 @@ export function setupRooms(game, api, startUi, unlock) {
   const showRoom = () => {
     const offline=document.documentElement.classList.contains("lightapp");
     const friends=local?.content==="playtest";
-    show(friends?(en?"Share a code with friends or play offline with bots.":"شارك رمز غرفة مع ربعك أو العب مع بوتات."):offline?(en?"Choose 1 to 3 bots. Online rooms are unavailable in this edition.":"اختر من رفيق واحد إلى ٣ رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):"اختر إنشاء غرفة أو أدخل رمز صديقك");
+    show(friends?(en?"Share a code with friends or play offline with bots.":"شارك رمز غرفة مع ربعك أو العب مع بوتات."):offline?(en?"Choose 1 to 3 bots. Online rooms are unavailable in this edition.":"اختر من رفيق واحد إلى ٣ رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):tr("اختر إنشاء غرفة أو أدخل رمز صديقك"));
     get("room-role").textContent=(en?"Your hero · ":"بطلك · ")+classes[game.discipline].name;
     get("room-title").textContent=en?"Team play":"لعب جماعي";
     get("bots").textContent=en?"Choose bots (1–3)":"اختر البوتات (١–٣)";
@@ -358,9 +358,9 @@ export function setupRooms(game, api, startUi, unlock) {
   get("copy-room").onclick = async () => {
     try {
       await navigator.clipboard.writeText(get("copy-room").textContent);
-      status.textContent = "نُسخ الرمز";
+      status.textContent = tr("نُسخ الرمز");
     } catch {
-      status.textContent = "اكتب الرمز الظاهر على الجهاز الآخر";
+      status.textContent = tr("اكتب الرمز الظاهر على الجهاز الآخر");
     }
   };
   get("begin-room").onclick = () => {

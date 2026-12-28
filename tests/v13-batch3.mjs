@@ -228,9 +228,9 @@ test("solo numbers are exactly what they were",()=>{
  for(const wave of [1,2,5,10,20,30]){g.wave=wave;g.compositionRoll=()=>.99;out.push([wave,g.goalFor(wave),g.threat(100),g.spawnEnemy("swarmer",1,1).maxHp,g.spawnEnemy("brute",1,1).maxHp])}
  assert.deepEqual(out,[[1,7,100,40,170],[2,9,111,46,197],[5,18,131,66,279],[10,33,163,98,418],[20,48,221,146,622],[30,48,278,194,826]]);
 });
-test("release 1.3.0 is one number everywhere and asks for no new permission",async()=>{
+test("release 1.4.0 is one number everywhere and asks for no new permission",async()=>{
  const [pack,gradle,sw,manifest,html,policy]=await Promise.all(["package.json","android/build.gradle","sw.js","android/src/main/AndroidManifest.xml","index.html","PRIVACY_1_6_DRAFT.html"].map(read));
- assert.equal(version,"1.3.0");assert.equal(JSON.parse(pack).version,version);assert.match(gradle,/versionCode 8\b/);assert.match(gradle,/versionName releaseVersion/);assert.ok(policy.includes(version));
+ assert.equal(version,"1.4.0");assert.equal(JSON.parse(pack).version,version);assert.match(gradle,/versionCode 9\b/);assert.match(gradle,/versionName releaseVersion/);assert.ok(policy.includes(version));
  assert.match(html,/id="hud-more"[^>]*>[^<]*<small class="build-badge"/);assert.doesNotMatch(manifest,/INTERNET|RECORD_AUDIO/);
  for(const f of ["tasks.js","freed.js"])assert.ok(sw.includes('"./assets/'+f+'"'),f);
  for(const text of [html,sw,gradle,pack])assert.doesNotMatch(text,/1\.2\.[01]\b/);

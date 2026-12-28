@@ -66,12 +66,15 @@ export function castSecond(g,h){
  const foes=g.enemies.filter(f=>f.alive&&f.team!=="ally"&&!f.buried&&!f.shields&&dist(f)<=range&&
     (!f.zone?.slots || f.zone.open || f.zone.slots.includes(slot)))
   .sort((a,b)=>dist(a)-dist(b));
+ // In first person the art is aimed at the foe in view, never at one behind the player.
+ const eyes=!!g.looks?.(h),seen=eyes?g.foeFor(h,range):null;
  const lowest=(a,b)=>a.hp/a.maxHp-b.hp/b.maxHp;
- const primary=job==="archer"||job==="lancer"?foes.at(-1):
-  job==="tayf"||job==="shadow"?[...foes].sort(lowest)[0]:foes[0];
+ const primary=eyes?seen:(job==="archer"||job==="lancer"?foes.at(-1):
+  job==="tayf"||job==="shadow"?[...foes].sort(lowest)[0]:foes[0]);
  if(!primary&&!["tide","roots","watar","warrior","gunner","ninja"].includes(job))return false;
  const target=primary?.pos.clone()??p.clone();
- if(primary)h.yaw=Math.atan2(target.x-p.x,target.z-p.z);
+ if(eyes&&!seen)g.aimAssist(h,.05,false);
+ else if(primary)h.yaw=Math.atan2(target.x-p.x,target.z-p.z);
  // Contact is immediate. A consumed heavy swing drives only the weapon follow-through,
  // and keeps input recovery and interruption consistent with normal attacks.
  h.swing={kind:"heavy",t:.07,wind:.07,active:.16,end:job==="heavy"?.48:.31,step:0,

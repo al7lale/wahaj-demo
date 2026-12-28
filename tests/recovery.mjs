@@ -189,12 +189,12 @@ test("the gift button keeps its gold and gem amounts however often the lobby is 
  const code=await readFile(new URL("../assets/lobby.js",import.meta.url),"utf8");
  assert.doesNotMatch(code,/get\("claim"\)\.(textContent|innerHTML)/,"only rich() writes the label");
 });
-test("the archer meter counts unbroken days, exactly like the next gift",()=>{
+test("the archer meter counts kept days, exactly like the next gift",()=>{
  saved.clear();const g=run(),today=dayNumber(),state=(streak,lastDay)=>Object.assign(g.progress,{streak,lastDay});
  const have=()=>unlockPlan(g,"archer").have;
  state(6,today);assert.equal(have(),6);state(6,today-1);assert.equal(have(),6);
- state(6,today-2);assert.equal(have(),0);assert.equal(daily(g.progress).streak,1);
- claim(g.progress);assert.equal(have(),1);
+ state(6,today-2);assert.equal(have(),6,"one missed day is free");assert.equal(daily(g.progress).streak,7);
+ state(5,today-4);assert.equal(have(),3);assert.equal(daily(g.progress).streak,4,"two more days step back two");claim(g.progress);assert.equal(have(),4);
  state(0,0);assert.equal(have(),0);assert.equal(claimedDays({streak:3,lastDay:9},10),3);
 });
 test("the leaderboard marks only the row the server calls ours, and still has no name form",async()=>{

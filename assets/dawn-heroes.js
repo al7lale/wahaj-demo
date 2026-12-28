@@ -129,7 +129,7 @@ export function dawnSkill(g,h,dt){
  case "tide":
   if(t>=.14&&!h.skillHits){
    h.whirl=0;h.superArmor=true;
-   h.maelstrom=(g.nearestFoe(p,5.25)?.pos??p).clone();
+   h.maelstrom=(g.foeFor(h,5.25)?.pos??p).clone();
    v.ring(h.maelstrom,c,4,.1,.63);h.skillHits++;
   }
   if(h.skillHits===1){
@@ -153,7 +153,7 @@ export function dawnSkill(g,h,dt){
  case "mirror":
   if(!h.skillHits&&t>=.15){
    h.skillHits++;
-   const where=(g.nearestFoe(p,5)?.pos??p).clone();
+   const where=(g.foeFor(h,5)?.pos??p).clone();
    if(where.distanceTo(p)<.25)where.set(p.x+3*Math.sin(h.yaw),0,p.z+3*Math.cos(h.yaw));
    else {
     // Leave a readable gap between the target and the mirrored silhouette.
@@ -169,7 +169,7 @@ export function dawnSkill(g,h,dt){
  case 'tayf':
   if(t>=.105&&!h.skillHits){
    h.skillHits++;
-   const target=g.nearestFoe(p,3.2);
+   const target=g.foeFor(h,3.2);
    if(target)h.yaw=Math.atan2(target.pos.x-p.x,target.pos.z-p.z);
    v.burst(p,c,9,2);
    slide(g,h,target?g.dist(p,target.pos)+1.05:4.25);
@@ -184,7 +184,7 @@ export function dawnSkill(g,h,dt){
   if(!h.skillHits&&t>=.31){
    h.skillHits++;
    const n=h.focusShots||0;
-   const target=g.nearestFoe(p,14);
+   const target=g.foeFor(h,14);
    if(target)h.yaw=Math.atan2(target.pos.x-p.x,target.pos.z-p.z);
    v.rail(p,h.yaw,c,n);
    if(n===3){v.shockwave(p,c,2);if(target)v.element("bolt",target.pos,p)}

@@ -4,13 +4,19 @@ import { syncProgress } from "./embers.js";
 export function dayNumber(now = new Date()) {
   return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
 }
+// The day a player lands on after `missed` whole days away. The first missed day is free, each further
+// one steps back a single tile, and a finished week is never taken away or paid twice.
+export function nextDay(streak, missed) {
+  const next = streak + 1, week = next - (next - 1) % 7;
+  return Math.max(week, next - Math.max(0, missed - 1));
+}
 export function daily(state, day = dayNumber()) {
   const claimed = state.lastDay >= day;
-  const streak = claimed ? state.streak : state.lastDay === day - 1 ? state.streak + 1 : 1;
+  const streak = claimed ? state.streak : nextDay(state.streak, day - state.lastDay - 1);
   const slot = (streak - 1) % 7;
   return { claimed, streak, slot, amount: [1, 1, 2, 1, 2, 2, 4][slot] };
 }
-// Days in a row already claimed. A missed day breaks the chain at once, not at the next claim.
+// Gift days already kept. One missed day costs nothing; a longer break steps back a little.
 export function claimedDays(state, day = dayNumber()) {
   const { claimed, streak } = daily(state, day);
   return claimed ? streak : streak - 1;

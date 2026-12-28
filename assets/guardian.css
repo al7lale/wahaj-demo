@@ -1,0 +1,113 @@
+/* Guardian Book, blessings, the first lessons and the pause card. Loaded last. */
+
+/* ---- Home: one round corner button, the week of gifts under its name ---- */
+#title #open-book{position:absolute;top:var(--head);left:max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:auto auto;align-items:center;column-gap:8px;row-gap:3px;box-sizing:border-box;min-width:0;min-height:58px;margin:0;padding:5px 12px 6px 7px;border-radius:18px;border:2px solid #ffcf7a;background:linear-gradient(#3a2a6ae6,#141a38e6);color:#fff3d6;box-shadow:0 3px 0 #0a0f24,0 0 16px #ffc86a44;cursor:pointer;clip-path:none;touch-action:manipulation}
+#open-book>i{grid-row:1/3;width:44px;height:44px}
+#open-book .boost{display:block;width:100%;height:100%}
+#open-book b{font-size:clamp(13px,1.5vw,18px);font-weight:900;line-height:1.1;white-space:nowrap}
+.week-pips{display:flex;gap:4px;direction:ltr}
+[dir=rtl] .week-pips{direction:rtl}
+.week-pips i{width:9px;height:9px;box-sizing:border-box;border-radius:50%;background:#2a3a63;border:1.5px solid #7f93c4}
+.week-pips .got{background:#ffd45e;border-color:#fff2b8;box-shadow:0 0 6px #ffc93a}
+.week-pips .today{border-color:#ffd45e}
+@media(orientation:landscape) and (max-height:470px){#title #open-book{min-height:48px;padding-block:3px}#open-book>i{width:36px;height:36px}}
+@media(orientation:portrait){#title #open-book{grid-template-columns:auto;justify-items:center;padding:5px 6px;max-width:27vw}#open-book>i{grid-row:auto}#open-book b{white-space:normal;font-size:clamp(11px,3vw,18px);text-wrap:balance}.week-pips{gap:2px}.week-pips i{width:7px;height:7px}}
+
+/* ---- The book ---- */
+#guardian-book h2{padding-inline:50px}
+#guardian-book button{font-family:inherit;margin:0;clip-path:none;touch-action:manipulation}
+#book-week{flex:none;width:100%;min-width:0;min-height:52px;padding:4px 8px;border-radius:16px;border:2px solid #6f86c2;background:#0b1430c9;color:#fff3d6;cursor:pointer}
+#book-week.ready{border-color:#ffd45e;box-shadow:0 0 14px #ffc93a66}
+.week-suns{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.week-suns>span{display:flex;flex-direction:column;align-items:center;border-radius:11px;padding:2px 0 1px;background:#1a2750;border:1.5px solid #3f548e}
+.week-suns .boost{display:block;width:clamp(22px,5dvh,34px);height:auto;opacity:.45;filter:saturate(.5)}
+.week-suns :is(.got,.today) .boost{opacity:1;filter:none}
+.week-suns .got{background:#17453a;border-color:#5fe08f}
+.week-suns .today{border-color:#ffd45e;background:#4a3410}
+.week-suns b{font-size:12px;line-height:1.1}
+#book-tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#book-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:50px;padding:3px 8px;border-radius:15px;border:2px solid #56699c;background:#131f42;color:#cbd8f7;font-weight:900;font-size:clamp(15px,2.2vw,20px);cursor:pointer}
+#book-tabs button[aria-pressed=true]{border-color:#ffd45e;background:linear-gradient(#5a4218,#33240f);color:#fff3c9}
+#book-tabs .boost{width:34px;height:34px;flex:none}
+#book-tabs strong{font-size:.9em;color:#ffe07a}
+#book-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;min-height:0;overflow:hidden auto;padding:3px;overscroll-behavior:contain;touch-action:pan-y}
+#guardian-book .book-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;box-sizing:border-box;min-width:0;min-height:138px;width:auto;height:auto;padding:7px 5px 6px;border-radius:17px;border:2px solid #56699c;background:linear-gradient(#22315f,#0f1834);color:#fff5de;touch-action:pan-y}
+.book-card .boss-face{width:82px;height:84px;filter:drop-shadow(0 3px 3px #0009)}
+.book-card .hero-face{width:78px;height:78px;box-sizing:border-box;border-radius:16px}
+.book-card.new .boss-face{filter:brightness(0) drop-shadow(0 0 1px #b9cbff) drop-shadow(0 0 3px #7f9cf0)}
+.book-card.new{background:#101936}
+#guardian-book .book-card.met{border-color:#8fb4ff}
+#guardian-book .book-card:is(.beat,.open){border-color:#ffd45e;background:linear-gradient(#4b3a78,#1b1a42)}
+.book-card.shut .hero-face{filter:grayscale(.85) brightness(.65)}
+#guardian-book button.book-card{cursor:pointer}
+.book-name{font-size:14px;font-weight:900;line-height:1.15;text-wrap:balance}
+.book-mark{display:flex;align-items:center;justify-content:center;gap:4px;height:24px;font-size:14px}
+.book-mark .boost{width:23px;height:23px}
+.book-mark b{color:#ffe9a4}
+@media(orientation:landscape) and (max-height:470px){
+ #guardian-book.home-sheet[open]{gap:6px;padding:8px 12px}
+ #guardian-book.home-sheet>header{min-height:40px}#guardian-book .sheet-close{width:44px;height:44px;min-height:44px}
+ #book-week{min-height:44px;padding:2px 8px}.week-suns>span{flex-direction:row;justify-content:center;gap:3px}
+ #book-tabs button{min-height:44px}
+}
+
+/* ---- Three gifts between rounds ---- */
+#blessing[open]{display:flex;flex-direction:column;box-sizing:border-box;gap:12px;width:min(94vw,720px);max-height:96dvh;margin:auto;padding:14px;overflow:hidden auto;text-align:center;color:#fff5e0;border:3px solid #ffd45e;border-radius:26px;background:radial-gradient(circle at 50% 0,#6a4a9c,#251d52 55%,#0d1230);box-shadow:0 0 50px #ffc93a55;animation:gift-in .28s cubic-bezier(.2,1.5,.4,1)}
+#blessing::backdrop{background:#040818a8}
+@keyframes gift-in{from{transform:scale(.86);opacity:0}}
+#blessing-title{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;font-size:clamp(22px,3.6vw,32px);color:#ffe7a5}
+#blessing-title .boost{width:42px;height:42px}
+#blessing-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#blessing-cards button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:clamp(150px,46dvh,230px);margin:0;padding:10px 5px;border-radius:22px;border:3px solid var(--tint);background:linear-gradient(#2c3f7a,#111a3c);color:#fff;font:900 clamp(15px,2.3vw,21px)/1.15 Cairo,system-ui,sans-serif;cursor:pointer;clip-path:none;touch-action:manipulation;box-shadow:0 5px 0 #070b1e}
+#blessing-cards button:active{transform:translateY(4px);box-shadow:none}
+#blessing-cards button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#blessing-cards .boost{width:min(86px,24vw,24dvh);height:auto}
+#blessing-cards b{font-size:1.55em;color:#ffe07a}
+
+/* ---- First lessons: a small card above the fight and a light around the right button ---- */
+#coach{position:absolute;z-index:8;top:calc(74px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:94vw;padding:6px 8px 6px 12px;border-radius:22px;border:3px solid #5fe08f;background:linear-gradient(#1c4a5aee,#0e2036ee);color:#fff;box-shadow:0 5px 16px #0009;pointer-events:none;animation:coach-in .4s cubic-bezier(.2,1.6,.4,1)}
+[dir=rtl]#coach{padding:6px 12px 6px 8px}
+#coach[hidden]{display:none}
+@keyframes coach-in{from{opacity:0;transform:translateX(-50%) translateY(-14px)}}
+#coach>i svg{display:block;width:46px;height:46px}
+#coach b{font-size:clamp(19px,2.6vw,26px);font-weight:900;white-space:nowrap}
+#coach kbd{display:none;padding:2px 8px;border-radius:7px;background:#fff3d6;color:#1b2440;font-weight:900}
+@media(hover:hover) and (pointer:fine){#coach kbd{display:block}}
+.coach-dots{display:flex;gap:5px}
+.coach-dots i{width:11px;height:11px;border-radius:50%;background:#2a4a5c;border:1.5px solid #8fd8c0}
+.coach-dots .on{background:#5fe08f}
+#coach-skip{pointer-events:auto;min-width:64px;min-height:46px;margin:0;padding:2px 12px;border-radius:15px;border:2px solid #9fb6d8;background:#22345a;color:#fff;font:800 16px/1 Cairo,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#coach.done{border-color:#ffd45e}#coach.done :is(#coach-skip,kbd){display:none}
+.coach-target{animation:coach-glow .7s ease-in-out infinite alternate}
+#stick.coach-target{opacity:1!important}
+@keyframes coach-glow{from{filter:drop-shadow(0 0 3px #5fe08f)}to{filter:drop-shadow(0 0 13px #7dffb0) drop-shadow(0 0 5px #fff)}}
+@media(orientation:portrait){#coach{top:calc(104px + env(safe-area-inset-top));gap:7px}#coach .coach-dots i{width:8px;height:8px}}
+@media(prefers-reduced-motion:reduce){#coach,.coach-target,#blessing[open]{animation:none}.coach-target{filter:drop-shadow(0 0 8px #7dffb0)}}
+body.calm :is(#coach,.coach-target),body.calm #blessing[open]{animation:none}
+body.calm .coach-target{filter:drop-shadow(0 0 8px #7dffb0)}
+#options #tutorial-replay{min-height:48px;font-weight:900}
+
+/* ---- Pause: five big buttons first, the finer settings below ---- */
+#pause .card{display:flex;flex-direction:column;align-items:stretch;gap:8px;box-sizing:border-box;width:min(94vw,560px)}
+#pause .card>*{flex:none;order:2}
+#pause .card>h3{order:0;margin:0}
+#pause .card>:is(#run-info,#pause-blessings){order:0}
+#pause-blessings{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#pause-blessings:empty{display:none}
+#pause-blessings .chip small{display:none}
+#pause .pause-main{order:1;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#pause .pause-main button{display:flex;align-items:center;justify-content:center;gap:9px;box-sizing:border-box;width:100%;min-width:0;min-height:58px;margin:0;padding:4px 10px;border-radius:18px;border:2px solid #7f93c4;background:linear-gradient(#2b3d72,#141f42);color:#fff;font:900 clamp(16px,2.3vw,20px)/1.1 Cairo,system-ui,sans-serif;clip-path:none;cursor:pointer;touch-action:manipulation}
+#pause .pause-main button[hidden]{display:none}
+#pause .pause-main #resume{grid-column:1/-1;min-height:68px;font-size:clamp(21px,3vw,27px);color:#04281c;border-color:#dcfff0;background:linear-gradient(#c6ffe6,#4fdca2 60%,#2aa877);box-shadow:0 4px 0 #0f5a40}
+html[lang=en] .pause-main{direction:ltr}
+.pause-main i{flex:none;display:grid;place-items:center;width:34px;height:34px;font:normal 27px/1 system-ui}
+.pause-main .boost{width:100%;height:100%}
+.pause-main small{font-size:.72em;font-weight:800;padding:2px 7px;border-radius:9px;background:#0a1026;color:#ffb0a8}
+.pause-main [aria-pressed=true]{border-color:#5fe08f!important}.pause-main [aria-pressed=true] small{color:#8dffb8}
+.pause-main button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(orientation:landscape) and (max-height:470px){
+ #pause .card{gap:6px;padding:8px 14px}
+ #pause .pause-main{gap:7px}#pause .pause-main button{min-height:50px}#pause .pause-main #resume{min-height:56px}
+ .coop #pause .card{display:grid}
+ .coop #pause .pause-main{grid-column:2;grid-row:1/4}
+}

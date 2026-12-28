@@ -9,7 +9,7 @@ const say=(ar,eng)=>en?eng:ar;
 const make=(parent,tag,cls="",text="")=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
 // Shown once, by itself. ?guide opens it on purpose; test and capture pages start straight on the menu.
 export const wantsGuide=(params,guest,robot=false)=>params.has("guide")||!guest.guide&&!robot&&!params.has("debug")&&!params.has("shot");
-const stick='<svg class="guide-stick" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="#12213fd9" stroke="#8fb4ff" stroke-width="4"/>'+
+export const stick='<svg class="guide-stick" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="#12213fd9" stroke="#8fb4ff" stroke-width="4"/>'+
  [0,90,180,270].map(a=>'<path d="M60 12l9 12H51Z" fill="#ffd45e" transform="rotate('+a+' 60 60)"/>').join("")+
  '<g class="guide-knob"><circle cx="60" cy="60" r="24" fill="#ffc13d" stroke="#fff1b0" stroke-width="4"/><circle cx="53" cy="52" r="7" fill="#fff" opacity=".55"/></g></svg>';
 const arrow='<svg class="guide-arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 14H20V5L37 20 20 35V26H4Z" fill="#5fe08f" stroke="#0b0718" stroke-width="3" stroke-linejoin="round"/></svg>';

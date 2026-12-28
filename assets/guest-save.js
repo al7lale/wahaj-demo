@@ -1,9 +1,15 @@
 // Persist only existing progression records. Room state, controls, names, play traces
 // and live entities never enter sync. Treat currency, purchases and XP as one ledger.
-export const version="1.3.0";
+export const version="1.4.0";
+// Settings that no longer exist are dropped from a saved record; every other choice is kept.
+const retired=["splatter"];
+export function cleanOptions(saved){
+  if(!saved||typeof saved!=="object"||Array.isArray(saved))return {};
+  return Object.fromEntries(Object.entries(saved).filter(([k])=>!retired.includes(k)));
+}
 const keys=["wahaj-expedition-v1","wahaj-ii-embers","wahaj-best","wahaj-forge-v1","wahaj-journey-v1"];
 // wahaj-trace-v1 belongs to a removed mode. Older installs may still hold it, so a reset clears it.
-const localOnly=["wahaj-expedition-v1-backup","wahaj-errors-1","wahaj-season-1","wahaj-trace-v1","wahaj-profile","wahaj-friendly-podium-1","wahaj-open","wahaj-guest-v1","wahaj-guest-v1-backup"];
+const localOnly=["wahaj-expedition-v1-backup","wahaj-errors-1","wahaj-season-1","wahaj-trace-v1","wahaj-profile","wahaj-friendly-podium-1","wahaj-open","wahaj-guest-v1","wahaj-guest-v1-backup","wahaj-book-v1"];
 const read=(storage,list)=>Object.fromEntries(list.map(k=>[k,storage.getItem(k)??null]));
 function apply(storage,records){
   const prior=read(storage,Object.keys(records)),written=[];

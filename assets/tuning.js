@@ -157,7 +157,7 @@ export function setupTuning(p,applyQuality,volume){
   value.value=level.value+"%";
   level.oninput=()=>{p.exposure=Number(level.value);value.value=level.value+"%";commit(0)};
   const reset=document.createElement("button");
-  reset.type="button";reset.textContent="إعادة ضبط التحكم · Reset controls";
+  reset.type="button";reset.textContent=english?"Reset controls":"إعادة ضبط التحكم";
   reset.onclick=()=>{
     for(const [k] of controls.slice(12))p[k]=tuningDefaults[k];
     refresh.forEach(fn=>fn());commit(12);
