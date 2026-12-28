@@ -22,25 +22,33 @@ export function parseBook(raw,jobs){
  for(const k of Object.keys(beat))met[k]=Math.max(met[k]||0,beat[k]);
  return {v:1,met,beat,played:only(jobs,old.played)};
 }
+// How many rounds of the solo adventure were surely reached. A saved run proves its own round. The best round of an
+// older release was shared by every mode, so it counts only beyond what those other modes explain.
+export const provenRound=({saved=0,best=0,others=[]}={})=>Math.max(saved,best>Math.max(4,...others)?best:0);
 // The pages a player from an older release has already earned, read from the records that release kept.
-export function pagesFrom({round=0,peak=0,cleared=0,jobs=[]}={}){
+// Only certain victories: `fought` says that chapter 2 ended in a duel and not in friendship.
+export function pagesFrom({round=0,peak=0,cleared=0,fought=false,jobs=[]}={}){
  const book={v:1,met:{},beat:{},played:{}},won=id=>{book.met[id]??=1;book.beat[id]??=1};
  for(let i=0;i<Math.min(masterCount,Math.max(0,round-1));i++)won("m"+i);
  for(let floor=1;floor<=Math.min(30,peak);floor++)won("g"+spire(floor).body);
- [6,5,1,3].slice(0,Math.max(0,cleared)).forEach(body=>won("g"+body));
+ // The duels of chapters 1 and 3 can be left out, so finishing those chapters proves nothing.
+ if(cleared>=2&&fought){won("g5");won("m1")}
+ if(cleared>=4){won("g3");won("m3")}
  for(const job of jobs)book.played[job]=1;
  return book;
 }
 // The two pages a boss fills: its body, and its master when it carries one.
 export const pagesOf=unit=>unit?.prize?[]:[Number.isInteger(unit?.originBoss)?"g"+unit.originBoss:"",Number.isInteger(unit?.master)&&!unit.spire?"m"+unit.master:""].filter(id=>bossIds.includes(id));
-export function guardianBook(storage,jobs,older=()=>({})){
+// `current` tells whether the guest this book was opened for still owns the device.
+export function guardianBook(storage,jobs,older=()=>({}),current=()=>true){
  const read=()=>{try{return parseBook(storage.getItem(bookKey),jobs)}catch{return null}};
- const write=()=>{try{storage.setItem(bookKey,JSON.stringify(data));return true}catch{return false}};
+ const write=()=>{if(!current())return false;try{storage.setItem(bookKey,JSON.stringify(data));return true}catch{return false}};
  let data=read(),kept=!!data;
  if(!data){data=pagesFrom(older());kept=write()}
  // Another tab may have written since: the larger count of every page wins, so nothing is ever lost.
  function add(page,ids){
-  const now=read();
+  // After a reset in another tab the pages on the device are not ours to read either.
+  const now=current()?read():null;
   if(now)for(const part of ["met","beat","played"])for(const [k,n] of Object.entries(now[part]))data[part][k]=Math.max(data[part][k]||0,n);
   for(const id of ids)data[page][id]=whole((data[page][id]||0)+1);
   return kept=write();
@@ -94,12 +102,15 @@ export function weekDots(state,today){
  return Array.from({length:7},(_,i)=>i<slot||i===slot&&claimed?"got":i===slot?"today":"");
 }
 
+// The furthest a lost tower climb, survival trial or power challenge can have pushed the shared best round.
+const otherRounds=s=>[Math.max(s.floor||0,s.peak||0),(s.survival||0)+3,(s.gear?.soloBest||0)+1,(s.gear?.teamBest||0)+1,(s.gear?.onlineBest||0)+1];
 export function bindBook(g,{classes,bosses,storage}){
  const jobs=Object.keys(classes);
  const book=g.book=guardianBook(storage??{getItem:()=>null,setItem(){throw Error("no storage")}},jobs,()=>({
-  round:Math.max(g.guest?.best("solo").round||0,g.checkpoint?.()?.wave||0),peak:g.account.state.peak||0,cleared:g.account.state.cleared||0,
+  round:provenRound({saved:g.checkpoint?.()?.wave,best:g.guest?.best("solo").round,others:otherRounds(g.account.state)}),
+  peak:g.account.state.peak||0,cleared:g.account.state.cleared||0,fought:!g.account.state.owned?.[-5],
   jobs:jobs.filter(job=>(g.account.mastery(job).xp||g.account.mastery(job).rank||g.checkpoint?.()?.job===job)&&available(g,job))
- }));
+ }),()=>g.guest?.current!==false);
  const btn=document.getElementById("open-book"),box=document.getElementById("guardian-book");
  btn.innerHTML='<i aria-hidden="true">'+boost("book")+"</i>";
  make(btn,"b","",say("سجل الحُرّاس","Guardian Book"));
@@ -153,6 +164,11 @@ export function bindBook(g,{classes,bosses,storage}){
  }
  btn.onclick=()=>{draw();if(!box.open)box.showModal();list.scrollTop=0};
  week.onclick=()=>{box.close();document.getElementById("open-gifts").click()};
- g.paintBook=paint;paint();
+ // A purchase can happen on top of the open book, so its cards and totals follow too.
+ g.paintBook=()=>{
+  if(!box.open)return paint();
+  const at=list.scrollTop;draw();list.scrollTop=at;
+ };
+ paint();
  return book;
 }

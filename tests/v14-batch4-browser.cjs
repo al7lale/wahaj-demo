@@ -8,13 +8,23 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--use-angle=d3d11"]});
  const shot=(p,name)=>process.env.BATCH_DIR?p.screenshot({path:process.env.BATCH_DIR+"/b4-"+name+".png"}):null;
  // person: a browser that is not automated, so the guide and the gift window behave as on a phone.
- const open=async(w,h,lang,{person=false,save=null,query="debug=1&seed=5"}={})=>{
+ const open=async(w,h,lang,{person=false,save=null,listen=false,query="debug=1&seed=5"}={})=>{
   const c=await browser.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
   p.setDefaultTimeout(15000);p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
   await p.addInitScript(([person,save])=>{
    if(person)Object.defineProperty(Navigator.prototype,"webdriver",{get:()=>false});
    if(save&&!sessionStorage.seeded){sessionStorage.seeded="1";for(const [k,v] of Object.entries(save))localStorage[k]=typeof v==="string"?v:JSON.stringify(v)}
   },[person,save]);
+  if(listen)await p.addInitScript(()=>{
+   const connect=AudioNode.prototype.connect;
+   AudioNode.prototype.connect=function(to,...more){
+    if(to instanceof AudioDestinationNode&&!window.loudest){
+     const ear=new AnalyserNode(to.context,{fftSize:2048}),data=new Float32Array(2048);connect.call(this,ear);
+     window.loudest=async ms=>{let top=0;for(const end=performance.now()+ms;performance.now()<end;){ear.getFloatTimeDomainData(data);for(const v of data)top=Math.max(top,Math.abs(v));await new Promise(r=>setTimeout(r,15))}return top};
+    }
+    return connect.call(this,to,...more);
+   };
+  });
   await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=await s.text(),out=t.replace("  requestAnimationFrame(de);\n  if(wantsGuide","  window.inspectRun=()=>a;\n  requestAnimationFrame(de);\n  if(wantsGuide");assert.notEqual(out,t);await r.fulfill({response:s,body:out})});
   await p.goto(url+"?"+query+"&lang="+lang);await p.waitForSelector("#start:enabled",{state:"attached"});await p.waitForFunction(()=>window.inspectRun);return p;
  };
@@ -83,6 +93,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.locator("#book-list .boss").last().scrollIntoViewIfNeeded();await shot(p,tag+"-end");
   await p.tap('#book-tabs [data-page="heroes"]');assert.equal(await p.locator("#book-list .hero").count(),18);await shot(p,tag+"-heroes");
   await p.locator('#book-list [data-id="dragon"]').tap();await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-close");
+  // Bought on top of the open book: the card and the total follow without closing it.
+  const total=()=>p.textContent('#book-tabs [data-page="heroes"] strong'),was=await total();await p.evaluate(()=>{localStorage["wahaj-expedition-v1"]=JSON.stringify({...inspectRun().account.state,coins:5000});inspectRun().account.refresh()});
+  await p.locator('#book-list [data-id="shadow"]').tap();await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-buy");await p.waitForSelector('#book-list [data-id="shadow"].open');assert.notEqual(await total(),was);assert.ok(await p.isVisible("#guardian-book"));await shot(p,tag+"-bought");
   await p.evaluate(()=>window.wahjBack?.());await p.waitForFunction(()=>!document.getElementById("guardian-book").open);await p.context().close();
  };
  const gifts=(w,h,lang)=>async()=>{
@@ -115,6 +128,28 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.tap("#btn-pause");await p.waitForSelector("#pause.on");await p.tap("#restart");await p.waitForFunction(t=>!inspectRun().paused&&inspectRun().fightTime<t,was[1]+.3);assert.equal(await p.evaluate(()=>inspectRun().wave),1);
   await p.tap("#btn-pause");await p.waitForSelector("#pause.on");await p.tap("#retitle");await p.waitForSelector("#title.on");assert.equal(await p.evaluate(()=>document.body.classList.contains("playing")),false);assert.ok(!await p.isVisible("#pause"));await p.context().close();
  };
+ // The pause silences what the fight had scheduled, and the menu still answers.
+ const sound=async()=>{
+  const p=await open(844,390,"en",{listen:true,save:{"wahaj-ii-options":{music:false}}});await home.tap(p,"#start");await p.waitForSelector("body.playing");await p.waitForFunction(()=>window.loudest);
+  // The loudest sample that reaches the speakers within some time.
+  const peak=(ms,make)=>p.evaluate(async([ms,make])=>{const g=inspectRun();if(make==="boss")for(let i=0;i<4;i++)setTimeout(()=>{g.cue=null;g.bossCue({originBoss:0},"rage")},i*60);if(make==="menu")g.tone(.3,600,600,"sine",.2);return loudest(ms)},[ms,make]);
+  assert.ok(await p.evaluate(()=>inspectRun().viewHalf)>0);
+  const loud=await peak(300,"boss");assert.ok(loud>.002,"heard: "+loud);
+  await p.evaluate(()=>{const g=inspectRun();g.cue=null;g.bossCue({originBoss:0},"rage");g.cue=null;g.bossCue({originBoss:0},"area");g.paused=true});await p.waitForTimeout(160);
+  const held=await peak(400,"boss");assert.ok(held<loud*.02,"quiet while paused: "+held);
+  const click=await peak(300,"menu");assert.ok(click>.002,"the menu answers: "+click);
+  await p.waitForTimeout(400);await p.evaluate(()=>{inspectRun().active().iFrame=30;inspectRun().paused=false});await p.waitForTimeout(100);assert.ok(await peak(300,"boss")>.002,"and the fight comes back");
+  await p.evaluate(()=>{inspectRun().paused=false;document.getElementById("mute").click()});await p.waitForTimeout(250);assert.ok(await peak(300,"boss")<loud*.02,"muted is muted");await p.context().close();
+ };
+ // A remapped keyboard is what the lessons teach, and a gift worn is announced in one language.
+ const keys=async()=>{
+  const p=await open(844,390,"en",{save:{"wahaj-ii-options":{attackKey:"KeyX"}}});
+  await home.tap(p,"#open-gifts");await p.locator("#suits button").first().scrollIntoViewIfNeeded();await p.locator("#suits button").first().tap();const worn=await p.textContent("#gift-status");assert.match(worn,/Equipped/);assert.doesNotMatch(worn,/[\u0600-\u06ff]/);await p.tap("#gifts .accept");
+  await home.tap(p,"#start");await p.waitForSelector("body.playing");
+  await p.evaluate(()=>{inspectRun().active().iFrame=60;inspectRun().coach.start()});assert.equal(await p.textContent("#coach kbd"),"WASD");
+  await p.keyboard.down("KeyD");await p.waitForFunction(()=>inspectRun().coach.lesson==="attack");await p.keyboard.up("KeyD");assert.equal(await p.textContent("#coach kbd"),"X");
+  await p.tap("#btn-pause");await p.tap("#retitle");await p.waitForSelector("#title.on");assert.deepEqual(await p.evaluate(()=>[inspectRun().coaching,inspectRun().coach.active]),[false,false]);assert.ok(!await p.isVisible("#coach"));await p.context().close();
+ };
  // Every window and a good part of a run, read letter by letter.
  const languages=lang=>async()=>{
   const p=await open(844,390,lang,{query:"debug=1&seed=5&bless=1"}),script=lang==="en"?"arabic":"latin",found=new Set(),read=async where=>{for(const x of await foreign(p,script))if(!texts.has(x)){texts.add(x);found.add(where+" | "+x)}},texts=new Set();
@@ -143,7 +178,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  // Latin letters that belong on the Arabic page: key names, units and short codes.
  const allowed=/\| pin: [0-9A-F]{10}$|fps|camera-debug|build-badge|\bKey\b|"kbd"/i;
 
- const jobs=[lessons(844,390,"en"),lessons(390,844,"ar"),skipping,veteran,book(844,390,"en"),book(390,844,"ar"),book(1024,768,"ar"),gifts(844,390,"ar"),gifts(390,844,"en"),pausing(844,390,"en"),pausing(390,844,"ar"),languages("en"),languages("ar")];
+ const jobs=[lessons(844,390,"en"),lessons(390,844,"ar"),skipping,veteran,book(844,390,"en"),book(390,844,"ar"),book(1024,768,"ar"),gifts(844,390,"ar"),gifts(390,844,"en"),pausing(844,390,"en"),pausing(390,844,"ar"),languages("en"),languages("ar"),sound,keys];
  const [part,of]=(process.argv[2]||"1/1").split("/").map(Number);
  for(let i=part-1;i<jobs.length;i+=of){const t=Date.now();await jobs[i]();console.log("job",i+1,((Date.now()-t)/1000).toFixed(1)+"s")}
  assert.deepEqual(errors,[]);await browser.close();server.close();console.log("Batch 4 browser part "+part+"/"+of+" passed");

@@ -67,11 +67,14 @@ export function castSecond(g,h){
     (!f.zone?.slots || f.zone.open || f.zone.slots.includes(slot)))
   .sort((a,b)=>dist(a)-dist(b));
  // In first person the art is aimed at the foe in view, never at one behind the player.
- const eyes=!!g.looks?.(h),seen=eyes?g.foeFor(h,range):null;
+ const eyes=!!g.looks?.(h),seen=eyes?g.foeFor(h,range,foes):null;
  const lowest=(a,b)=>a.hp/a.maxHp-b.hp/b.maxHp;
  const primary=eyes?seen:(job==="archer"||job==="lancer"?foes.at(-1):
   job==="tayf"||job==="shadow"?[...foes].sort(lowest)[0]:foes[0]);
  if(!primary&&!["tide","roots","watar","warrior","gunner","ninja"].includes(job))return false;
+ // Arts that pick several foes start with the aimed one, and in first person never leave the view.
+ const picks=foes.filter(f=>f!==primary&&(!eyes||g.sees(h,f)));
+ if(primary)picks.unshift(primary);
  const target=primary?.pos.clone()??p.clone();
  if(eyes&&!seen)g.aimAssist(h,.05,false);
  else if(primary)h.yaw=Math.atan2(target.x-p.x,target.z-p.z);
@@ -168,7 +171,7 @@ export function castSecond(g,h){
    h.iFrame=Math.max(h.iFrame,.2);slide(g,h,-2.55);
    break;
   case "falcon":
-   for(const [i,f] of foes.slice(0,2).entries()){
+   for(const [i,f] of picks.slice(0,2).entries()){
     const marked=f.weakUntil>now;
     v.slash(f.pos,h.yaw+(i===0?-.8:.8),c,2.7,2.2,i);
     v.element("bolt",f.pos,p);
@@ -223,9 +226,9 @@ export function castSecond(g,h){
   }
   case "wameed":{
    let from=p;
-   const pool=[...foes];
+   const pool=picks;
    for(let i=0;i<3&&pool.length;i++){
-    pool.sort((a,b)=>g.dist(from,a.pos)-g.dist(from,b.pos));
+    if(i)pool.sort((a,b)=>g.dist(from,a.pos)-g.dist(from,b.pos));
     const f=pool.shift();
     if(i>0&&g.dist(from,f.pos)>5)break;
     v.element("bolt",f.pos,from);

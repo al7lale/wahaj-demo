@@ -5,14 +5,17 @@ import {execFile} from "node:child_process";
 import {readFile} from "node:fs/promises";
 import {version,cleanOptions,guestProfile,resetGuest} from "../assets/guest-save.js";
 import {wantsGuide} from "../assets/guide.js";
-import {createCoach,lessons,softHit} from "../assets/coach.js";
+import {createCoach,lessonKey,lessons,shelter,softHit} from "../assets/coach.js";
 import {blessings,blessAttack,blessCrit,blessSpeed,cleanBlessings,drawBlessings,dueAfter,mostStacks,takeBlessing,wantsCards} from "../assets/blessings.js";
-import {bookKey,bossFace,bossIds,guardianBook,pagesFrom,pagesOf,parseBook,weekDots} from "../assets/guardian-book.js";
+import {bindBook,bookKey,bossFace,bossIds,guardianBook,pagesFrom,pagesOf,parseBook,provenRound,weekDots} from "../assets/guardian-book.js";
 import {cues,pitchOf,playCue} from "../assets/boss-cues.js";
-import {inSight,lookAngle,sight} from "../assets/aim.js";
+import {halfView,inSight,lookAngle,onScreen,sight} from "../assets/aim.js";
 import {claim,claimedDays,claimGift,daily,nextDay} from "../assets/journey.js";
 import {available,profile} from "../assets/progression.js";
 import {classes,readProgress,saveProgress} from "../assets/embers.js";
+import {castSecond} from "../assets/second.js";
+import {pausable} from "../assets/music.js";
+import {keyLabel,tuningDefaults} from "../assets/tuning.js";
 import {Party} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
 import {run,saved,tick} from "./harness.mjs";
@@ -236,4 +239,173 @@ test("a whole journey in English shows no Arabic letter",async()=>{
 });
 test("the Arabic page mixes in no English label",async()=>{
  const html=await source("index.html");assert.doesNotMatch(html,/· (Camera|Ultra|Retry)</);assert.doesNotMatch(await source("assets/tuning.js"),/"[^"]*[ء-ي][^"]* · [A-Z][a-z]+/);
+});
+
+// ---- Review round: one test for each finding ----
+const english=(code)=>new Promise((ok,no)=>execFile(process.execPath,["--input-type=module","-e",'globalThis.document={documentElement:{dataset:{startLanguage:"en"}}};'+code],{cwd:new URL("..",import.meta.url).pathname.replace(/^\/(\w:)/,"$1"),timeout:60000},(e,text)=>e?no(e):ok(JSON.parse(text))));
+const lane=(g,...places)=>{g.fillMobs=()=>{};g.enemies.forEach(e=>e.alive=false);const h=g.active();h.pos.set(0,0,0);h.vel.set(0,0,0);h.anim="idle";return places.map(([x,z,kind="brute"])=>{const f=g.spawnEnemy(kind,x,z);f.pos.set(x,0,z);f.hp=f.maxHp=9999;f.shields=0;return f})};
+const hurt=f=>f.hp<f.maxHp;
+
+test("P1-01 the soft hits of the lessons end with the run and with the clock",()=>{
+ saved.clear();
+ const pain=g=>{const h=g.pilot();h.hp=h.maxHp*.36;h.iFrame=0;return softHit(g,h,200)};
+ for(const [name,leave] of Object.entries({
+  home:g=>g.backToTitle(),restart:g=>g.startRun(),tower:g=>g.startRun(false,false,true),story:g=>g.startRun(false,true,false,1),
+  practice:g=>g.startPractice("warrior"),resume:g=>{g.wave=2;g.saveCheckpoint();assert.ok(g.resumeRun())}
+ })){
+  const g=run(),coach=createCoach(g);coach.start();assert.ok(pain(g)<200,name);
+  leave(g);assert.equal(g.coaching,false,name+": at once, before the next tick");assert.ok(!coach.active,name);if(g.active())assert.equal(pain(g),200,name);
+ }
+ // Lessons asked for on the way out are forgotten; lessons asked for just before a run still begin with it.
+ const g=run(),coach=createCoach(g);coach.arm();g.backToTitle();g.startRun();coach.tick();assert.ok(!coach.active);
+ coach.arm();g.startRun();coach.tick();assert.ok(coach.active&&g.coaching);
+ // The player may learn slowly, the protection does not wait.
+ g.fightTime=g.coachUntil-.01;coach.tick();assert.ok(pain(g)<200);g.fightTime=g.coachUntil;assert.equal(pain(g),200,"exactly on time, whoever looks first");
+ coach.tick();assert.equal(g.coaching,false);assert.equal(coach.lesson,"move","the lesson itself stays");assert.ok(shelter>=30&&shelter<=120);
+});
+test("P2-01 a guest record without the guide mark still belongs to an old player",()=>{
+ const record=more=>{const s=device();guestProfile(s);const key=[...s.m.keys()].find(k=>{try{return JSON.parse(s.m.get(k)).ref}catch{}}),data={...JSON.parse(s.m.get(key)),guide:false,...more};for(const [k,v] of [...s.m])if(v.includes(data.ref))s.m.set(k,JSON.stringify(data));return s};
+ assert.equal(guestProfile(record()).guide,false,"a new guest who only opened the page");
+ for(const more of [{solo:{round:3,kills:9}},{team:{round:2,kills:0}},{solo:{round:0,kills:4}}]){const guest=guestProfile(record(more));assert.equal(guest.guide,true,JSON.stringify(more));assert.equal(wantsGuide(q(""),guest),false)}
+ for(const [k,v] of old().slice(0,4)){const s=record();s.setItem(k,v);assert.equal(wantsGuide(q(""),guestProfile(s)),false,k);assert.equal(guestProfile(s).guide,true,"and it is written down")}
+});
+test("P2-02 a push is not a step: only the stick finishes the first lesson",()=>{
+ saved.clear();const g=run(),coach=createCoach(g);g.fillMobs=()=>{};g.enemies.forEach(e=>e.alive=false);coach.start();coach.tick();
+ const h=g.active(),from=h.pos.clone();
+ for(let i=0;i<90;i++){h.vel.x=9;h.iFrame=1;tick(g,1);coach.tick()}
+ assert.ok(h.pos.distanceTo(from)>1.6,"really pushed: "+h.pos.distanceTo(from));assert.equal(coach.lesson,"move");
+ // Holding the stick against a wall is not a step either.
+ for(let i=0;i<90;i++){const x=h.pos.x,z=h.pos.z;tick(g,1,{...held,x:1});h.pos.x=x;h.pos.z=z;coach.tick()}assert.equal(coach.lesson,"move");
+ for(let i=0;i<90&&coach.lesson==="move";i++){tick(g,1,{...held,x:-1});coach.tick()}assert.equal(coach.lesson,"attack");
+});
+test("P2-03 the lessons and the guide show the player's own keys",async()=>{
+ const by=id=>lessons.find(l=>l.id===id),mine={...tuningDefaults,attackKey:"KeyX",dodgeKey:"KeyL",ultimateKey:"KeyH",skillKey:"KeyR"};
+ assert.deepEqual(lessons.map(l=>lessonKey(l)),["WASD","J","K","Q"]);assert.deepEqual(lessons.map(l=>lessonKey(l,mine)),["WASD","X","L","H"]);
+ mine.attackKey="KeyZ";assert.equal(lessonKey(by("attack"),mine),"Z","read when it is shown");assert.equal(keyLabel(mine,"skillKey"),"R");assert.equal(keyLabel({},"skillKey"),"E");
+ const [game,guide]=await Promise.all(["assets/game.js","assets/guide.js"].map(source));
+ assert.match(game,/bindCoach\(a,[^\n]+,preferences\)/);assert.match(game,/bindGuide\(a[\s\S]{0,900}?,preferences\);/);assert.match(guide,/keyLabel\(keys,"attackKey"\)[\s\S]+keyLabel\(keys,"skillKey"\)/);
+});
+test("P2-04 not one frame of the fight runs behind the gift window",()=>{
+ saved.clear();const g=run();let shown=0;g.pickBlessing=()=>{shown++;g.reading=true};clear(g);
+ const h=g.active();g.buf="light";g.bufT=.3;const at=[h.pos.x,h.pos.z];let fought=0;const old=g.fillMobs;g.fillMobs=function(...a){if(g.reading)fought++;return old?.apply(this,a)};
+ let clock=null;const pick=g.pickBlessing;g.pickBlessing=l=>{pick(l);clock=[g.simClock,g.fightTime]};
+ tick(g,2,{...held,light:true,x:1});assert.equal(shown,1);assert.deepEqual([g.simClock,g.fightTime],clock,"the opening frame stops too");assert.equal(fought,0);
+ assert.deepEqual([g.buf,g.bufT],[null,0]);g.buf="skill";g.bufT=.3;tick(g,20,{...held,light:true,x:1});assert.deepEqual([g.simClock,g.buf,g.bufT],[clock[0],null,0]);
+ assert.ok(!h.swing);g.reading=false;takeBlessing(g,"life");tick(g,3);assert.ok(!g.active().swing,"nothing lands when it closes");assert.ok(g.simClock>clock[0]);
+});
+test("P2-05 a friend made in peace is met, not beaten",()=>{
+ for(const peace of [true,false]){
+  saved.clear();const g=run();g.book=guardianBook(device(),Object.keys(classes));g.account.dawnWin(1);g.startRun(false,true,false,2);if(!g.enemies.some(u=>u.enemyKind==="boss"))g.beginBoss();
+  const b=g.enemies.find(u=>u.enemyKind==="boss");assert.ok(b&&g.shard);g.shard.peace=peace;g.recruitBoss(b);
+  for(const id of pagesOf(b)){assert.equal(g.book.count("beat",id),peace?0:1,id+" peace="+peace);assert.ok(g.book.count("met",id)>=1,id)}
+ }
+ const beat=(...a)=>Object.keys(pagesFrom(...a).beat).sort();
+ assert.deepEqual(beat({cleared:1}),[],"the first duel can be left out");assert.deepEqual(beat({cleared:2}),[],"nobody knows");assert.deepEqual(beat({cleared:2,fought:true}),["g5","m1"]);
+ assert.deepEqual(beat({cleared:3,fought:true}),["g5","m1"],"the third too");assert.deepEqual(beat({cleared:4,fought:false}),["g3","m3"]);
+ // The shared best round proves nothing the other modes could have reached.
+ assert.equal(provenRound({best:9,others:[7,3]}),9);assert.equal(provenRound({best:9,others:[12]}),0);assert.equal(provenRound({best:4}),0);assert.equal(provenRound({best:9,others:[12],saved:5}),5);assert.equal(provenRound(),0);
+});
+const duo=()=>{
+ saved.clear();const host=run("warrior"),guest=run("mage"),jobs=["warrior","mage"],lead=new Party(host,partyAPI(host),jobs,0),mate=new Party(guest,partyAPI(guest),jobs,1);
+ for(const p of lead.players)p.hero.hp=p.hero.maxHp=99999;guest.book=guardianBook(device(),Object.keys(classes));
+ const pack=()=>JSON.parse(JSON.stringify(lead.snapshot()));return {host,guest,lead,mate,pack,send:()=>mate.receive(pack())};
+};
+test("P2-06 a joined player gets the page for the boss the team beat, once",()=>{
+ const {host,guest,mate,pack,send}=duo();send();host.beginBoss();send();const b=host.enemies.find(u=>u.enemyKind==="boss"),id="g"+b.originBoss,n=()=>guest.book.count("beat",id);
+ assert.equal(n(),0);host.kill(b,host.active());const frame=pack();assert.equal(frame.fallen.n,1);
+ mate.receive(frame);assert.equal(n(),1);mate.receive(frame);send();assert.equal(n(),1,"the same news twice is one victory");
+ if(Number.isInteger(b.master))assert.equal(guest.book.count("beat","m"+b.master),1);
+ // Someone who joins later was not there, and nonsense from the wire changes nothing.
+ const late=duo();late.mate.receive(frame);assert.equal(late.guest.book.count("beat",id),0);
+ for(const bad of [undefined,null,{n:"9",list:[]},{n:9,list:"x"},{n:9,list:Array(50).fill([9,0,0])},{n:3,list:[[2,99,77],"x",[NaN,1,1]]}])mate.receive({...pack(),fallen:bad});
+ assert.equal(n(),1);assert.equal(guest.party.fallen.n,0,"a guest sends no news of its own");
+});
+test("P2-07 a stale tab never writes a book into a new guest's device",()=>{
+ const s=device(),jobs=Object.keys(classes),guest=guestProfile(s),book=guardianBook(s,jobs,()=>({}),()=>guest.current);
+ assert.equal(guest.current,true);assert.ok(book.beat(boss(1)));assert.ok(s.getItem(bookKey));
+ resetGuest(s);assert.equal(guest.current,false);assert.equal(book.beat(boss(2)),false);assert.equal(s.getItem(bookKey),null,"not brought back");
+ const next=guestProfile(s),fresh=guardianBook(s,jobs,()=>({}),()=>next.current);fresh.beat(boss(4));const raw=s.getItem(bookKey);
+ assert.equal(guest.current,false);assert.equal(book.beat(boss(2)),false);assert.equal(s.getItem(bookKey),raw,"and never mixed into another");assert.equal(book.count("beat","g4"),0);
+});
+test("P2-08 Falcon and Wameed strike the foe in view first and nobody behind",()=>{
+ saved.clear();
+ for(const job of ["falcon","wameed"]){
+  const g=run(job),h=g.active(),[behind,ahead,side]=lane(g,[0,2],[0,-4.5],[1,-5]);h.yaw=0;g.viewYaw=0;h.secondCd=0;
+  g.viewFirst=true;assert.ok(castSecond(g,h),job);assert.ok(hurt(ahead),job);assert.ok(hurt(side),job+" goes on to the next one in view");assert.ok(!hurt(behind),job+" leaves the one behind alone");assert.ok(Math.cos(h.yaw)<-.9);
+  const c=run(job),me=c.active(),[near]=lane(c,[0,2],[0,-4.5]);c.viewYaw=0;me.secondCd=0;assert.ok(castSecond(c,me));assert.ok(hurt(near),job+": the other cameras are as before");
+  const none=run(job),alone=none.active(),[back]=lane(none,[0,2]);none.viewYaw=0;none.viewFirst=true;alone.secondCd=0;assert.equal(castSecond(none,alone),false,job+" keeps its charge");assert.ok(!hurt(back));
+ }
+ // The first art of Falcon leaps the same way.
+ const g=run("falcon"),h=g.active(),[behind,ahead]=lane(g,[0,2],[0,-4]);g.viewYaw=0;g.viewFirst=true;h.yaw=0;h.cd=0;tick(g,1,{...held,skill:true});
+ for(let i=0;i<40;i++){for(const f of [behind,ahead])f.vel.set(0,0,0);tick(g,1)}assert.ok(hurt(ahead));assert.ok(!hurt(behind));
+ // A foe that no strike may hit is never the aim.
+ const w=run("wameed"),me=w.active(),[a,b]=lane(w,[0,-3],[.5,-5]);a.shields=2;w.viewYaw=0;w.viewFirst=true;me.secondCd=0;assert.ok(castSecond(w,me));assert.ok(!hurt(a));assert.ok(hurt(b));
+});
+test("P2-09 aim help ends at the edge of the screen, and an empty view still shoots straight",()=>{
+ const wide=halfView(75,16/9),tall=halfView(75,9/19.5);assert.ok(wide>.85&&tall<.4);
+ const g=run("mage"),h=g.active(),[foe1]=lane(g,[Math.sin(Math.PI+.7)*8,Math.cos(Math.PI+.7)*8]);g.viewYaw=0;g.viewFirst=true;
+ g.viewHalf=wide;assert.equal(g.foeFor(h,12),foe1);assert.ok(g.sees(h,foe1));g.viewHalf=tall;assert.equal(g.foeFor(h,12),null,"off a narrow phone screen");assert.ok(!g.sees(h,foe1));
+ g.viewHalf=3;assert.ok(g.viewReach()<=sight);assert.ok(!onScreen(foe(0,3),{x:0,z:0},0,sight));
+ // The body still faces elsewhere: the shot follows the eyes.
+ for(const yaw of [0,1.1,-2.4]){
+  foe1.alive=false;g.viewYaw=yaw;h.yaw=lookAngle(yaw)+2;g.throwMissile(h,{range:10,dmg:5,knock:0,power:0},0);const v=g.projectiles.at(-1).vel,to=lookAngle(yaw);
+  assert.ok((v.x*Math.sin(to)+v.z*Math.cos(to))/Math.hypot(v.x,v.z)>.99);
+ }
+ g.viewFirst=false;h.yaw=1;g.throwMissile(h,{range:10,dmg:5,knock:0,power:0},0);const v=g.projectiles.at(-1).vel;assert.ok((v.x*Math.sin(1)+v.z*Math.cos(1))/Math.hypot(v.x,v.z)>.99,"other cameras: where the body faces");
+});
+test("P2-10 a joined player hears each heavy attack of the boss once",()=>{
+ const {host,guest,mate,pack,send}=duo(),heard=[];host.beginBoss();const b=host.enemies.find(u=>u.enemyKind==="boss");send();
+ const cue=guest.bossCue;guest.bossCue=function(who,kind){heard.push([who.originBoss,kind]);return cue.call(this,who,kind)};
+ host.simClock+=1;host.bossCue(b,"leap");const frame=pack();mate.receive(frame);mate.receive(frame);send();assert.deepEqual(heard,[[b.originBoss,"leap"]]);assert.equal(guest.cue.kind,"leap");
+ // A lost frame loses nothing while the warning is fresh. An old one is not played late.
+ host.simClock+=1;host.bossCue(b,"ring");host.simClock+=.2;host.bossCue(b,"line");send();assert.deepEqual(heard.slice(1).map(x=>x[1]),["ring","line"]);
+ host.simClock+=1;host.bossCue(b,"cast");host.simClock+=3;send();assert.equal(heard.length,3);
+ host.simClock+=1;host.bossCue(b,"rage");send();assert.equal(heard.length,3,"rage already sounds from the boss's own state");
+ for(const list of [[[99,"constructor",1]],[[99,"leap",44]],[[99,7,1]],"x"])mate.receive({...pack(),cues:{n:99,list}});assert.equal(heard.length,3);
+ assert.equal(playCue("leap",1,{ready:()=>false,tone:()=>assert.fail("muted"),noise:()=>assert.fail("muted")}),false);
+});
+test("P2-10 the replicated cue asks the same mute switch",async()=>{
+ const game=await source("assets/game.js"),body=game.slice(game.indexOf("  bossCue(b,kind){"));assert.match(body.slice(0,body.indexOf("\n  }")),/ready:\(\)=>!!nn&&!!Xn&&!Ti&&/);
+});
+test("P2-11 pause silences the fight and leaves the menu its clicks",async()=>{
+ let now=0;const made=[],node=()=>{const n={off:0,gain:{value:1,to:null,cancelScheduledValues(){},setTargetAtTime(v){this.to=v}},disconnect(){this.off++}};made.push(n);return n};
+ const p=pausable({now:()=>now,bus:node}),first=p.out();assert.equal(p.out(),first);p.hold(false);assert.equal(first.off,0);
+ p.hold(true);assert.ok(p.held);assert.equal(first.gain.to,0);assert.equal(p.out(),first,"what starts during the pause is silent too");
+ p.hold(false);assert.equal(first.off,1,"the tail of an old roar does not return");const next=p.out();assert.notEqual(next,first);assert.equal(next.gain.value,1);
+ const quiet=pausable({now:()=>0,bus:node});quiet.hold(true);assert.equal(quiet.out().gain.value,0);
+ const game=await source("assets/game.js");
+ assert.match(game,/score\(a\);\s*fightBus\.hold\(halted\(a\)\)/);assert.match(game,/u\.releaseAll\(\);\s*fightBus\.hold\(halted\(a\)\);\s*nn\?\.suspend/);
+ assert.match(game,/ui\(\) \{\s*menuTone\(/);assert.match(game,/const menuTone = [^\n]+ Xn\);/);assert.match(game,/bindChests\(a,pageTone,Mr\)/);
+ assert.doesNotMatch(game,/(mouth|out)\.connect\(Xn\)/,"no voice goes round the bus");
+});
+test("P2-12 a look at the lessons and a drawn label cost no new objects",async()=>{
+ const text=await source("assets/coach.js"),from=text.indexOf("const passed="),rules=text.slice(from,text.indexOf("  attack(h)",from));assert.doesNotMatch(rules.replace(/^const passed=\{/,""),/[=(,:]\s*\{|\bnew\b|\[|=>/);
+ const loop=text.slice(text.indexOf("  tick(){"),text.indexOf("// Light hits"));assert.doesNotMatch(loop.replace("tick(){",""),/=>|\bnew\b|[=(,:]\s*[{[]|\.\.\./);
+ const out=await english('const {tr}=await import("./assets/locale.js");const list=["الدائرة 7 · نار","الزعيم: سلطان الكثبان","الدائرة 1"];const first=list.map(tr);let n=0;const split=String.prototype.split,replace=String.prototype.replace;String.prototype.split=function(...a){n++;return split.apply(this,a)};String.prototype.replace=function(...a){n++;return replace.apply(this,a)};for(let i=0;i<1000;i++)list.forEach(tr);const same=list.every((t,i)=>tr(t)===first[i]);const work=n;for(let i=0;i<5000;i++)tr("الدائرة "+i);console.log(JSON.stringify({first,same,work,after:tr("الدائرة 4999")}))');
+ assert.equal(out.work,0);assert.ok(out.same);assert.equal(out.first[2],"Round 1");assert.equal(out.after,"Round 4999","a full list starts over");
+});
+test("P3-01 the message after wearing a gift is one language",async()=>{
+ const out=await english('const {tr}=await import("./assets/locale.js");console.log(JSON.stringify(["تم التجهيز · شاهد الزي في ساحة التدريب","شفاء الفريق بعد الجولة 5","عافية كاملة"].map(tr)))');
+ for(const t of out)assert.doesNotMatch(t,/[\u0600-\u06ff]/);assert.match(out[0],/^Equipped · /);assert.deepEqual(out.slice(1),["Team heals after round 5","Full health"]);
+});
+test("P3-02 timers are Arabic, and a reward carries no language to a joined screen",()=>{
+ saved.clear();const g=run();g.trial={id:"rush",time:12.7,damage:3};g.syncHud();assert.match(g.hud.waveLabel,/ · 12 ث$/);assert.match(g.hud.endSub,/ · 12 ث · ♥ −3/);assert.doesNotMatch(g.hud.waveLabel+g.hud.endSub,/\ds\b/);
+ const {host,guest,mate,pack}=duo();host.equipLegend("fire",3);host.syncHud();const f=pack();assert.deepEqual([f.banner.kicker,f.banner.big,f.banner.sub],["","",""]);assert.deepEqual(f.banner.reward,["legend","fire",3]);
+ mate.receive(f);guest.syncHud();assert.equal(guest.hud.banner.kicker,guest.legendTitle({element:"fire",tier:3}));assert.equal(guest.hud.banner.big,"تم التجهيز");
+ mate.receive({...f,banner:{...f.banner,reward:["legend","<b>",99]}});assert.equal(guest.bannerK,"");
+ host.banner("أ","ب","ج",1);host.syncHud();assert.equal(host.hud.banner.reward,undefined,"an ordinary banner is not a reward");
+ // What the round banner says reaches the wire in the shared language.
+ for(let w=2;w<12;w++)assert.doesNotMatch(host.modName(w)||"",/[A-Za-z]/);
+});
+test("P3-03 the open book follows a purchase at once",async()=>{
+ const had=Object.getOwnPropertyDescriptor(globalThis,"document");
+ try{
+  const bosses=Array.from({length:8},(_,i)=>({kit:["pauldrons","runes","wind","halo","ice","crescent","sun","wings"][i],name:"b"+i,body:"#112233",trim:"#445566",glow:"#778899"}));
+  (await import("./dom.mjs")).page();
+  const s=device([["wahaj-expedition-v1",JSON.stringify({version:1,coins:900,gems:0,daily:{},unlocks:{}})]]),g={account:profile(s,()=>20101),progress:readProgress(s),gunnerUnlocked:false};
+  bindBook(g,{classes,bosses,storage:s});document.getElementById("open-book").click();const box=document.getElementById("guardian-book");assert.ok(box.open);
+  document.querySelectorAll("#book-tabs button")[1].click();const list=document.getElementById("book-list"),card=()=>list.children.find(c=>c.dataset.id==="shadow"),total=()=>document.querySelectorAll("#book-tabs strong")[1].textContent;
+  const before=total();assert.ok(card().classList.contains("shut"));list.scrollTop=77;assert.ok(g.account.buy("shadow",350));g.paintBook();
+  assert.ok(card().classList.contains("open"),"the card opens");assert.notEqual(total(),before);assert.equal(list.scrollTop,77,"and the page stays where it was");
+ }finally{if(had)Object.defineProperty(globalThis,"document",had);else delete globalThis.document}
 });

@@ -4,6 +4,7 @@ import {boost} from "./boost-art.js";
 import {sigil} from "./sigils.js";
 import {heroFace} from "./portraits.js";
 import {sunArt,chains} from "./sun.js";
+import {keyLabel,tuningDefaults} from "./tuning.js";
 
 const say=(ar,eng)=>en?eng:ar;
 const make=(parent,tag,cls="",text="")=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
@@ -18,12 +19,12 @@ export const steps=[
  {id:"attack",ar:"اضرب",en:"Attack"},
  {id:"free",ar:"حرّر الحارس",en:"Free the guardian"}
 ];
-function draw(stage,id,job){
+function draw(stage,id,job,keys){
  const art=(html,caption="",key="")=>{const f=make(stage,"figure");f.innerHTML=html;if(caption)make(f,"figcaption","",caption);if(key){const k=make(f,"kbd","",key);k.dir="ltr"}return f};
  if(id==="move")art(stick,"","WASD");
  if(id==="attack"){
-  art(sigil(job,"attack"),say("هجوم","Attack"),"J").className="tap";
-  art(sigil(job,0),say("مهارة","Skill"),"E").className="tap late";
+  art(sigil(job,"attack"),say("هجوم","Attack"),keyLabel(keys,"attackKey")).className="tap";
+  art(sigil(job,0),say("مهارة","Skill"),keyLabel(keys,"skillKey")).className="tap late";
  }
  // A guardian in chains, the chains snap, and the light comes back.
  if(id==="free"){
@@ -33,7 +34,7 @@ function draw(stage,id,job){
   art(sunArt(4)).className="prize";
  }
 }
-export function bindGuide(g,seen,start,story){
+export function bindGuide(g,seen,start,story,keys=tuningDefaults){
  const box=document.createElement("dialog");box.id="quick-guide";box.dir=en?"ltr":"rtl";box.setAttribute("aria-labelledby","guide-word");
  document.body.append(box);
  const skip=make(box,"button","",say("تخطّي","Skip"));skip.type="button";skip.id="guide-skip";
@@ -47,7 +48,7 @@ export function bindGuide(g,seen,start,story){
  let at=0,then=null;
  function paint(){
   const step=steps[at],last=at===steps.length-1;
-  stage.replaceChildren();stage.dataset.step=step.id;draw(stage,step.id,g.discipline);
+  stage.replaceChildren();stage.dataset.step=step.id;draw(stage,step.id,g.discipline,keys);
   word.textContent=say(step.ar,step.en);
   Array.from(dots.children).forEach((d,i)=>d.classList.toggle("on",i<=at));
   next.innerHTML=last?boost("play"):"";make(next,"span","",last?say("ابدأ!","Start!"):say("التالي","Next"));

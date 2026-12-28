@@ -66,6 +66,23 @@ export function ducker(gain){
  return dip;
 }
 
+// The way out for everything that sounds inside a fight. Holding it silences what plays and what is already
+// scheduled. Letting go opens a fresh gain, so the tail of an old roar never comes back after the pause.
+// kit: {now(), bus() -> a connected gain}
+export function pausable(kit){
+ let bus=null,held=false;
+ return {
+  get held(){return held},
+  out(){if(!bus){bus=kit.bus();bus.gain.value=held?0:1}return bus},
+  hold(on){
+   if(on===held)return;
+   held=on;if(!bus)return;
+   if(on){const now=kit.now();bus.gain.cancelScheduledValues(now);bus.gain.setTargetAtTime(0,now,.012)}
+   else{bus.disconnect();bus=null}
+  }
+ };
+}
+
 const ahead=.12;
 // Every source sent to a theme's gain is kept here until it ends, so a theme can be cut mid-note.
 export function hold(bus,source,output){

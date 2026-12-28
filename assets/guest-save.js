@@ -157,27 +157,32 @@ export function guestProfile(storage,{en=false,pick=chance}={}){
     try{storage.setItem(guestBackup,raw)}catch{}
     return true;
   }
+  // Any record of an earlier game on this device. Nothing writes these before the first run or gift.
+  function played(){
+    try{return keys.some(k=>storage.getItem(k)!=null)}catch{return false}
+  }
   function first(){
     const old=key=>{try{return JSON.parse(storage.getItem(key))}catch{return null}};
     const typed=cleanName(old("wahaj-profile")?.name);
-    let played=false;
-    try{played=keys.some(k=>storage.getItem(k)!=null)}catch{}
     return {version:1,name:typed&&!defaultNames.includes(typed)?typed:newName(en,pick),ref:newRef(pick),
       // Someone who already played an older release knows the way and keeps their best round.
-      guide:played,solo:lane(old("wahaj-best")),team:lane()};
+      guide:played(),solo:lane(old("wahaj-best")),team:lane()};
   }
   // `saved` means this guest is known to have been on the device, so its absence later is a reset.
   let data=null,locked=false,saved=false;
   try{data=stored();saved=!!data}catch{locked=true}
   data??=first();
+  // A guest record that never noted the guide may still belong to someone who has played for a while.
+  if(!data.guide&&([data.solo,data.team].some(run=>run.round||run.kills)||played()))data={...data,guide:true};
   if(!locked&&write(data))saved=true; // Creates the record, or heals whichever copy was lost.
+  // A reset in another tab removed or replaced this guest. A stale tab must not bring anything back.
+  const gone=base=>saved&&(base?base.ref!==data.ref:erased());
   // Another tab may have saved since. Its name wins; best rounds and the guide only move forward.
   function commit(change){
     let base;
     try{
       base=stored();
-      // A reset in another tab removed or replaced this guest. A stale tab must not bring it back.
-      if(saved&&(base?base.ref!==data.ref:erased()))return false;
+      if(gone(base))return false;
     }catch{return false}
     if(base?.ref===data.ref)base={...base,guide:base.guide||data.guide,solo:better(base.solo,data.solo),team:better(base.team,data.team)};
     const next=change(base??data);
@@ -186,6 +191,8 @@ export function guestProfile(storage,{en=false,pick=chance}={}){
   }
   return {
     get name(){return data.name},get ref(){return data.ref},get guide(){return data.guide},
+    // Asked before any other record of this guest is written.
+    get current(){try{return !gone(stored())}catch{return false}},
     best(mode){return {...data[mode]}},
     // What other players may see.
     card(){return {ref:data.ref,name:data.name}},

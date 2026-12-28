@@ -1,5 +1,7 @@
 // Local display, audio and input options. Never included in Party frames.
 export const secondKey=p=>p.attackKey==="KeyF"?"KeyJ":"KeyF";
+// What a key is called on the screen: "KeyJ" reads J.
+export const keyLabel=(p,name)=>String(p[name]??tuningDefaults[name]).replace("Key","");
 export const tuningDefaults={
   exposure:100,
   textScale:100, resolution:100, shadows:true, environment:true, detail:true, effects:true, particles:100,

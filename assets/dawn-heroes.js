@@ -81,8 +81,9 @@ export function dawnSkill(g,h,dt){
  case "watar":
   if(!h.skillHits&&t>=.18){
    h.skillHits++;
-   const targets=g.enemies.filter(f=>validVoice(f)&&g.dist(p,f.pos)<=10)
-    .sort((a,b)=>g.dist(p,a.pos)-g.dist(p,b.pos)).slice(0,4)
+   const near=g.enemies.filter(f=>validVoice(f)&&g.dist(p,f.pos)<=10),aimed=g.looks(h)?g.foeFor(h,10,near):null;
+   // The chord rings all around, but the foe in view is always one of the four.
+   const targets=near.sort((a,b)=>(b===aimed)-(a===aimed)||g.dist(p,a.pos)-g.dist(p,b.pos)).slice(0,4)
     .map(unit=>({unit,id:unit.uid}));
    v.ring(p,c,.25,5,.32);
    if(!targets.length){h.cd=Math.min(h.cd,1);break}
@@ -97,12 +98,10 @@ export function dawnSkill(g,h,dt){
  case "falcon":
   if(h.skillHits<3&&t>=.065+.16*h.skillHits){
    h.skillHits++;
-   let foe,near=5.8;
-   for(const f of g.enemies){
-    const d=g.dist(f.pos,p);
-    if(f.alive&&!f.shields&&f.team!=="ally"&&!h.hitSet.has(f.uid)&&d<near&&!g.layout?.waypoint(p,f.pos,h.radius)){near=d;foe=f}
-   }
+   // Each leap goes to a new foe with a free path: the one in view, or the nearest in the other cameras.
+   const foe=g.foeFor(h,5.8,g.enemies.filter(f=>!h.hitSet.has(f.uid)&&!g.layout?.waypoint(p,f.pos,h.radius)));
    if(foe){
+    const near=g.dist(foe.pos,p);
     h.hitSet.add(foe.uid);h.yaw=Math.atan2(foe.pos.x-p.x,foe.pos.z-p.z);
     v.element("bolt",foe.pos,p);v.dust(p,5,1);
     slide(g,h,Math.max(0,near-1.08));h.iFrame=Math.max(.1,h.iFrame);
@@ -154,7 +153,7 @@ export function dawnSkill(g,h,dt){
   if(!h.skillHits&&t>=.15){
    h.skillHits++;
    const where=(g.foeFor(h,5)?.pos??p).clone();
-   if(where.distanceTo(p)<.25)where.set(p.x+3*Math.sin(h.yaw),0,p.z+3*Math.cos(h.yaw));
+   if(where.distanceTo(p)<.25){const to=g.facing(h);where.set(p.x+3*Math.sin(to),0,p.z+3*Math.cos(to))}
    else {
     // Leave a readable gap between the target and the mirrored silhouette.
     where.x+=1.27*Math.cos(h.yaw);where.z-=1.27*Math.sin(h.yaw);
@@ -170,7 +169,7 @@ export function dawnSkill(g,h,dt){
   if(t>=.105&&!h.skillHits){
    h.skillHits++;
    const target=g.foeFor(h,3.2);
-   if(target)h.yaw=Math.atan2(target.pos.x-p.x,target.pos.z-p.z);
+   h.yaw=target?Math.atan2(target.pos.x-p.x,target.pos.z-p.z):g.facing(h);
    v.burst(p,c,9,2);
    slide(g,h,target?g.dist(p,target.pos)+1.05:4.25);
    const behind=target&&((p.x-target.pos.x)*Math.sin(h.yaw)+(p.z-target.pos.z)*Math.cos(h.yaw))>.15;
@@ -185,7 +184,7 @@ export function dawnSkill(g,h,dt){
    h.skillHits++;
    const n=h.focusShots||0;
    const target=g.foeFor(h,14);
-   if(target)h.yaw=Math.atan2(target.pos.x-p.x,target.pos.z-p.z);
+   h.yaw=target?Math.atan2(target.pos.x-p.x,target.pos.z-p.z):g.facing(h);
    v.rail(p,h.yaw,c,n);
    if(n===3){v.shockwave(p,c,2);if(target)v.element("bolt",target.pos,p)}
    g.lineHit(h,14,.88+n*.23,32+n*22+(n===3?12:0),2+n);h.focusShots=0;

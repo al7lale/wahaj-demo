@@ -150,7 +150,7 @@ export function teamVitals(game) {
       setText(r.arrow,offline ? "×" : arrows[Math.round(angle*4/Math.PI)&7]);
       setText(r.zone,team.zoneLabels?.[index] || "");
       setText(r.value,hero.alive ? (state==="critical" ? "! " : "")+pct+"%"
-        : survival ? "✚ "+Math.ceil(6-team.survival)+"s" : rescued ? "—" : "✚ "+pct+"%");
+        : survival ? "✚ "+Math.ceil(6-team.survival)+(en?"s":" ث") : rescued ? "—" : "✚ "+pct+"%");
       const steered = index === team.steer;
       if (r.row.classList.contains("steered") !== steered) r.row.classList.toggle("steered",steered);
       if (r.row.dataset.state !== state) r.row.dataset.state = state;

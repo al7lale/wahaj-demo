@@ -6,6 +6,7 @@ import { missile, palette } from "./arts.js";
 import { teamSpec, botPressure } from "./rounds.js";
 import { telegraph, readWarning } from "./danger.js";
 import { available } from "./progression.js";
+import { cues } from "./boss-cues.js";
 import { bonds, shroud, validSlot } from "./shadow.js";
 import { en } from "./locale.js";
 const idle = () => ({ x: 0, y: 0, ult: -1 });
@@ -170,6 +171,12 @@ export class Party {
     this.slot = slot;
     this.bots = !!bots && !slot && !replica && !game.authoritative;
     this.closed = false;
+    this.guest = !!slot || replica;
+    // Numbered news from the host. The last few travel in every frame, so a lost frame hides nothing
+    // and a repeated one counts once.
+    this.cues = { n: 0, list: [] };
+    this.fallen = { n: 0, list: [] };
+    this.seen = {};
     this.owned = new Map();
     this.marks = new Map();
     this.events = [];
@@ -208,6 +215,32 @@ export class Party {
       if(!game.trial?.power)game.banner("فريق وهج", "الدائرة ١", "تكتمل صحة الفريق بعد كل ٥ جولات", 1.7);
     }
     game.syncHud();
+  }
+  // The warning before a heavy boss attack. A joined screen starts the rage cue itself, from the boss's own state.
+  noteCue(kind, boss) {
+    if (this.guest || this.bots || kind === "rage") return;
+    this.cues.list.push({ at: this.game.simClock, entry: [++this.cues.n, kind, boss.originBoss ?? 0] });
+    if (this.cues.list.length > 4) this.cues.list.shift();
+  }
+  noteFall(boss) {
+    if (this.guest || this.bots) return;
+    this.fallen.list.push([++this.fallen.n, boss.originBoss ?? null, boss.master ?? null]);
+    if (this.fallen.list.length > 6) this.fallen.list.shift();
+  }
+  // Entries this screen has not met yet. The first frame only sets the count, also after a reconnect.
+  news(key, packet) {
+    const n = packet?.n, fresh = [];
+    if (!Number.isSafeInteger(n) || n < 0 || !Array.isArray(packet.list) || packet.list.length > 8) return fresh;
+    const last = this.seen[key];
+    this.seen[key] = Math.max(last ?? 0, n);
+    if (last === undefined) return fresh;
+    let at = last;
+    for (const entry of packet.list)
+      if (Array.isArray(entry) && Number.isSafeInteger(entry[0]) && entry[0] > at && entry[0] <= n) {
+        at = entry[0];
+        fresh.push(entry);
+      }
+    return fresh;
   }
   // The extra weight of an offline team whose player can take over a bot. Neutral in every online party.
   pressure(wave = this.game.wave) {
@@ -611,7 +644,11 @@ export class Party {
       kills: g.kills,
       defeated: g.defeated,
       recruited: g.recruited,
-      banner: g.hud.banner,
+      // A weapon is named by each screen in its own language.
+      banner: g.hud.banner?.reward ? { ...g.hud.banner, kicker: "", big: "", sub: "" } : g.hud.banner,
+      // An old warning is worth nothing: a screen that was away must not hear it late.
+      cues: { n: this.cues.n, list: this.cues.list.filter((c) => g.simClock - c.at < 0.8).map((c) => c.entry) },
+      fallen: this.fallen,
       end: g.hud.showEnd,
       legend: g.legend?.element,
       tier: g.legend?.tier,
@@ -733,6 +770,9 @@ export class Party {
       if (this.cheers !== undefined && count > this.cheers && this.players[star]) g.cheerFor(star);
       this.cheers = count;
     }
+    for (const [, body, master] of this.news("fallen", frame.fallen)) g.book?.beat({ originBoss: body, master });
+    for (const [, kind, body] of this.news("cues", frame.cues))
+      if (typeof kind === "string" && Object.hasOwn(cues, kind) && Number.isInteger(body) && body >= 0 && body < 8) g.bossCue({ originBoss: body }, kind);
     if (save&&!frame.power) record(g, victory);
     g.active().cd = me.cd;
     g.active().secondCd = me.secondCd||0;
@@ -754,7 +794,9 @@ export class Party {
         (g.legend?.element !== relic || g.legend?.tier !== rank))
       g.equipLegend(relic, rank);
     g.bannerT = 0;
-    if (frame.banner) g.banner(frame.banner.kicker, frame.banner.big, frame.banner.sub, 1, frame.banner.icon);
+    const [gift, element, tier] = Array.isArray(frame.banner?.reward) ? frame.banner.reward : [];
+    if (gift === "legend" && ["fire", "bolt", "ice"].includes(element) && Number.isInteger(tier) && tier >= 1 && tier <= 12) g.legendBanner(element, tier, 1);
+    else if (frame.banner) g.banner(frame.banner.kicker, frame.banner.big, frame.banner.sub, 1, frame.banner.icon);
     if (frame.paused) g.banner("الفريق", "توقّف مؤقت", "بانتظار المضيف", 1);
     const keep = new Set();
     g.enemies = [];

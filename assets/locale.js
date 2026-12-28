@@ -63,15 +63,28 @@ Object.assign(phrases,{
 "سلطان الكثبان":"Dune Sultan","سيد الصدى":"Echo Lord","حارس الشظية":"Shard Warden","ملك الكسوف":"Eclipse King","الدائرة ١":"Round 1",
 "أفضل نتائج الموسم":"Best season results","دائرة / قتل / إنعاش":"Round / Defeats / Revives","الترتيب غير متاح حاليًا":"Rankings are unavailable right now","سجلك على الجهاز":"Your record stays on this device",
 "وهج":"Wahj","اختر رفاقك":"Pick your team","اختيار عشوائي":"Random","ابدأ المغامرة":"Start adventure","خصوم":"Spar","الدائرة 1":"Round 1","ناري":"Fire","الوحوش: 0 / 7":"Enemies: 0 / 7","✦ الغنائم والعتاد":"✦ Loot & gear","المهام":"Quests","شرارة · الرفيق":"Spark · Companion","ابدأ الفصل من جديد":"Restart chapter","الفئة":"Hero","جرّب قاضية":"Try an ultimate","محادثة صوتية":"Voice chat","تحميل المجسمات":"Loading models","اختر إنشاء غرفة أو أدخل رمز صديقك":"Create a room or enter a friend's code",
+"كمين الجناحين":"Twin flank","جدار الحماية":"Shield wall","قطع طريق الهروب":"Cut off retreat","تبادل النيران":"Crossfire","اندفاع مزدوج":"Twin rush","حصار النخبة":"Elite siege","عافية كاملة":"Full health",
 "إغلاق":"Close","وضع الكاميرا":"Camera mode","من جديد":"Restart","الرئيسية":"Home","🎓 درس سريع":"🎓 Quick Lesson","إعدادات الكاميرا":"Camera settings","فائقة":"Ultra"
 });
 // Only the built-in hero names are localized; a typed name is always shown as entered.
 export const heroLabel=name=>en&&(name==="راشد"||name==="نورة")?phrases[name]:name;
+// The HUD asks for the same few labels on every frame. Each is worked out once; the list starts over when it is full.
+const known=new Map();
 export function tr(value){
   if(!en||typeof value!=="string")return value;
+  let text=known.get(value);
+  if(text===undefined){
+    if(known.size>=600)known.clear();
+    known.set(value,text=translate(value));
+  }
+  return text;
+}
+function translate(value){
+  // A whole sentence comes first: it may contain the separator itself.
+  if(Object.hasOwn(phrases,value))return phrases[value];
   const boss=/^الزعيم: (.*)$/.exec(value);
   if(boss)return "Boss · "+tr(boss[1]);
-  return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.endsWith("!")&&Object.hasOwn(phrases,s.slice(0,-1))?phrases[s.slice(0,-1)]+"!":s.replace(/^الدائرة /,"Round ").replace(/^سلسلة (?=\d)/,"Chain ").replace(/^التحوّل$/,"Phase II")).join(" · ");
+  return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.endsWith("!")&&Object.hasOwn(phrases,s.slice(0,-1))?phrases[s.slice(0,-1)]+"!":s.replace(/^الدائرة /,"Round ").replace(/^سلسلة (?=\d)/,"Chain ").replace(/^التحوّل$/,"Phase II").replace(/^شفاء الفريق بعد الجولة (?=\d)/,"Team heals after round ")).join(" · ");
 }
 const roles={
  watar:["Watar","Resonance bond","Lyre • Link up to four foes for 4s. Notes echo to the others or hit a lone foe 30% harder."],
