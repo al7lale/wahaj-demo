@@ -83,8 +83,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.waitForFunction(n=>document.querySelectorAll("#dawn .sun-part.lit").length===n,n);await p.context().close();
  };
  const milestone=(w,h,lang)=>async()=>{
-  const p=await open(w,h,lang),tag=w+"-"+lang;assert.match(await p.textContent(".home .build-badge"),/1\.4\.0/);await start(p,1);
-  assert.match(await p.textContent("#hud-more .build-badge"),/1\.4\.0/);const badge=await inside(p,"#hud-more .build-badge",w,h);assert.ok(await p.isVisible("#hud-more .build-badge")&&badge.y<h/2);
+  const p=await open(w,h,lang),tag=w+"-"+lang;assert.match(await p.textContent(".home .build-badge"),/1\.4\.1/);await start(p,1);
+  assert.match(await p.textContent("#hud-more .build-badge"),/1\.4\.1/);const badge=await inside(p,"#hud-more .build-badge",w,h);assert.ok(await p.isVisible("#hud-more .build-badge")&&badge.y<h/2);
   await follow(p,3);await p.reload();await p.waitForSelector("#start:enabled",{state:"attached"});
   // Closing the app keeps the place: the chapter card carries a flag and asks.
   await home.tap(p,"#dawn");await p.waitForSelector("#tales[open]");assert.equal(await p.getAttribute('[data-chapter="1"]',"data-kept"),"3");await shot(p,"kept-"+tag);

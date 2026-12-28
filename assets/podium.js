@@ -25,7 +25,7 @@ export function bindPodium(g){
  const tab=document.getElementById("highscores"),panel=document.getElementById("podium");
  const shared=document.querySelector('meta[name="wahaj-lan"]')?.content==="playtest";
  let rows=null,lane="solo",revision=0;
- const player=()=>alias(heroLabel(g.heroName||""))||say("بطل","Hero");
+ const player=()=>alias(heroLabel(g.heroName||"",g.guest?.typed))||say("بطل","Hero");
  const best=()=>records(g.account.state.gear);
  const head=node(panel,"header");
  const title=node(head,"strong","");title.id="podium-heading";

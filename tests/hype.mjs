@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {run,tick,idle} from "./harness.mjs";
 import {Party} from "../assets/party.js";
 import {classes} from "../assets/embers.js";
-import {answers,callGap,calls,cast,cheers,impacts,praise,voiceNotes,women} from "../assets/hype.js";
+import {answers,callGap,calls,cast,cheers,impacts,lineOf,praise,voiceNotes,women} from "../assets/hype.js";
 import {partyAPI} from "../assets/game.js";
 
 // Record the announcements and the bubbles here.
@@ -59,11 +59,11 @@ test("on a joined screen the storm in the host's frames announces each ultimate 
 });
 const beaten=(g,by)=>{g.beginBoss();const boss=g.enemies.find(u=>u.enemyKind==="boss");for(const u of g.enemies)if(u!==boss)u.alive=false;boss.hp=1;by(boss)};
 const finish=(g,by,source)=>beaten(g,boss=>{for(let i=0;i<40&&boss.hp>0&&g.phase!=="celebrate";i++)by.damage(boss,99999,source.pos,0,0,3,0,source.accent,null,true,true)});
-test("teammates cheer a boss beaten by the player, each with a line of their own",()=>{
+test("teammates cheer a boss beaten by the player, each with the line they were recorded with",()=>{
  const {g,party,texts}=team();
  finish(g,g,g.active());assert.deepEqual(g.bossKill,{index:0,human:true});
  assert.equal(wins(texts).length,0,"the cheers are staggered");assert.equal(g.hypes.length,3);tick(g,60);
- const seen=wins(texts);assert.equal(seen.length,3);assert.equal(new Set(seen.map(t=>t.text)).size,3);assert.equal(new Set(seen.map(t=>t.unit)).size,3);
+ const seen=wins(texts);assert.equal(seen.length,3);for(const t of seen)assert.ok(lineOf(t.unit.job,"cheer").includes(t.text));assert.equal(new Set(seen.map(t=>t.unit)).size,3);
  for(const t of seen){assert.ok(t.unit!==g.active()&&party.players.some(p=>p.hero===t.unit),"never the player's own hero");assert.ok(cheers.some(c=>c.includes(t.text)))}
 });
 test("only the living cheer",()=>{
@@ -112,13 +112,13 @@ test("heroines and heroes never sound alike, and no two of either share a pitch"
  for(const j of men)assert.ok(voiceNotes(j,"call",true)[0].from>200,j+" played as the girl");
 });
 test("the exact callouts, in both languages",()=>{
- assert.deepEqual(calls,[["كفو!","NICE!"],["يلا!","LET'S GO!"],["ولّعها!","ON FIRE!"],["روعة!","AWESOME!"]]);
+ assert.deepEqual(calls,[["كفو!","NICE!"],["يلا!","LET'S GO!"],["أشعلها!","ON FIRE!"],["رائع!","AWESOME!"]]);
  assert.deepEqual(cheers,[["وحش!","BEAST!"],["بطل!","CHAMPION!"],["كفو عليك!","LEGEND!"],["زعيم!","BOSS!"]]);
- assert.deepEqual(praise(0),[]);for(let i=0;i<100;i++)for(const n of [1,2,3]){const p=praise(n);assert.equal(p.length,n);assert.equal(new Set(p.map(x=>x[1])).size,n)}
+ for(const n of [0,1,2,3])assert.deepEqual(praise(n).map(x=>x[0]),[0,1,2].slice(0,n));
 });
 test("one or two different answers, both languages for every line",()=>{
- assert.deepEqual(answers(0),[]);
- for(let i=0;i<300;i++)for(const n of [1,2,3]){const a=answers(n);assert.ok(a.length>=1&&a.length<=Math.min(2,n));if(a[1]){assert.notEqual(a[0][1],a[1][1]);assert.ok(a[1][2]>a[0][2])}}
+ assert.deepEqual(answers([]),[]);const jobs=Object.keys(classes);
+ for(let i=0;i<900;i++){const team=[0,1,2].slice(0,1+i%3).map(k=>jobs[(i+k*7)%18]),a=answers(team);assert.ok(a.length>=1&&a.length<=Math.min(2,team.length));if(a[1]){assert.notEqual(lineOf(team[a[0][0]],"call"),lineOf(team[a[1][0]],"call"));assert.ok(a[1][1]>a[0][1])}}
  for(const [ar,en] of [...calls,...cheers,...Object.values(impacts)]){assert.match(ar,/[\u0600-\u06ff]/);assert.match(en,/^[A-Z' ]+!$/)}
  for(const c of Object.values(classes))assert.ok(impacts[c.ult]);assert.ok(callGap>=4);
 });
