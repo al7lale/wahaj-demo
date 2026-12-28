@@ -81,6 +81,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     get("ult-name").textContent=seals[key][en?1:0];
     get("class-line").textContent = choice.line;
     remember();
+    game.onPick?.(key);
   };
   for (const [key, info] of Object.entries(classes)) {
     const card = document.createElement("button");

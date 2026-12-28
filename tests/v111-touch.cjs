@@ -46,7 +46,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    await p.waitForFunction(old=>!inspectRun().reading&&inspectRun().wave===old+1&&!inspectRun().trial.choices,wave);
  }
  console.log("PASS Escape, Android cancel simulation, native close, consecutive blessing recovery");
- await reload();await tap("open-room");await tap("pick-next");
+ await reload();await tap("open-room");await home.lead(p);
  await p.locator("#pick-grid [data-hero=mage]").tap();await tap("pick-go");
  await p.waitForSelector("body.playing #hud-more");
  await tap("hud-more");await tap("feedback-menu");

@@ -33,13 +33,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
 
   // Solo: the picker opens, a closed hero shows its goal and can never be the one who starts.
   await p.tap("#start");await p.waitForSelector("#hero-picker[open]");assert.equal(await p.textContent("#hero-heading"),ar?"اختر بطلك":"Choose Your Hero");assert.equal(await p.textContent("#hero-go"),ar?"ابدأ المعركة":"Start Battle");
+  assert.deepEqual([await p.isDisabled("#hero-go"),await p.locator('#classes [aria-pressed="true"]').count(),await p.textContent("#hero-hint")],[true,0,ar?"اختر بطلك أولاً":"Pick your hero first"]);
   assert.equal(await fits(p,"#hero-picker"),"ok",tag);assert.equal(await p.locator("#classes .locked .lock-goal").count(),await p.locator("#classes .locked").count());await shot(p,"solo-"+tag);
   await p.tap('#classes [data-key="archer"]');await p.waitForSelector("#unlock-card[open]");assert.deepEqual(await noTry(p),[]);await p.tap("#lock-close");
-  assert.equal(await p.evaluate(()=>inspectRun().discipline),"warrior");assert.equal(await p.getAttribute('[data-key="archer"]',"aria-pressed"),"false");
-  await p.tap('#classes [data-key="mage"]');await p.tap("#hero-back");assert.equal(await p.locator("#hero-picker[open]").count(),0);
+  assert.equal(await p.evaluate(()=>inspectRun().discipline),"warrior");assert.equal(await p.getAttribute('[data-key="archer"]',"aria-pressed"),"false");assert.equal(await p.isDisabled("#hero-go"),true,"a closed hero is no choice");
+  await p.tap('#classes [data-key="mage"]');assert.equal(await p.isDisabled("#hero-go"),false);assert.equal(await p.isVisible("#hero-hint"),false);await p.tap("#hero-back");assert.equal(await p.locator("#hero-picker[open]").count(),0);
 
   // Team: one red hero of your own, then green allies. A closed hero may join only as a bot.
-  await p.tap("#open-room");await p.waitForSelector("#bot-picker[open]");assert.equal(await p.locator("#pick-grid .lead").getAttribute("data-hero"),"mage");
+  await p.tap("#open-room");await p.waitForSelector("#bot-picker[open]");assert.equal(await p.locator("#pick-grid .lead").count(),0);assert.equal(await p.textContent("#pick-hint"),ar?"اختر بطلك أولاً":"Pick your hero first");
   await p.tap('#pick-grid [data-hero="tide"]');await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-close");assert.equal(await p.evaluate(()=>inspectRun().discipline),"mage");await shot(p,"lead-"+tag);
   await p.tap('#pick-grid [data-hero="ninja"]');assert.equal(await p.getAttribute("#bot-picker","data-step"),"ally");assert.equal(await p.isDisabled("#pick-go"),true);
   for(const job of ["heavy","archer"])await p.tap('#pick-grid [data-hero="'+job+'"]');
@@ -66,7 +67,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const buying=(w,h,lang)=>async()=>{
   const p=await open(w,h,lang),ar=lang==="ar",tag="buy-"+w+"-"+lang;await p.waitForFunction(()=>window.inspectRun);
   await p.evaluate(()=>{const k="wahaj-expedition-v1",s=inspectRun().account.refresh();localStorage[k]=JSON.stringify({...s,coins:500})});await p.reload();await p.waitForSelector("#start:enabled");await p.waitForFunction(()=>window.inspectRun);
-  await p.tap("#open-room");await p.tap("#pick-next");for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
+  await p.tap("#open-room");await home.lead(p);for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
   // Only closed allies: the missing backup and the reason are both on the screen.
   for(const job of ["archer","tide"])await p.tap('#pick-grid [data-hero="'+job+'"]');
   const note=await p.locator("#pick-warning").innerText();assert.match(note,ar?/ما عندك بديل/:/No backup you can control/);assert.ok(note.includes(ar?"للبوت فقط — غير قابل للتحكم حتى تفتحه":"AI bot only — not controllable until unlocked"),note);
@@ -92,16 +93,18 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
 
  // Two people online, and the other one beat the boss: the local hero is the only one who cheers.
  const pair=(w,h,lang)=>async()=>{
-  const p=await open(w,h,lang),tag="pair-"+w+"-"+lang;await p.tap("#open-room");await p.tap("#pick-next");for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
+  const p=await open(w,h,lang),tag="pair-"+w+"-"+lang;await p.tap("#open-room");await home.lead(p);for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
   await p.tap('#pick-grid [data-hero="mage"]');await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>window.inspectRun?.().party);
   const line=()=>p.evaluate(()=>{
    const g=inspectRun();g.fillMobs=()=>{};for(const x of g.party.players){x.hero.hp=x.hero.maxHp=99999;x.controller.tryUlt=()=>{}}
    g.party.bots=false;g.nextHype=1e9;g.hypes=[];g.cheerFor(1);const [h]=g.hypes;return {n:g.hypes.length,mine:h.unit===g.party.players[g.party.slot].hero,text:h.text[document.documentElement.lang==="en"?1:0]};
   });
   // Muted: the words are all the player gets.
-  await p.evaluate(()=>{const e=document.getElementById("voices");e.checked=false;e.dispatchEvent(new Event("change",{bubbles:true}))});
-  const said=await line();assert.deepEqual([said.n,said.mine],[1,true]);await p.waitForSelector(".team-say:not([hidden])");
-  const seen=await p.evaluate(()=>{const e=document.querySelector(".team-say:not([hidden])");for(const a of e.getAnimations()){a.pause();a.currentTime=700}const r=e.getBoundingClientRect(),q=document.getElementById("coop-hud").getBoundingClientRect(),hit=[...document.querySelectorAll(".team-member,#heroplate,#boss.on,#actions .act,.ult-btn,#btn-pause,#hud-more,#stick")].filter(o=>o.offsetWidth).filter(o=>{const b=o.getBoundingClientRect();return b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top}).map(o=>o.id||o.className);return {text:e.textContent,on:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,gap:r.left-q.right,hit,shown:getComputedStyle(e).opacity}});
+  await p.evaluate(()=>{const e=document.getElementById("voices");e.checked=false;e.dispatchEvent(new Event("change",{bubbles:true}));window.spoken=0});
+  // A teammate may have announced an ultimate before. Only the player's own bubble counts, measured in the frame it appears.
+  await p.evaluate(()=>{window.measured=(async()=>{const find=()=>document.querySelector("#coop-hud>header .team-say:not([hidden])"),end=performance.now()+20000;while(!find()&&performance.now()<end)await new Promise(requestAnimationFrame);const e=find();for(const a of e.getAnimations()){a.pause();a.currentTime=700}const r=e.getBoundingClientRect(),q=document.getElementById("coop-hud").getBoundingClientRect(),hit=[...document.querySelectorAll(".team-member,#heroplate,#boss.on,#actions .act,.ult-btn,#btn-pause,#hud-more,#stick")].filter(o=>o.offsetWidth).filter(o=>{const b=o.getBoundingClientRect();return b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top}).map(o=>o.id||o.className);return {text:e.textContent,on:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,gap:r.left-q.right,hit,shown:getComputedStyle(e).opacity}})()});
+  const said=await line();assert.deepEqual([said.n,said.mine],[1,true]);
+  const seen=await p.evaluate(()=>measured);
   assert.ok(seen.text.includes(said.text)&&seen.text.startsWith(lang==="ar"?"أنت":"You"),seen.text);assert.deepEqual([seen.on,seen.hit,seen.shown],[true,[],"1"],tag+JSON.stringify(seen));assert.ok(seen.gap>0&&seen.gap<20,tag+seen.gap);await shot(p,tag);
   assert.equal(await p.evaluate(()=>window.spoken),0,"muted");await p.context().close();
  };
@@ -109,14 +112,15 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const talk=(w,h,lang,left)=>async()=>{
   const p=await open(w,h,lang),tag=w+"-"+lang+(left?"-left":"");
   if(left)await p.evaluate(()=>document.body.classList.add("southpaw"));
-  await p.tap("#open-room");await p.tap("#pick-next");for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
+  await p.tap("#open-room");await home.lead(p);for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
   for(const job of ["mage","ninja","archer"])await p.tap('#pick-grid [data-hero="'+job+'"]');await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");
   await p.waitForSelector("body.coop.playing");await p.waitForFunction(()=>window.inspectRun?.().party);
   if(left)await p.evaluate(()=>document.body.classList.add("southpaw"));
   await p.waitForFunction(()=>window.clips.size>=12,null,{timeout:20000});
   // Only the lines asked for here may be spoken, and a boss bar is on the screen.
-  await p.evaluate(()=>{const g=inspectRun();for(const x of g.party.players){x.hero.hp=x.hero.maxHp=99999}g.fillMobs=()=>{};g.nextHype=1e9;g.wave=5;g.beginBoss();
-   window.say=()=>{g.hypes=g.party.players.slice(1).map((x,i)=>({unit:x.hero,text:[["كفو عليك!","CHAMPION!"],["أشعلها!","LET'S GO!"],["زعيم!","AWESOME!"]][i],mood:i?"call":"cheer",at:g.simClock}));}});
+  await p.evaluate(()=>{const g=inspectRun();for(const x of g.party.players){x.hero.hp=x.hero.maxHp=99999}g.fillMobs=()=>{};g.nextHype=g.nextBoast=1e9;g.wave=5;g.beginBoss();
+   // In a fight they take turns. All three at once is the hardest case for the layout.
+   window.say=()=>g.party.players.slice(1).forEach((x,i)=>g.speak({unit:x.hero,text:[["كفو عليك!","CHAMPION!"],["أشعلها!","LET'S GO!"],["زعيم!","AWESOME!"]][i],mood:i?"call":"cheer",take:0}))});
   await p.waitForTimeout(500);const seen=()=>p.waitForFunction(()=>document.querySelectorAll(".team-say:not([hidden])").length===3);
   const before=await p.evaluate(()=>window.spoken);await p.evaluate(()=>say());await seen();
   const r=await p.evaluate(()=>{
@@ -138,7 +142,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    await p.waitForFunction(()=>document.getElementById("ult-chip").hidden&&document.getElementById("ult-cutin").hidden&&!document.querySelector(".team-say:not([hidden])"));
    const met=await p.evaluate(async([order,slot])=>{
     const g=inspectRun(),chip=document.getElementById("ult-chip"),c=g.party.players[slot].controller;
-    const ult=()=>{chip.hidden||chip.getAnimations().forEach(a=>a.finish());c.stormT=0;c.ultCharge[0]=100;c.tryUlt(0)},talk=()=>{say();g.tickHype()};
+    const ult=()=>{chip.hidden||chip.getAnimations().forEach(a=>a.finish());c.stormT=0;c.ultCharge[0]=100;c.tryUlt(0)},talk=()=>say();
     if(order==="chip first"){ult();talk()}else{talk();ult()}
     const hold=()=>{for(const e of [chip,...document.querySelectorAll(".team-say")])for(const a of e.getAnimations()){a.pause();a.currentTime=a.effect.getTiming().duration*.4}};hold();
     const box=e=>{const {left,top,right,bottom}=e.getBoundingClientRect();return {id:e.id||e.className,left,top,right,bottom}},hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
@@ -152,7 +156,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   // The player's own strip: words it would cover wait for it, and then they are shown.
   await p.waitForFunction(()=>document.getElementById("ult-chip").hidden&&!document.querySelector(".team-say:not([hidden])"));
   const under=await p.evaluate(async()=>{
-   const g=inspectRun(),strip=document.getElementById("ult-cutin");g.stormT=0;g.ultCharge[0]=100;say();g.tickHype();g.tryUlt(0);
+   const g=inspectRun(),strip=document.getElementById("ult-cutin");g.stormT=0;g.ultCharge[0]=100;say();g.tryUlt(0);
    const s=strip.getBoundingClientRect(),during={strip:!strip.hidden,hits:[...document.querySelectorAll(".team-say:not([hidden])")].filter(e=>{const r=e.getBoundingClientRect();return r.left<s.right&&r.right>s.left&&r.top<s.bottom&&r.bottom>s.top}).length};
    // End the strip here and count in the same moment, so a busy machine cannot miss it.
    for(const a of strip.getAnimations({subtree:true}))a.finish();while(!strip.hidden)await new Promise(requestAnimationFrame);
