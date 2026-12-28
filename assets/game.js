@@ -36,7 +36,7 @@ import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
 import { potionBelt } from "./belt.js";
 import { tuningDefaults, setupTuning, secondKey, qualityGovernor, renderRatio, smoothEdges } from "./tuning.js";
-import { clearNinjaSpares, enemyMark, equipInsignia, ninjaPose, trimWeapon, undressNinja } from "./insignia.js";
+import { clearIdentitySpares, costumeBerth, crownTop, enemyMark, equipInsignia, harness, hasIdentity, identityDye, identityFrame, identityPose, identityWear, trimWeapon, undressIdentity } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { rigFor, carvedRelief, carvedFloor, carvedKerb, ambientMotes } from "./atmosphere.js";
@@ -593,43 +593,98 @@ function p_() {
   const i = new hi(e);
   return ((i.colorSpace = gt), (i.wrapS = i.wrapT = Ei), i.repeat.set(6, 6), i);
 }
-// The ninja's larger head lifts its hat above the usual studio picture. Step back just far enough for the whole
-// hat, from any side, and keep the lower edge of the picture where it was. `lift` is the camera's height above its
-// target, `stretch` how much a tall screen moves it away, `swell` the hat's growth in the equip bounce.
+// The larger heads of the painted heroes lift a hat above the usual studio picture. Step back just far enough for
+// the whole hat, and in a full picture for the hero's own headwear and costume too, from any side, and keep the
+// lower edge of the picture where it was. `lift` is the camera's height above its target, `stretch` how much a tall
+// screen moves it away, `swell` the hat's growth in the equip bounce.
 // Call it once the hero is posed; other views pass through. It allocates, so keep the answer between frames.
 const studioTan = Math.tan((39 * Math.PI) / 360);
 const wornHat = (hero) => hero.finishing?.find((part) => part.userData.rest?.slot === "hat");
-function hatShot(hero, height, radius, lift, stretch, swell = 0) {
-  const hat = hero.job === "ninja" && wornHat(hero);
-  if (!hat) return { height, radius };
-  // Measured at rest, without the sway.
-  const rest = hat.userData.rest, still = hat.clone(false);
-  still.position.y = rest.y;
-  still.rotation.set(rest.x, 0, 0);
-  still.scale.setScalar(rest.size * (1 + swell));
-  still.updateMatrix();
-  hat.parent.updateWorldMatrix(true, false);
-  still.matrixWorld.multiplyMatrices(hat.parent.matrixWorld, still.matrix);
-  const points = [], from = hat.geometry.attributes.position, p = new R();
-  for (let i = 0; i < from.count; i++) {
-    p.fromBufferAttribute(from, i).applyMatrix4(still.matrixWorld);
-    points.push([Math.hypot(p.x - hero.root.position.x, p.z - hero.root.position.z), p.y]);
-  }
-  const at = (r) => height + (r - radius) * studioTan;
-  const fits = (r) => {
-    const far = r * stretch, eye = at(r) + lift, edge = (0.94 * studioTan) / stretch;
-    return points.every(([out, y]) =>
-      (y - eye) * far + (far - out) * lift <= edge * ((far - out) * far + (eye - y) * lift) &&
-      out <= edge * (Math.sqrt(far * far - out * out) + ((eye - y) * lift) / far));
+// What a painted hero wears as rows of [distance from the middle axis, height], so it holds for every turn.
+function silhouette(hero, portrait, swell = 0) {
+  const hat = wornHat(hero), points = [], rows = new Map(), p = new R(), { x, z } = hero.root.position;
+  const add = (out, y) => {
+    const key = Math.round(y * 25), row = rows.get(key);
+    if (row) { row[0] = Math.max(row[0], out); row[1] = Math.min(row[1], y); row[2] = Math.max(row[2], y); }
+    else rows.set(key, [out, y, y]);
   };
-  if (fits(radius)) return { height, radius };
+  const trace = (mesh, matrix = mesh.matrixWorld, up = 0) => {
+    const from = mesh.geometry.attributes.position;
+    for (let i = 0; i < from.count; i++) {
+      p.fromBufferAttribute(from, i).applyMatrix4(matrix);
+      add(Math.hypot(p.x - x, p.z - z), p.y + up);
+    }
+  };
+  hero.root.updateWorldMatrix(true, true);
+  if (hat) {
+    // Measured at rest, without the sway.
+    const rest = hat.userData.rest, still = hat.clone(false);
+    still.position.y = rest.y;
+    still.rotation.set(rest.x, 0, 0);
+    still.scale.setScalar(rest.size * (1 + swell));
+    still.updateMatrix();
+    trace(still, still.matrixWorld.multiplyMatrices(hat.parent.matrixWorld, still.matrix));
+  }
+  if (!portrait) {
+    // The headwear, hair and collar as they are cut for this outfit, and a forged helm.
+    if (hero.identity) { trace(hero.identity.hair); trace(hero.identity.collar); }
+    const helm = hero.gearMeshes?.find((part) => part.name === "gear-0");
+    if (helm) trace(helm);
+    // The crown makes room for the hat's bounce.
+    const crown = hero.crown && hero.identity && hero.crown.group,
+      up = crown ? (crownTop(hero, swell) - crown.position.y) * hero.scale : 0;
+    hero.root.getObjectByName("ceremony")?.traverse((part) => part.isMesh && trace(part, part.matrixWorld, part.parent === crown ? up : 0));
+  }
+  for (const [out, low, high] of rows.values()) points.push([out, low], [out, high]);
+  return points;
+}
+// Is every row inside the picture of a camera `far` from the axis, `lift` above the height it looks at?
+// `up` and `across` are the tangents of half the picture's height and width.
+function framed(points, far, aim, lift, up, across) {
+  const eye = aim + lift;
+  return points.every(([out, y]) => {
+    const drop = y - eye;
+    for (const reach of [far - out, far + out])
+      if (Math.abs(drop * far + reach * lift) > up * (reach * far - drop * lift)) return false;
+    return out <= across * (Math.sqrt(Math.max(0, far * far - out * out)) - (drop * lift) / far);
+  });
+}
+function hatShot(hero, height, radius, lift, stretch, swell = 0, portrait = false) {
+  if (!hasIdentity(hero.job)) return { height, radius };
+  const points = silhouette(hero, portrait, swell), edge = (0.94 * studioTan) / stretch;
+  if (!points.length) return { height, radius };
+  const at = (r) => height + (r - radius) * studioTan;
+  // The picture may sink below that lower edge when a costume reaches down there.
+  const sink = (r) => {
+    for (let d = 0; d < 0.7; d += 0.05) if (framed(points, r * stretch, at(r) - d, lift, edge, edge)) return d;
+    return -1;
+  };
+  if (sink(radius) === 0) return { height, radius };
   let near = radius, away = radius * 3;
   for (let i = 0; i < 14; i++) {
     const middle = (near + away) / 2;
-    if (fits(middle)) away = middle;
+    if (sink(middle) >= 0) away = middle;
     else near = middle;
   }
-  return { height: at(away), radius: away };
+  return { height: at(away) - Math.max(0, sink(away)), radius: away };
+}
+// The practice view shows a painted hero with all it wears, on a wide or a tall screen, while it turns to and fro.
+// Kept until the outfit or the screen changes. The usual distance and height stay whenever they are enough.
+function inspectShot(hero, aspect, distance, aim) {
+  const suit = hero.root.getObjectByName("ceremony"), hat = wornHat(hero), helm = hero.gearMeshes?.find((part) => part.name === "gear-0"),
+    hair = hero.identity?.hair.geometry, collar = hero.identity?.collar.geometry, crown = hero.crown?.group.position.y, kept = hero.inspectShot;
+  if (kept && kept.aspect === aspect && kept.suit === suit && kept.hat === hat && kept.helm === helm && kept.hair === hair && kept.collar === collar && kept.crown === crown) return kept;
+  const points = silhouette(hero, false), up = 0.94 * Math.tan((sl * Math.PI) / 360), turn = Math.hypot(0.4, 0.91);
+  points.push([0.4, hero.root.position.y]);   // the feet stay in the picture
+  let shot = null;
+  // The width decides the distance first. The height it looks at moves only when the top or the feet need it.
+  while (distance < 20 && !framed(points, distance * turn, aim, 1.85 - aim, 99, up * aspect)) distance *= 1.015;
+  for (let d = distance; !shot; d *= 1.015)
+    for (let step = 0; step <= 40 && !shot; step++) {
+      const shift = (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 0.04;
+      if (d > distance * 3 || framed(points, d * turn, aim + shift, 1.85 - aim, up, up * aspect)) shot = { distance: d, shift };
+    }
+  return (hero.inspectShot = { ...shot, aspect, suit, hat, helm, hair, collar, crown });
 }
 // Reuse the game renderer and the live skeleton in a small, separately lit portrait scene.
 function portraitStudio() {
@@ -1391,7 +1446,7 @@ function ko(s, e, t) {
 function outfit(hero, job, lib, levels, girl) {
   // Preserve the original collision radius when swapping Watar's visual rig.
   if(hero.heroId==="noura")hero.radius = job==="watar" && !girl ? .46 : .44;
-  undressNinja(hero);strip(hero);hero.bare=null;hero.plain=null;
+  undressIdentity(hero);strip(hero);hero.bare=null;hero.plain=null;
   const info = classes[job];
   hero.job = job;hero.drainEnd=0;
   if(hero.cells){hero.cells.removeFromParent();hero.cells.children[0].material.dispose();hero.cells=null}
@@ -1443,9 +1498,9 @@ function outfit(hero, job, lib, levels, girl) {
   hero.cape = cape;
   equipInsignia(hero, job);
   hero.rig.traverse((mesh) => {
-    if (!mesh.isMesh || mesh.name === "ninja-face" || !hero.mats.includes(mesh.material)) return;
+    if (!mesh.isMesh || mesh.name === "identity-face" || !hero.mats.includes(mesh.material)) return;
     const mat = mesh.material;
-    mat.color.set(job === "ninja" ? "#8874b4" : "#ffffff").lerp(hero.accent, 0.16);
+    mat.color.set(identityDye(job) ?? "#ffffff").lerp(hero.accent, 0.16);
     if(cloth&&/Body|Arm|Leg/.test(mesh.name))mat.color.lerp(new ie(cloth),.64);
     mat.emissive.copy(hero.accent);
     mat.emissiveIntensity = 0.07;
@@ -1464,9 +1519,10 @@ function dress(hero, index) {
   previous?.removeFromParent();
   // A second outfit is dyed onto the bare cloth, not on top of the first one.
   for(const [mat,color,glow,power] of hero.plain||[]){mat.color.copy(color);mat.emissive.copy(glow);mat.emissiveIntensity=power}
-  hero.plain=null;
+  hero.plain=null;hero.suitShape=0;hero.crown=hero.harness=hero.sunRing=null;
   if (!index) return;
   const { color, trim, shape } = costume(index);
+  hero.suitShape=shape;
   hero.grip?.traverse(p=>{
     if(p.material?.userData?.enamel){
       p.material.color.set(color);p.material.emissive.set(trim);p.material.emissiveIntensity=.3;
@@ -1490,26 +1546,46 @@ function dress(hero, index) {
       mesh.material.emissiveIntensity = 0.12;
     }
   });
+  let holder = group;
   const part = (geo, tint, x, y, z, angle, sx, sy, sz) => {
     const obj = new ne(geo, Bo(tint, tint));
     obj.material.emissiveIntensity = 0.28;
     obj.position.set(x, y, z);
     obj.rotation.z = angle;
     obj.scale.set(sx, sy, sz);
-    group.add(obj);
+    holder.add(obj);
+    return obj;
   };
-  const top = hero.heroId === "noura" ? 1.78 : 1.97;
-  // The ninja's hood fills the usual place of the shoulder pieces, so they sit below its hem and further out.
-  const ninja = hero.job === "ninja", small = hero.heroId === "noura",
-    out = ninja ? (small ? 0.1 : 0.16) : 0, down = ninja ? (small ? 0.5 : 0.36) : 0;
+  // The painted heroes' larger heads fill the usual place of these pieces. There they reach out from the body on a
+  // strut to where the headwear leaves them in view, and the crown and the ring clear it.
+  const usual = hero.heroId === "noura" ? 1.78 : 1.97, berth = costumeBerth(hero);
+  const fan = (geo, tint, side, turn, length, sx, sy, sz) => {
+    const [x, y, z] = berth.root;
+    part(geo, tint, side * (x + Math.sin(turn) * length / 2), y + Math.cos(turn) * length / 2, z - turn * .02, -side * turn, sx, sy, sz);
+  };
+  if (berth) {
+    const pads = shape === 2 || shape === 3, [x, y, z] = pads ? berth.strut.shoulder : berth.strut.root, [tx, ty, tz] = pads ? [berth.shoulder[0] - .1, berth.shoulder[1], z] : berth.root;
+    // Wings and shoulder pieces are fixed to the chest and move with it.
+    holder = new Qe(); group.add(holder); harness(hero, holder, [y, z], pads ? 1 : 0.35);
+    // Under the shoulder block it widens into one piece with it; behind the wings it stays slim.
+    for (const side of [-1, 1]) {
+      const way = new R(side * (tx - x), ty - y, tz - z), strut = part(Kt.strut, pads ? color : trim, side * (x + tx) / 2, (y + ty) / 2, (z + tz) / 2, 0, pads ? .1 : .045, way.length() + .04, pads ? .17 : .045);
+      strut.quaternion.setFromUnitVectors(ringUp, way.normalize());
+      strut.name = "costume-strut";
+    }
+  }
   if(shape>=5){
     if(shape===5){hero.cape.material.emissive?.set(trim);hero.cape.material.emissiveIntensity=.45;
-      part(Kt.ring,trim,0,1.36,-.48,0,.72,.72,1);}
+      const size=berth?berth.ring.r/.78:.72;
+      const wings=holder;holder=group;
+      const ring=part(Kt.ring,trim,0,berth?.ring.y??1.36,-.48,0,size,size,1);holder=wings;
+      if(berth)hero.sunRing={ring,y:ring.position.y};}
     for(const side of [-1,1]){
-      if(shape===6)part(Kt.halo,trim,.52*side,1.18,0,0,.86,.86,.84);
+      if(shape===6)part(Kt.halo,trim,(berth?.halo[0]??.52)*side,berth?.halo[1]??1.18,berth?-.34:0,0,.86,.86,.84);
       for(let i=0;i<3;i++){
-        const off=i*.11;
-        part([Kt.wing,Kt.crown,Kt.gem,Kt.spike][shape-5],i===1?color:trim,
+        const off=i*.11,geo=[Kt.wing,Kt.crown,Kt.gem,Kt.spike][shape-5],tint=i===1?color:trim;
+        if(berth)fan(geo,tint,side,1.2+.33*i,.84-.06*i,shape===5?.28:1,shape===5?1.2:[,3.6,3,3][shape-5],1);
+        else part(geo,tint,
           side*(.34+off),1.22+off*(shape===8?1:-1),-.31,-side*(.25+.22*i),
           shape===5?.28:1,shape===5?1.2:2.4+off*3,1);
       }
@@ -1517,8 +1593,11 @@ function dress(hero, index) {
     return;
   }
   if (shape === 2 || shape === 4) {
-    part(Kt.halo, trim, 0, top, 0, 0, 1, 1, 1);
-    group.children[0].rotation.x = Math.PI / 2;
+    // Over a painted hero the crown is one group, seated on the headwear by `identityPose`.
+    const held = holder;
+    if (berth) { holder = new Qe(); holder.position.y = usual; group.add(holder); hero.crown = { group: holder, usual }; }
+    const top = berth ? 0 : usual;
+    part(Kt.halo, trim, 0, top, 0, 0, 1, 1, 1).rotation.x = Math.PI / 2;
     for (let k = 0; k < 6; k++)
       part(
         shape === 2 ? Kt.crown : Kt.shard,
@@ -1531,9 +1610,12 @@ function dress(hero, index) {
         1,
         0.8,
       );
+    holder = held;
   }
   for (const side of [-1, 1]) {
-    if (shape === 1 || shape === 4) {
+    if (berth && (shape === 1 || shape === 4)) {
+      for (let j = 0; j < 3; j++) fan(Kt.wing, j === 1 ? trim : color, side, 1.2 + j * 0.33, 0.86 - j * 0.08, 0.34, 1.2 - j * 0.12, 1);
+    } else if (shape === 1 || shape === 4) {
       for (let j = 0; j < 3; j++)
         part(
           Kt.wing,
@@ -1547,9 +1629,10 @@ function dress(hero, index) {
           1,
         );
     } else {
-      part(Kt.box, color, side * (0.39 + out), 1.12 - down, 0, -side * 0.28, 1.25, 1.32, 1.25);
+      const [x, y] = berth?.shoulder ?? [0.39, 1.12], spread = berth?.spike ?? 0;
+      part(Kt.box, color, side * x, y, 0, -side * 0.28, 1.25, 1.32, 1.25);
       for (let j = 0; j < 3; j++)
-        part(Kt.spike, trim, side * (0.35 + out + 0.1 * j), 1.29 - down - j * 0.045, 0, -side * 0.67, 1, 1, 1);
+        part(Kt.spike, trim, side * (x - 0.04 + spread + 0.1 * j), y + 0.17 - j * 0.045, 0, -side * 0.67, 1, 1, 1);
     }
   }
   _s(hero);
@@ -1825,7 +1908,7 @@ function Sr(s, e) {
 }
 function br(s, e) {
   if (!s.mixer) return;
-  ninjaPose(s, false);
+  identityPose(s, false);
   const t = wx(s);
   if (t !== s.clipName || s.restartClip) {
     s.restartClip = false;
@@ -1863,9 +1946,9 @@ function br(s, e) {
     const speed = s.vel.length();
     s.actions.get(t)?.setEffectiveTimeScale(Ux(speed / (t === "Walking_A" ? 2.45 : 5.35), 0.68, 1.58));
   }
-  (s.mixer.update(Math.max(0, e)), ninjaPose(s, true), Ax(s));
+  (s.mixer.update(Math.max(0, e)), identityPose(s, true), Ax(s));
   if (s.squash) recoil(s, e);
-  if(s.kind==="hero")tendFinery(s,e,!preferences.motion);
+  if(s.kind==="hero"){tendFinery(s,e,!preferences.motion);identityWear(s,e)}
 }
 // A struck body is pressed down and wide, then springs back to its own size. It holds through an impact
 // freeze because no time passes there, and it only touches the drawn pose, never the collision body.
@@ -2058,8 +2141,16 @@ function Ax(s) {
 }
 const bondTones=bonds.map(b=>new ie(b.accent));
 let ringTime=0;
-const flatDisc=new an().setFromAxisAngle(Oo,-Math.PI/2), ringUp=new R(0,1,0), ringTurn=new an();
+const flatDisc=new an().setFromAxisAngle(Oo,-Math.PI/2), ringUp=new R(0,1,0), ringTurn=new an(), ringLift=new R();
+// The ring behind a tilted hero rises just enough to pass over the floor, and comes back down with the hero.
+function floatRing(s){
+  const {ring,y}=s.sunRing,r=Kt.ring.parameters.radius*ring.scale.x,tube=Kt.ring.parameters.tube*ring.scale.x;
+  const up=ringLift.copy(ringUp).applyQuaternion(Ki.copy(s.root.quaternion).invert());   // the world's up, seen by the hero
+  const low=up.y*y+up.z*ring.position.z-r*Math.hypot(up.x,up.y)-tube+(s.hop+s.hover)/s.scale;
+  ring.position.y=y+Math.max(0,.015-low)/Math.max(.5,up.y);
+}
 function groundUnit(s,tilt){
+  if(s.sunRing)floatRing(s);
   // Counter the parent dodge/sword lean, keeping the disc at floor level. Only the lean is
   // cancelled: the turn stays, so the chevron points where the hero faces. The first upright
   // frame runs once more and restores the resting pose.
@@ -2131,7 +2222,7 @@ function wr(s) {
   if (s.disposed) return;
   s.disposed = true;
   unshroud(s);
-  undressNinja(s);
+  undressIdentity(s);
   s.mixer?.stopAllAction();
   s.root.removeFromParent();
   const own = new Set();
@@ -2292,6 +2383,7 @@ const bn = [
     shard: new cs(0.09, 0),
     gem: new cs(0.13, 0),
     wing: new Dt(0.46, 0.7, 0.045),
+    strut: new Rt(1, 0.72, 1, 6),
     crown: new ui(0.1, 0.22, 4),
     ring: new on(0.78, 0.035, 6, 20),
     halo: new on(0.34, 0.035, 6, 18),
@@ -8568,7 +8660,7 @@ function characterRenderer(renderer) {
   function bake(mesh) {
     if (!mesh.isSkinnedMesh) return;
     // A baked copy is drawn from both sides, which would turn the inverted hull into a solid shell.
-    if (mesh.name === "ninja-contour") { mesh.visible = false; return; }
+    if (mesh.name === "identity-contour") { mesh.visible = false; return; }
     let copy = mesh.cpuSkin;
     if (!copy) {
       const geometry = mesh.geometry.clone();
@@ -8956,7 +9048,8 @@ async function ev(s) {
       cam.aspect=s.width/s.height;cam.fov=39;
       const height=portrait?eye-(tall?.22:job==='ninja'||job==='mirror'||job==='tayf'?.54:.33):tall?1.41:1.14;
       const z=portrait?1.93:tall?4.68:3.9,stretch=Math.max(1,1/cam.aspect),slant=Math.hypot(1,.3);
-      const shot=hatShot(unit,height,z*slant,.35,stretch),far=shot.radius/slant*stretch;
+      const own=portrait&&identityFrame(unit);
+      const shot=hatShot(unit,own?own.aim*unit.scale-.04:height,own?own.distance*unit.scale*.92:z*slant,.35,stretch,0,portrait),far=shot.radius/slant*stretch;
       cam.position.set(far*.30,shot.height+.35,front?far:-far);
       cam.lookAt(0,shot.height,0);cam.updateProjectionMatrix();
       (studio??=portraitStudio())(e,cam,unit,0);
@@ -8971,9 +9064,11 @@ async function ev(s) {
     let studioTime=0;
     h.pos.set(0,0,0);h.yaw=0;
     const tall=h.job==="heavy",eye=h.heroId==="noura"?1.33:tall?1.95:1.62;
-    const size=Math.min(s.width,s.height),height=fit.portrait?eye-(tall?.22:job==="ninja"||job==="mirror"||job==="tayf"?.54:.33)+(job==="ninja"&&h.hatted?.42:.1):tall?1.33:1.13;
-    const crowned=fit.portrait&&job==="ninja"&&h.hatted;
-    const radius=crowned?3.1:fit.portrait?2.35:tall?4.8:4.1,stretch=Math.max(1,s.height/s.width);
+    const size=Math.min(s.width,s.height);
+    const usual=fit.portrait?eye-(tall?.22:job==="ninja"||job==="mirror"||job==="tayf"?.54:.33)+(job==="ninja"&&h.hatted?.42:.1):tall?1.33:1.13;
+    const crowned=fit.portrait&&job==="ninja"&&h.hatted,own=fit.portrait&&identityFrame(h);
+    const radius=own?own.distance*h.scale:crowned?3.1:fit.portrait?2.35:tall?4.8:4.1,stretch=Math.max(1,s.height/s.width);
+    const height=own?own.aim*h.scale:usual;
     // The camera is fitted once for the hat at rest and once for the top of its equip bounce (finery.js swells it
     // by .12), then slides between the two.
     const bounce=.12;
@@ -8985,9 +9080,8 @@ async function ev(s) {
       render(angle,dt,turn=0){
         h.yaw=turn;br(h,dt);Sr(h,0);At(h);boons.tendWares(h,studioTime+=dt,!preferences.motion);
         if(!calm){
-          // Only the ninja's hat moves the camera. Without one the usual picture stays, whatever is being tried on.
-          hat=h.job==="ninja"?wornHat(h):null;
-          calm=hatShot(h,height,radius,.28,stretch);peak=hat&&h.shineT>0?hatShot(h,height,radius,.28,stretch,bounce):calm;
+          hat=hasIdentity(h.job)?wornHat(h):null;
+          calm=hatShot(h,height,radius,.28,stretch,0,fit.portrait);peak=hat&&h.shineT>0?hatShot(h,height,radius,.28,stretch,bounce,fit.portrait):calm;
         }
         const swell=!hat||peak===calm?0:Math.max(0,hat.scale.x/hat.userData.rest.size-1)/bounce;
         const far=(calm.radius+(peak.radius-calm.radius)*swell)*stretch,aim=calm.height+(peak.height-calm.height)*swell;
@@ -9221,7 +9315,7 @@ async function ev(s) {
     const resources=graphicsResources(t,a.prepared?.root);
     if(t.environment)resources.add(t.environment);
     for(const resource of resources)resource.dispose();
-    clearNinjaSpares();
+    clearIdentitySpares();
   }
   function watchSurface(canvas){
     canvas.addEventListener("webglcontextlost", event=>{
@@ -9347,10 +9441,12 @@ function inspectHero(game,camera,renderer,studio) {
   }
   const heavy = game.discipline === "heavy";
   const distance = Math.max(heavy ? 5.65 : 4.95, 2.35 / camera.aspect);
+  const hero = game.active(), aim = heavy ? 1.32 : 1.16;
+  const shot = hasIdentity(hero.job) ? inspectShot(hero, camera.aspect, distance, aim) : { distance, shift: 0 };
   camera.fov = sl;
   camera.updateProjectionMatrix();
-  camera.position.set(distance * .4,1.85,distance * .91);
-  camera.lookAt(0,heavy ? 1.32 : 1.16,0);
+  camera.position.set(shot.distance * .4,1.85 + shot.shift,shot.distance * .91);
+  camera.lookAt(0,aim + shot.shift,0);
   studio(renderer,camera,game.active(),game.fightTime);
 }
 function teamBoard(game) {
@@ -9668,8 +9764,8 @@ function iv(s, e, t, n, i) {
   pin.hidden = s.viewFirst || s.inspecting || !hero.alive || s.mode !== "playing";
   if (!pin.hidden) {
     i.copy(hero.root.position);
-    // A hat on the ninja's larger head reaches higher. Bareheaded, the pin sits where every hero has it.
-    i.y += hero.scale * (hero.job === "ninja" && wornHat(hero) ? 2.95 : 2.18);
+    // A hat on a painted hero's larger head reaches higher. Otherwise the pin sits where every hero has it, or just over tall headwear.
+    i.y += hero.scale * (hasIdentity(hero.job) && wornHat(hero) ? 2.95 : Math.max(2.18, hero.identity?.top ?? 0));
     i.project(e);
     pin.style.transform =
       "translate3d(" + ((i.x + 1) * innerWidth) / 2 + "px," + ((1 - i.y) * innerHeight) / 2 + "px,0)";
