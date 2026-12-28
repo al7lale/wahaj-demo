@@ -21,7 +21,8 @@ import {endTrail} from "./trail.js";
 import {chapters,beginChapter,finishChapter,mirror,dawnTick,bindDawn} from "./dawn.js";
 import {bindQuest} from "./quest.js";
 import {ShadowSmoke,bonds,eyeResources,flareTime,freeSlot,settleSlots,shade,shroud,shrouded,tendShadow,unshroud,validSlot} from "./shadow.js";
-import {radiance,edgeLight,still,edgeTone,shadowPool,realmSky} from "./radiance.js";
+import {radiance,edgeLight,still,edgeTone,shadowPool,realmSky,lit,contactMaterial} from "./radiance.js";
+import {finish,surfaceOf} from "./surfaces.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
 import { en as english, tr, localize, heroLabel } from "./locale.js";
@@ -596,7 +597,10 @@ function p_() {
 // Reuse the game renderer and the live skeleton in a small, separately lit portrait scene.
 function portraitStudio() {
   const studio = new M0(),
+    exposure = rigFor("gold").exposure,
     back = document.createElement("canvas");
+  // Polished parts need something to mirror here too.
+  if (Na.get("safe") !== "1") realmSky(studio, 0.28).paint(rigFor("gold"));
   back.width = back.height = 512;
   const ctx = back.getContext("2d");
   const sky = ctx.createRadialGradient(256, 245, 8, 256, 245, 295);
@@ -611,14 +615,19 @@ function portraitStudio() {
   }
   studio.background = new hi(back);
   studio.background.colorSpace = gt;
-  const key = new Nr("#fff2dc", 2.25),
+  const key = new Nr("#fff2dc", 2.7),
     rim = new Nr("#91c4ff", 3.4);
   key.position.set(-3, 6, 4);
   rim.position.set(4, 2, -3);
-  studio.add(key, rim, new H0("#deeaff", "#84615a", 1.12));
+  studio.add(key, rim, new H0("#deeaff", "#84615a", 0.95));
   const dais = new ne(new Rt(1.45, 1.55, 0.19, 56), new We({ color: "#242f48", roughness: 0.47 }));
   dais.position.y = -0.11;
   studio.add(dais);
+  const contact = new ne(new Hs(1, 1), contactMaterial());
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.y = 0.008;
+  contact.name = "studio-contact";
+  studio.add(contact);
   const trim = new De({ color: "#ffd17e", toneMapped: false });
   for (const [radius, width] of [
     [1.4, 0.024],
@@ -638,16 +647,21 @@ function portraitStudio() {
     glyph.quaternion.copy(camera.quaternion);
     hero.marker.visible = false;
     hero.root.rotation.y = preferences.motion ? 0.04 + 0.62 * Math.sin(clock * 0.85) : 0.04;
+    contact.scale.setScalar((hero.radius || 0.46) * 3.1);
     studio.add(hero.root);
+    const outside = renderer.toneMappingExposure;
+    renderer.toneMappingExposure = exposure * chosenExposure();
     try {
       renderer.render(studio, camera);
     } finally {
+      renderer.toneMappingExposure = outside;
       parent.add(hero.root);
       hero.marker.visible = true;
       hero.root.rotation.y = hero.yaw;
     }
   };
 }
+const chosenExposure = () => Math.max(.75,Math.min(1.6,Number(preferences.exposure)/100||1));
 const tau2 = Math.PI * 2;
 // World units to device pixels for point sprites, refreshed once per frame.
 let pixelScale = 700;
@@ -1114,14 +1128,6 @@ function qi(s, e, t) {
   const n = /Sword|Axe|Shield|Wand|Staff|Knife|Crossbow|Spellbook|Throwable/;
   (s.traverse((a) => {
     n.test(a.name) && a.name !== t && (a.visible = !1);
-    const l = a;
-    if (!l.isMesh) return;
-    const c = Array.isArray(l.material) ? l.material : [l.material];
-    for (const h of c)
-      h instanceof We &&
-        (/Metal|Armor|Sword|Axe|Blade|Shield|Trim|Gold/i.test(l.name)
-          ? ((h.metalness = Math.max(h.metalness, 0.48)), (h.roughness = Math.min(h.roughness, 0.38)))
-          : (h.roughness = Math.min(0.78, Math.max(h.roughness, 0.48))));
   }),
     s.position.set(0, 0, 0),
     s.rotation.set(0, 0, 0),
@@ -1200,6 +1206,8 @@ function ax(s, e, hero) {
         return (
           (u.userData.owned = !0),
           (u.userData.face = /Head|Skull|Jaw|Face/i.test(a.name)),
+          // A model shares one material between all its parts, so the surface is chosen here, part by part.
+          finish(u, surfaceOf(a.name)),
           u instanceof We &&
             u.emissiveIntensity < 0.05 &&
             (u.emissive.set("#fff6e8"), (u.emissiveIntensity = 0.08)),
@@ -1220,7 +1228,7 @@ function rl(s, e) {
     const r = i;
     if (!r.isMesh) return;
     ((r.castShadow = !0), (r.frustumCulled = !1));
-    r.material = r.material.clone();
+    r.material = lit(r.material.clone(), surfaceOf(r.name));
     r.material.userData.owned = true;
   }),
     n.position.set(0, 0.033, 0),
@@ -1384,14 +1392,12 @@ function outfit(hero, job, lib, levels, girl) {
   old?.removeFromParent();
   const crest = new ne(
     lib.regalia.getObjectByName("crown-" + (dawn[job]?.crest??{gunner:"lancer",shadow:"heavy",archer:"lancer",dragon:"samurai"}[job]??job)).geometry,
-    new We({
+    lit(new We({
       vertexColors: true,
-      metalness: 0.32,
-      roughness: 0.38,
       side: at,
       emissive: info.color,
       emissiveIntensity: 0.045,
-    }),
+    }), "metal"),
   );
   crest.material.userData.owned = true;
   crest.castShadow = true;
@@ -1411,10 +1417,6 @@ function outfit(hero, job, lib, levels, girl) {
     if(cloth&&/Body|Arm|Leg/.test(mesh.name))mat.color.lerp(new ie(cloth),.64);
     mat.emissive.copy(hero.accent);
     mat.emissiveIntensity = 0.07;
-    if (/Helmet|Body/.test(mesh.name)) {
-      mat.roughness = 0.43;
-      mat.metalness = 0.26;
-    }
   });
   _s(hero);
   ko(hero, info.weapon, lib);
@@ -1587,12 +1589,11 @@ function ol(s, e, t) {
   if ((a.add(p), t.kind === "hero")) {
     const m = new ne(
       e.regalia.getObjectByName("mantle").geometry,
-      new We({
+      lit(new We({
         vertexColors: true,
         side: at,
         color: t.heroId === "noura" ? "#e7a0b8" : "#c4472a",
-        roughness: 0.65,
-      }),
+      }), "cloth"),
     );
     ((m.name = "cape-sway"), m.position.set(0, 1.05, -0.18), (m.castShadow = !0), a.add(m));
   }
@@ -2264,7 +2265,7 @@ function Mn(s, e = 0.9) {
   return ((t.userData.owned = !0), t);
 }
 function Bo(s, e) {
-  const t = new We({ color: s, emissive: e, emissiveIntensity: 0.45, roughness: 0.45, metalness: 0.2 });
+  const t = lit(new We({ color: s, emissive: e, emissiveIntensity: 0.45 }), "metal");
   return ((t.userData.owned = !0), t);
 }
 function Yt(s, e, t, n, i, r) {
@@ -8567,6 +8568,9 @@ function characterRenderer(renderer) {
 }
 async function ev(s) {
   localize(classes,al,tree);
+  // Every realm is developed like its own photograph. The player's brightness setting multiplies it.
+  let realmExposure = rigFor("gold").exposure;
+  const expose = () => { e.toneMappingExposure = realmExposure * chosenExposure(); };
   let e, smooth = smoothEdges(preferences, Na.get("safe") === "1");
   const makeRenderer = (canvas, antialias) => {
     const made = new v0({
@@ -8579,7 +8583,7 @@ async function ev(s) {
     });
     made.outputColorSpace = gt;
     made.toneMapping = rh;
-    made.toneMappingExposure = 1.02;
+    made.toneMappingExposure = realmExposure;
     made.shadowMap.enabled = !0;
     made.shadowMap.type = ih;
     return made;
@@ -8609,7 +8613,7 @@ async function ev(s) {
   const o = new Qx(t, n, r),
     a = await qx(t, o);
   const contact=shadowPool(t,groundHeight);
-  ((a.onBiome = (Z) => i.setBiome(Z)),
+  ((a.onBiome = (Z) => { i.setBiome(Z); realmExposure = rigFor(Z).exposure; expose(); }),
     (a.onSize = (Z) => i.setScale(Z)),
     (a.onEclipse = (Z) => i.setEclipse(Z)),
     (a.onGlow = (Z, Re, Be) => i.setGlow(Z, Re, Be)));
@@ -8740,7 +8744,7 @@ async function ev(s) {
   let fixedSide=0;
   let warmedShadows;
   function applyQuality() {
-    e.toneMappingExposure = 1.02 * Math.max(.75,Math.min(1.6,Number(preferences.exposure)/100||1));
+    expose();
     const ultra=preferences.quality==="ultra";
     const level = Na.get("safe")==="1" || preferences.thermal ? "low" :
       preferences.quality==="auto" ? autoLevel : ultra ? "high" : preferences.quality;

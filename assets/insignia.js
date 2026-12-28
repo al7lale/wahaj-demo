@@ -5,6 +5,7 @@ import {
   Et as Geometry, yt as Attribute, We as Standard, ie as Color,
   at as DoubleSide, ne as Mesh
 } from "./three-runtime.js";
+import {lit} from "./radiance.js";
 
 const gold=0xfab44c, light=0xffedbf, steel=0x38405e, deep=0x17152c;
 const guilds={
@@ -512,10 +513,9 @@ function mount(parent,name,key,build,accent,forged=false){
     previous.removeFromParent();
   }
   if(!shapes.has(key))shapes.set(key,build());
-  const material=new Standard({
-    vertexColors:true, side:DoubleSide, roughness:.43, metalness:.28,
-    emissive:accent, emissiveIntensity:.08
-  });
+  const material=lit(new Standard({
+    vertexColors:true, side:DoubleSide, emissive:accent, emissiveIntensity:.08
+  }),name==="guild-locks"?"leather":name==="guild-thread"?"cloth":"metal");
   material.userData[forged?"forged":"owned"]=true;
   const decoration=new Mesh(shapes.get(key),material);
   decoration.name=name;

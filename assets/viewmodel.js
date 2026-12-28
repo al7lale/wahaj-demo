@@ -1,4 +1,5 @@
 import {M0 as Scene,kt as Camera,Qe as Group,ne as Mesh,Dt as Box,We as Metal,H0 as Sky,Nr as Sun} from "./three-runtime.js";
+import {lit} from "./radiance.js";
 import {signatureWeapon} from "./arts.js";
 
 // Separate depth buffer. Never reparent a socket or mutate a combat rig.
@@ -7,8 +8,8 @@ export function createHands() {
   const arm = new Group(), key = new Sun("#fff4db",2.4);
   key.position.set(-2,4,2);
   scene.add(arm,key,new Sky("#fff2db","#cc9573",1.7));
-  const box = new Box(), brass = new Metal({color:"#f4b553",roughness:.38}),
-    leather = new Metal({color:"#45283a"}), plate = new Metal({color:"#365269"});
+  const box = new Box(), brass = lit(new Metal({color:"#f4b553"}),"metal"),
+    leather = lit(new Metal({color:"#45283a"}),"leather"), plate = lit(new Metal({color:"#365269"}),"metal");
   function part(material,x,y,z,w,h,d) {
     const m=new Mesh(box,material);
     m.position.set(x,y,z);
