@@ -36,7 +36,7 @@ import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
 import { potionBelt } from "./belt.js";
 import { tuningDefaults, setupTuning, secondKey, qualityGovernor, renderRatio, smoothEdges } from "./tuning.js";
-import { enemyMark, equipInsignia, trimWeapon } from "./insignia.js";
+import { clearNinjaSpares, enemyMark, equipInsignia, ninjaPose, trimWeapon, undressNinja } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { rigFor, carvedRelief, carvedFloor, carvedKerb, ambientMotes } from "./atmosphere.js";
@@ -592,6 +592,44 @@ function p_() {
   }
   const i = new hi(e);
   return ((i.colorSpace = gt), (i.wrapS = i.wrapT = Ei), i.repeat.set(6, 6), i);
+}
+// The ninja's larger head lifts its hat above the usual studio picture. Step back just far enough for the whole
+// hat, from any side, and keep the lower edge of the picture where it was. `lift` is the camera's height above its
+// target, `stretch` how much a tall screen moves it away, `swell` the hat's growth in the equip bounce.
+// Call it once the hero is posed; other views pass through. It allocates, so keep the answer between frames.
+const studioTan = Math.tan((39 * Math.PI) / 360);
+const wornHat = (hero) => hero.finishing?.find((part) => part.userData.rest?.slot === "hat");
+function hatShot(hero, height, radius, lift, stretch, swell = 0) {
+  const hat = hero.job === "ninja" && wornHat(hero);
+  if (!hat) return { height, radius };
+  // Measured at rest, without the sway.
+  const rest = hat.userData.rest, still = hat.clone(false);
+  still.position.y = rest.y;
+  still.rotation.set(rest.x, 0, 0);
+  still.scale.setScalar(rest.size * (1 + swell));
+  still.updateMatrix();
+  hat.parent.updateWorldMatrix(true, false);
+  still.matrixWorld.multiplyMatrices(hat.parent.matrixWorld, still.matrix);
+  const points = [], from = hat.geometry.attributes.position, p = new R();
+  for (let i = 0; i < from.count; i++) {
+    p.fromBufferAttribute(from, i).applyMatrix4(still.matrixWorld);
+    points.push([Math.hypot(p.x - hero.root.position.x, p.z - hero.root.position.z), p.y]);
+  }
+  const at = (r) => height + (r - radius) * studioTan;
+  const fits = (r) => {
+    const far = r * stretch, eye = at(r) + lift, edge = (0.94 * studioTan) / stretch;
+    return points.every(([out, y]) =>
+      (y - eye) * far + (far - out) * lift <= edge * ((far - out) * far + (eye - y) * lift) &&
+      out <= edge * (Math.sqrt(far * far - out * out) + ((eye - y) * lift) / far));
+  };
+  if (fits(radius)) return { height, radius };
+  let near = radius, away = radius * 3;
+  for (let i = 0; i < 14; i++) {
+    const middle = (near + away) / 2;
+    if (fits(middle)) away = middle;
+    else near = middle;
+  }
+  return { height: at(away), radius: away };
 }
 // Reuse the game renderer and the live skeleton in a small, separately lit portrait scene.
 function portraitStudio() {
@@ -1353,7 +1391,7 @@ function ko(s, e, t) {
 function outfit(hero, job, lib, levels, girl) {
   // Preserve the original collision radius when swapping Watar's visual rig.
   if(hero.heroId==="noura")hero.radius = job==="watar" && !girl ? .46 : .44;
-  strip(hero);hero.bare=null;hero.plain=null;
+  undressNinja(hero);strip(hero);hero.bare=null;hero.plain=null;
   const info = classes[job];
   hero.job = job;hero.drainEnd=0;
   if(hero.cells){hero.cells.removeFromParent();hero.cells.children[0].material.dispose();hero.cells=null}
@@ -1405,7 +1443,7 @@ function outfit(hero, job, lib, levels, girl) {
   hero.cape = cape;
   equipInsignia(hero, job);
   hero.rig.traverse((mesh) => {
-    if (!mesh.isMesh || !hero.mats.includes(mesh.material)) return;
+    if (!mesh.isMesh || mesh.name === "ninja-face" || !hero.mats.includes(mesh.material)) return;
     const mat = mesh.material;
     mat.color.set(job === "ninja" ? "#8874b4" : "#ffffff").lerp(hero.accent, 0.16);
     if(cloth&&/Body|Arm|Leg/.test(mesh.name))mat.color.lerp(new ie(cloth),.64);
@@ -1461,6 +1499,9 @@ function dress(hero, index) {
     group.add(obj);
   };
   const top = hero.heroId === "noura" ? 1.78 : 1.97;
+  // The ninja's hood fills the usual place of the shoulder pieces, so they sit below its hem and further out.
+  const ninja = hero.job === "ninja", small = hero.heroId === "noura",
+    out = ninja ? (small ? 0.1 : 0.16) : 0, down = ninja ? (small ? 0.5 : 0.36) : 0;
   if(shape>=5){
     if(shape===5){hero.cape.material.emissive?.set(trim);hero.cape.material.emissiveIntensity=.45;
       part(Kt.ring,trim,0,1.36,-.48,0,.72,.72,1);}
@@ -1506,9 +1547,9 @@ function dress(hero, index) {
           1,
         );
     } else {
-      part(Kt.box, color, side * 0.39, 1.12, 0, -side * 0.28, 1.25, 1.32, 1.25);
+      part(Kt.box, color, side * (0.39 + out), 1.12 - down, 0, -side * 0.28, 1.25, 1.32, 1.25);
       for (let j = 0; j < 3; j++)
-        part(Kt.spike, trim, side * (0.35 + 0.1 * j), 1.29 - j * 0.045, 0, -side * 0.67, 1, 1, 1);
+        part(Kt.spike, trim, side * (0.35 + out + 0.1 * j), 1.29 - down - j * 0.045, 0, -side * 0.67, 1, 1, 1);
     }
   }
   _s(hero);
@@ -1784,6 +1825,7 @@ function Sr(s, e) {
 }
 function br(s, e) {
   if (!s.mixer) return;
+  ninjaPose(s, false);
   const t = wx(s);
   if (t !== s.clipName || s.restartClip) {
     s.restartClip = false;
@@ -1821,7 +1863,7 @@ function br(s, e) {
     const speed = s.vel.length();
     s.actions.get(t)?.setEffectiveTimeScale(Ux(speed / (t === "Walking_A" ? 2.45 : 5.35), 0.68, 1.58));
   }
-  (s.mixer.update(Math.max(0, e)), Ax(s));
+  (s.mixer.update(Math.max(0, e)), ninjaPose(s, true), Ax(s));
   if (s.squash) recoil(s, e);
   if(s.kind==="hero")tendFinery(s,e,!preferences.motion);
 }
@@ -2089,6 +2131,7 @@ function wr(s) {
   if (s.disposed) return;
   s.disposed = true;
   unshroud(s);
+  undressNinja(s);
   s.mixer?.stopAllAction();
   s.root.removeFromParent();
   const own = new Set();
@@ -8524,6 +8567,8 @@ function characterRenderer(renderer) {
   // Only the drawing mesh changes. Each instance owns its deformed positions.
   function bake(mesh) {
     if (!mesh.isSkinnedMesh) return;
+    // A baked copy is drawn from both sides, which would turn the inverted hull into a solid shell.
+    if (mesh.name === "ninja-contour") { mesh.visible = false; return; }
     let copy = mesh.cpuSkin;
     if (!copy) {
       const geometry = mesh.geometry.clone();
@@ -8910,9 +8955,10 @@ async function ev(s) {
       const tall=job==="heavy",eye=unit.heroId==="noura"?1.33:tall?1.95:1.62;
       cam.aspect=s.width/s.height;cam.fov=39;
       const height=portrait?eye-(tall?.22:job==='ninja'||job==='mirror'||job==='tayf'?.54:.33):tall?1.41:1.14;
-      const z=(portrait?1.93:tall?4.68:3.9)*Math.max(1,1/cam.aspect);
-      cam.position.set(z*.30,height+.35,front?z:-z);
-      cam.lookAt(0,height,0);cam.updateProjectionMatrix();
+      const z=portrait?1.93:tall?4.68:3.9,stretch=Math.max(1,1/cam.aspect),slant=Math.hypot(1,.3);
+      const shot=hatShot(unit,height,z*slant,.35,stretch),far=shot.radius/slant*stretch;
+      cam.position.set(far*.30,shot.height+.35,front?far:-far);
+      cam.lookAt(0,shot.height,0);cam.updateProjectionMatrix();
       (studio??=portraitStudio())(e,cam,unit,0);
       const ctx=canvas.getContext("2d");ctx.imageSmoothingQuality="high";
       ctx.drawImage(s,(s.width-size)/2,(s.height-size)/2,size,size,0,0,canvas.width,canvas.height);
@@ -8925,16 +8971,28 @@ async function ev(s) {
     let studioTime=0;
     h.pos.set(0,0,0);h.yaw=0;
     const tall=h.job==="heavy",eye=h.heroId==="noura"?1.33:tall?1.95:1.62;
-    const size=Math.min(s.width,s.height),height=fit.portrait?eye-(tall?.22:job==="ninja"||job==="mirror"||job==="tayf"?.54:.33)+.1:tall?1.33:1.13;
-    const radius=(fit.portrait?2.35:tall?4.8:4.1)*Math.max(1,s.height/s.width);
+    const size=Math.min(s.width,s.height),height=fit.portrait?eye-(tall?.22:job==="ninja"||job==="mirror"||job==="tayf"?.54:.33)+(job==="ninja"&&h.hatted?.42:.1):tall?1.33:1.13;
+    const crowned=fit.portrait&&job==="ninja"&&h.hatted;
+    const radius=crowned?3.1:fit.portrait?2.35:tall?4.8:4.1,stretch=Math.max(1,s.height/s.width);
+    // The camera is fitted once for the hat at rest and once for the top of its equip bounce (finery.js swells it
+    // by .12), then slides between the two.
+    const bounce=.12;
+    let calm=null,peak=null,hat=null;
     cam.aspect=s.width/s.height;cam.fov=39;cam.updateProjectionMatrix();
     return {
-      refit:(id,values)=>refit(h,id,values),
+      refit(id,values){refit(h,id,values);calm=null},
       // `turn` moves the hero instead of the camera, so hats and glasses can be seen following the head.
       render(angle,dt,turn=0){
         h.yaw=turn;br(h,dt);Sr(h,0);At(h);boons.tendWares(h,studioTime+=dt,!preferences.motion);
-        cam.position.set(Math.sin(angle)*radius,height+.28,Math.cos(angle)*radius);
-        cam.lookAt(0,height,0);
+        if(!calm){
+          // Only the ninja's hat moves the camera. Without one the usual picture stays, whatever is being tried on.
+          hat=h.job==="ninja"?wornHat(h):null;
+          calm=hatShot(h,height,radius,.28,stretch);peak=hat&&h.shineT>0?hatShot(h,height,radius,.28,stretch,bounce):calm;
+        }
+        const swell=!hat||peak===calm?0:Math.max(0,hat.scale.x/hat.userData.rest.size-1)/bounce;
+        const far=(calm.radius+(peak.radius-calm.radius)*swell)*stretch,aim=calm.height+(peak.height-calm.height)*swell;
+        cam.position.set(Math.sin(angle)*far,aim+.28,Math.cos(angle)*far);
+        cam.lookAt(0,aim,0);
         (studio??=portraitStudio())(e,cam,h,0);
         ctx.drawImage(s,(s.width-size)/2,(s.height-size)/2,size,size,0,0,canvas.width,canvas.height);
       },
@@ -9163,6 +9221,7 @@ async function ev(s) {
     const resources=graphicsResources(t,a.prepared?.root);
     if(t.environment)resources.add(t.environment);
     for(const resource of resources)resource.dispose();
+    clearNinjaSpares();
   }
   function watchSurface(canvas){
     canvas.addEventListener("webglcontextlost", event=>{
@@ -9609,7 +9668,8 @@ function iv(s, e, t, n, i) {
   pin.hidden = s.viewFirst || s.inspecting || !hero.alive || s.mode !== "playing";
   if (!pin.hidden) {
     i.copy(hero.root.position);
-    i.y += hero.scale * 2.18;
+    // A hat on the ninja's larger head reaches higher. Bareheaded, the pin sits where every hero has it.
+    i.y += hero.scale * (hero.job === "ninja" && wornHat(hero) ? 2.95 : 2.18);
     i.project(e);
     pin.style.transform =
       "translate3d(" + ((i.x + 1) * innerWidth) / 2 + "px," + ((1 - i.y) * innerHeight) / 2 + "px,0)";

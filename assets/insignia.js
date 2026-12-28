@@ -3,7 +3,7 @@
 // as individual hero loadouts, relics and boss variants tint independently.
 import {
   Et as Geometry, yt as Attribute, We as Standard, ie as Color,
-  at as DoubleSide, ne as Mesh
+  at as DoubleSide, Ot as BackSide, De as Basic, ne as Mesh, hi as CanvasTexture, gt as SRGB, R as Vec
 } from "./three-runtime.js";
 
 const gold=0xfab44c, light=0xffedbf, steel=0x38405e, deep=0x17152c;
@@ -230,6 +230,7 @@ function headdress(job,{lathe,jewel,quad,sun},{covered=false,glasses=false}={}){
   sun(0,.603,.74,.201,n,tint);
 }
 function locks(job,long,look={}){
+  if(job==="ninja")return ninjaHead(long,look);
   const parts=forge(),{covered=false,glasses=false}=look;
   const {lathe,jewel,finish}=parts;
   if(customHat.has(job))headdress(job,parts,look);
@@ -243,18 +244,6 @@ function locks(job,long,look={}){
       if(!covered)for(let k=0;k<3;k++)jewel(side*(.72+.094*k),.57+k*.125,-.16*k,.108,.22-.035*k,.119,k===1?light:gold);
     }
     if(!covered)sun(0,.65,.81,.22,8,gem);
-  }
-  if(job==="ninja"){
-    if(!covered){
-      lathe(0,0,-.06,1.04,[[.41,.746,deep],[.48,.793,0x8f47bc],[.56,.801,0x371d64],[.78,.734,0x29174b],[1,.441,0x402461],[1.13,0,deep]],10);
-      jewel(0,.58,.786,.122,.146,.063,gem);
-    }
-    for(const side of [-1,1]){
-      const end=side===1?1.3:-1.02;
-      quad([0,.54,-.74],[side*.21,.4,-.78],[end,.12,-1.24],[end*.75,.35,-1.21],0x642793);
-      quad([0,.54,-.755],[end*.75,.36,-1.22],[end,.13,-1.25],[end*.85,.43,-1.18],gem);
-    }
-    if(!covered)sun(0,.57,-.93,.273,4,gem);
   }
   if(job==="mage"){
     if(!covered)lathe(0,0,0,1,[[.52,.74,cloth],[.56,1.29,gold],[.61,1.31,0x2555b6],[.7,.77,cloth],[.78,.71,0x4a92fe],[.83,.69,light],[1.2,.46,0x224ca3,-.11],[1.49,.26,cloth,-.36],[1.55,0,0x478aff,-.88]],14);
@@ -302,18 +291,19 @@ function locks(job,long,look={}){
     jewel(sign*.57,.27,.13,.045,.14,.055,gold);
     jewel(sign*.57,.13,.14,.05,.077,.05,guilds[job][1]);
   }
-  if(long||job==="samurai"||job==="ninja"){
+  if(long||job==="samurai"){
     lathe(0,0,-.71,1.25,[[-.64,0,dark,.18],[-.15,.135,dark,.08],[.18,.18,glint],[.32,.14,dark],[.4,.15,gold],[.5,0,dark]],7);
   }
   return finish();
 }
 
 function armor(job){
+  if(job==="ninja")return ninjaChest();
   const {lathe,jewel,sun,quad,finish}=forge();
   const [enamel,stone,points]=guilds[job];
   const boss=job==="boss";
   const heavy=job==="heavy"||boss;
-  const silk=job==="watar"||job==="ninja"||job==="mage"||job==="tayf";
+  const silk=job==="watar"||job==="mage"||job==="tayf";
   const scarf={lancer:0xfff6e6,watar:0xb01238,shadow:0x65269b}[job];
   if(scarf){
     const edge=job==="shadow"?0xb8a6e3:gold;
@@ -338,16 +328,6 @@ function armor(job){
     }
     sun(0,-.19,-.44,.223,8,stone);
     jewel(0,-.48,-.52,.046,.119,.049,light);
-  }
-  if(job==="ninja"){
-    lathe(0,0,0,.94,[[.02,.31,deep],[.075,.36,0x7334a2],[.12,.37,0xd287ff],[.2,.32,0x562078]],10);
-    for(const side of [-1,1]){
-      const x=side*.54,z=side>0?-.68:-.82;
-      quad([0,.17,-.23],[side*.17,.12,-.21],[x,-.09,z],[x-side*.14,-.17,z],0x7423aa);
-      quad([0,.17,-.24],[side*.17,.12,-.22],[x,-.09,z-.01],[x-side*.05,-.11,z-.01],0xc07dff);
-      jewel(x,-.108,z,.055,.09,.04,stone);
-    }
-    sun(0,.024,-.37,.19,4,stone);
   }
   // Both sides use the same chest anchor. No extra joints or animation tracks.
   for(const sign of [-1,1]){
@@ -390,7 +370,7 @@ function armor(job){
         ],4);
       }
     }
-    if(job==="mirror"||job==="tide"||job==="ninja"||boss){
+    if(job==="mirror"||job==="tide"||boss){
       const end=sign*(boss? .55:.32);
       quad([sign*.09,.17,-.13],[sign*.21,.16,-.17],[end,-.44,-.45],[end-sign*.1,-.42,-.46],enamel);
       quad([end,-.44,-.45],[end-sign*.1,-.42,-.46],[end-sign*.12,-.454,-.46],[end,-.48,-.45],gold);
@@ -530,6 +510,7 @@ export function equipInsignia(unit,job){
     const crest=unit.rig.getObjectByName("crest");
     if(crest)crest.visible=job!=="ninja"&&job!=="mage"&&!customHat.has(job);
     mount(unit.rig.getObjectByName("head"),"guild-locks","locks-"+job+long,()=>locks(job,long),unit.accent);
+    if(job==="ninja")dressNinja(unit,"locks-"+job+long);   // its contour waits for the hat, or for the first pose
   }
   if(unit.cape)mount(unit.cape,"guild-thread","thread-"+job,()=>embroidery(job),unit.accent);
 }
@@ -542,6 +523,8 @@ export function fitHeadgear(unit,look){
   const key="locks-"+job+long+(covered?"-hat":"")+(glasses?"-lens":"");
   if(!shapes.has(key))shapes.set(key,locks(job,long,{covered,glasses}));
   hair.geometry=shapes.get(key);
+  // A contour already on show follows at once. A new hero's first one waits for the pose, when its armour is on too.
+  if(job==="ninja"){dressNinja(unit,key);if(unit.ninjaLook?.contour)traceContour(unit)}
   const crest=head.getObjectByName("crest");
   if(crest)crest.visible=!covered&&job!=="ninja"&&job!=="mage"&&!customHat.has(job);
 }
@@ -580,4 +563,367 @@ export function trimWeapon(shape,style){
     mount(shape,"guild-inlay","hilt-"+style,()=>fittings(style),guilds[weapons[style]][1],true);
   }
   return shape;
+}
+
+// ---------------------------------------------------------------------------- the ninja
+// Hood, fringe, scarf, sash and star are one vertex-coloured mesh per bone, as for every other hero.
+// On top of those: one painted face plate and one dark contour for the whole figure.
+const headRatio=1.28;
+const night=0x281e42, violet=0x371d64, plum=0x4b2a86, lilac=0xc696ff, silver=0xcfcbe6, hairDark=0x1b1430, hairLit=0x3a2a63;
+const mix=(a,b,t)=>a+(b-a)*t;
+
+function tailor(){
+  const kit=forge();
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const unit=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+  // A closed blade of cloth or hair along a bent line, pointed at both ends. `out` is the way its flat side faces.
+  function strand(from,bend,to,width,thick,tint,{tip=tint,out=null,root=.7,steps=6}={}){
+    let last=null;
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,q=1-t;
+      const at=[0,1,2].map(k=>q*q*from[k]+2*q*t*bend[k]+t*t*to[k]);
+      const along=unit([0,1,2].map(k=>2*q*(bend[k]-from[k])+2*t*(to[k]-bend[k])));
+      const face=out??[at[0],0,at[2]],side=unit(cross(along,face)),up=unit(cross(side,along));
+      const size=i===0||i===steps?0:mix(root,1,Math.min(1,t*2.4))*Math.min(1,(1-t)*1.9);
+      const ring=[[side,width],[up,thick],[side,-width],[up,-thick]].map(([v,w])=>at.map((n,k)=>n+v[k]*w*size));
+      if(last)for(let k=0;k<4;k++){
+        const j=(k+1)%4,color=t>.72?tip:tint;
+        if(i>1)kit.triangle(last[k],ring[k],last[j],color);
+        if(i<steps)kit.triangle(last[j],ring[k],ring[j],color);
+      }
+      last=ring;
+    }
+  }
+  // A folded four-point star lying in the x/y plane.
+  function star(x,y,z,r,thick,turn=0){
+    const ring=[];
+    for(let k=0;k<8;k++){const a=turn+k*Math.PI/4,d=k%2?r*.34:r;ring.push([x+d*Math.sin(a),y+d*Math.cos(a),z])}
+    for(let k=0;k<8;k++){
+      const a=ring[k],b=ring[(k+1)%8],tint=k%2?silver:0x8f86bd;
+      kit.triangle(a,[x,y,z+thick],b,tint);kit.triangle(b,[x,y,z-thick],a,tint);
+    }
+    for(const d of [-1,1])kit.jewel(x,y,z+d*thick*.75,r*.2,r*.2,thick*.75,lilac);
+  }
+  return {...kit,strand,star};
+}
+const spot=(g,i)=>{const p=g.attributes.position;return Math.round(p.getX(i)*2e3)+","+Math.round(p.getY(i)*2e3)+","+Math.round(p.getZ(i)*2e3)};
+// Cloth is lit as one soft surface, while a fold sharper than the limit keeps its edge.
+// The last `facets` vertices are cut stones and stay flat.
+function soften(g,limit=.55,facets=0){
+  const n=g.attributes.normal,groups=new Map(),out=new Float32Array(n.count*3);
+  const soft=n.count-facets;
+  for(let i=soft;i<n.count;i++)out.set([n.getX(i),n.getY(i),n.getZ(i)],i*3);
+  for(let i=0;i<soft;i++){const k=spot(g,i);groups.get(k)?.push(i)??groups.set(k,[i])}
+  for(const list of groups.values())for(const i of list){
+    let x=0,y=0,z=0;
+    for(const j of list)if(n.getX(i)*n.getX(j)+n.getY(i)*n.getY(j)+n.getZ(i)*n.getZ(j)>limit){x+=n.getX(j);y+=n.getY(j);z+=n.getZ(j)}
+    const l=Math.hypot(x,y,z)||1;out.set([x/l,y/l,z/l],i*3);
+  }
+  g.setAttribute("normal",new Attribute(out,3));return g;
+}
+
+// [height, radius, shift back, half-width of the face opening in radians, colour]
+const hoodRows=[
+  [-.2,.47,-.05,1.08,violet],[-.06,.6,-.03,1.05,night],[.14,.675,-.01,1.02,violet],[.36,.7,0,1,violet],
+  [.55,.7,.01,.9,violet],[.7,.685,.03,.68,violet],[.79,.66,.042,.46,violet],[.86,.63,.045,.24,violet],[.92,.6,.04,0,violet],
+  [1.05,.475,0,0,violet],[1.17,.3,-.09,0,violet],[1.28,.13,-.2,0,violet],[1.36,0,-.32,0,violet]
+];
+function hood({quad,triangle}){
+  const n=22,shell=inset=>hoodRows.map(([y,r,shift,open])=>Array.from({length:n+1},(_,k)=>{
+    const a=open+k/n*(tau-2*open),fold=1+.018*Math.cos(a*7)*(y<.8?1:0),q=Math.max(0,r*fold-inset);
+    // The hem climbs towards the back, so the star and the scarf tails stay in view.
+    const hem=Math.max(0,.14-y)*.75*(1-Math.cos(a))/2;
+    return [q*Math.sin(a),y+hem-(y>.9?inset:0),q*1.03*Math.cos(a)+shift];
+  }));
+  const outer=shell(0),inner=shell(.05);
+  for(let i=1;i<hoodRows.length;i++){
+    const tint=hoodRows[i][4];
+    for(let k=0;k<n;k++){
+      triangle(outer[i-1][k],outer[i-1][k+1],outer[i][k],tint);
+      if(hoodRows[i][1])triangle(outer[i-1][k+1],outer[i][k+1],outer[i][k],tint);
+      triangle(inner[i-1][k+1],inner[i-1][k],inner[i][k],0x120c22);
+      if(hoodRows[i][1])triangle(inner[i][k+1],inner[i-1][k+1],inner[i][k],0x120c22);
+    }
+    if(hoodRows[i-1][3]){
+      quad(inner[i-1][0],outer[i-1][0],outer[i][0],inner[i][0],night);
+      quad(outer[i-1][n],inner[i-1][n],inner[i][n],outer[i][n],night);
+    }
+  }
+  for(let k=0;k<n;k++)quad(inner[0][k],inner[0][k+1],outer[0][k+1],outer[0][k],night);
+  // Silver piping around the opening, meeting under the forehead gem.
+  const rim=hoodRows.findIndex(r=>!r[3]);
+  for(const end of [0,n])for(let i=1;i<=rim;i++){
+    const a=outer[i-1][end],b=outer[i][end],push=p=>[p[0]*1.015,p[1],p[2]+.012],from=push(a),to=push(b),d=[to[0]-from[0],to[1]-from[1],to[2]-from[2]];
+    const w=.024,side=end?-1:1;
+    const ring=p=>[[p[0]+side*w,p[1],p[2]],[p[0],p[1],p[2]+w*1.2],[p[0]-side*w,p[1],p[2]],[p[0],p[1],p[2]-w]];
+    const low=ring(from),high=ring(to);
+    for(let k=0;k<4;k++){
+      const j=(k+1)%4,q=[low[k],low[j],high[j],high[k]];
+      if(side>0)q.reverse();
+      quad(...q,d[1]>0?silver:0x8f86bd);
+    }
+  }
+  return outer[rim][0];
+}
+const stoneVertices=8*3;
+function browGem({jewel},front){
+  jewel(0,front[1]-.035,front[2]+.02,.128,.175,.07,silver);
+  jewel(0,front[1]-.035,front[2]+.062,.088,.128,.07,lilac);
+  jewel(0,front[1]-.005,front[2]+.104,.03,.05,.036,0xf3e6ff);
+}
+// covered: a wardrobe hat takes the place of the hood. glasses: the fringe lifts clear of the lenses.
+function ninjaHead(long,{covered=false,glasses=false}={}){
+  const kit=tailor(),{strand}=kit;
+  // Fitted hair behind the face plate. It is the whole back of the head when the hood is off.
+  const cap=covered?[[-.03,.4],[.12,.525],[.4,.56],[.66,.555],[.86,.45],[.99,.26],[1.04,0]]:[[-.03,.36],[.12,.48],[.4,.5],[.7,.47],[.84,0]];
+  kit.lathe(0,0,-.07,.92,[[-.1,0,hairDark],...cap.map(([y,r],i)=>[y,r,i%2?hairDark:0x241a3f])],14);
+  const front=covered?null:hood(kit);
+  if(!covered)kit.star(0,.5,-.725,.24,.035);
+  // Two layers of pointed fringe. Every tip stops above the eyes, only the outer locks fall past them.
+  const top=covered?.66:.8,lift=glasses?.06:0;
+  const z=(x,d)=>d*Math.sqrt(Math.max(.05,1-(x/.62)**2));
+  for(const [x,tip,drop,w,layer] of [
+    [-.4,-.47,.47,.1,0],[-.24,-.33,.53,.105,0],[-.07,-.13,.52,.1,0],[.1,.05,.55,.1,0],[.26,.31,.52,.105,0],[.41,.47,.46,.1,0],
+    [-.31,-.24,.58,.08,1],[-.13,.0,.475,.085,1],[.05,.16,.57,.08,1],[.2,.4,.55,.085,1]
+  ]){
+    const deep=(covered?.5:.53)+layer*(covered?.02:.045);
+    strand([x*.72,top,z(x*.72,deep-.04)],[x,top-.09,z(x,deep+(covered?.015:.05))],[tip,drop+lift,z(tip,deep+.02)],w,.034,layer?hairLit:hairDark,{tip:layer?plum:hairLit});
+  }
+  for(const d of [-1,1]){
+    strand([d*.44,.68,.3],[d*.6,.3,.38],[d*.47,-.08-(long?.16:0),.42],.085,.045,hairDark,{tip:hairLit});
+    strand([d*.47,.6,.2],[d*.63,.24,.26],[d*.58,.04-(long?.16:0),.32],.075,.04,hairLit,{tip:plum});
+    if(covered)for(const [x,b,w] of [[.5,-.06,.13],[.34,-.14,.15],[.12,-.18,.15]])
+      strand([d*x*.9,.6,-.3],[d*x*1.12,.2,-.62+x*.4],[d*x*1.05,b-(long?.2:0),-.6+x*.45],w,.07,x===.34?hairLit:hairDark,{tip:hairLit});
+  }
+  if(front)browGem(kit,front);
+  const g=soften(kit.finish(),.25,front?3*stoneVertices:0);
+  // Only the silver setting is inked. A line around the inner stones would cover them.
+  g.userData.unlined=front?2*stoneVertices:0;
+  return g;
+}
+// plated: a forged breastplate is worn. Its emblem and pauldrons take the place of the front folds, the clasp
+// star and the light shoulder plates, and the scarf becomes a close collar above them.
+function ninjaChest(plated=false){
+  const kit=tailor(),{strand,star,lathe,jewel}=kit,wrap=0x6d2aa8,fold=0x8f45d0,shade=0x47197a;
+  // Three soft turns of the scarf, each a closed ring that leans a little.
+  const turns=plated?[[0,.215,-.01,.33,.05,shade],[-.01,.275,-.01,.335,.055,fold]]:[[0,.1,.01,.42,.085,shade],[.012,.185,.02,.41,.08,wrap],[-.01,.265,.01,.375,.07,fold]];
+  for(const [x,y,z,r,h,tint] of turns)
+    lathe(x,y,z,.96,[[-h*.7,r-.1,tint],[-h,r-.035,tint],[-h*.35,r+.03,tint],[h*.4,r+.025,tint],[h,r-.04,tint],[h*.6,r-.12,shade],[-h*.7,r-.1,shade]],18);
+  // Its front fold drops to the clasp.
+  if(!plated){
+    strand([-.3,.17,.27],[-.08,.03,.5],[.13,-.24,.375],.13,.05,wrap,{tip:fold,out:[0,.25,1]});
+    strand([.31,.19,.26],[.12,.06,.5],[-.1,-.17,.4],.11,.05,fold,{tip:wrap,out:[0,.25,1]});
+  }
+  // Twin tails stream off the back of the knot.
+  jewel(0,.17,-.42,.12,.11,.09,fold);
+  for(const d of [-1,1]){
+    strand([d*.03,.2,-.4],[d*.34,.26,-.78],[d*(d>0?.78:.62),d>0?-.08:-.3,-1.2],.17,.035,d>0?wrap:fold,{tip:lilac,out:[d*.35,1,-.25],steps:9});
+    strand([d*.03,.16,-.4],[d*.26,.02,-.7],[d*(d>0?.48:.42),-.42,-.98],.13,.03,shade,{tip:wrap,out:[d*.35,1,-.25],steps:7});
+    // Light shoulder plates, clear of the arms' swing.
+    if(!plated)lathe(d*.35,.075,0,1.12,[[-.08,0,night],[-.06,.155,night],[-.03,.17,silver],[0,.158,violet],[.075,.105,plum],[.105,0,plum]],9);
+  }
+  // Sash, knot and its two short ends.
+  lathe(0,-.4,.005,.92,[[-.075,.39,violet],[-.07,.43,violet],[-.045,.448,silver],[-.025,.445,wrap],[.05,.445,wrap],[.07,.432,silver],[.08,.39,violet],[-.075,.39,violet]],18);
+  jewel(.17,-.4,.41,.085,.085,.06,fold);
+  strand([.17,-.4,.42],[.21,-.55,.5],[.13,-.78,.44],.06,.022,wrap,{tip:lilac,out:[0,.1,1]});
+  strand([.18,-.4,.42],[.3,-.52,.46],[.31,-.7,.42],.055,.022,fold,{tip:lilac,out:[.2,.1,1]});
+  // The guild star: a clasp on the chest and the large one carried on the back.
+  if(!plated)star(.02,-.12,.45,.145,.035,.2);
+  star(0,-.21,-.45,.36,.05,.42);
+  return soften(kit.finish());
+}
+
+// A curved plate over the front of the head bone, painted once: skin, eyes, brows and the fitted mask.
+function plateShape(){
+  const across=16,up=10,position=[],uv=[],index=[];
+  for(let j=0;j<=up;j++)for(let i=0;i<=across;i++){
+    const u=i/across,v=j/up,a=(u*2-1)*1.25,chin=mix(.74,1,Math.min(1,v*2.1)**.7),r=.525*chin*(v>.8?1-(v-.8)*.25:1);
+    position.push(r*Math.sin(a),-.07+.87*v,r*.93*Math.cos(a)+.012);uv.push(u,v);
+    if(i<across&&j<up){const k=j*(across+1)+i;index.push(k,k+1,k+across+1,k+1,k+across+2,k+across+1)}
+  }
+  const g=new Geometry();
+  g.setAttribute("position",new Attribute(new Float32Array(position),3));
+  g.setAttribute("uv",new Attribute(new Float32Array(uv),2));
+  g.setIndex(index);g.computeVertexNormals();g.computeBoundingSphere();return g;
+}
+function paintFace(){
+  const canvas=globalThis.document?.createElement?.("canvas"),c=canvas?.getContext?.("2d");
+  if(!c)return null;   // simulation without a page
+  canvas.width=canvas.height=512;
+  const path=(...p)=>{c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=4)c.quadraticCurveTo(p[i],p[i+1],p[i+2],p[i+3]);c.closePath()};
+  const skin=c.createLinearGradient(0,60,0,330);
+  skin.addColorStop(0,"#a8705f");skin.addColorStop(.35,"#eeb596");skin.addColorStop(1,"#d99a80");
+  c.fillStyle=skin;c.fillRect(0,0,512,512);
+  // Shade under the hood and at the temples.
+  for(const x of [0,512]){const g=c.createRadialGradient(x,240,30,x,240,150);g.addColorStop(0,"#2a1840");g.addColorStop(1,"#2a184000");c.fillStyle=g;c.fillRect(0,0,512,512)}
+  for(const d of [-1,1]){
+    c.save();c.translate(256,0);c.scale(d,1);
+    // Drawn for one side, x grows outwards. The inner corner sits low, so the look stays fierce.
+    const eye=()=>path(26,262, 48,212,92,194, 132,180,150,212, 150,268,112,284, 60,294,26,262);
+    c.fillStyle="#8a4a55";path(22,268,60,200,96,184,150,168,164,212,156,280,112,294,56,302,22,268);c.globalAlpha=.35;c.fill();c.globalAlpha=1;
+    eye();c.fillStyle="#fbf8ff";c.fill();
+    c.save();eye();c.clip();
+    const iris=c.createLinearGradient(0,190,0,290);
+    iris.addColorStop(0,"#3d0f8a");iris.addColorStop(.42,"#a050ff");iris.addColorStop(1,"#e6c4ff");
+    c.fillStyle="#2a0a5c";c.beginPath();c.ellipse(86,238,39,50,0,0,7);c.fill();
+    c.fillStyle=iris;c.beginPath();c.ellipse(86,239,33,44,0,0,7);c.fill();
+    c.fillStyle="#1a0638";c.beginPath();c.ellipse(86,236,13,22,0,0,7);c.fill();
+    c.fillStyle="#c696ff";c.beginPath();c.ellipse(86,268,19,9,0,0,7);c.fill();
+    c.fillStyle="#1c0d3a66";c.fillRect(0,180,200,24);
+    c.restore();
+    // Highlights are placed for one light, so they are not mirrored.
+    c.fillStyle="#ffffff";c.beginPath();c.ellipse(86-d*13,220,11,14,0,0,7);c.fill();c.beginPath();c.ellipse(86+d*13,257,5,6,0,0,7);c.fill();
+    // Upper lash with an outer flick, a thin lower lid, then the angled brow.
+    c.fillStyle="#130a26";
+    path(16,268, 40,204,92,184, 140,168,176,186, 162,192,160,204, 140,196,94,207, 54,218,28,262);c.fill();
+    path(148,214,172,206,182,192,176,224,152,238);c.fill();
+    c.strokeStyle="#3a1c3f";c.lineWidth=5;c.lineCap="round";c.beginPath();c.moveTo(52,284);c.quadraticCurveTo(96,298,138,270);c.stroke();
+    c.fillStyle="#1b1230";path(18,212, 70,164,160,136, 172,138,166,150, 84,180,26,226);c.fill();
+    c.restore();
+  }
+  // Fitted mask: a peak over the nose, falling to the jaw line.
+  const mask=()=>{c.beginPath();c.moveTo(0,292);c.quadraticCurveTo(120,330,214,300);c.quadraticCurveTo(240,268,256,264);c.quadraticCurveTo(272,268,298,300);c.quadraticCurveTo(392,330,512,292);c.lineTo(512,512);c.lineTo(0,512);c.closePath()};
+  const cloth=c.createLinearGradient(0,270,0,512);
+  cloth.addColorStop(0,"#7d42bd");cloth.addColorStop(.4,"#55278f");cloth.addColorStop(1,"#28124c");
+  mask();c.fillStyle=cloth;c.fill();
+  c.save();mask();c.clip();
+  c.fillStyle="#2b134f55";path(256,276,300,330,276,512,268,512,262,512,276,400,256,276);c.fill();
+  c.lineCap="round";
+  for(const d of [-1,1])for(const [y,bend,w] of [[350,30,7],[396,38,6],[438,30,5]]){
+    c.strokeStyle="#2f155a99";c.lineWidth=w;c.beginPath();c.moveTo(256+d*52,y+8);c.quadraticCurveTo(256+d*130,y+bend,256+d*230,y-22);c.stroke();
+    c.strokeStyle="#a56be255";c.lineWidth=2.5;c.beginPath();c.moveTo(256+d*56,y+14);c.quadraticCurveTo(256+d*130,y+bend+7,256+d*230,y-15);c.stroke();
+  }
+  c.restore();
+  c.lineWidth=7;c.strokeStyle="#1e0d3a";mask();c.stroke();
+  const map=new CanvasTexture(canvas);map.colorSpace=SRGB;map.anisotropy=4;return map;
+}
+// One inverted hull for the figure. Hood and scarf vertices are bound to their own bone inside the body's
+// skeleton, so the hull follows head, chest and torso in a single draw.
+const contourWidth={head:.017,chest:.018,body:.016};
+function contourShape(body,parts){
+  const position=[],joints=[],weights=[],p=new Vec();
+  const skinI=body.geometry.attributes.skinIndex,skinW=body.geometry.attributes.skinWeight;
+  const hull=(g,width,write)=>{
+    const from=g.attributes.position,n=g.attributes.normal,sums=new Map(),count=(g.index?.count??from.count)-(g.userData.unlined||0);
+    for(let i=0;i<from.count;i++){
+      const k=spot(g,i),sum=sums.get(k)??[0,0,0];
+      sum[0]+=n.getX(i);sum[1]+=n.getY(i);sum[2]+=n.getZ(i);sums.set(k,sum);
+    }
+    for(let i=0;i<count;i++){
+      const at=g.index?g.index.getX(i):i,[x,y,z]=sums.get(spot(g,at)),l=(Math.hypot(x,y,z)||1)/width;
+      write(p.set(from.getX(at)+x/l,from.getY(at)+y/l,from.getZ(at)+z/l),at);
+    }
+  };
+  hull(body.geometry,contourWidth.body,(v,i)=>{
+    position.push(v.x,v.y,v.z);joints.push(skinI.getX(i),skinI.getY(i),skinI.getZ(i),skinI.getW(i));weights.push(skinW.getX(i),skinW.getY(i),skinW.getZ(i),skinW.getW(i));
+  });
+  for(const [bone,g] of parts){
+    const joint=body.skeleton.bones.findIndex(b=>b.name===bone);if(joint<0)continue;
+    const toBind=body.skeleton.boneInverses[joint].clone().multiply(body.bindMatrix).invert();
+    hull(g,contourWidth[bone],v=>{v.applyMatrix4(toBind);position.push(v.x,v.y,v.z);joints.push(joint,0,0,0);weights.push(1,0,0,0)});
+  }
+  const out=new Geometry();
+  out.setAttribute("position",new Attribute(new Float32Array(position),3));
+  out.setAttribute("skinIndex",new Attribute(new Uint16Array(joints),4));
+  out.setAttribute("skinWeight",new Attribute(new Float32Array(weights),4));
+  out.computeBoundingSphere();return out;
+}
+// The contour already draws the silhouette. The edge light on top of it would bleach these soft dark surfaces.
+const plainPatch=()=>{};plainPatch.edge=true;plainPatch.aim=()=>{};
+const inked=material=>{material.onBeforeCompile=plainPatch;material.roughness=.82;material.metalness=.04};
+// The plate, its texture and the hulls are shared by the ninjas on screen. The wardrobe closes one preview before it
+// opens the next, so the last few that nobody wears stay ready. Older ones are freed.
+const lent=new Map(),sparesKept=6;
+function borrow(key,make){
+  const kept=lent.get(key)??{item:make(),users:0};
+  kept.users++;lent.set(key,kept);return kept.item;
+}
+function giveBack(key){
+  const kept=lent.get(key);
+  if(!kept||--kept.users)return;
+  lent.delete(key);lent.set(key,kept);   // the newest spare goes last
+  clearNinjaSpares(sparesKept);
+}
+export const ninjaSpares=()=>[...lent].filter(([,{users}])=>!users).map(([key])=>key);
+// Frees the oldest spares beyond `keep`. Without a number all of them go, as when the drawing surface is lost.
+export function clearNinjaSpares(keep=0){
+  const spares=ninjaSpares();
+  for(const key of spares.slice(0,Math.max(0,spares.length-keep))){lent.get(key).item?.dispose();lent.delete(key)}
+}
+export const ninjaLoans=()=>[...lent].filter(([,{users}])=>users).map(([key,{users}])=>[key,users]);
+function dressNinja(unit,key){
+  if(!globalThis.document)return;   // the party server poses heroes but never draws them, nor hands them back
+  const head=unit.rig.getObjectByName("head"),chest=unit.rig.getObjectByName("chest"),hair=head?.getObjectByName("guild-locks");
+  let body=null,skull=null;
+  unit.rig.traverse(part=>{if(part.isSkinnedMesh){if(/_Body$/.test(part.name))body=part;if(/_Head$/.test(part.name))skull=part}});
+  if(!hair||!body)return;
+  hair.castShadow=true;
+  for(const part of [hair,chest.getObjectByName("guild-collar")])inked(part.material);
+  let look=unit.ninjaLook;
+  if(!look){
+    const map=borrow("face-paint",paintFace);
+    const face=new Mesh(borrow("face-plate",plateShape),new Standard({map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.34,roughness:.85}));
+    if(!map)face.material.color.set(0x55278f),face.material.emissive.set(0);
+    inked(face.material);face.name="ninja-face";head.add(face);
+    // Listed with the body's materials, so a hit lights the painted face as it did the skull underneath.
+    Object.assign(face.material.userData,{owned:true,face:true,baseEm:face.material.emissive.clone(),baseEmI:face.material.emissiveIntensity});
+    unit.mats.push(face.material);
+    look=unit.ninjaLook={head,chest,stale:true,skull,body,face,contour:null,hair:"",key:"",plated:false};
+    if(skull)skull.visible=false;
+    head.scale.setScalar(headRatio);
+  }
+  look.hair="contour-"+unit.heroId+"-"+key;look.stale=true;
+}
+// Armour comes and goes at any time, so the chest bone itself is asked, once per pose.
+function wearsPlate(chest){
+  for(const part of chest.children)if(part.name==="gear-1")return true;
+  return false;
+}
+function fitChest(unit){
+  const look=unit.ninjaLook,plated=wearsPlate(look.chest);
+  if(plated===look.plated)return;
+  look.plated=plated;
+  const key=plated?"collar-ninja-plated":"collar-ninja";
+  if(!shapes.has(key))shapes.set(key,ninjaChest(plated));
+  look.chest.getObjectByName("guild-collar").geometry=shapes.get(key);
+  look.stale=true;
+}
+// Cut the contour once the outfit is settled: a new hero gets its hat and armour right after its hood.
+function traceContour(unit){
+  const look=unit.ninjaLook;
+  if(!look)return;
+  fitChest(unit);
+  if(!look.stale)return;
+  look.stale=false;
+  const next=look.hair+(look.plated?"-plated":"");
+  if(look.key===next)return;
+  const {body,head,chest}=look,part=(bone,name)=>bone.getObjectByName(name).geometry;
+  const hull=borrow(next,()=>contourShape(body,[["head",part(head,"guild-locks")],["chest",part(chest,"guild-collar")]]));
+  if(look.contour)look.contour.geometry=hull;
+  else{
+    // The copy shares the live skeleton. `cpuDisplay` keeps it out of cloned reflections of the hero.
+    const contour=look.contour=body.clone(false);
+    contour.geometry=hull;
+    contour.name="ninja-contour";contour.castShadow=contour.receiveShadow=false;contour.frustumCulled=false;contour.userData={cpuDisplay:true};
+    contour.material=new Basic({color:0x0d0719,side:BackSide});contour.material.userData.owned=true;
+    body.parent.add(contour);
+  }
+  if(look.key)giveBack(look.key);
+  look.key=next;
+}
+// Around the animation step: clips own the head bone's scale, so it is handed back at 1 and enlarged afterwards.
+// Every hero is posed before it is drawn, so a ninja that never visited the wardrobe gets its contour here.
+export function ninjaPose(unit,after){
+  if(!unit.ninjaLook)return;
+  unit.ninjaLook.head.scale.setScalar(after?headRatio:1);
+  if(after)traceContour(unit);
+}
+// Another hero takes over this rig, or the unit leaves for good.
+export function undressNinja(unit){
+  const look=unit.ninjaLook;if(!look)return;
+  unit.ninjaLook=null;
+  look.head.scale.setScalar(1);if(look.skull)look.skull.visible=true;
+  const listed=unit.mats.indexOf(look.face.material);if(listed>=0)unit.mats.splice(listed,1);
+  for(const part of [look.face,look.contour])if(part){part.removeFromParent();part.material.dispose()}
+  for(const key of ["face-plate","face-paint",look.key])if(key)giveBack(key);
 }
