@@ -20,3 +20,7 @@ qa-screenshots/
 *.aab
 *.apk
 android/app/build/
+
+# Local code graph (graphify), rebuilt on each machine.
+graphify-out/
+.graphify/

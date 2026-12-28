@@ -187,9 +187,9 @@ test("automated pages start on the menu and can still ask for the guide",()=>{
  for(const t of ["debug=1","shot=boss"])assert.equal(wantsGuide(q(t),g),false);
  assert.equal(wantsGuide(q(""),g,true),false);assert.equal(wantsGuide(q("guide=1&debug=1"),g,true),true);
 });
-test("release 1.4.0 ships every new file",async()=>{
+test("release 1.4.1 ships every new file",async()=>{
  const [sw,gradle,html]=await Promise.all(["sw.js","android/build.gradle","index.html"].map(source));
- assert.equal(version,"1.4.0");assert.match(gradle,/versionCode 9\b/);assert.match(sw,/PREFIX \+ "141"/);
+ assert.equal(version,"1.4.1");assert.match(gradle,/versionCode 10\b/);assert.match(sw,/PREFIX \+ "141"/);
  for(const f of ["home-board.js","guide.js","home.css","sun.js","music.js","seats.js"])assert.ok(sw.includes('"./assets/'+f+'"'),f);
  assert.match(html,/id="home-board"/);assert.match(html,/assets\/home\.css/);
 });

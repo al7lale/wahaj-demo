@@ -206,32 +206,41 @@ export function setupRooms(game, api, startUi, unlock) {
   const botOnly = en ? "AI bot only — not controllable until unlocked" : "للبوت فقط — غير قابل للتحكم حتى تفتحه";
   const lockName = (job) => classes[job].name + " · " + botOnly;
   const words = { lead: en ? "YOUR HERO" : "بطلك", ally: en ? "ALLY" : "حليف", bot: en ? "🔒 AI only" : "🔒 للبوت فقط" };
+  const change = en ? "Change hero" : "تغيير البطل";
   // Two steps in one window: the red hero the player moves, then the green allies.
-  let step = "lead";
+  // `cleared`: the player took the red hero back and has not chosen the next one. The game itself keeps the last hero.
+  let step = "lead", cleared = false;
   const tag = (parent, cls, text) => { const e = document.createElement("small"); e.className = cls; e.textContent = text; parent.append(e); return e; };
   function goStep(next) {
-    step = next;
+    // Without a red hero there is only one thing to choose.
+    step = cleared ? "lead" : next;
     drawParty();
     get("pick-grid").scrollTop = 0;
+  }
+  // Back to the first step. The allies stay.
+  function clearLead() {
+    cleared = true;
+    goStep("lead");
   }
   function pickLead(job) {
     if (locked(job)) return game.showLock(job);
     game.chooseHero(job);
     fitAllies();
+    cleared = false;
     goStep("ally");
   }
   // The hero the player moves is never an ally as well.
   function fitAllies() {
-    chosen = chosen.length ? chosen.filter(ally => ally !== game.discipline) : savedAllies();
+    chosen = chosen.length || cleared ? chosen.filter(ally => ally !== game.discipline) : savedAllies();
   }
   // A hero bought from this window becomes the red one at once, so the whole window is drawn again.
   game.onBought = () => {
     if (!picker.open) return;
     fitAllies();
+    cleared = false;
     drawParty();
   };
   function pickAlly(job) {
-    if (job === game.discipline) return;
     const i = chosen.indexOf(job);
     if (i >= 0) chosen.splice(i,1);
     else if (chosen.length < 3) chosen.push(job);
@@ -254,20 +263,31 @@ export function setupRooms(game, api, startUi, unlock) {
     note.hidden = !lines.length;
     note.classList.toggle("alone", alone);
     if (note.textContent !== lines.join("")) note.replaceChildren(...lines.map(text => Object.assign(document.createElement("span"), {textContent: text})));
-    const leading = step === "lead", lead = game.discipline;
+    const leading = step === "lead", lead = cleared ? null : game.discipline;
     picker.dataset.step = step;
     get("pick-step").textContent = leading ? "1" : "2";
     get("pick-title").textContent = leading ? (en ? "Pick your hero" : "اختر بطلك") : (en ? "Pick your allies" : "اختر حلفاءك");
     get("pick-count").textContent = chosen.length + "/3";
     get("pick-count").setAttribute("aria-label", chosen.length ? partyLabel() : (en ? "1–3 bots" : "١–٣ رفاق"));
-    get("pick-go").disabled = !chosen.length;
+    get("pick-go").disabled = !lead || !chosen.length;
+    get("pick-next").disabled = !lead;
     get("pick-next").hidden = !leading;
     get("pick-random").hidden = leading;
     const mine = document.createElement("button");
-    mine.type = "button"; mine.className = "slot lead"; mine.dataset.hero = lead;
-    mine.append(heroFace(lead)); tag(mine,"role",words.lead); mine.append(classes[lead].name);
-    mine.setAttribute("aria-label", words.lead + " · " + classes[lead].name);
-    mine.onclick = () => goStep("lead");
+    mine.type = "button"; mine.className = "slot lead" + (lead ? "" : " empty");
+    if (lead) {
+      mine.dataset.hero = lead;
+      mine.append(heroFace(lead)); tag(mine,"role",words.lead); mine.append(classes[lead].name);
+      mine.insertAdjacentHTML("beforeend",'<b class="drop" aria-hidden="true">×</b>');
+      mine.setAttribute("aria-label", words.lead + " · " + classes[lead].name + " · " + change);
+      mine.onclick = clearLead;
+    } else {
+      mine.textContent = "＋"; tag(mine,"role",words.lead);
+      mine.setAttribute("aria-label", en ? "Pick your hero" : "اختر بطلك");
+      mine.onclick = () => goStep("lead");
+    }
+    // The four pills are drawn anew. A keyboard player stays on the place they were on.
+    const held = [...get("pick-slots").children].indexOf(document.activeElement);
     get("pick-slots").replaceChildren(mine, ...[0,1,2].map(i=>{
       const slot = document.createElement("button"), job = chosen[i];
       slot.type = "button"; slot.className = "slot ally" + (job ? "" : " empty");
@@ -284,13 +304,14 @@ export function setupRooms(game, api, startUi, unlock) {
       slot.onclick = () => { chosen.splice(i,1); goStep("ally"); };
       return slot;
     }));
+    if (held >= 0) get("pick-slots").children[held].focus({ preventScroll: true });
     for(const card of get("pick-grid").children){
       const job = card.dataset.hero, i = chosen.indexOf(job), red = job === lead, shut = locked(job);
       card.className = (red ? "lead" : i >= 0 ? "ally" : "") + (shut ? leading ? " shut" : " bot-only" : "");
       card.setAttribute("aria-pressed", String(i >= 0));
       if (red) card.setAttribute("aria-current","true"); else card.removeAttribute("aria-current");
       card.dataset.order = !red && i >= 0 ? String(i+1) : "";
-      card.disabled = !leading && (red || i < 0 && chosen.length === 3);
+      card.disabled = !leading && !red && i < 0 && chosen.length === 3;
       card.querySelectorAll("small").forEach(e => e.remove());
       if (red || i >= 0) tag(card,"role", red ? words.lead : words.ally);
       if (shut && leading) {
@@ -300,7 +321,8 @@ export function setupRooms(game, api, startUi, unlock) {
       } else if (shut) {
         tag(card,"bot-lock",words.bot);
         card.setAttribute("aria-label", lockName(job));
-      } else card.removeAttribute("aria-label");
+      } else if (red) card.setAttribute("aria-label", words.lead + " · " + classes[job].name + " · " + change);
+      else card.removeAttribute("aria-label");
       card.title = shut ? leading ? unlockPlan(game,job).text : lockName(job) : classes[job].name;
     }
   }
@@ -314,6 +336,7 @@ export function setupRooms(game, api, startUi, unlock) {
     if (session || game.party || picker.open) return;
     selectedRoute=route;
     if (locked(game.discipline)) game.chooseHero("warrior");
+    cleared = false;
     chosen = savedAllies();
     picker.dir = en ? "ltr" : "rtl";
     label("pick-back","back",en?"Back":"رجوع");
@@ -326,7 +349,8 @@ export function setupRooms(game, api, startUi, unlock) {
       const card = document.createElement("button");
       card.type = "button"; card.dataset.hero = job;
       card.append(heroFace(job),classes[job].name);
-      card.onclick = () => step === "lead" ? pickLead(job) : pickAlly(job);
+      // On both steps the red card takes the red hero back, like the × beside its name.
+      card.onclick = () => !cleared && job === game.discipline ? clearLead() : step === "lead" ? pickLead(job) : pickAlly(job);
       return card;
     }));
     picker.showModal();
@@ -341,7 +365,7 @@ export function setupRooms(game, api, startUi, unlock) {
     drawParty();
   };
   get("pick-go").onclick = () => game.beforeBattle(()=>{
-    if (session || game.party || !chosen.length || chosen.length > 3 || !picker.open || locked(game.discipline)) return;
+    if (session || game.party || cleared || !chosen.length || chosen.length > 3 || !picker.open || locked(game.discipline)) return;
     const team = [game.discipline,...chosen];
     try { localStorage.setItem(selectionKey(), JSON.stringify(chosen)); } catch {}
     picker.close();

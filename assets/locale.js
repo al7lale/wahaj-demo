@@ -1,4 +1,5 @@
 // Local presentation only. Never translate player-supplied names or wire identifiers.
+import {aliasIn} from "./guest-save.js";
 let en=false;
 if(typeof document!=="undefined"){
   let lang;
@@ -66,8 +67,8 @@ Object.assign(phrases,{
 "كمين الجناحين":"Twin flank","جدار الحماية":"Shield wall","قطع طريق الهروب":"Cut off retreat","تبادل النيران":"Crossfire","اندفاع مزدوج":"Twin rush","حصار النخبة":"Elite siege","عافية كاملة":"Full health",
 "إغلاق":"Close","وضع الكاميرا":"Camera mode","من جديد":"Restart","الرئيسية":"Home","🎓 درس سريع":"🎓 Quick Lesson","إعدادات الكاميرا":"Camera settings","فائقة":"Ultra"
 });
-// Only the built-in hero names are localized; a typed name is always shown as entered.
-export const heroLabel=name=>en&&(name==="راشد"||name==="نورة")?phrases[name]:name;
+// Only the built-in hero names and the drawn guest names are localized. A name known to be typed is shown as entered.
+export const heroLabel=(name,typed=false)=>typed?name:en&&(name==="راشد"||name==="نورة")?phrases[name]:aliasIn(name,en);
 // The HUD asks for the same few labels on every frame. Each is worked out once; the list starts over when it is full.
 const known=new Map();
 export function tr(value){
