@@ -595,7 +595,7 @@ function p_() {
   return ((i.colorSpace = gt), (i.wrapS = i.wrapT = Ei), i.repeat.set(6, 6), i);
 }
 // Reuse the game renderer and the live skeleton in a small, separately lit portrait scene.
-function portraitStudio() {
+export function portraitStudio() {
   const studio = new M0(),
     exposure = rigFor("gold").exposure,
     back = document.createElement("canvas");
@@ -640,12 +640,15 @@ function portraitStudio() {
   }
   const glyph = new ne(new _n(1.7, 1.72, 80), trim);
   studio.add(glyph);
-  return (renderer, camera, hero, clock) => {
+  const draw = (renderer, camera, hero, clock) => {
     const parent = hero.root.parent;
+    // The studio prints its own contact shadow, so the hero's dark disc rests while it draws.
+    const grounded = hero.blob?.visible;
     trim.color.copy(hero.accent);
     glyph.position.set(-0.75, 1, -1.8);
     glyph.quaternion.copy(camera.quaternion);
     hero.marker.visible = false;
+    if (hero.blob) hero.blob.visible = false;
     hero.root.rotation.y = preferences.motion ? 0.04 + 0.62 * Math.sin(clock * 0.85) : 0.04;
     contact.scale.setScalar((hero.radius || 0.46) * 3.1);
     studio.add(hero.root);
@@ -657,9 +660,18 @@ function portraitStudio() {
       renderer.toneMappingExposure = outside;
       parent.add(hero.root);
       hero.marker.visible = true;
+      if (hero.blob) hero.blob.visible = grounded;
       hero.root.rotation.y = hero.yaw;
     }
   };
+  // The studio is a scene of its own, so nothing else frees what the drawing surface holds for it.
+  draw.dispose = () => {
+    const resources = graphicsResources(studio);
+    for (const map of [studio.environment, studio.background]) if (map) resources.add(map);
+    studio.environment = studio.background = null;
+    for (const resource of resources) resource.dispose();
+  };
+  return draw;
 }
 const chosenExposure = () => Math.max(.75,Math.min(1.6,Number(preferences.exposure)/100||1));
 const tau2 = Math.PI * 2;
@@ -1740,7 +1752,7 @@ function Sx(s, e, t, n) {
 }
 // Silhouette light by allegiance. Applied to every lit part, gear included.
 const edgeRole = { player: 0xfff0cf, control: 0xffd48a, ally: 0x55b0ff, enemy: 0xff9a52, boss: 0xff4034 };
-function rimLight(unit) {
+export function rimLight(unit) {
   if (!unit?.rim) return;
   unit.root.traverse((part) => {
     if (part.isMesh) for (const material of [part.material].flat()) edgeLight(material, unit.rim, unit.shadow && (/Eyes/.test(part.name) ? { ...unit.shadow, amount: still } : unit.shadow));
@@ -8907,7 +8919,7 @@ async function ev(s) {
     const unit=partyAPI(a).hero(job,I),cam=n.clone();
     try{
       dress(unit,id);
-      adorn(unit,a.account.state);boons.dressWares(unit,wearOf(a.account.state));
+      adorn(unit,a.account.state);boons.dressWares(unit,wearOf(a.account.state));rimLight(unit);
       unit.pos.set(0,0,0);unit.yaw=0;
       br(unit,.015);Sr(unit,0);At(unit);boons.tendWares(unit,2.4);
       const size=Math.min(s.width,s.height);
@@ -8925,7 +8937,7 @@ async function ev(s) {
   // `fit` tries on a costume or one accessory: {suit,finishing,portrait}. A portrait frames the face.
   a.gearStudio=(canvas,parts,job=a.discipline,wear=wearOf(a.account.state),fit={})=>{
     const h=partyAPI(a).hero(job,I),cam=n.clone(),ctx=canvas.getContext("2d");
-    dress(h,fit.suit??a.account.equipped(job,a.progress));adorn(h,a.account.state,fit.finishing,!!fit.finishing);boons.dressWares(h,wear);attach(h,parts);
+    dress(h,fit.suit??a.account.equipped(job,a.progress));adorn(h,a.account.state,fit.finishing,!!fit.finishing);boons.dressWares(h,wear);attach(h,parts);rimLight(h);
     let studioTime=0;
     h.pos.set(0,0,0);h.yaw=0;
     const tall=h.job==="heavy",eye=h.heroId==="noura"?1.33:tall?1.95:1.62;
@@ -9105,6 +9117,7 @@ async function ev(s) {
       adorn(standIn,a.account.state);
       boons.dressWares(standIn,wearOf(a.account.state));
       applyGear(a,standIn);
+      rimLight(standIn);
       standIn.pos.set(0,0,0);
       standIn.yaw=sn;
       standIn.root.visible=true;
@@ -9167,6 +9180,9 @@ async function ev(s) {
     const resources=graphicsResources(t,a.prepared?.root);
     if(t.environment)resources.add(t.environment);
     for(const resource of resources)resource.dispose();
+    // The portrait studio is built again the next time it is needed.
+    studio?.dispose();
+    studio=undefined;
   }
   function watchSurface(canvas){
     canvas.addEventListener("webglcontextlost", event=>{
@@ -9199,7 +9215,6 @@ async function ev(s) {
     o.surface=canvas;
     drawCharacters.attach(next);
     view.attach(next);
-    studio=undefined;
     warmedShadows=undefined;fixedSide=0;
     old.dispose();
     old.forceContextLoss();

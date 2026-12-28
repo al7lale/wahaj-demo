@@ -10,12 +10,14 @@ import {catalog,madeOf} from "../assets/finery.js";
 import {kingdoms,mantle} from "../assets/realms.js";
 import {crown} from "../assets/duels.js";
 import {bonds} from "../assets/shadow.js";
+import {portraitStudio,partyAPI,rimLight} from "../assets/game.js";
+import {attach} from "../assets/regalia.js";
 import {rh as ACES,We as Standard,De as Basic,M0 as Scene,ie as Color} from "../assets/three-runtime.js";
 
 // The stamp is painted on a canvas. Only the calls are needed here, not the pixels.
 let canvases=0;
 const stops=[];
-globalThis.document??={createElement:()=>{canvases++;return {getContext:()=>({fillRect(){},createRadialGradient:()=>({addColorStop:(at,color)=>stops.push([at,color])})})}}};
+globalThis.document??={createElement:()=>{canvases++;return {getContext:()=>({fillRect(){},createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop:(at,color)=>stops.push([at,color])})})}}};
 const read=file=>readFile(new URL("../"+file,import.meta.url),"utf8");
 const parts=unit=>{const list=[];unit.root.traverse(m=>{if(m.isMesh)for(const x of [m.material].flat())if(x.isMeshStandardMaterial)list.push([m.name,x])});return list};
 const within=(v,[lo,hi],label)=>assert.ok(v>=lo&&v<=hi,label+" "+v);
@@ -144,5 +146,50 @@ test("contact shadows leave with their owner and cost nothing new",()=>{
  assert.match(stops[0][1],/f0$/);assert.match(stops.at(-1)[1],/00$/,"soft to nothing");
 });
 test("the new file works offline",async()=>{
- const worker=await read("sw.js");assert.ok(worker.includes('"./assets/surfaces.js"'));assert.ok(Number(worker.match(/PREFIX \+ "(\d+)"/)[1])>140);
+ const worker=await read("sw.js");assert.ok(worker.includes('"./assets/surfaces.js"'));assert.ok(Number(worker.match(/PREFIX \+ "(\d+)"/)[1])>=142,"returning players never mix the old cache with the new files");
+});
+// A renderer that only notes what it was asked to draw.
+const camera=()=>new Scene();
+test("the portrait studio prints one contact shadow and gives the hero back as it was",()=>{
+ saved.clear();const hero=run().active(),draw=portraitStudio(),home=hero.root.parent;let seen=0;
+ const renderer={toneMappingExposure:.7,render(scene){seen++;assert.equal(hero.root.parent,scene);assert.equal(hero.blob.visible,false,"the hero's own disc rests");assert.ok(scene.getObjectByName("studio-contact").visible)}};
+ for(const before of [true,false]){hero.blob.visible=before;draw(renderer,camera(),hero,0);assert.equal(hero.blob.visible,before);assert.equal(hero.root.parent,home)}
+ hero.blob.visible=true;
+ assert.throws(()=>draw({render(){assert.equal(hero.blob.visible,false);throw new Error("lost")}},camera(),hero,0),/lost/);
+ assert.equal(hero.blob.visible,true,"also after a failed frame");assert.equal(hero.root.parent,home);assert.equal(seen,2);
+ const {blob}=hero;hero.blob=undefined;draw({render(){}},camera(),hero,0);hero.blob=blob;
+});
+test("a lost drawing surface frees the portrait studio and its reflections",async()=>{
+ saved.clear();const hero=run().active();
+ for(let round=0;round<3;round++){
+  const draw=portraitStudio(),freed=new Set();let scene;
+  draw({render(s){scene=s}},camera(),hero,0);
+  const own=[scene.environment,scene.background];
+  scene.traverse(m=>{if(m.isMesh)own.push(m.geometry,m.material)});
+  assert.ok(scene.environment?.isTexture&&own.length>10);
+  for(const r of own)r.addEventListener("dispose",()=>freed.add(r));
+  draw.dispose();
+  for(const r of own)assert.ok(freed.has(r),r.type+" is freed");
+  assert.equal(scene.environment,null);assert.equal(scene.background,null);
+ }
+ const game=await read("assets/game.js"),from=game.indexOf("function releaseGraphics(){"),body=game.slice(from,game.indexOf("function watchSurface(",from));
+ assert.match(body,/studio\?\.dispose\(\);\s*studio=undefined;/);
+ assert.equal(game.match(/portraitStudio\(\)/g).length-1,game.match(/studio ?\?\?= ?portraitStudio\(\)/g).length,"always built on demand");
+});
+test("equipment in the previews takes the hero's rim colour",async()=>{
+ saved.clear();const g=run(),hero=partyAPI(g).hero("warrior",g.lib);
+ attach(hero,[0,1,2,3,4].map(slot=>({slot,rank:2,level:1,set:0})));
+ const shaders=hero.gearMeshes.map(({material})=>{const shader={uniforms:{},vertexShader:"",fragmentShader:""};material.onBeforeCompile(shader);return shader});
+ assert.ok(shaders.length>=5);for(const s of shaders)assert.notEqual(s.uniforms.wahajRole,hero.rim,"loose until worn");
+ rimLight(hero);for(const s of shaders)assert.equal(s.uniforms.wahajRole,hero.rim);
+ // Each preview binds the colour after the last piece is on and before the first picture.
+ const game=await read("assets/game.js");
+ for(const [start,last,bind,first] of [
+  ["a.previewOutfit=(","boons.dressWares(unit","rimLight(unit)","portraitStudio()"],
+  ["a.gearStudio=(","attach(h,parts)","rimLight(h)","return {"],
+  ["function renderPreview(dt){","applyGear(a,standIn)","rimLight(standIn)","view.render("],
+ ]){
+  const code=game.slice(game.indexOf(start)),at=[last,bind,first].map(x=>code.indexOf(x));
+  assert.ok(at[0]>0&&at[0]<at[1]&&at[1]<at[2],start+" "+at);
+ }
 });
