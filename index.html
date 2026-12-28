@@ -1,36 +1,140 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
+    <script>if(location.hostname==="appassets.androidplatform.net")document.documentElement.classList.add("lightapp")</script>
+    <style>.lightapp #create-room,.lightapp #join-form,.lightapp:not(.friends) #coop-open,.lightapp #room-network,.lightapp #begin-room + p,.lightapp:not(.friends) #pick-friends{display:none!important}</style>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#1a100e" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#080d16" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="وهج" />
     <meta name="description" content="وهج — دائرة بلا نهاية. اهزم الزعيم فينضم إليك." />
-    <title>وهج — دائرة بلا نهاية</title>
-    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <title>وهج</title>
+    <link rel="icon" href="./icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/wahaj-stability-v1.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Bvnx6QnO.css">
-    <link rel="stylesheet" href="./assets/wahaj-visual-v1.css">
+    <script type="module" crossorigin src="./assets/entry.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Bvnx6QnO.css" />
+    <link rel="stylesheet" href="./assets/wahaj-visual-v1.css" />
+    <link rel="stylesheet" href="./assets/embers.css" />
+    <link rel="stylesheet" href="./assets/view.css" />
+    <link rel="stylesheet" href="./assets/dawn-scenes.css" />
+    <link rel="stylesheet" href="./assets/bazaar.css" />
+    <link rel="stylesheet" href="./assets/hud.css" />
+    <link rel="stylesheet" href="./assets/market.css" />
+    <link rel="stylesheet" href="./assets/cards.css" />
+    <link rel="stylesheet" href="./assets/gear.css" />
+    <link rel="stylesheet" href="./assets/treasure.css" />
+    <link rel="stylesheet" href="./assets/story.css" />
+    <link rel="stylesheet" href="./assets/menu.css" />
+    <link rel="stylesheet" href="./assets/home.css" />
+    <link rel="stylesheet" href="./assets/hype.css" />
+    <link rel="stylesheet" href="./assets/picker.css" />
+    <link rel="stylesheet" href="./assets/guardian.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
+    <dialog id="language-welcome" aria-labelledby="pick-language-heading">
+      <div class="dawn-sigil" aria-hidden="true">✦</div>
+      <b dir="ltr">Wahj</b>
+      <h2 id="pick-language-heading">اختر لغتك <span lang="en">Choose your language</span></h2>
+      <div class="language-choices">
+        <button type="button" lang="ar" data-language="ar">العربية</button>
+        <button type="button" lang="en" data-language="en">English</button>
+      </div>
+      <label><input type="checkbox" id="language-hide"><span>عدم الإظهار مرة أخرى <small lang="en">Don’t show again</small></span></label>
+    </dialog>
+    <dialog id="chests" class="forge-panel" aria-labelledby="chest-title">
+      <header><strong id="chest-title"></strong><button id="chest-equip"></button><button id="chest-close" aria-label="إغلاق">×</button></header>
+      <strong id="guarantee"></strong><div id="coffers"></div>
+    </dialog>
+    <dialog id="power-hub" class="forge-panel route-panel"></dialog>
+    <dialog id="tier-chests" class="forge-panel" aria-labelledby="pick-heading"></dialog>
+    <dialog id="podium" class="forge-panel route-panel" aria-labelledby="podium-heading"></dialog>
+    <dialog id="round-loot" class="forge-panel route-panel"></dialog>
+    <dialog id="armory" class="forge-panel" aria-labelledby="kit-wallet">
+      <header><select id="kit-hero" aria-label="البطل"></select><strong id="kit-wallet"></strong><button id="kit-close" aria-label="إغلاق">×</button></header>
+      <section id="kit-body">
+        <div id="kit-model"><canvas id="kit-view" width="420" height="420"></canvas><button id="kit-turn">↻</button><div id="kit-slots"></div></div>
+        <div id="kit-bag"><nav id="kit-tabs"></nav><div id="kit-items"></div></div><div id="kit-info" role="status"></div>
+      </section>
+      <footer id="kit-actions"></footer>
+    </dialog>
+    <dialog id="bot-picker" aria-labelledby="pick-title">
+      <header><b id="pick-step" aria-hidden="true"></b><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span></header>
+      <div id="pick-slots"></div>
+      <p id="pick-warning" role="status" aria-live="polite" hidden></p>
+      <div id="pick-grid"></div>
+      <footer><button id="pick-back">رجوع</button><button id="pick-friends"></button><button id="pick-next"></button><button id="pick-random">اختيار عشوائي</button><button id="pick-go" disabled>ابدأ المغامرة</button></footer>
+    </dialog>
+    <dialog id="view-welcome" aria-labelledby="welcome-heading">
+      <h2 id="welcome-heading">اضبط زاوية اللعب</h2>
+      <svg width="66" height="46" viewBox="0 0 66 46" fill="none" aria-hidden="true">
+        <path d="M8 13Q29 -6 56 9l-3-7m3 7-8 1M58 33Q37 52 10 37l3 7m-3-7 8-1" stroke="#ffc864" stroke-width="3" stroke-linecap="round"/>
+        <rect x="15" y="13" width="25" height="20" rx="5" fill="#fff2d7"/>
+        <path d="M43 19l10-6v20l-10-6Z" fill="#fff2d7"/>
+      </svg>
+      <p id="welcome-tip"></p>
+      <div class="welcome-controls">
+        <button type="button" class="open-camera" id="welcome-adjust"></button>
+        <button type="button" class="arrange" id="welcome-layout">توزيع الأزرار</button>
+      </div>
+      <label><input type="checkbox" id="welcome-hide"><span id="welcome-label"></span></label>
+      <div><button type="button" id="welcome-go"></button><button type="button" id="welcome-back"></button></div>
+    </dialog>
+    <dialog id="camera-settings">
+      <section id="view-stage" hidden>
+        <span data-ar="اسحب لتدوير الكاميرا" data-en="Drag to rotate"></span>
+        <button type="button" id="view-expand"></button>
+      </section>
+      <div id="view-panel">
+      <header><strong data-ar="الكاميرا" data-en="Camera"></strong>
+        <button id="view-language">ع / EN</button><button id="view-close"><b aria-hidden="true">✓</b> <span data-ar="حفظ" data-en="Save">حفظ</span></button></header>
+      <select id="view-mode" aria-label="وضع الكاميرا"></select>
+      <div id="view-fields"></div>
+      <footer><button id="view-reset" data-ar="توسيط" data-en="Recenter"></button>
+        <button id="view-default" data-ar="استعادة الافتراضي" data-en="Defaults"></button></footer>
+      </div>
+    </dialog>
+    <div id="rescue-pins"></div>
+    <div id="team-call"></div>
+    <div id="hero-pin" hidden aria-hidden="true"></div>
+    <div id="gift-toast" role="status" hidden></div>
     <div id="fxlayer"></div>
     <div id="flash"></div>
     <div id="hurt"></div>
     <div id="slow"></div>
 
     <div id="hud">
+      <div id="reticle" hidden></div><div id="danger-cue" hidden>تفادَ</div><div id="hit-bearing" hidden></div><pre id="camera-debug" dir="ltr" hidden></pre>
+      <div id="practice">
+        <div id="practice-picks"></div><select id="practice-class" aria-label="الفئة"></select
+        ><select id="practice-art" aria-label="جرّب قاضية"></select
+        ><button id="drill" aria-pressed="false">خصوم</button><button id="leave-practice">خروج</button><output id="practice-score"></output>
+      </div>
+      <output id="fps" hidden></output>
       <div id="topbar">
         <div id="leftmeta">
           <div id="viewbar">
+            <button id="voice" hidden aria-label="محادثة صوتية">🎙</button>
+            <button id="switch-camera" type="button" aria-label="تبديل زاوية الكاميرا">
+              <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none">
+                <path d="M5 9A13 13 0 0 1 26 7l-1-4m1 4-5 .5M27 23A13 13 0 0 1 6 25l1 4m-1-4 5-.5" stroke="#ffd467" stroke-width="2.2"/>
+                <rect x="5" y="10" width="15" height="12" rx="3" fill="#fff5d7"/>
+                <path fill="#fff5d7" d="M22 13.4 28 10v12l-6-3.4Z"/>
+                <circle cx="9.5" cy="14" r="1.6" fill="#236585"/>
+              </svg>
+            </button>
             <button id="zoom-in" type="button" aria-label="تقريب"><b>+</b><small>تقريب</small></button>
             <button id="zoom-out" type="button" aria-label="تبعيد"><b>−</b><small>تبعيد</small></button>
             <button id="btn-pause" type="button" aria-label="إيقاف">⏸</button>
           </div>
+          <button id="hud-more" type="button" aria-expanded="false" aria-label="خيارات إضافية">•••<small class="build-badge" dir="ltr"></small></button>
+          <button id="feedback-menu" type="button" aria-haspopup="dialog"></button>
           <button id="mute" type="button" aria-label="كتم الصوت">🔊</button>
           <button id="helpmini" type="button" aria-label="التحكم">؟</button>
           <div id="wave">الدائرة 1</div>
@@ -38,21 +142,28 @@
           <div id="rage"><b id="rageN">6</b><span>غضب</span></div>
           <div id="legend"><b id="legendN">ناري</b></div>
           <div id="heroplate">
+            <i id="hero-face" aria-hidden="true"></i>
             <b id="heroName">راشد</b>
-            <div class="bar"><i id="heroHp"></i></div>
+            <em id="ward" dir="ltr" hidden></em>
+            <span id="team-percent" dir="ltr"></span><output id="hp-text" dir="ltr"></output>
+            <div class="bar"><span id="heroHp-trail" class="trail"></span><i id="heroHp"></i></div>
           </div>
           <div id="quota">الوحوش: 0 / 7</div>
           <div id="squad"></div>
         </div>
         <div id="boss">
-          <div class="nm"><span id="bossName">جلمود</span><small id="bossTitle">الدرع القرمزي</small></div>
-          <div class="bar bossbar"><i id="bossHp"></i></div>
+          <svg class="boss-crest" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 38 20 20 38 2 20Z" fill="#4a0a14" stroke="#ffb45e" stroke-width="2"/><path d="M10 12 14 19 20 11 26 19 30 12 29 25H11Z" fill="#ffd36b" stroke="#1b0508" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 27H28V31H12Z" fill="#ff5a3c" stroke="#1b0508" stroke-width="1.4"/></svg>
+          <div class="nm"><span id="bossName">جلمود</span><small id="bossTitle">الدرع القرمزي</small><b id="boss-percent" dir="ltr"></b></div>
+          <div class="bar bossbar"><span id="bossHp-trail" class="trail"></span><i id="bossHp"></i></div>
+          <div class="gauge"><i id="boss-balance"></i></div>
         </div>
       </div>
 
       <div id="hint"></div>
 
-      <div id="keys">WASD أو الأسهم حركة · J أو Space هجوم · Shift أو K تفادي · E أو L مهارة · Q أو U قاضية</div>
+      <div id="keys">
+        WASD أو الأسهم حركة · J أو Space هجوم · Shift أو K تفادي · E أو L مهارة · Q / U / Y قاضية
+      </div>
 
       <div id="stickzone">
         <div id="stick"><i></i></div>
@@ -61,36 +172,64 @@
       <div id="actions">
         <button id="btn-skill" class="act" type="button" data-act="skill">
           <kbd>E</kbd>
-          <span>مهارة</span>
+          <span></span>
           <i id="skillCd"></i>
+        </button>
+        <button id="btn-second" class="act" type="button" data-act="second">
+          <kbd>F</kbd>
+          <span></span>
+          <i id="secondCd"></i>
         </button>
         <div id="ult-slots"></div>
         <button id="btn-dodge" class="act" type="button" data-act="dodge">
           <kbd>K</kbd>
-          <span>تفادي</span>
+          <span></span>
+          <em>تفادي</em>
         </button>
         <button id="btn-light" class="act" type="button" data-act="light">
           <kbd>J</kbd>
-          <span>هجوم</span>
+          <span></span>
+          <em>هجوم</em>
+          <b id="combo-pips" aria-hidden="true"><s></s><s></s><s></s><s></s><s></s></b>
         </button>
       </div>
     </div>
 
     <div id="soul">
       <div class="card">
-        <div class="kicker">روح البوس</div>
+        <div class="kicker">روح الزعيم</div>
         <h3>اختر روحًا تكمل بها القتال</h3>
         <div id="soul-row"></div>
         <div id="soul-time">5</div>
       </div>
     </div>
 
+    <dialog id="layout-stage" aria-labelledby="layout-note"></dialog>
+    <div id="layout-tools" hidden>
+      <span id="layout-note"></span><button id="layout-reset">افتراضي</button>
+      <button id="layout-cancel">إلغاء</button><button id="layout-save">حفظ</button>
+    </div>
     <div id="pause">
       <div class="card">
         <h3>إيقاف</h3>
-        <button id="resume" class="pri" type="button">متابعة اللعب</button>
-        <button id="restart" type="button">إعادة من الدائرة 1</button>
-        <button id="retitle" type="button">تغيير البطل والسلاح</button>
+        <div id="run-info"></div>
+        <div id="pause-blessings"></div>
+        <div class="team-board" id="pause-board"></div>
+        <button class="open-camera">إعدادات الكاميرا</button>
+        <section class="zoom-panel">
+          <label for="pause-zoom">تقريب الحلبة <output>100%</output></label>
+          <div class="zoom-track" dir="ltr"><span dir="auto">تبعيد</span><input type="range" min="23" max="433" value="100" id="pause-zoom"><span dir="auto">تقريب</span></div>
+          <div class="zoom-actions"><button type="button" data-action="zoom-default">افتراضي</button><button type="button" data-action="zoom-resume" class="zoom-go">متابعة اللعب</button><button type="button" data-action="zoom-save">حفظ</button></div>
+        </section>
+        <button type="button" id="layout-open">توزيع الأزرار</button>
+        <button id="route-pause" hidden>✦ الغنائم والعتاد</button>
+        <div class="pause-main">
+          <button id="resume" class="pri" type="button" data-icon="play">متابعة اللعب</button>
+          <button id="pause-sound" type="button"><i aria-hidden="true"></i><span></span><small></small></button>
+          <button id="pause-voice" type="button"><i aria-hidden="true"></i><span></span><small></small></button>
+          <button id="restart" type="button" data-icon="replay">من جديد</button>
+          <button id="retitle" type="button" data-icon="home">الرئيسية</button>
+        </div>
       </div>
     </div>
 
@@ -105,79 +244,342 @@
       </div>
     </div>
 
+    <div id="enrage" role="status">غضب الزعيم!</div>
     <div id="banner">
+      <i id="bnI" hidden></i>
       <div class="kicker" id="bnK"></div>
       <div class="big" id="bnB"></div>
       <div class="sub" id="bnS"></div>
     </div>
 
-    <div id="title" class="on">
-      <div class="glow"></div>
-      <div class="logo">WAHAJ</div>
-      <div class="ar">وَهَج</div>
-      <div class="tag">دائرة بلا نهاية</div>
-      <div class="feel">اهزم الزعيم · ينضم إليك</div>
-      <div class="cast" id="best-line">أعلى دائرة 0 · أعلى وحوش 0</div>
-      <div id="picks">
-        <button id="pick-boy" class="pick on" type="button">ولد<span>راشد</span></button>
-        <button id="pick-girl" class="pick" type="button">بنت<span>نورة</span></button>
-      </div>
-      <div id="sizes" aria-label="حجم الحلبة">
-        <button id="s-small" class="weap on" type="button">صغير<small>الحجم الحالي</small></button>
-        <button id="s-mid" class="weap" type="button">وسط<small>أوسع قليلاً</small></button>
-        <button id="s-large" class="weap" type="button">كبير<small>ساحة واسعة</small></button>
-      </div>
-      <div id="weapons" aria-label="السلاح">
-        <button id="w-sword" class="weap on" type="button">سيف<small>سريع متزن</small><em>صاعقة البرق</em></button>
-        <button id="w-spear" class="weap" type="button">رمح<small>طعنة طويلة</small><em>مطر الحمم</em></button>
-        <button id="w-axe" class="weap" type="button">فأس<small>ضربة ثقيلة</small><em>ثقب الجاذبية</em></button>
-      </div>
-      <label class="namebox">اسم البطل / البطلة
-        <input id="hero-name" maxlength="16" value="راشد" autocomplete="off" />
-      </label>
-      <div class="row">
-        <button id="start" class="pri" type="button">ابدأ القتال</button>
-        <button id="helpbtn" type="button">التحكم</button>
-      </div>
-      <div class="foot">أضفها إلى شاشة أندرويد من قائمة المتصفح · كل الأبطال أصلية</div>
-    </div>
+    <progress id="model-progress" aria-label="تحميل المجسمات" value="0" max="10"></progress>
+    <main id="title" class="on">
+      <section class="home" aria-label="وهج">
+        <header>
+          <h1 dir="ltr">Wahj</h1>
+          <div class="epithet" lang="ar" dir="rtl">وهج</div>
+          <small class="build-badge" dir="ltr"></small>
+        </header>
+        <button type="button" id="open-book" aria-haspopup="dialog"></button>
+        <div class="play-options">
+          <button type="button" id="continue" hidden></button>
+          <button type="button" id="start" disabled>جارٍ التحميل…</button>
+          <button type="button" id="open-room">لعب جماعي</button>
+        </div>
+        <nav class="home-bar">
+          <button type="button" id="open-modes" aria-haspopup="dialog">الأطوار</button>
+          <button type="button" id="open-market">سوق اللعبة</button>
+          <button type="button" id="open-board" aria-haspopup="dialog">لوحة الصدارة</button>
+          <button type="button" id="open-options">الإعدادات</button>
+          <button type="button" id="feedback-home" aria-haspopup="dialog">الاقتراحات والشكاوى</button>
+          <button type="button" id="helpbtn">مساعدة</button>
+        </nav>
+      </section>
+      <dialog id="modes-sheet" class="home-sheet" aria-labelledby="modes-heading">
+        <header><h2 id="modes-heading"></h2><button type="button" class="sheet-close">×</button></header>
+        <div class="extras">
+          <button type="button" id="dawn">طور القصّة</button>
+          <button type="button" id="next-hero" hidden></button>
+          <button type="button" id="power-mode">القوة والتحدي</button>
+          <button type="button" id="tower">برج الزعماء</button>
+          <button type="button" id="trials">تحديات اليوم</button>
+          <button type="button" id="story">المسبك</button>
+          <button type="button" id="train">ساحة التدريب</button>
+          <button type="button" id="open-gifts">هدية اليوم</button>
+          <button type="button" id="open-gear">العتاد</button>
+          <button type="button" id="open-chests">الصناديق</button>
+          <button type="button" id="open-tree">التطوير</button>
+        </div>
+      </dialog>
+      <dialog id="board-sheet" class="home-sheet" aria-labelledby="board-heading">
+        <header><h2 id="board-heading"></h2><button type="button" class="sheet-close">×</button></header>
+        <section id="home-board"></section>
+        <div class="extras">
+          <button type="button" id="highscores">لوحة الصدارة</button>
+          <button type="button" id="open-league">نتائجي</button>
+        </div>
+      </dialog>
+      <dialog id="guardian-book" class="home-sheet" aria-labelledby="book-heading"></dialog>
+      <dialog id="hero-picker" aria-labelledby="hero-heading">
+        <header><strong id="hero-heading"></strong></header>
+        <div id="classes"></div>
+        <aside id="hero-stage">
+          <span id="hero-now"></span>
+          <div id="details" aria-live="polite">
+            <b id="hero-title"></b>
+            <p><i id="skill-symbol" aria-hidden="true"></i><strong id="skill-name"></strong></p>
+            <p><i id="ult-symbol"></i><span id="ult-name"></span></p>
+            <div id="class-line"></div>
+          </div>
+        </aside>
+        <footer><button type="button" id="hero-back"></button><button type="button" id="hero-go"></button></footer>
+      </dialog>
+      <dialog id="chronicle" aria-labelledby="chron-name">
+          <h2 id="chron-name"></h2><p id="chron-speech"></p><p id="chron-goal"></p><div id="chron-actions"></div>
+        </dialog>
+        <dialog id="unlock-card" aria-labelledby="lock-name"><h2 id="lock-name"></h2>
+        <div id="lock-icons" aria-hidden="true"></div><p id="lock-info"></p><p id="lock-goal"></p><button id="lock-close"></button></dialog>
+        <dialog id="market" aria-labelledby="market-title">
+        <header><h2 id="market-title">سوق اللعبة</h2><small id="market-free"></small><strong id="balance"></strong><button type="button" id="closet">المهام</button><button type="button" id="market-close">✕</button></header>
+        <nav id="market-tabs"></nav>
+        <div id="bazaar">
+          <aside id="fit"><h3></h3><div id="fit-stage"><canvas id="fitting" width="360" height="360"></canvas>
+            <button type="button" id="fit-tune" hidden></button>
+            <button type="button" id="turn-fit">تدوير</button></div>
+            <div id="fit-tools" hidden></div>
+            <dl id="fit-stats" hidden></dl>
+          </aside>
+          <div id="stall"><nav id="fashion-tabs"></nav><section id="shelves"></section></div>
+        </div>
+        <div id="receipt" role="status"></div>
+      </dialog>
+      <dialog id="league">
+        <h2>دوري وهج</h2>
+        <p id="season-label"></p>
+        <div class="rank-line">
+          <input id="nickname" maxlength="16" aria-label="الاسم المستعار" /><select
+            id="nation"
+            aria-label="علم الدولة"
+          >
+            <option value="ZZ">بدون علم</option>
+          </select>
+        </div>
+        <p>رمزك على هذا الجهاز · <b id="pin" dir="ltr"></b></p>
+        <div id="rank-me"></div>
+        <div class="rank-line">
+          <select id="rank-mode" aria-label="النمط">
+            <option value="solo">فردي</option>
+            <option value="team">فريق</option>
+          </select>
+          <select id="rank-scope" aria-label="المجموعة">
+            <option value="world">العالم</option>
+            <option value="country">دولتي</option>
+            <option value="friends">أصدقائي</option>
+          </select>
+          <select id="rank-sort" aria-label="ترتيب">
+            <option value="wave">الدائرة</option>
+            <option value="kills">القتل</option>
+            <option value="saves">الإنعاش</option>
+          </select>
+        </div>
+        <p id="rank-status" role="status"></p>
+        <ol id="rank-list"></ol>
+        <div class="rank-line">
+          <input id="friend" maxlength="10" placeholder="رمز الصديق" dir="ltr" /><button id="add-pin">
+            أضف للمقارنة
+          </button>
+        </div>
+        <p>
+          نتائج تجريبية من الجهاز. النشر يُظهر الاسم والعلم والرمز وأفضل أرقامك للجميع. استخدم لقبًا. لا تُحسب
+          البوتات أو المتابعة من الحفظ أو الاستكمال.
+        </p>
+        <div class="rank-line">
+          <button id="publish-score">نشر نتيجتي</button><button id="unpublish">حذف نتائجي العامة</button>
+        </div>
+        <p>
+          تبدأ بالبرونزي، ثم الفضي عند ٥ والذهبي عند ١٠ والماسي عند ٢٠ والأسطوري عند ٣٠. اجتز كل خامس زعيم لأول مرة في الموسم لتكسب
+          نجمة إنقاذ تكمل بها بعد الخسارة. جواهر المتجر رصيد آخر في سوق اللعبة. تتجدد المحاولات عند منتصف الليل بتوقيت UTC.
+        </p>
+        <button id="close-league" class="accept">حفظ ورجوع</button>
+      </dialog>
+      <dialog id="gifts" aria-labelledby="gift-heading">
+        <h2 id="gift-heading">كنز الرحلة</h2>
+        <p id="streak"></p>
+        <div id="days"></div>
+        <button type="button" id="claim"></button>
+        <h3>خزانة البطل</h3>
+        <p id="next-suit"></p>
+        <div id="suits"></div>
+        <p role="status" id="gift-status"></p>
+        <button type="button" class="accept">تم</button>
+      </dialog>
+      <dialog id="room" aria-labelledby="room-title">
+        <h2 id="room-title">فريق وهج · ٢ إلى ٤ لاعبين</h2>
+        <strong id="room-role"></strong>
+        <p id="room-status" role="status"></p>
+        <div id="room-actions">
+          <button id="bots" type="button">اختر البوتات (١–٣)</button>
+          <button type="button" id="create-room" class="accept">إنشاء غرفة</button>
+          <form id="join-form">
+            <input
+              id="room-code"
+              dir="ltr"
+              type="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              aria-label="رمز الغرفة"
+              placeholder="رمز الغرفة"
+              maxlength="8"
+            />
+            <button type="submit" id="join-room">انضمام</button>
+          </form>
+        </div>
+        <div id="invite" hidden>
+          <button type="button" id="copy-room" dir="ltr" aria-label="نسخ الرمز"></button>
+          <p>المس الرمز لنسخه</p>
+        </div>
+        <p id="team-list"></p>
+        <button id="begin-room" class="accept" type="button" hidden>ابدأ الجولة</button>
+        <p>
+          اقترب من رفيق سقط لثانيتين لإنعاشه. آخر بطل يصمد ٦ ثوانٍ يعيد الجميع مرة في الدائرة. مع البوتات
+          يرجع بطلك بعد الجولات ٥ و١٠ و١٥ وهكذا، وتلعب حتى ذلك ببطل مفتوح من فريقك. الرفيق المقفل 🔒 بوت فقط:
+          يقاتل معك ولا تتحكم به، وإذا لم يبقَ بطل مفتوح تنتهي الجولة. ينضم زعيم واحد
+          حتى يسقط. شاهد الترتيب عند الإيقاف. تُستخدم ترقيات المضيف ويُحفظ التقدّم لديه. مغادرة أي لاعب تنهي
+          الجولة.
+        </p>
+        <p id="room-network">
+          اسمك وعلمك يظهران للفريق. الميكروفون اختياري. الغرف بالرمز تتطلّب الإنترنت وفتح اللعبة على كل جهاز.
+          يُستخدم PeerJS للاتصال وقد يظهر عنوان الشبكة للاعبين. شارك الرمز مع من تثق به فقط.
+        </p>
+        <button type="button" id="leave-room">رجوع</button>
+      </dialog>
+      <dialog id="options">
+        <h2>إعدادات الرحلة</h2>
+        <label class="setting"><span>إخفاء اختيار اللغة عند الدخول</span><input type="checkbox" id="skip-language"></label>
+        <div id="language" role="group" aria-label="اللغة · Language">
+          <button class="pick" type="button" data-language="ar" lang="ar" dir="rtl">العربية</button>
+          <button class="pick" type="button" data-language="en" lang="en" dir="ltr">English</button>
+        </div>
+        <div id="picks">
+          <button id="pick-boy" class="pick on" type="button">راشد</button>
+          <button id="pick-girl" class="pick" type="button">نورة</button>
+        </div>
+        <label class="namebox"
+          >اسم البطل<input id="hero-name" maxlength="16" value="راشد" autocomplete="off"
+        /></label>
+        <div>حجم الحلبة</div>
+        <div id="sizes">
+          <button id="s-small" class="weap on" type="button">صغيرة</button>
+          <button id="s-mid" class="weap" type="button">وسط</button>
+          <button id="s-large" class="weap" type="button">كبيرة</button>
+        </div>
+        <button class="open-camera">إعدادات الكاميرا</button>
+        <div class="player-links">
+          <button id="feedback-settings" type="button" aria-haspopup="dialog"></button>
+          <button id="account-settings" type="button" aria-haspopup="dialog"></button>
+          <button id="privacy-settings" type="button" aria-haspopup="dialog"></button>
+        </div>
+        <button type="button" id="options-layout" class="arrange">توزيع الأزرار</button>
+        <button type="button" id="tutorial-replay">🎓 درس سريع</button>
+        <section class="zoom-panel">
+          <label for="menu-zoom">تقريب الحلبة <output>100%</output></label>
+          <div class="zoom-track" dir="ltr"><span dir="auto">تبعيد</span><input type="range" min="23" max="433" value="100" id="menu-zoom"><span dir="auto">تقريب</span></div>
+          <div><button type="button" data-action="zoom-default">افتراضي</button><button type="button" data-action="zoom-save">حفظ</button></div>
+        </section>
+        <label class="setting"
+          >جودة الرسم<select id="quality">
+            <option value="auto">تلقائية</option>
+            <option value="low">اقتصادية</option>
+            <option value="medium">متوسطة</option>
+            <option value="high">عالية</option>
+            <option value="ultra">فائقة</option>
+          </select></label
+        >
+        <div id="tuning"></div>
+        <label class="setting voice-setting"><span><span>أصوات الشخصيات</span><small id="voices-note"></small></span><input type="checkbox" id="voices" checked aria-describedby="voices-note" /></label>
+        <label class="setting">الموسيقى<input type="checkbox" id="music" checked /></label>
+        <label class="setting">شرارة · الرفيق<input type="checkbox" id="spirit" checked /></label>
+        <label class="setting">حركة المؤثرات<input type="checkbox" id="motion" checked /></label>
+        <label class="setting">عرض معدل الإطارات<input type="checkbox" id="fps-toggle" /></label>
+        <button class="accept" type="button">تم</button>
+      </dialog>
+      <dialog id="tree">
+        <h2>شجرة الجمر</h2>
+        <p>اهزم زعيمًا لتكسب جمرتين. يبقى التطوير محفوظًا على هذا المتصفح.</p>
+        <b id="wallet"></b>
+        <button id="mastery" type="button"></button>
+        <div id="branches"></div>
+        <p id="secret"></p>
+        <button class="accept" type="button">عودة</button>
+      </dialog>
+    </main>
 
     <div id="help">
       <h3>التحكم</h3>
       <table>
-        <tr class="trow"><td>العصا يسار</td><td>حركة ناعمة في كل الاتجاهات</td></tr>
-        <tr class="trow"><td>هجوم</td><td>اضغط أو استمر للسلسلة. يتجه البطل نحو أقرب وحش</td></tr>
-        <tr class="trow"><td>تفادي</td><td>اندفاع قصير. التوقيت المثالي يبطئ الوقت</td></tr>
-        <tr class="trow"><td>مهارة</td><td>حسب السلاح: دوران، اندفاع، أو زلزال</td></tr>
-        <tr class="trow"><td>تقريب / تبعيد</td><td>أزرار أعلى الشاشة، أو قرص بإصبعين، أو عجلة الفأرة</td></tr>
-        <tr class="trow"><td>إيقاف</td><td>يوقف القتال. يمكنك المتابعة أو تغيير البطل</td></tr>
-        <tr class="trow"><td>قاضية</td><td>تمتلئ بالضربات. عند الذهبي تطلق ضربة حاسمة</td></tr>
-        <tr class="krow"><td>WASD / الأسهم</td><td>الحركة</td></tr>
-        <tr class="krow"><td>J أو Space</td><td>هجوم</td></tr>
-        <tr class="krow"><td>Shift أو K</td><td>تفادي</td></tr>
-        <tr class="krow"><td>E أو L</td><td>مهارة</td></tr>
-        <tr class="krow"><td>Q أو U</td><td>قاضية عند امتلاء الشحنة</td></tr>
-        <tr class="krow"><td>M</td><td>كتم الصوت</td></tr>
+        <tr class="trow">
+          <td>العصا يسار</td>
+          <td>حركة ناعمة في كل الاتجاهات</td>
+        </tr>
+        <tr class="trow">
+          <td>هجوم</td>
+          <td>اضغط أو استمر للسلسلة. يتجه البطل نحو أقرب وحش</td>
+        </tr>
+        <tr class="trow">
+          <td>تفادي</td>
+          <td>اندفاع قصير. التوقيت المثالي يبطئ الوقت</td>
+        </tr>
+        <tr class="trow">
+          <td>مهارة</td>
+          <td>حسب الفئة. للساموراي، اضغط قبل تلقي الضربة مباشرة</td>
+        </tr>
+        <tr class="trow">
+          <td>تقريب / تبعيد</td>
+          <td id="camera-instructions">اسحب للتدوير واضغط C لتبديل المنظور. اضبط المسافة من الإعدادات، أو افتح القفل لاستخدام العجلة.</td>
+        </tr>
+        <tr class="trow">
+          <td>إيقاف</td>
+          <td>يوقف القتال الفردي. تستمر مغامرة الخادم.</td>
+        </tr>
+        <tr class="trow">
+          <td>قاضية</td>
+          <td>تمتلئ بالضربات. عند الذهبي تطلق ضربة حاسمة</td>
+        </tr>
+        <tr class="krow">
+          <td>WASD / الأسهم</td>
+          <td>الحركة</td>
+        </tr>
+        <tr class="krow">
+          <td dir="ltr" data-hotkey="attack">J أو Space</td>
+          <td>هجوم</td>
+        </tr>
+        <tr class="krow">
+          <td dir="ltr" data-hotkey="dodge">Shift أو K</td>
+          <td>تفادي</td>
+        </tr>
+        <tr class="krow">
+          <td dir="ltr" data-hotkey="skill">E أو L</td>
+          <td>مهارة</td>
+        </tr>
+        <tr class="krow">
+          <td dir="ltr" data-hotkey="ultimate">Q / U / Y</td>
+          <td>قاضية عند امتلاء الشحنة</td>
+        </tr>
+        <tr class="krow">
+          <td>M</td>
+          <td>كتم الصوت</td>
+        </tr>
       </table>
-      <p class="tip">كل دائرة تنتهي بزعيم. إذا سقط ينضم إليك. الزعماء لا يعودون إذا ماتوا. اللعبة تستمر حتى يسقط البطل.</p>
+      <p class="tip">
+        في اللعب الجماعي لديك حليف زعيم واحد. اقترب من الساقط ثانيتين أو اصمد وحدك ٦ ثوانٍ. مع البوتات
+        يرجع بطلك بعد الجولات ٥ و١٠ و١٥ وهكذا، وتلعب حتى ذلك ببطل مفتوح من فريقك. الرفيق المقفل 🔒 بوت فقط: يقاتل
+        معك ولا تتحكم به، وإذا لم يبقَ بطل مفتوح تنتهي الجولة. في اللعب الفردي كل
+        دائرة تنتهي بزعيم ينضم إليك. يتناغم حليفان كل ٦ ثوانٍ للشفاء أو الهجوم. عند انضمام رابع، يغادر الأقدم
+        ويطوّر السلاح الأسطوري المجهّز. اللعبة تستمر حتى يسقط البطل.
+      </p>
       <button id="helpClose" class="pri" type="button">تمام</button>
     </div>
 
     <div id="end">
-      <div class="logo sm">وَهَج</div>
+      <div class="logo sm">وهج</div>
       <h2 id="endTitle">انتصار</h2>
       <p id="endSub"></p>
+      <div class="team-board" id="end-board"></div>
       <ul id="stats">
-        <li><span>الدائرة اللي وصلتها</span><b id="stRound">1</b></li>
-        <li><span>الزعماء المنضمّون</span><b id="stBoss">0</b></li>
-        <li><span>الوحوش المهزومة</span><b id="stKills">0</b></li>
-        <li><span>أعلى دائرة</span><b id="stBestRound">0</b></li>
-        <li><span>أعلى عدد وحوش</span><b id="stBestKills">0</b></li>
+        <li data-pic="flag"><span>الدائرة اللي وصلتها</span><b id="stRound">1</b></li>
+        <li data-pic="ally"><span>الزعماء المنضمّون</span><b id="stBoss">0</b></li>
+        <li data-pic="skull"><span>الوحوش المهزومة</span><b id="stKills">0</b></li>
+        <li data-pic="cup"><span>أعلى دائرة</span><b id="stBestRound">0</b></li>
+        <li data-pic="medal"><span>أعلى عدد وحوش</span><b id="stBestKills">0</b></li>
       </ul>
+      <p id="earned"></p>
+      <button type="button" id="rally" hidden></button>
+      <button type="button" id="replay-chapter" hidden>ابدأ الفصل من جديد</button>
+      <button type="button" id="home">اختيار الفئة والتطوير</button>
       <button id="again" class="pri" type="button">العب من جديد</button>
     </div>
 
-    <div id="rotate">لفّ الشاشة عرضاً لتحكم أريح</div>
     <div id="nowebgl">تعذر تشغيل الرسم ثلاثي الأبعاد في هذا المتصفح.</div>
   </body>
 </html>

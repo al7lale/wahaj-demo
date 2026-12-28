@@ -1,0 +1,169 @@
+/* Gear window: hero on one side, a picture grid of everything earned, and what changed. */
+#open-gear{position:relative}
+#open-gear[data-count]:after{content:attr(data-count);position:absolute;top:-5px;inset-inline-end:-4px;min-width:22px;height:22px;box-sizing:border-box;padding:0 5px;border-radius:12px;border:2px solid #fff3d0;background:#f0384f;color:#fff;font:900 13px/18px system-ui;text-align:center;box-shadow:0 0 10px #ff4a5f}
+
+#armory #kit-wallet{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:14px}
+#armory #kit-wallet .chip{min-height:32px;padding-block:0}
+#armory .might{border-color:#ffd24a}
+#armory .might b{font-size:1.4em;color:#ffe58a}
+#armory #kit-body{display:grid;grid-template:minmax(0,1fr)/minmax(0,33fr) minmax(0,38fr) minmax(0,29fr);gap:8px}
+#armory #kit-body>div{padding:6px}
+
+/* Hero in the middle, five places around. */
+#armory #kit-model{position:relative;display:grid;grid-template:repeat(3,minmax(0,1fr))/auto minmax(0,1fr) auto;gap:5px;overflow:hidden;background:radial-gradient(circle at 50% 62%,#35568a,#0a1329 72%)}
+#armory #kit-model #kit-view{position:absolute;inset:0;width:100%;height:100%;min-width:0;max-width:none;margin:0;aspect-ratio:auto;object-fit:contain;-webkit-mask:radial-gradient(closest-side,#000 80%,#0000);mask:radial-gradient(closest-side,#000 80%,#0000)}
+#armory :is(#kit-slots button,#kit-turn){position:relative;z-index:2}
+#armory #kit-slots{display:contents}
+#armory #kit-slots button{align-self:center;width:clamp(48px,calc((95dvh - 150px)/4),70px);height:auto;aspect-ratio:1;min-height:0;grid-row:auto;grid-column:auto}
+#armory #kit-slots [data-slot="0"]{grid-area:1/1}
+#armory #kit-slots [data-slot="1"]{grid-area:2/1}
+#armory #kit-slots [data-slot="2"]{grid-area:3/1}
+#armory #kit-slots [data-slot="4"]{grid-area:1/3}
+#armory #kit-slots [data-slot="3"]{grid-area:2/3}
+#armory #kit-turn{grid-area:3/3;align-self:end;justify-self:end;margin:0;width:44px;height:44px;min-height:0;padding:9px;border-radius:50%;display:block}
+#armory .vacant{position:relative;display:grid;place-items:center;padding:0;border:2px dashed #7f97bd;border-radius:14px;background:#0a142ac0;color:#8fa9d2}
+#armory .vacant .slot-mark{width:58%;height:58%;opacity:.75}
+#armory .vacant b{position:absolute;right:2px;bottom:1px;width:18px;height:18px;border-radius:50%;background:#2fbf6a;color:#fff;font:900 16px/17px system-ui}
+#kit-model:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#fff,var(--tint,#ffd24a) 22%,#0000 60%)}
+#kit-model.shine:before{animation:gear-burst .7s ease-out}
+#kit-model.shine #kit-view{animation:gear-hop .5s cubic-bezier(.3,1.700,.5,1)}
+@keyframes gear-burst{0%{opacity:.95;transform:scale(.25)}100%{opacity:0;transform:scale(1.35)}}
+@keyframes gear-hop{35%{transform:scale(1.07) translateY(-3%)}}
+
+/* Bag */
+#armory #kit-bag{display:flex;flex-direction:column;gap:6px;overflow:hidden}
+#kit-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;flex:none}
+#kit-tabs button{position:relative;display:grid;place-items:center;padding:3px 0;min-height:42px;color:#a9bfe2;border-radius:11px}
+#kit-tabs .slot-mark{width:25px;height:25px}
+#kit-tabs small{position:absolute;top:1px;inset-inline-end:4px;font:800 11px/1.2 system-ui;color:#dfe9fb}
+#kit-tabs .on{background:#ffda87;color:#2a1a3a;border-color:#fff2c4}
+#kit-tabs .on small{color:#2a1a3a}
+#kit-items{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));grid-auto-rows:min-content;gap:8px 7px;padding:7px 5px 10px;align-content:start}
+#kit-items.empty{display:flex;flex-direction:column;align-items:center;gap:8px}
+#kit-items.empty .parcel{width:76px;flex:none}
+#kit-items.empty>*{flex:none}
+#armory :is(#kit-items,#kit-slots) .equipment{margin:0;padding:0}
+#armory .equipment,#armory .parcel{position:relative;display:block;width:100%;aspect-ratio:1;min-height:0;border:0;border-radius:15px;background:none;font-size:14px;overflow:visible;isolation:isolate;touch-action:pan-y}
+#armory .equipment>svg{display:block;width:100%;height:100%}
+#armory .equipment:active>svg{transform:scale(.93)}
+#armory .equipment.picked{outline:3px solid #fff;outline-offset:1px}
+#armory .equipment>b{position:absolute;font:900 13px/18px system-ui;padding:0 5px;border-radius:9px;border:1.500px solid #0b0718;pointer-events:none}
+.equipment .better{bottom:-3px;inset-inline-end:-3px;background:#2ed06f;color:#04210f}
+.equipment .worn{bottom:-3px;inset-inline-end:-3px;background:#46b4ff;color:#041b34}
+.equipment .new{top:-6px;inset-inline-start:-5px;background:#f0384f;color:#fff;animation:tag-bounce 1.200s ease-in-out 3}
+:is(.equipment,.parcel)>.level{top:-4px;inset-inline-end:-3px;background:#141d38;color:#ffe08a}
+.parcel>.level{position:absolute;font:900 14px/19px system-ui;padding:0 6px;border-radius:10px;border:1.500px solid #0b0718}
+.equipment .padlock{position:absolute;bottom:-3px;inset-inline-start:-4px;width:22px;height:22px}
+.equipment .padlock .boost{width:100%;height:100%}
+@keyframes tag-bounce{50%{transform:translateY(-3px) scale(1.09)}}
+
+/* Rarity light. Common stays plain; each step up adds more. Only transform and opacity move. */
+:is(.equipment,.won,.piece-head){--glow-time:3s}
+.equipment:before{content:"";position:absolute;inset:-3px;z-index:-1;border-radius:18px;background:var(--tint);opacity:0;filter:blur(6px)}
+.equipment:after{content:"";position:absolute;inset:4%;border-radius:13px;pointer-events:none;opacity:0;background:linear-gradient(115deg,#fff0 42%,#ffffffb8 50%,#fff0 58%) 0 0/300% 100% no-repeat}
+#armory .equipment:is(.r1,.r2,.r3,.r4,.r5):after{opacity:1;background-position:130% 0;animation:gear-sheen 5.500s ease-in-out infinite}
+#armory .equipment.r2:after{animation-duration:4.200s}
+#armory .equipment.r3:after{animation-duration:3.200s}
+#armory .equipment:is(.r4,.r5):after{animation-duration:2.400s}
+.equipment.r2:before{opacity:.38}
+.equipment.r3:before{opacity:.5;animation:gear-glow 2.600s ease-in-out infinite}
+.equipment.r4:before{opacity:.6;animation:gear-glow 1.900s ease-in-out infinite}
+.equipment.r5:before{opacity:.8;background:conic-gradient(#ff174d,#ffb352,#ff5cc8,#8a5cff,#ff174d);animation:gear-glow 1.500s ease-in-out infinite}
+@keyframes gear-sheen{0%,55%{background-position:130% 0}100%{background-position:-60% 0}}
+@keyframes gear-glow{50%{opacity:1;transform:scale(1.045)}}
+
+/* Rewards still in their box */
+#armory .parcel{border:2px solid var(--tint);background:radial-gradient(circle,color-mix(in srgb,var(--tint) 45%,#14213c),#0b142a 75%);display:grid;place-items:center;padding:2px 0 14px}
+#armory .parcel>svg{animation:gear-parcel 1.600s ease-in-out infinite}
+#armory .parcel .boost{width:74%;height:auto}
+#armory .parcel>svg:not(.boost){width:80%}
+#armory .parcel small{position:absolute;bottom:1px;inset-inline:0;font-size:11px;font-weight:900;color:#fff;white-space:nowrap}
+#armory .parcel.waiting{opacity:.72;border-style:dashed}#armory .parcel.waiting>svg{animation:none}
+@keyframes gear-parcel{50%{transform:translateY(-3px) rotate(-1.500deg)}}
+.no-gear{grid-column:1/-1;display:grid;justify-items:center;gap:7px;padding:8px 4px;color:#dbe6f8;line-height:1.35}
+.no-gear>svg{width:64px;height:64px;color:#7f97bd}
+.no-gear strong{font-size:17px;color:#ffe6a9}
+#armory button:has(>.boost):not(.parcel){display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#armory button>.boost{width:26px;height:26px}
+.managing #kit-items .equipment>svg{animation:gear-jiggle .5s ease-in-out infinite alternate}
+@keyframes gear-jiggle{from{transform:rotate(-1.200deg)}to{transform:rotate(1.200deg)}}
+
+/* Before and after */
+#armory #kit-info{display:flex;flex-direction:column;gap:7px;line-height:1.3;overflow:auto}
+#kit-info .tip{color:#ffe6a9;font-size:15px}
+#kit-info button{margin:0}
+.piece-head{display:flex;align-items:center;gap:9px;text-align:start;flex:none}
+.piece-head>svg{width:62px;height:64px;flex:none;filter:drop-shadow(0 0 8px var(--tint))}
+.piece-head strong{font-size:18px}
+.piece-head small{display:block;color:#cfdcf2;font-size:13px}
+.piece-head em{display:block;font-style:normal;font-weight:900;color:#74ffd5;font-size:14px}
+.power-shift{display:flex;align-items:center;justify-content:center;gap:7px;flex:none;border-radius:13px;background:#0a1430;border:1px solid #42587f;padding:1px 8px}
+.power-shift .boost{width:34px;height:34px}
+.power-shift i{font-style:normal;font-size:17px;color:#b9c8e2}
+.power-shift b{font-size:26px;font-weight:900;color:#fff;line-height:1.35}
+.power-shift em{font-style:normal;font-weight:900;font-size:16px}
+.power-shift.gain{border-color:#3fdc95;background:#0c3328}.power-shift.gain em{color:#6dffb6}
+.power-shift.loss{border-color:#ff8a78;background:#3a1720}.power-shift.loss em{color:#ffa593}
+#kit-info .diff{gap:5px;font-size:13px}
+#kit-info .diff .chip{min-height:30px;padding-block:0}
+.choices{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:auto;position:sticky;bottom:-6px;padding:5px 0 6px;background:linear-gradient(#0000,#0a142c 24%)}
+.choices button{flex:1 1 44%;min-height:42px;font-weight:800}
+.managing .choices button{flex-basis:30%;min-height:38px;padding:3px 5px;font-size:.94em}
+.set-list{display:grid;gap:6px;margin-top:auto}
+.set-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;font-size:12px}
+.set-row .chip{min-height:28px;padding-block:0}
+.set-name{display:flex;align-items:center;gap:6px;flex:1 0 100%;justify-content:center;font-size:14px}
+.set-row.s0 b{color:#ffcf7a}.set-row.s1 b{color:#9ccaff}.set-row.s2 b{color:#7cf5d0}
+.set-row .chip b{color:#fff}
+.set-name .pips{display:flex;gap:3px}
+.set-name .pips i{width:9px;height:9px;border-radius:50%;background:#3b4966;border:1px solid #0b0718}
+.set-name .pips .on{background:#ffd24a;box-shadow:0 0 5px #ffb02e}
+.sample{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.sample svg{width:44px;height:46px}
+#armory #kit-actions button{font-size:1em;font-weight:900;min-height:44px}
+#armory #kit-actions #kit-best{flex:1.600}
+
+/* A fresh prize */
+.won-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4px}
+.treasure .won{display:grid;justify-items:center;gap:3px;width:118px;padding:6px 4px}
+.won>svg{width:78px;height:80px;filter:drop-shadow(0 0 10px var(--tint))}
+.won b{color:var(--tint);font-size:13px;line-height:1.25}
+.won button{min-height:38px;font-weight:900}
+#chests #chest-title{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:14px}
+#chests #chest-equip{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap;padding:3px 9px}
+#chests #chest-equip .boost{width:26px;height:26px}
+
+@media(orientation:portrait){
+ #armory[open]{height:min(1000px,95dvh)}
+ #armory #kit-body{grid-template:minmax(0,33fr) minmax(0,36fr) minmax(0,31fr)/minmax(0,1fr)}
+ #armory #kit-info{grid-column:auto}
+ #armory #kit-slots button{width:clamp(44px,7.800dvh,84px)}
+ #armory #kit-actions{flex-wrap:nowrap}
+ #armory #kit-actions button{flex-basis:0}
+ .set-list{grid-template-columns:repeat(3,1fr)}
+ .set-row{align-content:start}
+}
+@media(max-width:600px){
+ #armory #kit-wallet{font-size:12px;gap:4px}
+ #armory #kit-wallet .might small{display:none}
+ #armory #kit-hero{max-width:27%}
+ #armory #kit-actions button{font-size:13px;padding:3px 4px}
+}
+@media(max-height:470px){
+ #armory[open]{gap:5px;padding:7px}
+ #kit-items{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
+ #kit-tabs button{min-height:36px}
+ .set-list{gap:3px}
+ /* Little room: the picture and number stay, the word is left to screen readers. */
+ #kit-info .diff small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #kit-info .diff .chip{position:relative}
+ .piece-head>svg{width:48px;height:50px}
+ .power-shift b{font-size:22px}
+ #kit-info{gap:5px!important}
+ .treasure{display:flex;align-items:center;justify-content:center;gap:10px 26px;flex-wrap:wrap;padding:4px 10px}
+ .treasure>.onyx{margin:1.900em 0 .4em}
+ .treasure .won{grid-template-columns:auto auto;width:auto;column-gap:10px;text-align:start}
+ .won>svg{grid-row:1/3}
+}
+@media(min-width:760px) and (min-height:600px){#kit-items{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}}
+@media(prefers-reduced-motion:reduce){#armory :is(.equipment,.equipment>svg,.equipment>b,.parcel>svg),#armory .equipment:before,#armory .equipment:after,#kit-model:before,#kit-model.shine #kit-view{animation:none!important}}

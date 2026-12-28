@@ -1,0 +1,131 @@
+/* Picture cards: the drawing and its number come first, the words are a small reminder. */
+.boost{display:block;width:1.9em;height:1.9em;flex:none;overflow:visible}
+.chips{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:6px}
+.chip{--tint:#ffc56b;display:inline-flex;align-items:center;gap:5px;min-height:34px;box-sizing:border-box;padding:2px 10px 2px 6px;border-radius:12px;line-height:1.15;
+  color:#f3ecdf;background:linear-gradient(#1c2c4bcc,#0b152bcc);border:1px solid color-mix(in srgb,var(--tint) 55%,#33415f)}
+[dir=rtl] .chip{padding:2px 6px 2px 10px}
+.chip b{background:none;padding:0;border:0;box-shadow:none;font-size:1.18em;font-weight:900;color:#fff;white-space:nowrap}
+.chip small{font-size:.8em;font-weight:700;color:#c8d6ec}
+.chip.gain{border-color:#58efb0}.chip.gain b{color:#7dffc8}
+.chip.loss{border-color:#ff8a78}.chip.loss b{color:#ffa593}
+.chip.done{border-color:#58efb0;background:#124536}
+.chip.prize{background:linear-gradient(#4a2f86cc,#23164bcc)}
+.chip.later{opacity:.78}
+
+.boost-card{--tint:#ffc56b;position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;line-height:1.25;overflow:hidden;
+  border:2px solid var(--tint)!important;border-radius:18px!important;color:#fff;
+  background:radial-gradient(ellipse at 50% 26%,color-mix(in srgb,var(--tint) 38%,#14213c),#0c1529 78%)!important;box-shadow:inset 0 1px 0 #ffffff30,0 5px 0 #050a16}
+.boost-card .boost{width:var(--pic,74px);height:var(--pic,74px);filter:drop-shadow(0 4px 5px #0008);transition:transform .18s}
+.boost-card>b{font-size:clamp(20px,3.200vw,30px);font-weight:900;line-height:1.1;color:#fff6cf;text-shadow:0 2px 0 #0009}
+.boost-card>span{font-weight:800;font-size:15px}
+.boost-card>small{font-size:12px;color:#d3def0;font-weight:600}
+.boost-card:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff30,0 2px 0 #050a16}
+.boost-card:active .boost{transform:scale(1.08)}
+.boost-card:disabled .boost{filter:saturate(.35) brightness(.8)}
+
+#chronicle p:empty{display:none}
+#chronicle #chron-goal:has(.chip){display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0;color:#fff;font-size:14px}
+#chronicle.illustrated{width:min(94vw,680px);box-sizing:border-box;padding:16px}
+#chronicle.illustrated h2{font-size:clamp(20px,3.400vw,28px);text-wrap:balance}
+#chronicle.illustrated #chron-actions{align-items:stretch;gap:10px}
+#chronicle.illustrated #chron-actions button.boost-card{flex:1 1 130px;max-width:210px;min-height:140px;padding:8px 6px 10px}
+#chronicle.illustrated #chron-actions button.small{flex:1 0 100%;max-width:none;min-height:44px;flex-direction:row;justify-content:center;gap:8px;padding:3px 14px;box-shadow:none;border-width:1px!important;--pic:30px}
+#chronicle.cinematic.illustrated #chron-actions button.boost-card{min-height:0;--pic:46px}
+@media(max-width:480px){
+ #chronicle.illustrated{padding:14px 10px}
+ #chronicle.illustrated #chron-actions{gap:8px}
+ #chronicle.illustrated #chron-actions button.boost-card:not(.small){flex-basis:29%;min-height:132px;--pic:66px}
+ #chronicle.illustrated #chron-actions:has(>:nth-child(5)) button.boost-card:not(.small){flex-basis:44%}
+}
+@media(max-height:470px){
+ #chronicle.illustrated{padding:10px 14px;max-height:96dvh}
+ #chronicle.illustrated #chron-actions button.boost-card:not(.small){min-height:128px;--pic:64px;padding:5px}
+ #chronicle.illustrated #chron-goal:has(.chip){margin:5px 0}
+}
+
+/* ----------------------------------------------------- language and settings */
+dialog #language{display:flex;gap:6px;margin:8px 0}
+dialog #language .pick{min-height:46px;font-weight:800}
+
+/* ------------------------------------------------------------ upgrades */
+#wallet:has(.chip){display:flex;justify-content:center;font-size:16px}
+#branches{gap:9px}
+#branches button.boost-card{--pic:54px;padding:6px 4px 8px;font-size:15px;display:grid!important;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;text-align:start}
+#branches .boost-card .boost{grid-row:1/4;margin-inline-start:4px}
+#branches .boost-card>b{grid-column:2;font-size:22px;justify-self:start}
+#branches .boost-card>span{grid-column:2;color:#ffe3ae;font-size:14px}
+#branches .boost-card>small{grid-column:2;font-size:12px}
+#branches button.boost-card:disabled{color:#e9eefb}
+#branches button.boost-card:disabled .boost{filter:none}
+#branches button.boost-card:disabled{opacity:1;filter:saturate(.7) brightness(.86)}
+#branches .pips{display:flex;gap:4px;justify-content:center;grid-column:1}
+#branches .pips i{width:11px;height:11px;border-radius:50%;border:2px solid #0b0718;background:#46536f;box-sizing:border-box}
+#branches .pips .on{background:#ffd24a;box-shadow:0 0 6px #ffb02e}
+#branches em{grid-column:2;font-style:normal;display:flex;align-items:center;gap:4px;font-weight:800;font-size:13px;color:#ffd9a0}
+#branches em .boost{--pic:20px;margin:0;grid-row:auto}
+#mastery{position:relative;font-size:14px}
+#mastery>.boost{position:absolute;inset-inline-start:10px;top:8px;width:42px;height:42px}
+#mastery .mastery-name{font-size:16px;font-weight:900}
+#mastery progress{width:calc(100% - 120px)}
+#mastery .chips{margin-top:4px}
+
+/* ------------------------------------------------------------ daily gifts */
+#days div{display:flex;flex-direction:column;align-items:center;position:relative;padding:12px 0 3px}
+#days .boost{width:34px;height:34px;max-width:88%}
+#days b{font-size:15px;line-height:1.2}
+#days small{position:absolute;top:0;inset-inline-start:4px;font-size:11px;color:#c5d3ea}
+#days .got{opacity:.62}
+#days .today{box-shadow:0 0 14px -2px #ffb33e}
+
+/* ------------------------------------------------------------ challenge menu and round loot */
+.route-panel .chips{font-size:clamp(13px,1.500vw,16px)}
+.route-panel .round-info{padding:0;background:none;gap:6px}
+.route-panel .drops{padding:8px;gap:8px}
+.route-panel .drops .chip{border-radius:12px;padding-block:4px}
+.route-panel .drops .chip .boost{width:2.500em;height:2.500em;animation:loot-pop .42s cubic-bezier(.2,1.700,.4,1) both}
+.route-panel .drops .chip:nth-child(2) .boost{animation-delay:.08s}.route-panel .drops .chip:nth-child(3) .boost{animation-delay:.16s}.route-panel .drops .chip:nth-child(4) .boost{animation-delay:.24s}
+@keyframes loot-pop{from{transform:scale(0) rotate(-20deg)}}
+.route-panel button:has(>.boost){display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.route-panel button>.boost{width:26px;height:26px}
+.route-panel .boxes-ready{--tint:#c274ff;border:2px solid var(--tint);background:linear-gradient(#33265e,#17132f);font-weight:900;box-shadow:0 0 16px -4px var(--tint)}
+.route-panel .boxes-ready>.boost{width:34px;height:34px}
+.vault-track{display:flex;justify-content:center;gap:4px 8px;padding:4px 0;border:0}
+.vault-track .stop{flex:1;max-width:130px;display:grid;justify-items:center;line-height:1.2;position:relative;font-size:13px}
+.vault-track .stop .boost{width:46px;height:46px}
+.vault-track .stop b{font-size:17px;color:#fff}
+.vault-track .stop small{color:var(--tint,#ffc98a);font-weight:800}
+.vault-track .stop:not(:nth-child(n+3)):after{content:"";position:absolute;top:22px;inset-inline-start:calc(50% + 28px);width:calc(100% - 48px);border-top:3px dotted #ffd99466}
+
+/* ------------------------------------------------------------ banners, ultimates and the end card */
+#bnI{display:block;margin:0 auto -2px}
+#bnI[hidden]{display:none}
+#bnI .boost{width:46px;height:46px;margin:auto;filter:drop-shadow(0 3px 4px #0009)}
+#banner.on #bnI{animation:loot-pop .42s cubic-bezier(.2,1.700,.4,1) both}
+@media(max-height:470px){
+ #banner.solo-focus:has(#bnI:not([hidden])),#banner.ally-joined:has(#bnI:not([hidden])){display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+ #banner:is(.solo-focus,.ally-joined) #bnI:not([hidden]){grid-row:1/4;margin:0}
+ #banner:is(.solo-focus,.ally-joined)>:not(#bnI){grid-column:2}
+ #banner:is(.solo-focus,.ally-joined) #bnI .boost{width:42px;height:42px}
+}
+#offer-line{display:flex;justify-content:center;gap:8px;font-size:15px}
+#offer-line .chip .boost{width:34px;height:34px}
+.soul-card i{width:62px;height:62px}
+.soul-card i .boost{width:100%;height:100%}
+.soul-card small{color:#ff9fb0;font-size:15px;font-weight:900}
+
+#end.on #stats{display:grid;grid-template-columns:repeat(5,minmax(88px,1fr));gap:8px;width:min(94vw,680px);margin:8px 0}
+#end #stats li{border:1px solid #ffffff2b;border-radius:16px;background:linear-gradient(#1b2946e6,#0a1226e6);flex-direction:column;align-items:center;gap:0;padding:7px 4px!important;line-height:1.25}
+#end #stats .boost{width:46px;height:46px}
+#end #stats b{order:1;font-size:26px;line-height:1.1}
+#end #stats span{order:2;font-size:12px!important;color:#dfe7f6}
+#end #stats li[data-pic]>*{text-align:center}
+#earned:has(.chip){display:flex;justify-content:center}
+#earned .chip{font-size:16px}
+@media(max-width:600px){#end.on #stats{grid-template-columns:repeat(6,1fr)}#end #stats li{grid-column:span 2}#end #stats li:nth-child(n+4){grid-column:span 3}}
+@media(max-height:470px){
+ #end.on .logo{display:none}
+ #end.on h2{margin:0;font-size:30px;line-height:1.2}
+ #end.on p{margin:2px 0 4px}
+ #end.on #stats{margin:4px 0}
+}
+@media(prefers-reduced-motion:reduce){.route-panel .drops .chip .boost,#banner.on #bnI{animation:none}.boost-card .boost{transition:none}}

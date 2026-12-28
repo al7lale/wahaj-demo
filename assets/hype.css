@@ -1,0 +1,104 @@
+/* Ultimate strip, teammate chip and callouts. All of it is above the arena, below every dialog, and never takes a touch. */
+#ult-cutin{
+  --ink:#140a1f;position:fixed;z-index:6;left:50%;margin-left:calc(var(--wide)/-2);width:var(--wide);height:var(--tall);
+  --wide:min(430px,57vw);--tall:62px;pointer-events:none;contain:layout style;will-change:opacity;font-family:Cairo,system-ui,sans-serif
+}
+#ult-cutin[hidden],#ult-chip[hidden],body:not(.playing) :is(#ult-cutin,#ult-chip){display:none}
+#ult-cutin>*{position:absolute;will-change:transform}
+.cut-panel{
+  inset:5px 0;overflow:hidden;border:3px solid var(--ink);border-radius:5px;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%);
+  background:radial-gradient(#0003 22%,#0000 25%) 0 0/9px 9px,linear-gradient(180deg,#fff8,#fff0 42%),var(--tint,#ffb347)
+}
+.cut-lines{position:absolute;inset:0;width:100%;height:100%;fill:#fff;opacity:.62;will-change:transform}
+html[dir=ltr] .cut-panel{clip-path:polygon(0 0,97% 0,100% 100%,3% 100%)}
+.cut-star{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cut-star polygon{stroke:var(--ink);stroke-width:4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.cut-hero{inset-inline-start:0;top:50%;width:calc(var(--tall)*1.42);height:calc(var(--tall)*1.42);margin-top:calc(var(--tall)*-.71)}
+.cut-hero polygon{fill:#fff3b8}
+.cut-hero>span{position:absolute;inset:17%;border-radius:50%;overflow:hidden;border:3px solid var(--ink);background:var(--tint)}
+#ult-cutin .hero-face,#ult-chip .hero-face{display:block;width:100%;height:100%;margin:0;border:0;border-radius:50%;box-shadow:none}
+.cut-words{inset-block:0;inset-inline:calc(var(--tall)*1.4) calc(var(--tall)*1.5);display:flex;align-items:center;justify-content:center;gap:6px}
+.cut-words i{flex:none;width:calc(var(--tall)*.46);height:calc(var(--tall)*.46)}
+#ult-cutin i svg,#ult-chip i svg{display:block;width:100%;height:100%}
+.cut-words b{
+  min-width:0;color:#fff;font-weight:900;font-size:calc(var(--tall)*.31);line-height:1.12;text-align:center;text-wrap:balance;
+  text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink),0 -2px 0 var(--ink),0 2px 0 var(--ink),0 4px 0 var(--ink)
+}
+.cut-boom{inset-inline-end:-6px;top:50%;width:calc(var(--tall)*1.62);height:calc(var(--tall)*1.2);margin-top:calc(var(--tall)*-.6);display:grid;place-items:center}
+.cut-boom polygon{fill:#ffe03d}
+.cut-boom em{position:relative;font-style:normal;font-weight:900;font-size:calc(var(--tall)*.245);line-height:1.2;white-space:nowrap;color:#d3141f;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff}
+@media(orientation:portrait){#ult-cutin{--wide:min(480px,94vw);--tall:68px}}
+@media(min-width:760px) and (min-height:700px){#ult-cutin{--wide:min(580px,72vw);--tall:92px}}
+
+#ult-chip{
+  position:fixed;z-index:6;display:flex;align-items:center;gap:5px;max-width:min(190px,44vw);padding:2px 9px 2px 3px;pointer-events:none;
+  border:2px solid var(--tint,#ffb347);border-radius:18px;background:#0c1226e6;color:#fff5dc;font:800 13px/1.3 Cairo,system-ui,sans-serif
+}
+#ult-chip[dir=rtl]{padding:2px 3px 2px 9px}
+#ult-chip :is(span,i){flex:none;width:26px;height:26px}
+#ult-chip span span{width:100%;height:100%}
+#ult-chip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* A callout is a speech bubble beside the speaker's own health card, on the side of the arena. The tail points at the card. */
+#coop-hud :is(.team-member,header){position:relative}
+.team-say{
+  --paper:#fffbe9;--ink:#140a1f;position:absolute;top:50%;left:calc(100% + 11px);box-sizing:border-box;width:max-content;max-width:min(180px,40vw);height:26px;padding:0 11px;
+  border:2px solid var(--ink);border-radius:13px;background:var(--paper);color:#221036;font:900 15px/21px Cairo,system-ui,sans-serif;white-space:nowrap;quotes:none;direction:rtl;
+  transform:translateY(-50%);transform-origin:left center;opacity:0
+}
+html[lang=en] .team-say{direction:ltr}
+.team-say[hidden]{display:none}
+.team-say::before,.team-say::after{content:"";position:absolute;top:50%;right:100%;border:solid transparent;border-left:0;transform:translateY(-50%)}
+.team-say::before{border-width:7px 10px 7px 0;border-right-color:var(--ink)}
+.team-say::after{border-width:4px 7px 4px 0;border-right-color:var(--paper);margin-right:-1px}
+.team-say.win{--paper:#ffe03d;color:#5a1500}
+/* Left-handed play moves the panel to the other side, so the bubble turns round with it. */
+body.southpaw .team-say{left:auto;right:calc(100% + 11px);transform-origin:right center}
+body.southpaw .team-say::before,body.southpaw .team-say::after{right:auto;left:100%;border-left:solid transparent;border-right:0}
+body.southpaw .team-say::before{border-width:7px 0 7px 10px;border-left-color:var(--ink)}
+body.southpaw .team-say::after{border-width:4px 0 4px 7px;border-left-color:var(--paper);margin:0 0 0 -1px}
+.team-say.on{animation:team-say 1.85s ease-out both}
+@keyframes team-say{0%{opacity:0;transform:translateY(-50%) scale(.5)}9%{opacity:1;transform:translateY(-50%) scale(1.08)}15%,78%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(-50%)}}
+@keyframes team-say-calm{0%,100%{opacity:0}8%,80%{opacity:1}}
+body.calm .team-say.on{animation-name:team-say-calm}
+@media(prefers-reduced-motion:reduce){.team-say.on{animation-name:team-say-calm}}
+@media(max-height:380px){.team-say{height:23px;font-size:14px;line-height:18px}}
+@media(min-width:760px) and (min-height:700px){.team-say{height:32px;font-size:18px;line-height:26px;border-radius:16px}}
+
+/* Take over a teammate while your own hero is down. Above the movement area, clear of the action buttons. */
+#takeover{
+  --ink:#140a1f;position:fixed;z-index:7;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  display:grid;justify-items:center;gap:4px;width:max-content;max-width:96vw;pointer-events:none;font-family:Cairo,system-ui,sans-serif;touch-action:none
+}
+#takeover[hidden],body:not(.playing) #takeover{display:none}
+.take-title{
+  display:flex;align-items:center;gap:7px;padding:1px 12px 2px;border:2.5px solid var(--ink);border-radius:15px;background:#ffe03d;color:#3a1400;
+  font-weight:900;font-size:16px;line-height:1.4;white-space:nowrap
+}
+.take-title span{min-width:20px;padding:0 5px;border-radius:10px;background:var(--ink);color:#fff;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+.take-title span:empty{display:none}
+.take-row{display:flex;gap:6px}
+#takeover button{
+  position:relative;box-sizing:border-box;width:60px;height:64px;min-height:0;margin:0;padding:3px;border:2.5px solid var(--ink);border-radius:15px;background:#101a33;color:#fff;
+  pointer-events:auto;touch-action:none;display:grid;justify-items:center;align-content:space-between;box-shadow:0 0 0 2px var(--tint,#ffffff55),0 5px 12px #0009
+}
+#takeover button[hidden]{display:none}
+#takeover button:active{transform:scale(.93)}
+#takeover .take-face{width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--tint)}
+#takeover .hero-face{display:block;width:100%;height:100%;margin:0;border:0;border-radius:50%;box-shadow:none}
+#takeover i{display:block;width:48px;height:8px;border-radius:4px;overflow:hidden;background:#05070e}
+#takeover i b{display:block;height:100%;background:#4fe08a;transform-origin:left}
+html[dir=rtl] #takeover i b{transform-origin:right}
+#takeover .low i b{background:#ff5a4a}
+#takeover [aria-pressed=true]{background:#7a5200;box-shadow:0 0 0 3px #ffe03d,0 0 16px #ffd84a}
+#takeover .take-next{align-content:center;background:#23407a}
+#takeover .take-next svg{width:34px;height:34px;pointer-events:none}
+#takeover.choosing .take-face{animation:take-call .8s ease-in-out infinite alternate}
+@keyframes take-call{to{transform:scale(1.12)}}
+body.calm #takeover .take-face{animation:none!important}
+@media(prefers-reduced-motion:reduce){#takeover .take-face{animation:none!important}}
+@media(orientation:portrait){#takeover{bottom:calc(252px + env(safe-area-inset-bottom,0px))}}
+@media(min-width:760px) and (min-height:700px){
+  #takeover button{width:80px;height:86px}#takeover .take-face{width:58px;height:58px}#takeover i{width:64px;height:9px}.take-title{font-size:20px}
+}
+.team-member.steered{outline:2px solid #ffe03d;outline-offset:1px;border-radius:8px}

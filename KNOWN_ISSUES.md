@@ -1,0 +1,10 @@
+# Open issues
+- Dedicated rooms are local development sessions. Some transitions are accelerated by QA fixtures. See MULTIPLAYER.md for limitations. The static worker cannot host this Node server.
+- The real Safari viewport, pinch accessibility, hardware performance, thermals, real network impairments and account persistence remain unverified.
+- Ten solo and dedicated landscapes and two rare variants are integrated. Many bespoke world interactions, complete animation sets and requested landmark details remain open. The five late realm trial objectives apply to solo play. Dedicated rooms use shared formation objectives.
+- Seeded layout, objectives, world and boss bags, wave type, modifiers, spawn composition and event selection coexist with nondeterministic loot, individual AI and combat rolls. The kill quota remains a fallback. Legacy peer sessions use static layouts. Dedicated formations use a subset of floors. Camera switches are immediate. Auto-aim can attack targets outside first-person view.
+- The main lobby, HUD, controls and camera support Arabic and English. Full game translation including seasonal text and combat messages, complete per-player inventories and all requested animation/asset upgrades remain open. Hardware frame-rate targets are unverified.
+- When the local machine is heavily loaded a client can miss the 12-second startup grace period. Earlier users then continue playing. True device and high-latency arrival behavior needs further profiling.
+
+- Windows Playwright WebKit 26.5 uses a fixed backing resolution after first sizing to keep WebGL visible through rotation. Its resolution preference takes effect after reload. This compatibility path can soften the long axis and does not track adaptive buffer scaling. It is scoped to Apple-vendor browsers on Windows. iOS and macOS retain dynamic sizing and need device verification.
+- The last 30-minute soak predates the original-world strikes, rescue hint, new sizing logic and portrait weapon poses. Those changes have shorter targeted browser checks.

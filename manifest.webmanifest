@@ -1,13 +1,13 @@
 {
-  "name": "وهج — حلبة الشظايا",
+  "name": "وهج Wahj",
   "short_name": "وهج",
   "description": "حلبة قتال متساوي القياس: اضرب، اشحن، حطّم.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#1a100e",
-  "theme_color": "#1a100e",
+  "background_color": "#080d16",
+  "theme_color": "#080d16",
   "lang": "ar",
   "dir": "rtl",
   "icons": [
@@ -28,12 +28,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

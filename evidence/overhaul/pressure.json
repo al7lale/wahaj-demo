@@ -1,0 +1,632 @@
+[
+  {
+    "hero": "warrior",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 9.4,
+        "hp": 132,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 8,
+        "hp": 132,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 9.9,
+        "hp": 132,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 9.1,
+        "hp": 118,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 36.4,
+    "hp": 118,
+    "damageTaken": 14,
+    "perfects": 7,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "ninja",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 10.5,
+        "hp": 95,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 9.6,
+        "hp": 95,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 9.7,
+        "hp": 95,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 10.6,
+        "hp": 95,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 40.4,
+    "hp": 95,
+    "damageTaken": 0,
+    "perfects": 4,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "samurai",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 7.8,
+        "hp": 114,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 8.3,
+        "hp": 114,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 8.6,
+        "hp": 114,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 7.3,
+        "hp": 114,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 32,
+    "hp": 114,
+    "damageTaken": 0,
+    "perfects": 3,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "mage",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 12.7,
+        "hp": 59,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 13.4,
+        "hp": 75,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 11.8,
+        "hp": 72,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 14.1,
+        "hp": 88,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 51.9,
+    "hp": 88,
+    "damageTaken": 49,
+    "perfects": 5,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "lancer",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 9.4,
+        "hp": 118,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 8.3,
+        "hp": 118,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 9.1,
+        "hp": 118,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 9.1,
+        "hp": 118,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 35.8,
+    "hp": 118,
+    "damageTaken": 0,
+    "perfects": 4,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "heavy",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 9.5,
+        "hp": 168,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 9.5,
+        "hp": 168,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 13.6,
+        "hp": 168,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 8.1,
+        "hp": 168,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 40.6,
+    "hp": 168,
+    "damageTaken": 0,
+    "perfects": 7,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "archer",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 17.3,
+        "hp": 72,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 14.2,
+        "hp": 90,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 14.4,
+        "hp": 80,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 15.6,
+        "hp": 98,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 61.5,
+    "hp": 98,
+    "damageTaken": 44,
+    "perfects": 7,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "dragon",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 7.9,
+        "hp": 123,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 8.7,
+        "hp": 123,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 11,
+        "hp": 123,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 6.6,
+        "hp": 123,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 34.1,
+    "hp": 123,
+    "damageTaken": 0,
+    "perfects": 7,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "shadow",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 9.4,
+        "hp": 128,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 10.7,
+        "hp": 128,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 12.4,
+        "hp": 128,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 9.3,
+        "hp": 128,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 41.8,
+    "hp": 128,
+    "damageTaken": 53,
+    "perfects": 7,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "gunner",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 9.8,
+        "hp": 108,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 10.7,
+        "hp": 108,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 10.6,
+        "hp": 90,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 11.2,
+        "hp": 108,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 42.2,
+    "hp": 108,
+    "damageTaken": 18,
+    "perfects": 7,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "falcon",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 9.3,
+        "hp": 102,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 8.9,
+        "hp": 102,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 11.4,
+        "hp": 102,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 9.8,
+        "hp": 102,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 39.5,
+    "hp": 102,
+    "damageTaken": 0,
+    "perfects": 7,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "roots",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 12.9,
+        "hp": 113,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 13.2,
+        "hp": 113,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 11,
+        "hp": 113,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 12.9,
+        "hp": 113,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 50,
+    "hp": 113,
+    "damageTaken": 0,
+    "perfects": 8,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "tide",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 11.1,
+        "hp": 97,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 10.8,
+        "hp": 97,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 14.1,
+        "hp": 97,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 11,
+        "hp": 97,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 47.1,
+    "hp": 97,
+    "damageTaken": 9,
+    "perfects": 6,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "mirror",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 10,
+        "hp": 99,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 10,
+        "hp": 99,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 10.4,
+        "hp": 97,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 8.9,
+        "hp": 99,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 39.4,
+    "hp": 99,
+    "damageTaken": 18,
+    "perfects": 7,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "tayf",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 9.9,
+        "hp": 88,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 11.9,
+        "hp": 88,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 9.1,
+        "hp": 88,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 8.2,
+        "hp": 88,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 39.1,
+    "hp": 88,
+    "damageTaken": 0,
+    "perfects": 7,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "wameed",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 9,
+        "hp": 91,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 9,
+        "hp": 91,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 9.7,
+        "hp": 73,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 8.8,
+        "hp": 89,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 36.4,
+    "hp": 89,
+    "damageTaken": 18,
+    "perfects": 8,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "madar",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 11.3,
+        "hp": 81,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 10.4,
+        "hp": 102,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 14.3,
+        "hp": 98,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 12,
+        "hp": 116,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 48,
+    "hp": 116,
+    "damageTaken": 53,
+    "perfects": 6,
+    "phase": "celebrate"
+  },
+  {
+    "hero": "watar",
+    "rounds": [
+      {
+        "floor": 1,
+        "seconds": 11,
+        "hp": 94,
+        "cleared": true
+      },
+      {
+        "floor": 2,
+        "seconds": 9.3,
+        "hp": 94,
+        "cleared": true
+      },
+      {
+        "floor": 3,
+        "seconds": 10.2,
+        "hp": 76,
+        "cleared": true
+      },
+      {
+        "floor": 4,
+        "seconds": 9.7,
+        "hp": 93,
+        "cleared": true
+      }
+    ],
+    "bossDamagePct": 100,
+    "seconds": 40.3,
+    "hp": 93,
+    "damageTaken": 18,
+    "perfects": 6,
+    "phase": "celebrate"
+  }
+]

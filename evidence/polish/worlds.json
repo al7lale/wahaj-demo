@@ -1,0 +1,17 @@
+{
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 970M (0x000013D8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "fps": 52.39602663464687,
+  "ms": 19.085416666666667,
+  "worst": 272,
+  "peak": 228,
+  "tris": 108359,
+  "drift": 1.7763568394002505e-15,
+  "buffer": [
+    844,
+    390
+  ],
+  "mode": "playing",
+  "realm": "snow",
+  "combo": 16,
+  "errors": []
+}
