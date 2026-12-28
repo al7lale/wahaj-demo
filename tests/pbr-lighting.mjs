@@ -193,3 +193,10 @@ test("equipment in the previews takes the hero's rim colour",async()=>{
   assert.ok(at[0]>0&&at[0]<at[1]&&at[1]<at[2],start+" "+at);
  }
 });
+test("a button that lights up in mid-fight needs no new drawing program",async()=>{
+ // Seen on a GTX 970M: a blurred inset shadow here froze the picture for about 90 ms, a gradient of six stops for 360 ms.
+ const css=(await read("assets/hud.css")).replace(/\/\*[\s\S]*?\*\//g,""),halo=css.match(/#actions :is\(\.act,\.ult-btn\)::after\{([^}]*)\}/)[1];
+ assert.doesNotMatch(halo,/box-shadow:[^;]*\binset\b/);
+ const glow=halo.match(/radial-gradient\((.*)\)/)[1];
+ assert.ok(glow.match(/#[0-9a-f]+/gi).length<=3,"at most three colour stops");
+});
