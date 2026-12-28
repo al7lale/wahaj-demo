@@ -1,6 +1,6 @@
 // Persist only existing progression records. Room state, controls, names, play traces
 // and live entities never enter sync. Treat currency, purchases and XP as one ledger.
-export const version="1.4.0";
+export const version="1.4.1";
 // Settings that no longer exist are dropped from a saved record; every other choice is kept.
 const retired=["splatter"];
 export function cleanOptions(saved){
@@ -101,6 +101,19 @@ const crew={
   ar:[["صقر","نمر","فهد","أسد","نسر","ذئب"],["شجاع","سريع","ذكي","لامع","قوي","مرح"]],
   en:[["Brave","Swift","Happy","Lucky","Bright","Mighty"],["Falcon","Tiger","Panda","Lion","Eagle","Wolf"]]
 };
+// The words of a drawn name in both languages, so it can follow the language of the game.
+const kin=[[["صقر","Falcon"],["نمر","Tiger"],["فهد","Cheetah"],["أسد","Lion"],["نسر","Eagle"],["ذئب","Wolf"],["باندا","Panda"]],
+  [["شجاع","Brave"],["سريع","Swift"],["ذكي","Clever"],["لامع","Bright"],["قوي","Mighty"],["مرح","Happy"],["محظوظ","Lucky"]]];
+// Arabic puts the animal first, English the quality. Anything that is not a drawn name comes back unchanged.
+export function aliasIn(name,en=false){
+  const [,a,b,n]=/^(\S+) (\S+) ([1-9]\d)$/.exec(name)??[];
+  if(!n)return name;
+  for(const [from,animal,quality] of [[0,a,b],[1,b,a]]){
+    const x=kin[0].find(w=>w[from]===animal),y=kin[1].find(w=>w[from]===quality);
+    if(x&&y)return en?y[1]+" "+x[1]+" "+n:x[0]+" "+y[0]+" "+n;
+  }
+  return name;
+}
 // No vowels, so four random letters never spell a word. No 0, 1 or look-alike letters.
 const letters="BCDFGHJKLMNPQRSTVWXZ23456789";
 const chance=limit=>{
@@ -126,7 +139,7 @@ function parseGuest(raw){
   const name=cleanName(g?.name);
   if(g?.version!==1||!name||!refPattern.test(g.ref))throw Error("Unexpected guest");
   return {whole:typeof g.guide==="boolean"&&counted(g.solo)&&counted(g.team),
-    guest:{version:1,name,ref:g.ref,guide:g.guide===true,solo:lane(g.solo),team:lane(g.team)}};
+    guest:{version:1,name,ref:g.ref,...(g.typed===true&&{typed:true}),guide:g.guide===true,solo:lane(g.solo),team:lane(g.team)}};
 }
 // Stands in for a blocked device storage: the name and results last until the page closes.
 function memory(){
@@ -164,7 +177,8 @@ export function guestProfile(storage,{en=false,pick=chance}={}){
   function first(){
     const old=key=>{try{return JSON.parse(storage.getItem(key))}catch{return null}};
     const typed=cleanName(old("wahaj-profile")?.name);
-    return {version:1,name:typed&&!defaultNames.includes(typed)?typed:newName(en,pick),ref:newRef(pick),
+    const own=typed&&!defaultNames.includes(typed);
+    return {version:1,name:own?typed:newName(en,pick),ref:newRef(pick),...(own&&{typed:true}),
       // Someone who already played an older release knows the way and keeps their best round.
       guide:played(),solo:lane(old("wahaj-best")),team:lane()};
   }
@@ -190,7 +204,10 @@ export function guestProfile(storage,{en=false,pick=chance}={}){
     data=next;saved=true;return true;
   }
   return {
-    get name(){return data.name},get ref(){return data.ref},get guide(){return data.guide},
+    get name(){return data.name},
+    // The player chose this name, so it is shown exactly as entered.
+    get typed(){return data.typed===true},
+    get ref(){return data.ref},get guide(){return data.guide},
     // Asked before any other record of this guest is written.
     get current(){try{return !gone(stored())}catch{return false}},
     best(mode){return {...data[mode]}},
@@ -200,7 +217,7 @@ export function guestProfile(storage,{en=false,pick=chance}={}){
     rename(text){
       const name=cleanName(text);
       if(!name)return false;
-      return name===data.name||commit(g=>({...g,name}))?data.name:false;
+      return name===data.name||commit(g=>({...g,name,typed:true}))?data.name:false;
     },
     finishGuide(){
       if(commit(g=>({...g,guide:true})))return true;

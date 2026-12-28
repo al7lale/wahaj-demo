@@ -56,7 +56,7 @@ import {bindHomeBoard,noteRun} from "./home-board.js";
 import {bindGuide,wantsGuide} from "./guide.js";
 import {conductor,trackFor,hold,ducker,pausable} from "./music.js";
 import { setupLobby } from "./lobby.js";
-import {answers,callGap,calls,cheers,praise,voiceNotes,women} from "./hype.js";
+import {answers,callGap,lineOf,praise,voiceNotes,women} from "./hype.js";
 import {clipPlayer} from "./voice-clips.js";
 import {closeSheets} from "./menu.js";
 import {bindCutIn,stripTime} from "./cutin.js";
@@ -3347,7 +3347,7 @@ export class Wx {
       .sort((a, b) => this.dist(a.pos, hero.pos) - this.dist(b.pos, hero.pos));
     if (!near.length) return;
     this.nextHype = this.simClock + callGap;
-    this.hypes = answers(near.length, this.hypeRandom).map(([who, line, wait]) => ({ unit: near[who], text: calls[line], mood: "call", at: this.simClock + wait }));
+    this.hypes = answers(near.map((h) => h.job), this.hypeRandom).map(([who, wait]) => ({ unit: near[who], text: lineOf(near[who].job, "call"), mood: "call", at: this.simClock + wait }));
   }
   tickHype() {
     while (this.hypes[0]?.at <= this.simClock) {
@@ -3376,7 +3376,7 @@ export class Wx {
     if (!star) return;
     const near = team.players.filter((p) => p.index !== index && p.hero.alive).map((p) => p.hero)
       .sort((a, b) => this.dist(a.pos, star.pos) - this.dist(b.pos, star.pos));
-    this.hypes = praise(near.length, this.hypeRandom).map(([who, line, wait]) => ({ unit: near[who], text: cheers[line], mood: "cheer", at: this.simClock + wait }));
+    this.hypes = praise(near.length).map(([who, wait]) => ({ unit: near[who], text: lineOf(near[who].job, "cheer"), mood: "cheer", at: this.simClock + wait }));
   }
   tickUltimate(e) {
     this.stormT > 0 &&
@@ -9410,7 +9410,7 @@ function nv(s, e) {
       ge("#earned").replaceChildren(chip("ember","+"+s.earned,english?"Embers":"جمرة"));
     }
   (hudText(ge("#wave"),tr(t.waveLabel)),
-    hudText(ge("#heroName"),heroLabel(t.heroName)),
+    hudText(ge("#heroName"),heroLabel(t.heroName,s.guest?.typed)),
     hudText(ge("#ward"),s.pilot()?.sunWard>0&&s.simClock<s.pilot().sunUntil?Math.ceil(s.pilot().sunWard):""),
     (ge("#ward").hidden=!ge("#ward").textContent),
     hudText(ge("#hp-text"),Math.ceil(t.heroHp)+" / "+Math.round(t.heroMax)),

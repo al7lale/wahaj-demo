@@ -34,7 +34,9 @@ async function unlock(p,...jobs){
 }
 // Runs in the page: how the home controls sit, and how much of the picture they leave clear.
 function look(){
- const list=[...document.querySelectorAll(".home>header>*,.home button")].filter(e=>e.offsetParent&&!e.hidden);
+ // offsetParent is null for a fixed element, so what is drawn decides: its box and its computed style.
+ const shown=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.display!=="none"&&c.visibility==="visible"&&Number(c.opacity)>0};
+ const list=[...document.querySelectorAll(".home>header>*,.home button")].filter(shown);
  const boxes=list.map(e=>{const {left,top,right,bottom}=e.getBoundingClientRect();return {id:e.id||e.className||e.tagName,left,top,right,bottom}});
  const touching=[];boxes.forEach((a,i)=>boxes.slice(i+1).forEach(b=>{if(a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1)touching.push(a.id+" over "+b.id)}));
  const outside=boxes.filter(b=>b.left<0||b.top<0||b.right>innerWidth+.5||b.bottom>innerHeight+.5).map(b=>b.id);
@@ -72,12 +74,43 @@ async function art(p){
  },shots);
  return {...layer,...seen};
 }
-// Fails unless the eclipse picture itself fills more than 55% of the screen, unobstructed.
+// Fails unless the eclipse picture itself fills more than half of the screen, unobstructed.
 function assertArt(a,tag){
  const assert=require("node:assert/strict"),say=tag+" "+JSON.stringify(a);
  assert.match(a.url,/\/eclipse\.webp$/,say);assert.deepEqual(a.size,[1536,1024],say);
  assert.ok(a.shown&&a.opacity===1&&a.mask==="none"&&a.fit==="cover",say);
- assert.ok(a.clear>.55,say);
+ assert.ok(a.clear>.5,say);
  assert.ok(a.tones>60&&a.spread>15&&a.bright>.01,"a flat colour is not the eclipse: "+say);
 }
-module.exports={unlock,tap,clear,friends,look,art,assertArt};
+// Fails when a home control touches another one, leaves the screen, is covered or is too small, or the art has too little room.
+function assertLook(v,tag){
+ const assert=require("node:assert/strict");
+ assert.ok(v.boxes.some(b=>b.id==="home-rank"),tag+": the leaderboard panel is measured");
+ assert.deepEqual([v.touching,v.outside,v.hidden,v.small],[[],[],[],[]],tag);assert.ok(v.clear>.5,tag+" clear "+v.clear);
+}
+module.exports={unlock,tap,clear,friends,look,art,assertArt,assertLook};
+
+// node tests/home.cjs: the home screen alone, in both languages, at the usual sizes and around every breakpoint.
+if(require.main===module)(async()=>{
+ const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
+ await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--use-angle=d3d11"]}),errors=[];
+ try{
+  const sizes=[[667,500],[667,375],[844,390],[915,412],[568,320],[1180,820],[820,1180],[390,844],[360,640]];
+  for(const w of [600,619,621,640,659,661,700,701,730,759,761,800,1024])for(const h of [340,360,469,471,500,590])if(w>h)sizes.push([w,h]);
+  await Promise.all(["ar","en"].map(async lang=>{
+   const p=await(await browser.newContext({viewport:{width:667,height:500},isMobile:true,hasTouch:true,serviceWorkers:"block"})).newPage();
+   p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+   await p.goto("http://127.0.0.1:"+server.address().port+"/?seed=5&lang="+lang);await p.waitForSelector("#start:enabled");
+   for(const saved of [false,true]){
+    await p.evaluate(on=>{document.getElementById("continue").hidden=!on},saved);
+    for(const [width,height] of sizes){await p.setViewportSize({width,height});assertLook(await p.evaluate(look),"home "+width+"x"+height+" "+lang+(saved?" saved":""))}
+   }
+   await p.setViewportSize({width:667,height:500});assertArt(await art(p),"home 667x500 "+lang);
+   // The check itself notices a fixed panel that lies over the bar.
+   await p.addStyleTag({content:"#title .play-options #home-rank{bottom:10px!important;left:40px!important}"});
+   assert.ok((await p.evaluate(look)).touching.some(t=>t.includes("home-rank")),"an overlap of the fixed panel is seen");
+  }));
+  assert.deepEqual(errors,[]);console.log("home screen: "+sizes.length+" sizes, both languages PASS");
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exit(1)});

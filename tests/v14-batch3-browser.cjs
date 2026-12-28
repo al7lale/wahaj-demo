@@ -109,14 +109,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const talk=(w,h,lang,left)=>async()=>{
   const p=await open(w,h,lang),tag=w+"-"+lang+(left?"-left":"");
   if(left)await p.evaluate(()=>document.body.classList.add("southpaw"));
-  await p.tap("#open-room");await p.tap('#pick-grid [data-hero="warrior"]');for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
+  await p.tap("#open-room");await p.tap("#pick-next");for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
   for(const job of ["mage","ninja","archer"])await p.tap('#pick-grid [data-hero="'+job+'"]');await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");
   await p.waitForSelector("body.coop.playing");await p.waitForFunction(()=>window.inspectRun?.().party);
   if(left)await p.evaluate(()=>document.body.classList.add("southpaw"));
   await p.waitForFunction(()=>window.clips.size>=12,null,{timeout:20000});
   // Only the lines asked for here may be spoken, and a boss bar is on the screen.
   await p.evaluate(()=>{const g=inspectRun();for(const x of g.party.players){x.hero.hp=x.hero.maxHp=99999}g.fillMobs=()=>{};g.nextHype=1e9;g.wave=5;g.beginBoss();
-   window.say=()=>{g.hypes=g.party.players.slice(1).map((x,i)=>({unit:x.hero,text:[["كفو عليك!","CHAMPION!"],["ولّعها!","LET'S GO!"],["زعيم!","AWESOME!"]][i],mood:i?"call":"cheer",at:g.simClock}));}});
+   window.say=()=>{g.hypes=g.party.players.slice(1).map((x,i)=>({unit:x.hero,text:[["كفو عليك!","CHAMPION!"],["أشعلها!","LET'S GO!"],["زعيم!","AWESOME!"]][i],mood:i?"call":"cheer",at:g.simClock}));}});
   await p.waitForTimeout(500);const seen=()=>p.waitForFunction(()=>document.querySelectorAll(".team-say:not([hidden])").length===3);
   const before=await p.evaluate(()=>window.spoken);await p.evaluate(()=>say());await seen();
   const r=await p.evaluate(()=>{

@@ -14,7 +14,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  };
  const solo=async p=>{await home.tap(p,"#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing")};
  const bots=async p=>{
-  await home.tap(p,"#open-room");await p.tap("#pick-next");await p.tap("#pick-random");await p.tap("#pick-go");
+  await home.tap(p,"#open-room");await p.tap("#pick-next");
+  // A fixed team: these three have different cheers, and two different callouts.
+  for(const job of ["mage","archer","ninja"])await p.tap('#pick-grid [data-hero="'+job+'"]');await p.tap("#pick-go");
   if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForSelector("body.coop #btn-light");await p.waitForFunction(()=>window.inspectRun&&inspectRun().party);
  };
  const calm=p=>p.evaluate(()=>{const g=inspectRun();for(const h of g.party?g.party.players.map(x=>x.hero):[g.active()])h.hp=h.maxHp=99999;if(g.party)for(const x of g.party.players.slice(1)){x.controller.ultCharge[0]=0;x.controller.tickUltimate=()=>{}}});
@@ -70,7 +72,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   // Only the second bot may fire here, so no other chip can take its place.
   await p.evaluate(()=>{const g=inspectRun();for(const i of [1,3])g.party.players[i].controller.tryUlt=()=>{};g.stormT=0;g.ultCharge[0]=100;g.nextHype=0;g.hypeRandom=()=>.3;g.tryUlt(0)});
   await p.waitForFunction(()=>document.querySelectorAll(".team-say:not([hidden])").length===2);await shot(p,at);
-  assert.ok((await p.locator(".team-say:not([hidden])").allTextContents()).every(t=>(lang==="ar"?["كفو!","يلا!","ولّعها!","روعة!"]:["NICE!","LET'S GO!","ON FIRE!","AWESOME!"]).includes(t)));
+  assert.ok((await p.locator(".team-say:not([hidden])").allTextContents()).every(t=>(lang==="ar"?["كفو!","يلا!","أشعلها!","رائع!"]:["NICE!","LET'S GO!","ON FIRE!","AWESOME!"]).includes(t)));
   // Measured without callouts: the chip steps aside for those, and v14-batch3-browser.cjs checks that meeting.
   await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
   // A bot's ultimate while the strip is up waits for it, then shows only a chip.

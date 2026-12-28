@@ -2,9 +2,20 @@
 // game.js plays the notes with Web Audio.
 
 // Short team callouts: [Arabic, English].
-export const calls=[["كفو!","NICE!"],["يلا!","LET'S GO!"],["ولّعها!","ON FIRE!"],["روعة!","AWESOME!"]];
+export const calls=[["كفو!","NICE!"],["يلا!","LET'S GO!"],["أشعلها!","ON FIRE!"],["رائع!","AWESOME!"]];
 // Said to a player who beat a boss, by every teammate still standing.
 export const cheers=[["وحش!","BEAST!"],["بطل!","CHAMPION!"],["كفو عليك!","LEGEND!"],["زعيم!","BOSS!"]];
+// The one line each hero was recorded with, as places in the two lists above: [callout, cheer].
+// The bubble and the recording both come from here. tools/generate-voices.py holds the same table; tests/v141.mjs compares them.
+export const lines={
+ warrior:[2,1],ninja:[1,0],samurai:[3,3],lancer:[0,2],heavy:[2,0],archer:[3,1],dragon:[1,3],shadow:[2,0],gunner:[0,2],
+ falcon:[1,1],mirror:[3,2],wameed:[2,3],madar:[0,1],mage:[3,2],watar:[0,1],roots:[1,3],tide:[2,0],tayf:[1,0]
+};
+// What this hero says in this mood, as [Arabic, English].
+export function lineOf(job,mood){
+ const [call,cheer]=lines[job]??lines.warrior;
+ return mood==="cheer"?cheers[cheer]:calls[call];
+}
 // One comic impact word per ultimate power.
 export const impacts={
  bolt:["طراااخ!","ZAP!"],fire:["وووش!","WHOOSH!"],ice:["كراااك!","CRACK!"],wind:["فوووو!","SWOOSH!"],
@@ -12,20 +23,17 @@ export const impacts={
 };
 export const callGap=6; // seconds between two rounds of callouts
 
-// One or two teammates answer, the nearest first, each with a different line: [[teammate, line, delay], ...].
-export function answers(count,random=Math.random){
- if(!(count>0))return [];
- const pick=()=>Math.min(calls.length-1,Math.floor(random()*calls.length));
- const first=pick(),out=[[0,first,.35]];
- if(count>1&&random()<.7)out.push([1,(first+1+Math.floor(random()*(calls.length-1)))%calls.length,.78]);
+// One or two teammates answer, the nearest first: [[teammate, delay], ...]. `jobs` are their heroes in that order.
+// Each hero has a single line, so the second one is the nearest whose line is another.
+export function answers(jobs,random=Math.random){
+ if(!jobs.length)return [];
+ const out=[[0,.35]],next=jobs.findIndex(job=>lineOf(job,"call")!==lineOf(jobs[0],"call"));
+ if(next>0&&random()<.7)out.push([next,.78]);
  return out;
 }
 
-// Up to three proud teammates, never two with the same line: [[teammate, line, delay], ...].
-export function praise(count,random=Math.random){
- const first=Math.min(cheers.length-1,Math.floor(random()*cheers.length));
- return [.15,.42,.69].slice(0,Math.max(0,count)).map((wait,i)=>[i,(first+i)%cheers.length,wait]);
-}
+// Up to three proud teammates, the nearest first: [[teammate, delay], ...].
+export const praise=count=>[.15,.42,.69].slice(0,Math.max(0,count)).map((wait,i)=>[i,wait]);
 
 // Mouth shapes: the two resonances, in Hz, that make a vowel.
 const vowels={a:[800,1250],o:[500,900],e:[540,1850],i:[330,2250],u:[350,780]};
