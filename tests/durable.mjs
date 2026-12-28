@@ -197,7 +197,9 @@ test("the policy is finished and the parent summary is reachable from Settings",
  for(const word of ["Wahj Studio","al7lale@gmail.com","December 25, 2026",version])assert.ok(policy.includes(word),word);
  assert.doesNotMatch(policy,/مسودة|المرآة|mirror|1\.0\.0|\[[^\]]+\]/i);
  assert.match(await source("index.html"),/id="privacy-settings"/);
- assert.doesNotMatch(await source("assets/player-panel.js"),/@gmail/);
+ // Suggestions & Complaints shows the address the policy already publishes, and no other.
+ const shown=[...new Set((await source("assets/player-panel.js")).match(/[\w.+-]+@[\w-]+\.\w+/g))];
+ assert.equal(shown.length,1);assert.ok(policy.includes(shown[0]));
 });
 
 // ------------------------------------------------------------------ Android Back

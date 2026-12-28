@@ -1,5 +1,6 @@
 // Four independent Chrome profiles, real loopback transport and actual Wx simulation.
 // Test control is available only to this process via localServer's injected room map.
+const home=require("./home.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const { setTimeout: sleep } = require("node:timers/promises");
@@ -54,8 +55,8 @@ async function test(n, scenario = {}) {
       if (scenario.init) await page.addInitScript(scenario.init);
       await page.goto(url);
       await page.waitForFunction(() => window.__WAHAJ?.ready);
-      await page.click('[data-key="'+job+'"]');
-      await page.click("#open-room");
+      await home.tap(page,'[data-key="'+job+'"]',"click");
+      await home.friends(page,"click");
       await page.click("#coop-open");
     }));
     const host = pages[0];

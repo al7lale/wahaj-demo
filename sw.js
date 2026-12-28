@@ -1,5 +1,5 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "131";
+const CACHE = PREFIX + "132";
 const PRECACHE = [
   "./assets/chest-art.js", "./assets/chest-pick.js", "./assets/prizes.js", "./assets/portraits.js", "./assets/trail-world.js", "./assets/tasks.js", "./assets/freed.js", "./assets/quest.js", "./assets/menu.js", "./assets/treasure.css", "./assets/story.css", "./assets/menu.css",
   "./assets/player-panel.js", "./assets/guest-save.js", "./assets/home-board.js", "./assets/guide.js", "./assets/sun.js", "./assets/music.js", "./assets/seats.js", "./assets/hype.js", "./assets/cutin.js", "./assets/combos.js", "./assets/takeover.js", "./assets/hype.css", "./assets/home.css",
@@ -63,6 +63,25 @@ const PRECACHE = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
+  "./assets/voice-clips.js", "./assets/picker.js", "./assets/picker.css",
+  "./assets/vc-warrior-call-ar.mp3", "./assets/vc-warrior-call-en.mp3", "./assets/vc-warrior-cheer-ar.mp3", "./assets/vc-warrior-cheer-en.mp3", "./assets/vc-warrior-ult-ar.mp3", "./assets/vc-warrior-ult-en.mp3",
+  "./assets/vc-ninja-call-ar.mp3", "./assets/vc-ninja-call-en.mp3", "./assets/vc-ninja-cheer-ar.mp3", "./assets/vc-ninja-cheer-en.mp3", "./assets/vc-ninja-ult-ar.mp3", "./assets/vc-ninja-ult-en.mp3",
+  "./assets/vc-samurai-call-ar.mp3", "./assets/vc-samurai-call-en.mp3", "./assets/vc-samurai-cheer-ar.mp3", "./assets/vc-samurai-cheer-en.mp3", "./assets/vc-samurai-ult-ar.mp3", "./assets/vc-samurai-ult-en.mp3",
+  "./assets/vc-lancer-call-ar.mp3", "./assets/vc-lancer-call-en.mp3", "./assets/vc-lancer-cheer-ar.mp3", "./assets/vc-lancer-cheer-en.mp3", "./assets/vc-lancer-ult-ar.mp3", "./assets/vc-lancer-ult-en.mp3",
+  "./assets/vc-heavy-call-ar.mp3", "./assets/vc-heavy-call-en.mp3", "./assets/vc-heavy-cheer-ar.mp3", "./assets/vc-heavy-cheer-en.mp3", "./assets/vc-heavy-ult-ar.mp3", "./assets/vc-heavy-ult-en.mp3",
+  "./assets/vc-archer-call-ar.mp3", "./assets/vc-archer-call-en.mp3", "./assets/vc-archer-cheer-ar.mp3", "./assets/vc-archer-cheer-en.mp3", "./assets/vc-archer-ult-ar.mp3", "./assets/vc-archer-ult-en.mp3",
+  "./assets/vc-dragon-call-ar.mp3", "./assets/vc-dragon-call-en.mp3", "./assets/vc-dragon-cheer-ar.mp3", "./assets/vc-dragon-cheer-en.mp3", "./assets/vc-dragon-ult-ar.mp3", "./assets/vc-dragon-ult-en.mp3",
+  "./assets/vc-shadow-call-ar.mp3", "./assets/vc-shadow-call-en.mp3", "./assets/vc-shadow-cheer-ar.mp3", "./assets/vc-shadow-cheer-en.mp3", "./assets/vc-shadow-ult-ar.mp3", "./assets/vc-shadow-ult-en.mp3",
+  "./assets/vc-gunner-call-ar.mp3", "./assets/vc-gunner-call-en.mp3", "./assets/vc-gunner-cheer-ar.mp3", "./assets/vc-gunner-cheer-en.mp3", "./assets/vc-gunner-ult-ar.mp3", "./assets/vc-gunner-ult-en.mp3",
+  "./assets/vc-falcon-call-ar.mp3", "./assets/vc-falcon-call-en.mp3", "./assets/vc-falcon-cheer-ar.mp3", "./assets/vc-falcon-cheer-en.mp3", "./assets/vc-falcon-ult-ar.mp3", "./assets/vc-falcon-ult-en.mp3",
+  "./assets/vc-mirror-call-ar.mp3", "./assets/vc-mirror-call-en.mp3", "./assets/vc-mirror-cheer-ar.mp3", "./assets/vc-mirror-cheer-en.mp3", "./assets/vc-mirror-ult-ar.mp3", "./assets/vc-mirror-ult-en.mp3",
+  "./assets/vc-wameed-call-ar.mp3", "./assets/vc-wameed-call-en.mp3", "./assets/vc-wameed-cheer-ar.mp3", "./assets/vc-wameed-cheer-en.mp3", "./assets/vc-wameed-ult-ar.mp3", "./assets/vc-wameed-ult-en.mp3",
+  "./assets/vc-madar-call-ar.mp3", "./assets/vc-madar-call-en.mp3", "./assets/vc-madar-cheer-ar.mp3", "./assets/vc-madar-cheer-en.mp3", "./assets/vc-madar-ult-ar.mp3", "./assets/vc-madar-ult-en.mp3",
+  "./assets/vc-mage-call-ar.mp3", "./assets/vc-mage-call-en.mp3", "./assets/vc-mage-cheer-ar.mp3", "./assets/vc-mage-cheer-en.mp3", "./assets/vc-mage-ult-ar.mp3", "./assets/vc-mage-ult-en.mp3",
+  "./assets/vc-watar-call-ar.mp3", "./assets/vc-watar-call-en.mp3", "./assets/vc-watar-cheer-ar.mp3", "./assets/vc-watar-cheer-en.mp3", "./assets/vc-watar-ult-ar.mp3", "./assets/vc-watar-ult-en.mp3",
+  "./assets/vc-roots-call-ar.mp3", "./assets/vc-roots-call-en.mp3", "./assets/vc-roots-cheer-ar.mp3", "./assets/vc-roots-cheer-en.mp3", "./assets/vc-roots-ult-ar.mp3", "./assets/vc-roots-ult-en.mp3",
+  "./assets/vc-tide-call-ar.mp3", "./assets/vc-tide-call-en.mp3", "./assets/vc-tide-cheer-ar.mp3", "./assets/vc-tide-cheer-en.mp3", "./assets/vc-tide-ult-ar.mp3", "./assets/vc-tide-ult-en.mp3",
+  "./assets/vc-tayf-call-ar.mp3", "./assets/vc-tayf-call-en.mp3", "./assets/vc-tayf-cheer-ar.mp3", "./assets/vc-tayf-cheer-en.mp3", "./assets/vc-tayf-ult-ar.mp3", "./assets/vc-tayf-ult-en.mp3",
 ];
 
 self.addEventListener("install", (event) => {

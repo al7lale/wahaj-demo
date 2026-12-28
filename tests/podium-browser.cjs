@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
  const host=require("../tools/party-playtest.cjs")(process.argv[2]);
@@ -16,11 +17,11 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
      await p.waitForSelector("#title.on #start:not([disabled])");
      // Opening the board is enough: the hero name is already known and the score posts itself.
      const post=p.waitForResponse(r=>r.url()===url+"scores"&&r.request().method()==="POST");
-     await p.tap("#highscores");
+     await home.tap(p,"#highscores");
      assert.equal(await p.locator("#podium input,#podium form").count(),0);
      assert.equal((await post).status(),200);
    }
-   const p=clients[0];await p.tap("#podium header button");await p.tap("#highscores");
+   const p=clients[0];await p.tap("#podium header button");await home.tap(p,"#highscores");
    await p.waitForSelector(".podium-list div:nth-child(2)");
    const names=()=>p.locator(".podium-list bdi").allTextContents();
    assert.deepEqual(await names(),["شهاب","بدر"]);

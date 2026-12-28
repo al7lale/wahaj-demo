@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {run,tick,saved} from "./harness.mjs";
+import {run,tick,saved,own} from "./harness.mjs";
 import {profile} from "../assets/progression.js";
 import {classes} from "../assets/embers.js";
 import {bag,generate,loadout,duplicates,stats,resale,boxRank} from "../assets/gear.js";
@@ -75,7 +75,7 @@ test("all hero weapons mount, both blades follow sockets, online kit values matc
    const id=satchel(g).items[0].id;
    assert.ok(!g.account.gear(job==="mage"?"warrior":"mage",{type:"equip",id}));
    assert.ok(g.account.gear(job,{type:"equip",id}));
-   g.startPractice(job,true);
+   own(g,job).startPractice(job,true);
    const h=g.active(),fx=h.gearMeshes.filter(m=>m.name==="gear-4");
    assert.ok(fx.length>=1,job);assert.ok(fx.every(x=>x.parent.name==="weapon-seat"&&x.parent.parent.parent.name==="chosen-weapon"));
    if(job==="falcon")assert.equal(fx.length,2);

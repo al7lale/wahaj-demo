@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),server=require('../lan.cjs')();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -28,16 +29,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  for(let day=1;day<=7;day++){
   await p.evaluate(n=>{sessionStorage.shift=n-1;document.dispatchEvent(new Event("visibilitychange"))},day);
   assert.match(await p.textContent("#open-gifts"),new RegExp("هدية اليوم.*اليوم "+day+"$"));
-  await p.tap("#open-gifts");await p.tap("#claim");
+  await home.tap(p,"#open-gifts");await p.tap("#claim");
   assert.ok(await p.isDisabled("#claim"));await p.tap("#gifts .accept");
  }
  let s=await state();assert.equal(s.coins,325);assert.equal(s.gems,90);assert.equal(s.wear.nada,-4);assert.ok(s.unlocks.tide&&s.unlocks.archer);
- await p.tap('[data-key=ninja]');await p.tap('#open-market');await p.tap('[data-id="-3"] .try-on');await snap("look");
+ await home.tap(p,'[data-key=ninja]');await home.tap(p,'#open-market');await p.tap('[data-id="-3"] .try-on');await snap("look");
  await p.tap('[data-wear="-3"]');await p.tap('#market-close');
  await p.reload();await ready();s=await state();
  assert.equal(s.coins,145);assert.equal(s.wear.ninja,-3);assert.equal(s.chapter,3);
- await p.tap('#open-gifts');assert.ok(await p.isDisabled("#claim"));await p.tap("#gifts .accept");
- await p.tap('[data-key=mage]');await p.tap('#train');await p.tap('#drill');await p.tap('#btn-light');
+ await home.tap(p,'#open-gifts');assert.ok(await p.isDisabled("#claim"));await p.tap("#gifts .accept");
+ await home.tap(p,'[data-key=mage]');await home.tap(p,'#train');await p.tap('#drill');await p.tap('#btn-light');
  await p.waitForFunction(()=>__WAHAJ.practiceDamage>0);await snap("freeze");
  await p.waitForFunction(()=>{const m=document.getElementById("practice-score").textContent.match(/♥ (\d+)\/(\d+)/);return m&&+m[1]<+m[2]});
  await snap("spar");await p.tap('#drill');await p.tap('#leave-practice');await p.waitForSelector('#title.on');

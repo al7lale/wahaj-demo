@@ -173,11 +173,7 @@ html[lang=en] #ultpick .card{direction:ltr}
 #offer-badge.element-icon{width:84px;height:84px}
 #replace-row .element-icon{width:44px;height:44px}
 #replace-row button{display:flex;align-items:center;justify-content:center;gap:6px}
-#details>i,#details #second-name svg{display:inline-block;vertical-align:middle;width:34px;height:34px;margin:0;margin-inline-end:6px}
-#details>i svg{width:100%;height:100%}
-#details #ult-symbol{margin-inline-start:9px}
-#details #second-name{display:inline-flex;align-items:center;padding:1px .55em 1px 2px;border-radius:19px 9px 9px 19px;vertical-align:middle}
-html[dir=rtl] #details #second-name{padding:1px 2px 1px .55em;border-radius:9px 19px 19px 9px}
+
 #skill-info strong{display:flex;align-items:center;gap:10px;margin-top:10px}
 #skill-info strong svg{width:52px;height:52px;flex:none;margin:0}
 #skill-info p{margin:2px 0 6px;margin-inline-start:62px}

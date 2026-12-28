@@ -1,5 +1,6 @@
 // Seeded stage selection in the shipped game. Accelerate kills, leave the real
 // recruitment, intermission timer, follow-up spawns and camera code running.
+const home=require("./home.cjs");
 const {chromium}=require("playwright");
 const {resolve}=require("node:path");
 const assert=require("node:assert/strict");
@@ -20,7 +21,7 @@ const server=require("../lan.cjs")();
     p.setDefaultTimeout(80000);
     await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&seed=2026");
     await p.waitForFunction(()=>window.__WAHAJ?.ready);
-    await p.tap("#start");
+    await home.tap(p,"#start");
     await p.waitForFunction(()=>window.__view?.mode==="classic");
     const capture=async name=>{
       assert(Math.abs(await p.evaluate(()=>__view.actual-22))<1e-6);

@@ -265,7 +265,7 @@ test("a borrowed guardian fights in its bond colour from the swing to the hit",(
  for(const style of ["axe","sword","staff","spear"]){
   saved.clear();const g=run(),b=beat(g);next(g);b.style=style;g.kill(g.active());g.chooseSoul(b.uid);const accent=b.accent.getHex(),tone=bonds[0].accent,seen=[],hex=c=>c?.getHex?.()??null;
   g.legend={element:"fire",tier:1};b.trail=new Color("#123456");assert.equal(g.bladeTint(b).getHex(),tone,style);assert.equal(g.attackTone(b).getHex(),tone);
-  g.legend=null; // its burn would keep marking the foe in the colour of fire
+  g.legend=null;g.tickStatus=()=>{}; // burn and frost keep marking the foe in their own colours, and frost is the mage's
   g.vfx=new Proxy(g.vfx,{get:(o,k)=>(...a)=>{for(const x of a)if(x?.isColor)seen.push([k,hex(x)]);return o[k](...a)}});
   const damage=g.damage;g.damage=function(...a){if(a[7]?.isColor)seen.push(["damage",hex(a[7])]);return damage.apply(this,a)};
   g.updateEnemies=()=>{};g.fillMobs=()=>{};for(const [i,e] of g.enemies.entries()){e.pos.set(0,0,1.4+i*.1);e.hp=e.maxHp=1e6;e.role=null}b.pos.set(0,0,0);b.yaw=0;

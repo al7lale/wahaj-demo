@@ -1,4 +1,5 @@
 // Simulate the local WebView asset route in a touch browser. Does not test Android OS.
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),path=require("node:path");
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--enable-unsafe-swiftshader","--use-angle="+(process.env.TEST_ANGLE||"swiftshader")]});
@@ -15,7 +16,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
  });
  await p.goto("https://appassets.androidplatform.net/index.html?lightapp=1&debug=1&seed=2026");
  await p.waitForFunction(()=>window.__WAHAJ?.ready);
- await p.tap("#start");
+ await home.tap(p,"#start");
  await p.waitForFunction(()=>window.__view?.distance>0);
  const start=await p.evaluate(()=>__view);
  const cdp=await p.context().newCDPSession(p);

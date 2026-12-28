@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),server=require('../lan.cjs')();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -13,13 +14,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const snap=id=>p.screenshot({path:dir+'/'+id+'.png'});
  const enter=async()=>{await p.goto('http://127.0.0.1:'+server.address().port+'/?debug=1&seed=2026&lightapp=1');await p.waitForFunction(()=>window.__WAHAJ?.ready)};
  await enter();await snap("home");
- await p.tap('[data-key=falcon]');await p.tap('#lock-practice');await p.waitForFunction(()=>__WAHAJ.training);
+ await home.unlock(p,"falcon");await home.tap(p,'[data-key=falcon]');await home.tap(p,'#train');await p.waitForFunction(()=>__WAHAJ.training);
  await snap('falcon');
  await p.tap('#btn-skill');await p.waitForFunction(()=>__WAHAJ.practiceDamage>0);await p.waitForTimeout(600);
  await p.tap('#btn-dodge');await p.waitForTimeout(420);await p.tap('.ult-btn');await p.waitForFunction(()=>gameTest.stormT>0);
  await snap('finisher');
  await p.tap('#leave-practice');await p.waitForSelector('#title.on');
- const trial=async i=>{await p.tap('#trials');await snap('choices');await p.locator('#chron-actions button').nth(i).tap()};
+ const trial=async i=>{await home.tap(p,'#trials');await snap('choices');await p.locator('#chron-actions button').nth(i).tap()};
  await trial(0);
  await p.waitForFunction(()=>gameTest.trial?.id==='survival');
  await p.waitForTimeout(1900);

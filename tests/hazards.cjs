@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {resolve}=require("node:path");
@@ -18,7 +19,7 @@ const server=require("../lan.cjs")();
     });
     await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&seed=2026");
     await p.waitForFunction(()=>window.__WAHAJ?.ready);
-    await p.tap("#start");
+    await home.tap(p,"#start");
     await p.waitForFunction(()=>window.__view?.mode==="third");
     for(const realm of ["gold","snow","forest","volcano","desert"]){
       if(realm==="volcano"){

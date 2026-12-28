@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const server=require("../lan.cjs")();
@@ -16,7 +17,7 @@ const server=require("../lan.cjs")();
  });
  await page.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&seed=2026");
  await page.waitForFunction(()=>window.__WAHAJ?.ready);
- await page.tap("#start");
+ await home.tap(page,"#start");
  await page.waitForFunction(()=>window.__view?.mode==="third");
  const seen=new Set();
  for(let wave=6;wave<=10;wave++){

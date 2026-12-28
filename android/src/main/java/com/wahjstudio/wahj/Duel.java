@@ -1,6 +1,7 @@
 package com.wahjstudio.wahj;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -52,7 +53,13 @@ public final class Duel extends Activity {
         settings.setUseWideViewPort(true);
         game.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
-                return !request.getUrl().toString().startsWith(SITE);
+                Uri uri=request.getUrl();
+                // A letter opens in the player's own mail app. Every other outside address stays blocked.
+                if("mailto".equals(uri.getScheme())){
+                    try{ startActivity(new Intent(Intent.ACTION_SENDTO,uri)); }catch(Exception ignored){}
+                    return true;
+                }
+                return !uri.toString().startsWith(SITE);
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){
                 Uri uri=req.getUrl();
@@ -68,6 +75,7 @@ public final class Duel extends Activity {
                         case "woff2" -> "font/woff2";
                         case "woff" -> "font/woff";
                         case "glb" -> "model/gltf-binary";
+                        case "mp3" -> "audio/mpeg";
                         case "webmanifest" -> "application/manifest+json";
                         default -> "application/octet-stream";
                     };

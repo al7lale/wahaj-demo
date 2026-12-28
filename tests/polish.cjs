@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),server=require("../lan.cjs")(),fs=require("node:fs");
 const label=process.argv[2],base="evidence/polish/"+label;
 fs.mkdirSync("evidence/polish",{recursive:true});
@@ -13,7 +14,7 @@ try{
  new PerformanceObserver(list=>{for(const f of list.getEntries())if(f.duration>65)late.push([Math.round(f.duration),window.__WAHAJ?.phase,f.scripts.map(s=>[s.sourceFunctionName,s.sourceCharPosition,Math.round(s.duration)])])}).observe({type:"long-animation-frame"});
  });
  await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&seed=2026");
- await p.waitForFunction(()=>window.__WAHAJ?.ready);await p.tap("#start");await p.waitForFunction(()=>window.__view?.mode==="classic");
+ await p.waitForFunction(()=>window.__WAHAJ?.ready);await home.tap(p,"#start");await p.waitForFunction(()=>window.__view?.mode==="classic");
  const result=await p.evaluate(async(soak)=>{
  const gl=document.querySelector("canvas").getContext("webgl2"),renderer=gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
  const wait=()=>new Promise(requestAnimationFrame);

@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const server = require("../lan.cjs")();
@@ -42,7 +43,7 @@ const server = require("../lan.cjs")();
       }, mode);
       await page.goto("http://127.0.0.1:" + server.address().port + "/?safe=" + Number(mode === "safe"));
       await page.click('[data-language="ar"]');
-      await page.tap("#start");
+      await home.tap(page,"#start");
       await page.waitForFunction(
         (mode) =>
           mode === "normal" ? window.visibleBody : document.querySelector("#c").dataset.characters === "cpu",

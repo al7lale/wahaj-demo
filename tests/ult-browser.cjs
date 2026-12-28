@@ -1,5 +1,6 @@
 // The ultimate strip, teammate chip, callouts and the boss cheer in a real page, in both languages and on five screens.
 // Set ULT_DIR to keep the pictures. "node tests/ult-browser.cjs 1/3" runs one third, so the parts can run side by side.
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
 (async()=>{
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
@@ -11,9 +12,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=await s.text(),out=t.replace("window.__WAHAJ = {","window.inspectRun=()=>s;window.__WAHAJ = {");assert.notEqual(out,t);await r.fulfill({response:s,body:out})});
   await p.goto(url+"?debug=1&seed=5&lang="+lang);await p.waitForSelector("#start:enabled",{state:"attached"});return p;
  };
- const solo=async p=>{await p.tap("#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing")};
+ const solo=async p=>{await home.tap(p,"#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing")};
  const bots=async p=>{
-  await p.tap("#open-room");await p.tap("#bots");await p.tap("#pick-random");await p.tap("#pick-go");
+  await home.tap(p,"#open-room");await p.tap("#pick-next");await p.tap("#pick-random");await p.tap("#pick-go");
   if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForSelector("body.coop #btn-light");await p.waitForFunction(()=>window.inspectRun&&inspectRun().party);
  };
  const calm=p=>p.evaluate(()=>{const g=inspectRun();for(const h of g.party?g.party.players.map(x=>x.hero):[g.active()])h.hp=h.maxHp=99999;if(g.party)for(const x of g.party.players.slice(1)){x.controller.ultCharge[0]=0;x.controller.tickUltimate=()=>{}}});
@@ -68,8 +69,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const p=await open(w,h,lang),at="hype-"+w+"-"+lang;await bots(p);await calm(p);
   // Only the second bot may fire here, so no other chip can take its place.
   await p.evaluate(()=>{const g=inspectRun();for(const i of [1,3])g.party.players[i].controller.tryUlt=()=>{};g.stormT=0;g.ultCharge[0]=100;g.nextHype=0;g.hypeRandom=()=>.3;g.tryUlt(0)});
-  await p.waitForFunction(()=>document.querySelectorAll(".dmg.hype").length===2);await shot(p,at);
-  assert.ok((await p.locator(".dmg.hype").allTextContents()).every(t=>(lang==="ar"?["كفو!","يلا!","ولّعها!","روعة!"]:["NICE!","LET'S GO!","ON FIRE!","AWESOME!"]).includes(t)));
+  await p.waitForFunction(()=>document.querySelectorAll(".team-say:not([hidden])").length===2);await shot(p,at);
+  assert.ok((await p.locator(".team-say:not([hidden])").allTextContents()).every(t=>(lang==="ar"?["كفو!","يلا!","ولّعها!","روعة!"]:["NICE!","LET'S GO!","ON FIRE!","AWESOME!"]).includes(t)));
+  // Measured without callouts: the chip steps aside for those, and v14-batch3-browser.cjs checks that meeting.
+  await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
   // A bot's ultimate while the strip is up waits for it, then shows only a chip.
   const both=await p.evaluate(()=>{const g=inspectRun();g.stormT=0;g.ultCharge[0]=100;g.tryUlt(0);const c=g.party.players[2].controller;c.stormT=0;c.ultCharge[0]=100;c.tryUlt(0);return [document.getElementById("ult-cutin").hidden,document.getElementById("ult-chip").hidden]});
   assert.deepEqual(both,[false,true]);
@@ -89,11 +92,11 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const beat=slot=>p.evaluate(slot=>{
    const g=inspectRun(),t=g.party,who=t.players[slot];g.hypes=[];g.beginBoss();for(const e of g.enemies)if(e.enemyKind!=="boss")e.alive=false;
    const boss=g.enemies.find(e=>e.enemyKind==="boss"&&e.team!=="ally");boss.hp=1;
-   window.seenCheers=[];if(!window.watchCheers){const real=g.vfx.spawnText;window.watchCheers=true;g.vfx.spawnText=function(at,text,cls,...r){if(String(cls).includes("win"))seenCheers.push([text,t.players.findIndex(x=>x.hero===r[1])]);return real.call(this,at,text,cls,...r)}}
+   window.seenCheers=[];if(!window.watchCheers){const real=g.onHype;window.watchCheers=true;g.onHype=say=>{if(say.proud)seenCheers.push([say.text,t.players.findIndex(x=>x.hero===say.unit)]);real(say)}}
    for(let i=0;i<40&&boss.hp>0&&g.phase!=="celebrate";i++)who.controller.damage(boss,99999,who.hero.pos,0,0,3,0,who.hero.accent,null,true,true);
    return g.bossKill;
   },slot);
-  assert.deepEqual(await beat(2),{index:2,human:false});await p.waitForTimeout(1300);assert.deepEqual(await p.evaluate(()=>seenCheers),[]);assert.equal(await p.locator(".dmg.hype.win:visible").count(),0);
+  assert.deepEqual(await beat(2),{index:2,human:false});await p.waitForTimeout(1300);assert.deepEqual(await p.evaluate(()=>seenCheers),[]);assert.equal(await p.locator(".team-say.win:visible").count(),0);
   await p.waitForFunction(()=>inspectRun().phase!=="celebrate"&&inspectRun().mode==="playing",null,{timeout:20000}).catch(()=>{});await p.evaluate(()=>{const g=inspectRun();g.phase==="celebrate"&&(g.phase="hunt")});await calm(p);
   assert.deepEqual(await beat(0),{index:0,human:true});await p.waitForFunction(()=>seenCheers.length===3);await shot(p,"cheer-"+w+"-"+lang);
   const seen=await p.evaluate(()=>seenCheers),lines=lang==="ar"?["وحش!","بطل!","كفو عليك!","زعيم!"]:["BEAST!","CHAMPION!","LEGEND!","BOSS!"];

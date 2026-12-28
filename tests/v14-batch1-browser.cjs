@@ -2,6 +2,7 @@
 // and calms down again, the wider arena, and weight, light and trails only where a blow lands.
 // It also covers the camera that grew with the arena and a new drawing surface when edge smoothing changes.
 // Set BATCH_DIR to keep the pictures. "node tests/v14-batch1-browser.cjs 1/2" runs one half.
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
 (async()=>{
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
@@ -79,7 +80,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.evaluate(()=>{const g=inspectRun(),h=g.pilot();h.pos.set(0,0,99);g.clampPos(h.pos,h.radius)});await p.waitForTimeout(500);await shot(p,"edge-"+tag);await p.context().close();
  };
  const feel=(w,h,lang,scale)=>async()=>{
-  const p=await open(w,h,lang,scale),tag=w+"-"+lang;await p.tap("#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing");await calm(p);
+  const p=await open(w,h,lang,scale),tag=w+"-"+lang;await home.tap(p,"#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing");await calm(p);
   const setup=await p.evaluate(()=>{const g=inspectRun(),gl=document.querySelector("canvas").getContext("webgl2");
    return {aa:gl.getContextAttributes().antialias,error:gl.getError(),env:!!g.scene.environment,strength:g.scene.environmentIntensity,names:["Ground scorch","Blade trails"].map(n=>!!g.scene.getObjectByName(n)),ratio:document.querySelector("canvas").width/innerWidth}});
   assert.ok(setup.aa&&setup.env&&setup.strength>0&&setup.strength<1&&setup.names.every(Boolean)&&!setup.error,JSON.stringify(setup));
@@ -122,7 +123,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  };
  // The lens grew with the floor: the same share of the arena is in view from the same distance.
  const framing=(w,h,lang)=>async()=>{
-  const {arenaSpread}=await import("../assets/arena.js"),half=f=>Math.tan(f*Math.PI/360),start=async kept=>{const p=await open(w,h,lang,1,kept);await p.tap("#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing"&&window.__view);await calm(p);return p};
+  const {arenaSpread}=await import("../assets/arena.js"),half=f=>Math.tan(f*Math.PI/360),start=async kept=>{const p=await open(w,h,lang,1,kept);await home.tap(p,"#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing"&&window.__view);await calm(p);return p};
   let p=await start(null);
   for(const [mode,distance,fov] of [["classic",17.5,40],["third",6,58],["first",0,72]]){
    await view(p,mode);const v=await p.evaluate(()=>({...__view}));
@@ -145,7 +146,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const good=(v,aa,same)=>assert.deepEqual(v,{aa,same,count:1,error:0,lost:false,fits:true});
   good(await pick("auto"),true,false);good(await pick("low"),false,false);good(await pick("medium"),false,true);good(await pick("auto"),true,false);good(await pick("ultra"),true,true);good(await pick("low"),false,false);
   assert.ok(await p.evaluate(()=>first.getContext("webgl2").isContextLost()&&!first.isConnected),"the old surface is given back");
-  await p.tap("#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing"&&window.__view);await calm(p);
+  await home.tap(p,"#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing"&&window.__view);await calm(p);
   const drawn=()=>p.evaluate(async()=>{const t=inspectRun().simClock;for(let i=0;i<20;i++)await new Promise(requestAnimationFrame);const c=document.querySelector("#c"),gl=c.getContext("webgl2");
    // Read inside the frame that drew it.
    const seen=new Set(),px=new Uint8Array(4);await new Promise(ok=>requestAnimationFrame(()=>{for(let i=1;i<10;i++){gl.readPixels(c.width*i/10|0,c.height*(i%4+3)/10|0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);seen.add(px.join())}ok()}));

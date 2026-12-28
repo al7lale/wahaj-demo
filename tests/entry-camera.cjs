@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
  const file=process.argv[2],server=file?null:require("../lan.cjs")();
@@ -19,12 +20,12 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   await snap("english");
   await p.reload();await ready();
   assert.equal(await p.locator("html").getAttribute("lang"),"en");
-  await tap("#open-options");await p.tap('#language [data-language="ar"]');
+  await home.tap(p,"#open-options");await p.tap('#language [data-language="ar"]');
   await p.waitForFunction(()=>document.documentElement.lang==="ar");await ready();
   await p.reload();await ready();
   assert.equal(await p.locator("html").getAttribute("lang"),"ar");
   assert(!await p.isVisible("#language-welcome"));
-  await tap('[data-key="ninja"]');await tap('#start');
+  await home.tap(p,'[data-key="ninja"]');await home.tap(p,'#start');
   await tap("#welcome-adjust");await p.waitForSelector("body.camera-preview #view-stage");await snap("classic");
   const camera=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("wahaj-camera-v2")));
   await p.selectOption("#view-mode","third");
@@ -41,7 +42,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   assert.equal((await camera()).third.distance,6.1);
   assert(!await p.isVisible("#btn-light"));
   await tap("#view-close");await p.waitForSelector("#view-welcome[open]");await tap("#welcome-back");
-  await ready();await tap("#start");await tap("#welcome-adjust");await snap("reopen");
+  await ready();await home.tap(p,"#start");await tap("#welcome-adjust");await snap("reopen");
   assert.equal(await p.inputValue("#view-mode"),"third");
   await tap("#view-close");await tap("#welcome-go");await p.waitForSelector("body.playing #btn-light");
   await snap("fight");assert.equal(await p.getAttribute("#switch-camera","data-mode"),"third");

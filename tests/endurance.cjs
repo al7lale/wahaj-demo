@@ -1,4 +1,5 @@
 // Rendered stress test. Debug kills accelerate combat while retaining the generated objectives.
+const home=require("./home.cjs");
 const { chromium }=require("playwright");
 const assert=require("node:assert/strict");
 const server=require("../lan.cjs")();
@@ -14,7 +15,7 @@ const server=require("../lan.cjs")();
  await p.addInitScript(()=>localStorage.setItem("wahaj-ii-options",'{"quality":"low","cap":30}'));
  await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&seed=2026");
  await p.waitForFunction(()=>window.__WAHAJ?.ready);
- await p.click("#start");
+ await home.tap(p,"#start","click");
  await p.waitForFunction(()=>window.__view);
  await p.keyboard.down("j");
  const duration=Number(process.argv[2]||1800);

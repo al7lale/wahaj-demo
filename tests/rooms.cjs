@@ -1,4 +1,5 @@
 // Chromium runs four separate contexts against the actual LAN server on loopback.
+const home=require("./home.cjs");
 const { chromium } = require("playwright");
 const { resolve } = require("node:path");
 const assert = require("node:assert/strict");
@@ -24,8 +25,8 @@ async function client(browser, port, job) {
     );
   await page.goto("http://127.0.0.1:" + port + "/?debug=1");
   await page.waitForFunction(() => window.__WAHAJ?.ready);
-  await page.click('[data-key="' + job + '"]');
-  await page.click("#open-room");
+  await home.tap(page,'[data-key="' + job + '"]',"click");
+  await home.friends(page,"click");
   return page;
 }
 let errors = [];

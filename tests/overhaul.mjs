@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {run,tick,saved,idle} from './harness.mjs';
+import {run,tick,saved,idle,own} from './harness.mjs';
 import {reserve,defend,charge,tactics} from '../assets/squad.js';
 test('two slots, spacing and recovery',()=>{
  const g=run();g.clearCombat();const units=['flanker','charger','caster','vanguard','caller'].map(r=>g.spawnEnemy('swarmer',0,2,r));
@@ -48,7 +48,7 @@ test("native ultimate seals, class weapons and casting",()=>{
  assert.equal(new Set(jobs.map(k=>seals[k][2])).size,jobs.length);
  assert.equal(new Set(jobs.map(k=>classes[k].icon)).size,jobs.length);
  for(const k of jobs){
-  const g=run(k);g.startPractice(k);g.inspecting=false;g.tryUlt(0);assert.equal(g.slowT,.3);
+  const g=run(k);own(g,k).startPractice(k);g.inspecting=false;g.tryUlt(0);assert.equal(g.slowT,.3);
   tick(g,65);assert.ok(g.active().alive);
  }
 });

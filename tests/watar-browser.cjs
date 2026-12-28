@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),server=require('../lan.cjs')();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -15,7 +16,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 
  await enter();
  const card=p.locator('[data-key="watar"]');
- await card.tap();await p.waitForFunction(()=>gameTest.discipline==="watar"||document.querySelector('[data-key="watar"]').getAttribute("aria-pressed")==="true");
+ await home.tap(p,'[data-key="watar"]');await p.waitForFunction(()=>gameTest.discipline==="watar"||document.querySelector('[data-key="watar"]').getAttribute("aria-pressed")==="true");
  await p.waitForTimeout(250);
  await snap("watar-menu");
  await p.evaluate(async()=>{
@@ -30,7 +31,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  });
  await snap("watar-compare");
  await p.evaluate(()=>document.querySelector("#compare").remove());
- await p.tap("#train");
+ await home.tap(p,"#train");
  await p.waitForSelector("#leave-practice");
  await p.tap('#practice-picks [data-job="watar"]');
  await p.waitForFunction(()=>gameTest.active().job==="watar");
@@ -39,7 +40,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const initial=await p.evaluate(()=>gameTest.practiceDamage);
  await p.tap("#btn-light");await p.waitForFunction(n=>gameTest.practiceDamage>n,initial);
  await snap("watar-live");
- await p.tap("#leave-practice");await card.tap();await p.tap("#power-mode");await p.tap("#route-solo");
+ await p.tap("#leave-practice");await home.tap(p,'[data-key="watar"]');await home.tap(p,"#power-mode");await p.tap("#route-solo");
  if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");
  await p.waitForSelector("#btn-light");
  await p.waitForFunction(()=>gameTest.enemies.find(f=>f.alive&&f.pos.distanceTo(gameTest.active().pos)<8));

@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {mkdir,writeFile}=require("node:fs/promises");
@@ -13,7 +14,7 @@ const {resolve}=require("node:path");
     page.on("pageerror",e=>errors.push(e.message));
     await page.goto("http://127.0.0.1:"+(process.env.PORT||3141)+"/?debug=1&seed=2026");
     await page.waitForFunction(()=>window.__WAHAJ?.ready);
-    await page.tap("#start");
+    await home.tap(page,"#start");
     await page.waitForFunction(()=>window.__view?.mode==="classic");
     const result=await page.evaluate(async()=>{
       const gl=document.querySelector("canvas").getContext("webgl2");

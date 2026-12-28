@@ -1,4 +1,5 @@
 // First launch in a real page: quick guide, straight into play, guest name, leaderboard and its place on every screen.
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
 const dir=process.env.GUEST_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".png"}):null;
 (async()=>{
@@ -30,12 +31,12 @@ const dir=process.env.GUEST_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+"
   await p.reload();await ready(p);await p.waitForTimeout(400);assert.ok(!await p.isVisible("#quick-guide"),"never twice");
   // Rename with the pencil; the reference stays and the hero takes the name.
   assert.equal(await p.textContent("#home-board .guest-ref"),main.ref);
-  await p.tap("#guest-edit");await p.fill("#guest-field",ar?"ليان":"Layan");await shot(p,tag+"-rename");await p.tap("#guest-save");
+  await home.tap(p,"#guest-edit");await p.fill("#guest-field",ar?"ليان":"Layan");await shot(p,tag+"-rename");await p.tap("#guest-save");
   const name=ar?"ليان":"Layan";assert.equal(await p.inputValue("#hero-name"),name);assert.deepEqual(await p.locator("#home-board .mine bdi").allTextContents(),[name,name]);
   await p.evaluate(()=>localStorage.setItem("wahaj-guest-v1","{"));await p.reload();await ready(p);
   assert.equal(await p.textContent("#home-board .guest-name"),name);assert.equal((await stored(p))[0].ref,main.ref);
   // The name field in Settings is the same name.
-  await p.tap("#open-options");await p.fill("#hero-name","Noor 5");await p.tap("#options .accept");
+  await home.tap(p,"#open-options");await p.fill("#hero-name","Noor 5");await p.tap("#options .accept");
   assert.equal(await p.textContent("#home-board .guest-name"),"Noor 5");
   // My Scores saves the same name, and the home leaderboard shows it at once.
   const everywhere=()=>p.evaluate(()=>[document.querySelector("#home-board .guest-name").textContent,...[...document.querySelectorAll("#home-board .mine bdi")].map(e=>e.textContent),document.querySelector("#hero-name").value,JSON.parse(localStorage["wahaj-guest-v1"]).name,JSON.parse(localStorage["wahaj-profile"]).name]);
@@ -52,7 +53,7 @@ const dir=process.env.GUEST_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+"
   await p.addInitScript(how=>Object.defineProperty(window,"localStorage",{get(){if(how==="null")return null;throw new DOMException("denied","SecurityError")}}),how);
   await p.goto(url+"?debug=1&lang=en");await ready(p);
   assert.match(await p.textContent("#home-board .guest-ref"),/^#WHJ-[A-Z0-9]{4}$/,how);
-  await p.tap("#guest-edit");await p.fill("#guest-field","Layan");await p.tap("#guest-save");
+  await home.tap(p,"#guest-edit");await p.fill("#guest-field","Layan");await p.tap("#guest-save");
   assert.equal(await p.textContent("#home-board .guest-name"),"Layan",how);assert.equal(await p.inputValue("#hero-name"),"Layan",how);
   await p.context().close();
  };
@@ -62,45 +63,34 @@ const dir=process.env.GUEST_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+"
   await p.goto(url+"?debug=1&lang="+lang);await ready(p);
   await p.evaluate(()=>{for(const k of ["wahaj-guest-v1","wahaj-guest-v1-backup"]){const g=JSON.parse(localStorage[k]);Object.assign(g,{name:"Mighty Falcon 42",solo:{round:9,kills:1},team:{round:5,kills:1}});localStorage[k]=JSON.stringify(g)}});
   await p.reload();await ready(p);
-  // Short screens: also with a saved run, which adds a button.
-  if(h<360)await p.evaluate(run=>{document.getElementById("continue").hidden=!run},w!==640);
-  await p.waitForTimeout(200);await shot(p,lang+w+"x"+h+(cut?"-cut"+Object.values(cut).join("-"):""));
-  const r=await p.evaluate(()=>{
-   const box=e=>{const {left,top,right,bottom}=e.getBoundingClientRect();return {left,top,right,bottom,id:e.id||e.className}},all=s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent&&!e.hidden).map(box);
-   const panel=document.getElementById("home-board"),b=box(panel),hit=o=>o.left<b.right-1&&o.right>b.left+1&&o.top<b.bottom-1&&o.bottom>b.top+1;
-   const inside=[...panel.querySelectorAll("header>*,h3,li,li>*")].filter(e=>e.offsetParent).map(box);
-   // Where the menu scrolls, only the part of a button inside it is on the screen.
-   const menu=document.querySelector("#title .extras"),edge=getComputedStyle(menu).overflowY==="auto"&&innerWidth>innerHeight?menu.getBoundingClientRect().bottom:Infinity;
-   return {b,edge,touching:all(".menu-tile,#classes,#details,.play-options button,.lobby nav button,.lobby>header").map(o=>o.id&&document.getElementById(o.id)?.closest(".extras")?{...o,bottom:Math.min(o.bottom,edge)}:o).filter(hit).map(o=>o.id),
-    spill:inside.filter(o=>o.left<b.left||o.right>b.right||o.top<b.top||o.bottom>b.bottom).map(o=>o.id),
-    columns:all(".home-lane"),mine:panel.querySelectorAll(".mine").length,rows:all(".home-lane li").length,tiles:all(".menu-tile").map(o=>o.bottom-o.top)};
-  });
   const at=lang+" "+w+"x"+h+(cut?" "+JSON.stringify(cut):"");
   if(cut){
    const seen=await p.evaluate(()=>{const e=document.createElement("i");e.style.cssText="position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)";document.body.append(e);const s=getComputedStyle(e);return [s.paddingTop,s.paddingRight,s.paddingLeft].map(parseFloat)});
    assert.deepEqual(seen,[cut.top,cut.right,cut.left],"the cutout is really simulated");
-   assert.ok(r.b.left>=cut.left&&r.b.right<=w-cut.right&&r.b.top>=cut.top,at+" clear of the cutout");
   }
-  assert.deepEqual(r.touching,[],at);assert.deepEqual(r.spill,[],at);assert.equal(r.mine,2);assert.ok(r.rows>=4,at);
-  assert.ok(r.b.left>=0&&r.b.right<=w,at);if(h>=600||w>h)assert.ok(r.b.bottom<=h,at+" "+r.b.bottom);
+  // The home screen, without and with a saved run, which adds a button.
+  for(const run of [false,true]){
+   await p.evaluate(run=>{document.getElementById("continue").hidden=!run},run);await p.waitForTimeout(100);await shot(p,lang+w+"x"+h+(cut?"-cut"+Object.values(cut).join("-"):"")+(run?"-saved":""));
+   const v=await p.evaluate(home.look);
+   assert.deepEqual([v.touching,v.outside,v.hidden,v.small],[[],[],[],[]],at+(run?" saved run":""));
+   assert.ok(v.clear>.55,at+" clear art "+v.clear);
+   assert.ok(v.boxes.every(b=>b.left>=(cut?.left||0)&&b.right<=w-(cut?.right||0)&&b.top>=(cut?.top||0)),at+" clear of the cutout");
+  }
+  await p.tap("#open-board");await p.waitForTimeout(150);await shot(p,lang+w+"x"+h+(cut?"-cut"+Object.values(cut).join("-"):"")+"-board");
+  const r=await p.evaluate(()=>{
+   const box=e=>{const {left,top,right,bottom}=e.getBoundingClientRect();return {left,top,right,bottom,id:e.id||e.className}},all=s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent&&!e.hidden).map(box);
+   const panel=document.getElementById("home-board"),b=box(panel),sheet=box(document.getElementById("board-sheet"));
+   // A short screen scrolls the lists inside their own panel; nothing may leave it sideways.
+   const scrolls=panel.scrollHeight>panel.clientHeight+1,inside=[...panel.querySelectorAll("header>*,h3,li,li>*")].filter(e=>e.offsetParent).map(box);
+   const pencil=document.getElementById("guest-edit"),r=pencil.getBoundingClientRect();
+   return {b,sheet,spill:inside.filter(o=>o.left<b.left-1||o.right>b.right+1||!scrolls&&(o.top<b.top||o.bottom>b.bottom)).map(o=>o.id),
+    pencil:pencil.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)),
+    columns:all(".home-lane"),mine:panel.querySelectorAll(".mine").length,rows:all(".home-lane li").length,tiles:all("#board-sheet .menu-tile")};
+  });
+  assert.deepEqual(r.spill,[],at);assert.ok(r.pencil,at+" pencil");assert.equal(r.mine,2);assert.ok(r.rows>=4,at);
+  assert.ok(r.sheet.left>=0&&r.sheet.right<=w&&r.sheet.top>=0&&r.sheet.bottom<=h+1,at+" "+JSON.stringify(r.sheet));
   const [one,two]=r.columns;assert.ok(Math.abs(one.top-two.top)<1&&(one.right<=two.left||two.right<=one.left),at+" side by side");
-  assert.ok(r.tiles.every(t=>t>=44),at);
-  if(h<360){
-   assert.ok(r.edge<=r.b.top,at+" menu ends above the leaderboard");
-   const over=await p.evaluate(()=>{
-    const menu=document.querySelector("#title .extras"),tiles=[...menu.querySelectorAll(".menu-tile")].filter(e=>e.offsetParent),bad=[];
-    const top=(e,r=e.getBoundingClientRect())=>e.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2));
-    const boxes=tiles.map(e=>[e.id,e.getBoundingClientRect()]);
-    boxes.forEach(([a,x],i)=>boxes.slice(i+1).forEach(([b,y])=>{if(x.left<y.right-1&&x.right>y.left+1&&x.top<y.bottom-1&&x.bottom>y.top+1)bad.push(a+" over "+b)}));
-    for(const id of ["dawn","next-hero","continue"]){const e=document.getElementById(id);if(e.offsetParent&&!top(e))bad.push(id+" not in sight at first")}
-    for(const y of [0,1e4]){menu.scrollTop=y;if(!top(document.getElementById("guest-edit")))bad.push("pencil covered")}
-    for(const e of tiles){e.scrollIntoView({block:"nearest"});if(!top(e))bad.push(e.id+" out of reach")}
-    menu.scrollTop=0;return bad;
-   });
-   assert.deepEqual(over,[],at);
-  }
-  // The warrior's face and chest end at 58% of the height, where the picture starts to fade.
-  if(w>h&&h>610)assert.ok(r.b.top>=.58*h,at);
+  assert.ok(r.tiles.length===2&&r.tiles.every(t=>t.bottom-t.top>=44&&t.bottom<=r.sheet.bottom&&t.top>=r.b.bottom-1),at+" "+JSON.stringify(r.tiles));
   await p.context().close();
  };
  try{

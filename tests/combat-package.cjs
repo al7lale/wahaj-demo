@@ -1,7 +1,8 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 const fs=require("node:fs"),http=require("node:http"),path=require("node:path");
 const base=path.resolve(process.argv[2]);
-const types={html:"text/html; charset=UTF-8",js:"text/javascript",css:"text/css",webmanifest:"application/manifest+json",woff2:"font/woff2",png:"image/png",webp:"image/webp",glb:"model/gltf-binary",svg:"image/svg+xml"};
+const types={html:"text/html; charset=UTF-8",js:"text/javascript",css:"text/css",webmanifest:"application/manifest+json",woff2:"font/woff2",png:"image/png",webp:"image/webp",glb:"model/gltf-binary",mp3:"audio/mpeg",svg:"image/svg+xml"};
 const server=http.createServer((req,res)=>{
  const name=req.url.split("?")[0].slice(1)||"index.html";
  if(!/^(?:(?:icons|assets|models)\/)?[a-zA-Z0-9._-]+$/.test(name)||!types[name.split(".").pop()]||!fs.existsSync(path.join(base,name))){
@@ -34,7 +35,10 @@ const server=http.createServer((req,res)=>{
   await p.waitForSelector("#title.on");
   await p.waitForSelector("#title.on #start:not([disabled])");
   await p.waitForSelector("#practice-picks [data-job]",{state:"attached"});
-  await p.tap("#train");
+  if(!process.argv[3])assert.equal(await p.evaluate(async()=>{const r=await fetch("./assets/vc-mage-ult-ar.mp3");return r.status+" "+r.headers.get("content-type")}),"200 audio/mpeg");
+  // Practice is only for heroes the player has, so all of them are opened first.
+  await home.unlock(p,...await p.locator("#classes button").evaluateAll(all=>all.map(x=>x.dataset.key)));
+  await home.tap(p,"#train");
   await p.waitForSelector("#leave-practice",{state:"visible"});
   const jobs=await p.locator("#practice-picks [data-job]").evaluateAll(nodes=>nodes.map(x=>x.dataset.job));
   assert.equal(jobs.length,18);
@@ -50,7 +54,7 @@ const server=http.createServer((req,res)=>{
     skills.add(skill);finishers.add(seal);titles.add(title);
   }
   assert.equal(skills.size,18);assert.equal(finishers.size,18);assert.equal(titles.size,18);
-  await p.tap("#leave-practice");await p.tap("#start");await p.tap("#welcome-go");
+  await p.tap("#leave-practice");await home.tap(p,"#start");await p.tap("#welcome-go");
   await p.waitForSelector("#btn-skill",{state:"visible"});
   for(const mode of ["third","first","classic"]){
     await p.tap("#switch-camera");

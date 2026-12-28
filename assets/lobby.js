@@ -8,7 +8,8 @@ import {sheet} from "./wares.js";
 import {en,tr} from "./locale.js";
 import {boost,dressCard,chip} from "./boost-art.js";
 import {rich} from "./chest-art.js";
-import {dressMenu,tile,bindUnlock,bindHome} from "./menu.js";
+import {dressMenu,tile,bindUnlock,bindHome,unlockPlan} from "./menu.js";
+import {bindSoloPicker} from "./picker.js";
 import {heroFace} from "./portraits.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
 import { dayNumber, claimGift, settleGift, giftOwed, daily, costume, icon } from "./journey.js";
@@ -26,7 +27,9 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     } catch {}
   };
   const picks=get("practice-picks"),practice=get("practice-class");
-  function tryJob(key){
+  // Practice is for heroes the player owns. A closed hero is met in a fight, as an ally or once it is won.
+  function practiceWith(key){
+    if(!available(game,key))return;
     practice.value=key;
     practice.dispatchEvent(new Event("change"));
   }
@@ -54,7 +57,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     infoPanel.showModal();
     infoPanel.scrollTop=0;
   };
-  const showLock=bindUnlock(game,{classes,sigil,face:heroFace,practice:tryJob,bought:key=>{redraw();select(key);chime()}});
+  const showLock=bindUnlock(game,{classes,sigil,face:heroFace,bought:key=>{redraw();select(key);chime();game.onBought?.(key)}});
+  game.showLock=showLock;game.chooseHero=key=>select(key);
   const select = (key) => {
     if(!available(game,key))return;
     const choice = classes[key];
@@ -62,6 +66,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     showPoints();
     preferences.job = key;
     for (const b of get("classes").children) b.setAttribute("aria-pressed", String(b.dataset.key === key));
+    get("hero-now").replaceChildren(heroFace(key));
+    get("hero-title").textContent = choice.name;
     get("skill-name").textContent = choice.skill;
     dressActions(key);
     get("skill-symbol").innerHTML=sigil(key,0);
@@ -97,7 +103,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       el.style.backgroundImage='url(./assets/falcon.webp)';el.style.backgroundPosition="center";el.style.backgroundSize="cover";
     }
     tile.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="'+info.icon+'" stroke="'+info.color+'" stroke-width="2" fill="none"/></svg>';
-    tile.onclick=()=>tryJob(key);picks.append(tile);
+    tile.onclick=()=>practiceWith(key);picks.append(tile);
     practice.add(new Option(info.name,key));
     card.onclick=()=>{
       game.account.refresh();
@@ -117,6 +123,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     const prize = daily(state);
     const star=get("open-gifts");
     star.classList.toggle("unclaimed",!prize.claimed);
+    get("open-modes").classList.toggle("unclaimed",!prize.claimed);
     tile("open-gifts",(en?"Day ":"اليوم ")+(prize.slot+1)+(prize.claimed?" ✓":""));
     get("streak").textContent = en ? "Day "+prize.streak+" · Return tomorrow to keep your streak" : "اليوم " + prize.streak + " · ارجع بكرة لتحافظ على السلسلة";
     get("days").replaceChildren();
@@ -185,7 +192,16 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     game.paintNext();
     for(const card of get("classes").children){
       const id=card.dataset.key;
-      card.classList.toggle("locked",!available(game,id));
+      const open=available(game,id),old=card.querySelector(".lock-goal");
+      card.classList.toggle("locked",!open);old?.remove();
+      const tile=picks.querySelector('[data-job="'+id+'"]'),choice=[...practice.options].find(o=>o.value===id);
+      tile.disabled=tile.hidden=!open;if(choice)choice.disabled=choice.hidden=!open;
+      if(open){card.removeAttribute("aria-label");continue}
+      // What wins this hero, and how far the player is.
+      const plan=unlockPlan(game,id),goal=document.createElement("small");
+      goal.className="lock-goal";goal.innerHTML=boost(plan.icon);
+      const count=document.createElement("b");count.dir="ltr";count.textContent=plan.have+"/"+plan.goal;goal.append(count);
+      card.append(goal);card.setAttribute("aria-label",classes[id].name+(en?" · Locked · ":" · مقفل · ")+plan.text+" · "+plan.have+"/"+plan.goal);
     }
     gifts();
     showPoints();
@@ -260,6 +276,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     el.onchange = () => {
       preferences[key] = el.checked;
       remember();
+      if (key === "voices" && !el.checked) game.hushVoices?.();
       get("fps").hidden = !preferences["fps-toggle"];
     };
   }
@@ -272,6 +289,8 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   }
   setInterval(checkDate,30000);
   document.addEventListener("visibilitychange",checkDate);
+  bindSoloPicker(game);
+  get("voices-note").textContent=en?"Off: no spoken shouts. The text bubbles stay.":"عند الإيقاف يصمت الكلام فقط، وتبقى الفقاعات المكتوبة.";
   setupMarket(game,redraw);
   return redraw;
 }

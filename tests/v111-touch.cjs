@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
  const server=require("../lan.cjs")();await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
@@ -10,7 +11,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    const response=await route.fetch();
    await route.fulfill({response,body:(await response.text()).replace("window.__WAHAJ = {","window.inspectRun=()=>s;window.__WAHAJ = {")});
  });
- const tap=id=>p.tap("#"+id),ready=()=>p.waitForSelector("#start:enabled");
+ const tap=id=>home.tap(p,"#"+id),ready=()=>p.waitForSelector("#start:enabled");
  const reload=async()=>{await p.reload();await ready()};
  const modal=()=>p.waitForSelector("#chronicle[open]");
  const saved=()=>p.evaluate(()=>localStorage.getItem("wahaj-journey-v1"));
@@ -45,7 +46,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    await p.waitForFunction(old=>!inspectRun().reading&&inspectRun().wave===old+1&&!inspectRun().trial.choices,wave);
  }
  console.log("PASS Escape, Android cancel simulation, native close, consecutive blessing recovery");
- await reload();await tap("open-room");await tap("bots");
+ await reload();await tap("open-room");await tap("pick-next");
  await p.locator("#pick-grid [data-hero=mage]").tap();await tap("pick-go");
  await p.waitForSelector("body.playing #hud-more");
  await tap("hud-more");await tap("feedback-menu");

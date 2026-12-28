@@ -1,4 +1,5 @@
 // Offline regression test for the GitHub distribution. No server or live site required.
+const home=require("./home.cjs");
 const { chromium } = require("playwright");
 const { readFile } = require("node:fs/promises");
 const { resolve, extname, sep } = require("node:path");
@@ -50,16 +51,16 @@ async function mobile(browser, width, height) {
     assert.ok(start.y + start.height <= height, "Start button below fold at " + width + "x" + height);
     if (process.env.CAPTURES)
       await page.screenshot({ path: resolve(process.env.CAPTURES, "lobby-" + width + ".png"), scale: "css" });
-    await page.locator("#open-options").tap();
+    await home.tap(page,"#open-options");
     await page
       .locator("#quality")
       .selectOption(width === 844 ? "high" : width === 390 ? "medium" : width === 768 ? "auto" : "low");
     await page.locator("#options .accept").tap();
-    await page.locator("#open-tree").tap();
+    await home.tap(page,"#open-tree");
     assert.equal(await page.locator("#branches button").count(), 5);
     await page.locator("#tree .accept").tap();
-    await page.locator('[data-key="mage"]').tap();
-    await page.locator("#start").tap();
+    await home.tap(page,'[data-key="mage"]');
+    await home.tap(page,"#start");
     await page.waitForFunction(() => window.__WAHAJ?.mode === "playing");
     assert.equal(await page.evaluate(() => window.__WAHAJ.style), "staff");
     if (process.env.CAPTURES)

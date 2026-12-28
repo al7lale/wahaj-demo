@@ -3,6 +3,9 @@ import { en } from "./locale.js";
 import { voiceChat } from "./voice.js";
 import { ledger, alias, flag } from "./season.js";
 import { classes } from "./embers.js";
+import { boost } from "./boost-art.js";
+import { heroFace } from "./portraits.js";
+import { unlockPlan } from "./menu.js";
 import { Party, controls, validRoster } from "./party.js";
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -177,7 +180,8 @@ export function setupRooms(game, api, startUi, unlock) {
       unavailable();
     }
   }
-  get("open-room").onclick = () => {
+  get("open-room").onclick = () => game.pickBots();
+  const showRoom = () => {
     const offline=document.documentElement.classList.contains("lightapp");
     const friends=local?.content==="playtest";
     show(friends?(en?"Share a code with friends or play offline with bots.":"شارك رمز غرفة مع ربعك أو العب مع بوتات."):offline?(en?"Choose 1 to 3 bots. Online rooms are unavailable in this edition.":"اختر من رفيق واحد إلى ٣ رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):"اختر إنشاء غرفة أو أدخل رمز صديقك");
@@ -191,7 +195,7 @@ export function setupRooms(game, api, startUi, unlock) {
     close();
   };
   const picker = get("bot-picker");
-  let availableBots = [], chosen = [];
+  let chosen = [];
   const selectionKey = () => (selectedRoute?"wahaj-power-bots-v1:":"wahaj-bots-v1:") + game.discipline;
   function partyLabel() {
     return en ? chosen.length + (chosen.length === 1 ? " bot" : " bots") :
@@ -199,84 +203,145 @@ export function setupRooms(game, api, startUi, unlock) {
   }
   // A hero the player has not unlocked still fights as a bot, but can never be taken over.
   const locked = (job) => !available(game, job);
-  const lockName = (job) => classes[job].name + " — " + (en ? "bot only, unlock to control" : "بوت فقط، افتحه للتحكم");
+  const botOnly = en ? "AI bot only — not controllable until unlocked" : "للبوت فقط — غير قابل للتحكم حتى تفتحه";
+  const lockName = (job) => classes[job].name + " · " + botOnly;
+  const words = { lead: en ? "YOUR HERO" : "بطلك", ally: en ? "ALLY" : "حليف", bot: en ? "🔒 AI only" : "🔒 للبوت فقط" };
+  // Two steps in one window: the red hero the player moves, then the green allies.
+  let step = "lead";
+  const tag = (parent, cls, text) => { const e = document.createElement("small"); e.className = cls; e.textContent = text; parent.append(e); return e; };
+  function goStep(next) {
+    step = next;
+    drawParty();
+    get("pick-grid").scrollTop = 0;
+  }
+  function pickLead(job) {
+    if (locked(job)) return game.showLock(job);
+    game.chooseHero(job);
+    fitAllies();
+    goStep("ally");
+  }
+  // The hero the player moves is never an ally as well.
+  function fitAllies() {
+    chosen = chosen.length ? chosen.filter(ally => ally !== game.discipline) : savedAllies();
+  }
+  // A hero bought from this window becomes the red one at once, so the whole window is drawn again.
+  game.onBought = () => {
+    if (!picker.open) return;
+    fitAllies();
+    drawParty();
+  };
+  function pickAlly(job) {
+    if (job === game.discipline) return;
+    const i = chosen.indexOf(job);
+    if (i >= 0) chosen.splice(i,1);
+    else if (chosen.length < 3) chosen.push(job);
+    drawParty();
+  }
+  function savedAllies() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(selectionKey()));
+      if (Array.isArray(saved) && saved.length>=1 && saved.length<=3 && new Set(saved).size===saved.length &&
+          saved.every(job => Object.hasOwn(classes,job) && job !== game.discipline)) return saved;
+    } catch {}
+    return [];
+  }
   function drawParty() {
     const alone = chosen.length > 0 && chosen.every(locked), some = chosen.some(locked), note = get("pick-warning");
-    const words = alone ? (en ? "⚠ No backup you can control: if your hero falls, the run ends. Add an unlocked ally." : "⚠ ما عندك بديل تتحكم به: إذا سقط بطلك تنتهي الجولة. أضف رفيقاً مفتوحاً.")
-      : some ? (en ? "🔒 Bot only: this ally fights for you, but you can't take control until you unlock it." : "🔒 بوت فقط: يقاتل معك، ولا تتحكم به حتى تفتحه.") : "";
-    note.hidden = !words;
+    // With only locked allies both facts matter: there is no backup, and why.
+    const lines = [];
+    if (alone) lines.push(en ? "⚠ No backup you can control: if your hero falls, the run ends. Add an unlocked ally." : "⚠ ما عندك بديل تتحكم به: إذا سقط بطلك تنتهي الجولة. أضف رفيقاً مفتوحاً.");
+    if (some) lines.push("🔒 " + botOnly);
+    note.hidden = !lines.length;
     note.classList.toggle("alone", alone);
-    if (note.textContent !== words) note.textContent = words;
-    get("pick-count").textContent = chosen.length ? partyLabel() : (en ? "1–3 bots" : "١–٣ رفاق");
+    if (note.textContent !== lines.join("")) note.replaceChildren(...lines.map(text => Object.assign(document.createElement("span"), {textContent: text})));
+    const leading = step === "lead", lead = game.discipline;
+    picker.dataset.step = step;
+    get("pick-step").textContent = leading ? "1" : "2";
+    get("pick-title").textContent = leading ? (en ? "Pick your hero" : "اختر بطلك") : (en ? "Pick your allies" : "اختر حلفاءك");
+    get("pick-count").textContent = chosen.length + "/3";
+    get("pick-count").setAttribute("aria-label", chosen.length ? partyLabel() : (en ? "1–3 bots" : "١–٣ رفاق"));
     get("pick-go").disabled = !chosen.length;
-    get("pick-go").textContent = (en?"Start adventure":"ابدأ المغامرة") + (chosen.length ? " ("+chosen.length+")" : "");
-    get("pick-slots").replaceChildren(...[0,1,2].map(i=>{
+    get("pick-next").hidden = !leading;
+    get("pick-random").hidden = leading;
+    const mine = document.createElement("button");
+    mine.type = "button"; mine.className = "slot lead"; mine.dataset.hero = lead;
+    mine.append(heroFace(lead)); tag(mine,"role",words.lead); mine.append(classes[lead].name);
+    mine.setAttribute("aria-label", words.lead + " · " + classes[lead].name);
+    mine.onclick = () => goStep("lead");
+    get("pick-slots").replaceChildren(mine, ...[0,1,2].map(i=>{
       const slot = document.createElement("button"), job = chosen[i];
-      slot.disabled = !job;
-      slot.textContent = job ? (locked(job) ? "🔒 " : "") + classes[job].name + " ×" : "＋ " + (i+1);
+      slot.type = "button"; slot.className = "slot ally" + (job ? "" : " empty");
       slot.classList.toggle("bot-only", !!job && locked(job));
-      if(job) slot.setAttribute("aria-label",(en?"Remove ":"إزالة ")+(locked(job) ? lockName(job) : classes[job].name));
-      slot.onclick = () => { chosen.splice(i,1); drawParty(); };
+      if (!job) {
+        slot.textContent = "＋"; tag(slot,"role",words.ally);
+        slot.setAttribute("aria-label", (en ? "Add ally " : "أضف حليفاً ") + (i+1));
+        slot.onclick = () => goStep("ally");
+        return slot;
+      }
+      slot.append(heroFace(job)); tag(slot,"role",words.ally); slot.append((locked(job) ? "🔒 " : "") + classes[job].name);
+      slot.insertAdjacentHTML("beforeend",'<b class="drop" aria-hidden="true">×</b>');
+      slot.setAttribute("aria-label",(en?"Remove ":"إزالة ")+(locked(job) ? lockName(job) : classes[job].name));
+      slot.onclick = () => { chosen.splice(i,1); goStep("ally"); };
       return slot;
     }));
     for(const card of get("pick-grid").children){
-      const i = chosen.indexOf(card.dataset.hero);
+      const job = card.dataset.hero, i = chosen.indexOf(job), red = job === lead, shut = locked(job);
+      card.className = (red ? "lead" : i >= 0 ? "ally" : "") + (shut ? leading ? " shut" : " bot-only" : "");
       card.setAttribute("aria-pressed", String(i >= 0));
-      card.dataset.order = i >= 0 ? String(i+1) : "";
-      card.disabled = i < 0 && chosen.length === 3;
+      if (red) card.setAttribute("aria-current","true"); else card.removeAttribute("aria-current");
+      card.dataset.order = !red && i >= 0 ? String(i+1) : "";
+      card.disabled = !leading && (red || i < 0 && chosen.length === 3);
+      card.querySelectorAll("small").forEach(e => e.remove());
+      if (red || i >= 0) tag(card,"role", red ? words.lead : words.ally);
+      if (shut && leading) {
+        const plan = unlockPlan(game,job), goal = tag(card,"lock-goal","");
+        goal.innerHTML = boost(plan.icon) + '<b dir="ltr">' + plan.have + "/" + plan.goal + "</b>";
+        card.setAttribute("aria-label", classes[job].name + (en ? " · Locked · " : " · مقفل · ") + plan.text);
+      } else if (shut) {
+        tag(card,"bot-lock",words.bot);
+        card.setAttribute("aria-label", lockName(job));
+      } else card.removeAttribute("aria-label");
+      card.title = shut ? leading ? unlockPlan(game,job).text : lockName(job) : classes[job].name;
     }
   }
   let selectedRoute=null;
   get("bots").onclick=()=>game.pickBots();
+  const label = (id, icon, text) => {
+    get(id).innerHTML = boost(icon);
+    get(id).append(Object.assign(document.createElement("span"),{textContent:text}));
+  };
   game.pickBots=(route=null)=>{
-    selectedRoute=route;
     if (session || game.party || picker.open) return;
-    availableBots = Object.keys(classes).filter(job => job !== game.discipline);
-    chosen = [];
-    try {
-      const saved = JSON.parse(localStorage.getItem(selectionKey()));
-      if(Array.isArray(saved) && saved.length>=1 && saved.length<=3 && new Set(saved).size===saved.length &&
-          saved.every(job=>availableBots.includes(job))) chosen = saved;
-    } catch {}
-    get("pick-title").textContent = (en?"Choose allies for ":"اختر رفاق ")+classes[game.discipline].name;
-    get("pick-back").textContent = en?"Back":"رجوع";
-    get("pick-random").textContent = en?"Random":"اختيار عشوائي";
-    get("pick-grid").replaceChildren(...availableBots.map(job=>{
-      const card = document.createElement("button"), face = document.createElement("span");
-      const tile = document.querySelector('#practice-picks [data-job="'+job+'"]');
-      face.className = "bot-face" + (tile.classList.contains("starter") ? " starter" : "");
-      face.style.cssText = tile.style.cssText;
-      card.dataset.hero = job;
-      card.append(face,classes[job].name);
-      if (locked(job)) {
-        const badge = document.createElement("small");
-        badge.className = "bot-lock";
-        badge.textContent = en ? "🔒 Bot only" : "🔒 بوت فقط";
-        card.classList.add("bot-only");
-        card.append(badge);
-        card.setAttribute("aria-label", lockName(job));
-        card.title = lockName(job);
-      }
-      card.onclick = () => {
-        const i = chosen.indexOf(job);
-        if(i>=0) chosen.splice(i,1);
-        else if(chosen.length<3) chosen.push(job);
-        drawParty();
-      };
+    selectedRoute=route;
+    if (locked(game.discipline)) game.chooseHero("warrior");
+    chosen = savedAllies();
+    picker.dir = en ? "ltr" : "rtl";
+    label("pick-back","back",en?"Back":"رجوع");
+    label("pick-next","play",en?"Next":"التالي");
+    label("pick-random","replay",en?"Random":"عشوائي");
+    label("pick-friends","team",en?"Friends":"أصدقاء");
+    label("pick-go","swords",en?"Start Team Battle":"ابدأ معركة الفريق");
+    get("pick-friends").hidden = !!route;
+    get("pick-grid").replaceChildren(...Object.keys(classes).map(job=>{
+      const card = document.createElement("button");
+      card.type = "button"; card.dataset.hero = job;
+      card.append(heroFace(job),classes[job].name);
+      card.onclick = () => step === "lead" ? pickLead(job) : pickAlly(job);
       return card;
     }));
-    drawParty();
     picker.showModal();
-    get("pick-grid").scrollTop=0;
+    goStep("lead");
   };
   get("pick-back").onclick = () => picker.close();
+  get("pick-next").onclick = () => goStep("ally");
+  get("pick-friends").onclick = () => { picker.close(); showRoom(); };
   get("pick-random").onclick = () => {
-    const pool = [...availableBots];
+    const pool = Object.keys(classes).filter(job => job !== game.discipline);
     chosen = Array.from({length: chosen.length || 3}, ()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
     drawParty();
   };
   get("pick-go").onclick = () => game.beforeBattle(()=>{
-    if (session || game.party || !chosen.length || chosen.length > 3 || !picker.open) return;
+    if (session || game.party || !chosen.length || chosen.length > 3 || !picker.open || locked(game.discipline)) return;
     const team = [game.discipline,...chosen];
     try { localStorage.setItem(selectionKey(), JSON.stringify(chosen)); } catch {}
     picker.close();

@@ -1,4 +1,5 @@
 // Offline regression test for the GitHub distribution. No server or live site required.
+const home=require("./home.cjs");
 const { chromium } = require("playwright");
 const { readFile } = require("node:fs/promises");
 const { resolve, extname, sep } = require("node:path");
@@ -12,6 +13,7 @@ const mime = {
   ".woff2": "font/woff2",
   ".woff": "font/woff",
   ".glb": "model/gltf-binary",
+  ".mp3": "audio/mpeg",
   ".svg": "image/svg+xml",
   ".webmanifest": "application/manifest+json",
 };
@@ -47,7 +49,7 @@ async function mobile(browser, width, height) {
     assert.ok(!(await page.locator("#nowebgl").isVisible()), errors.join("\n"));
     assert.equal(await page.locator("#classes button:not(.locked)").count(), 7);
     page.setDefaultTimeout(80000);
-    await page.tap("#train");
+    await home.tap(page,"#train");
     await page.waitForFunction(() => window.__WAHAJ.training);
     for (const job of ["warrior", "samurai", "heavy", "lancer", "mage", "ninja"]) {
       await page.locator("#practice-picks [data-job="+job+"]").tap();

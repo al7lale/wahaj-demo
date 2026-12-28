@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
  const remote=process.argv[2].startsWith("https://");
@@ -34,7 +35,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    });
    console.log("loaded",i);
    await page.tap('[data-key="'+["warrior","mage","ninja","heavy"][i]+'"]');
-   await page.tap("#open-room");
+   await home.friends(page);
    if(!i)await shot(page,"menu");
    await page.tap("#coop-open");return page;
  }

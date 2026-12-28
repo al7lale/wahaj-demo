@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs");
 const server=require("../lan.cjs")();
 const names=["lancer","shadow","watar"];
@@ -34,24 +35,24 @@ const dir="android/build/gear-check";
   fs.writeFileSync(dir+"/trio.png",Buffer.from(png.split(",")[1],"base64"));
   await p.setViewportSize({width:390,height:780});
   const snap=async id=>{await p.waitForTimeout(310);await p.screenshot({path:dir+"/trio-"+id+".png"})};
-  await p.tap('[data-key="watar"]');await snap("title");
-  await p.tap("#open-room");await p.tap("#bots");
+  await home.tap(p,'[data-key="watar"]');await snap("title");
+  await home.tap(p,"#open-room");await p.tap("#pick-next");
   await p.waitForSelector("#pick-grid button");
-  assert.equal(await p.locator("#pick-grid [data-hero=watar]").count(),0);
-  assert.equal(await p.locator("#pick-grid button").count(),17);
+  assert.ok(await p.locator("#pick-grid [data-hero=watar].lead").isDisabled());
+  assert.equal(await p.locator("#pick-grid button").count(),18);
   await snap("watar");
   await p.reload();await p.waitForFunction(()=>window.gameTest?.previewOutfit);
-  await p.tap('[data-key="warrior"]');await p.tap("#open-room");await p.tap("#bots");
+  await home.tap(p,'[data-key="warrior"]');await home.tap(p,"#open-room");await p.tap("#pick-next");
   for(const [i,job] of names.entries()){
    const faces=await p.evaluate(job=>[
     document.querySelector('[data-key="'+job+'"] .portrait'),
     document.querySelector('#practice-picks [data-job="'+job+'"]'),
-    document.querySelector('#pick-grid [data-hero="'+job+'"] .bot-face')
+    document.querySelector('#pick-grid [data-hero="'+job+'"] .hero-face')
    ].map(el=>{const s=getComputedStyle(el);return [s.backgroundImage,s.backgroundPositionX,s.backgroundSize]}),job);
    for(const [img,pos,size] of faces){
     assert.match(img,/legends\.webp/);assert.equal(pos,i*50+"%");assert.equal(size,"300% 100%");
    }
-   await p.tap('[data-hero="'+job+'"]');
+   await p.tap('#pick-grid [data-hero="'+job+'"]');
   }
   await snap("bots");
   await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");

@@ -54,9 +54,11 @@ import {setupPanels} from "./player-panel.js";
 import {guestProfile,cleanName} from "./guest-save.js";
 import {bindHomeBoard,noteRun} from "./home-board.js";
 import {bindGuide,wantsGuide} from "./guide.js";
-import {conductor,trackFor,hold} from "./music.js";
+import {conductor,trackFor,hold,ducker} from "./music.js";
 import { setupLobby } from "./lobby.js";
-import {answers,callGap,calls,cheers,praise,voiceNotes} from "./hype.js";
+import {answers,callGap,calls,cheers,praise,voiceNotes,women} from "./hype.js";
+import {clipPlayer} from "./voice-clips.js";
+import {closeSheets} from "./menu.js";
 import {bindCutIn,stripTime} from "./cutin.js";
 import {bindTakeover} from "./takeover.js";
 import {returnRound} from "./party.js";
@@ -296,9 +298,50 @@ function bossVoice(defeated, wave) {
     en(duration, 1300, 290, 1.2, 0.08, "bandpass", delay);
   }
 }
-// One short shout in a hero's own voice. The words, pitch and mouth shapes live in hype.js.
+// The setting silences the spoken part only. Bubbles are drawn elsewhere and never ask.
+const mayShout = () => !!nn && !!Xn && !Ti && preferences.voices && nn.state === "running";
+let shouts, musicBus, duckMusic, fight;
+// Drawn voices that are still sounding.
+const drawn = new Set();
+// All themes meet here, so one gain can step back while a hero speaks.
+function musicOut() {
+  if (!musicBus) {
+    musicBus = nn.createGain();
+    musicBus.connect(Xn);
+    duckMusic = ducker(musicBus.gain);
+  }
+  return musicBus;
+}
+function voiceClips() {
+  return shouts ??= clipPlayer({
+    audio: nn, lang: english ? "en" : "ar", out: () => Xn, volume: () => preferences.effectsLevel / 100,
+    allowed: () => mayShout() && fight?.mode === "playing",
+    duck: (from, to) => { musicOut(); duckMusic(from, to); },
+    unduck: at => duckMusic?.release(at),
+    get: async path => { const file = await fetch(path); if (!file.ok) throw Error(path); return file.arrayBuffer(); },
+  });
+}
+// Leaving a fight or switching the voices off ends every shout, also one that is still loading.
+function hushVoices() {
+  shouts?.stop();
+  for (const osc of drawn) osc.stop();
+  drawn.clear();
+}
+// The heroes of this fight, decoded before the first shout.
+function warmVoices(game) {
+  hushVoices();
+  fight = game;
+  if (nn && preferences.voices) voiceClips().preload(game.party ? game.party.players.map(p => p.hero.job) : [game.active()?.job ?? game.discipline]);
+}
+// One short shout: the hero's recording, or the drawn voice of hype.js when the file cannot be played.
 function heroVoice(hero, mood, delay = 0) {
-  if (!nn || !Xn || Ti || !preferences.voices || nn.state !== "running") return;
+  if (!mayShout()) return;
+  // A deep voice is lifted when the hero is played as the girl.
+  const rate = hero.heroId === "noura" && !women.includes(hero.job) ? 1.16 : 1;
+  voiceClips().play(hero.job, mood, { delay, rate, synth: () => drawnVoice(hero, mood, delay) });
+}
+function drawnVoice(hero, mood, delay = 0) {
+  if (!mayShout()) return;
   for (const { at, time, tone, from, peak, to, mouth, level, over, shine } of voiceNotes(hero.job, mood, hero.heroId === "noura")) {
     const start = nn.currentTime + delay + at, end = start + time, osc = nn.createOscillator(), out = nn.createGain();
     osc.type = tone;
@@ -328,9 +371,14 @@ function heroVoice(hero, mood, delay = 0) {
     out.connect(Xn);
     osc.start(start);
     osc.stop(end);
+    drawn.add(osc).add(upper);
     upper.start(start);
     upper.stop(end);
-    osc.onended = () => out.disconnect();
+    osc.onended = () => {
+      drawn.delete(osc);
+      drawn.delete(upper);
+      out.disconnect();
+    };
   }
 }
 // Paused here, or held by the host's pause.
@@ -363,7 +411,7 @@ function score(game) {
   if (!nn || Ti || !preferences.music || halted(game) || nn.state !== "running") return maestro?.hush();
   maestro ??= conductor({
     now: () => nn.currentTime,
-    bus() { const g = nn.createGain(); g.gain.value = 0; g.connect(Xn); return g; },
+    bus() { const g = nn.createGain(); g.gain.value = 0; g.connect(musicOut()); return g; },
     play([voice, time, from, to, level], delay, out) {
       if (voice === "noise") en(time, from, to, 0.9, level, "bandpass", delay, preferences.musicLevel, out);
       else xt(time, from, to, voice, level, delay, preferences.musicLevel, out);
@@ -2588,6 +2636,7 @@ export class Wx {
   onUltimate = () => {};
   cutT = 0;
   hypes = [];
+  onHype = () => {};
   nextHype = 0;
   onSize = () => {};
   onEclipse = () => {};
@@ -2811,7 +2860,7 @@ export class Wx {
     this.announceChapter();
   }
   startPractice(job,live=false) {
-    if (this.party || !Object.hasOwn(classes, job)) return;
+    if (this.party || !available(this, job)) return;
     this.discipline = job;
     this.livePractice=!!live;
     this.startRun(true);
@@ -3266,8 +3315,8 @@ export class Wx {
     while (this.hypes[0]?.at <= this.simClock) {
       const { unit, text, mood } = this.hypes.shift();
       if (!unit.alive || this.mode !== "playing") continue;
-      const proud = mood === "cheer";
-      this.vfx.spawnText(unit.pos, text[english ? 1 : 0], proud ? "dmg hype win" : "dmg hype", proud ? 1.4 : 1.15, unit);
+      // The words stand beside the teammate's health, never over the arena.
+      this.onHype({ unit, text: text[english ? 1 : 0], proud: mood === "cheer" });
       heroVoice(unit, mood);
     }
   }
@@ -5965,7 +6014,8 @@ export class Wx {
       if (
         !v ||
         !valid(v.wave, 2, 1000000) ||
-        !Object.hasOwn(classes, v.job) ||
+        // A hero that is closed on this device cannot be brought in by a save.
+        !available(this, v.job) ||
         !Object.hasOwn(qc, v.realm) ||
         !Ix.includes(v.type) ||
         !Object.hasOwn(Yc, v.mod) ||
@@ -7804,10 +7854,8 @@ export class Qx {
       const x=(i.x*.5+.5)*r+l.dx*c,y=(-i.y*.5+.5)*o;
       // At the far edge, move the label beside the ally rather than over its ring.
       const top=Math.min(80,o*.25);
-      // Callouts also keep out from behind the attack buttons.
-      const wide=r>o,sideways=l.hype&&wide&&y>o*.33?225:70,floor=l.hype&&!wide?o*.6:o-84;
-      const h=l.anchor?Ux(x+(y<top?(x<r*.5?96:-96):0),70,r-sideways):x,
-        u=l.anchor?Ux(y,top,floor):y,
+      const h=l.anchor?Ux(x+(y<top?(x<r*.5?96:-96):0),70,r-70):x,
+        u=l.anchor?Ux(y,top,o-84):y,
         // Criticals land large and settle; ordinary numbers pop and drift.
         d = l.heavy
           ? c < 0.08 ? 0.5 + (c / 0.08) * 1.15 : c < 0.22 ? 1.65 - ((c - 0.08) / 0.14) * 0.6 : 1.05
@@ -8319,7 +8367,7 @@ export class Qx {
     ((r.className = n),
       rich(r, t),
       this.layer.appendChild(r),
-      this.nums.push({ el: r, anchor, hype: n.includes("hype"), pos: e.clone(), t: 0, dur: i, dx: anchor?0: (Math.random() - 0.5) * 44 }));
+      this.nums.push({ el: r, anchor, pos: e.clone(), t: 0, dur: i, dx: anchor?0: (Math.random() - 0.5) * 44 }));
     return this.nums.at(-1);
   }
 }
@@ -8490,7 +8538,9 @@ async function ev(s) {
     (a.onSize = (Z) => i.setScale(Z)),
     (a.onEclipse = (Z) => i.setEclipse(Z)),
     (a.onGlow = (Z, Re, Be) => i.setGlow(Z, Re, Be)));
-  a.onUltimate = bindCutIn(() => !preferences.motion).show;
+  a.notices = bindCutIn(() => !preferences.motion);
+  a.onUltimate = a.notices.show;
+  a.hushVoices = hushVoices;
   bindTakeover(a);
   bindFreed(a,classes);
   const l = document.querySelector("#stickzone"),
@@ -8523,6 +8573,8 @@ async function ev(s) {
     };
   (m("#btn-light", "light"), m("#btn-dodge", "dodge"), m("#btn-skill", "skill"), m("#btn-second", "second"), m("#btn-ult", "finisher"));
   const f = () => {
+      closeSheets();
+      warmVoices(a);
       (document.body.classList.add("playing"), p.classList.remove("on"), g.classList.remove("on"));
     },
     M = ge("#hero-name"),
@@ -8586,7 +8638,7 @@ async function ev(s) {
     ge("#story").addEventListener("click",()=>{
       a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true);f()});
     }),
-    ge("#start").addEventListener("click", () => confirmSolo(()=>{
+    (a.startSolo = () => confirmSolo(()=>{
       if (Na.has("debug") && /^\d{1,10}$/.test(Na.get("seed"))) a.nextRunSeed=Number(Na.get("seed"))>>>0;
       a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun();f()});
     })),
@@ -8726,6 +8778,8 @@ async function ev(s) {
   for (const art of al) practiceArt.add(new Option(art.name, art.id));
   let returnClass;
   function train(job,live=a.training&&a.livePractice) {
+    // Closed heroes are won, not tried.
+    if(!available(a,job))return;
     if(!a.training)returnClass=a.discipline;
     Mr();
     u.releaseAll();
@@ -8748,7 +8802,7 @@ async function ev(s) {
   ge("#train").onclick = () => train(a.discipline,false);
   ge("#drill").onclick=()=>train(a.discipline,!a.livePractice);
   practiceClass.onchange = () => {
-    // Trying a locked class must not change the adventure selection.
+    // Practising with another class must not change the adventure selection.
     train(practiceClass.value);
     practiceClass.blur();
   };
@@ -8829,7 +8883,7 @@ async function ev(s) {
   const guide=bindGuide(a,()=>{
     // The guide replaces the longer camera window for a new player. Settings still has it.
     seenIntro=true;try{localStorage.setItem(cameraChoice,"1")}catch{}
-  },()=>{if(!Na.has("room"))ge("#start").click()},()=>ge("#dawn").click());
+  },()=>{if(!Na.has("room"))a.startSolo()},()=>ge("#dawn").click());
   const rooms = setupCoop(setupRooms(a, partyAPI(a), f, Mr), a, partyAPI(a), f, Mr);
   ge("#home").onclick = () => ge("#retitle").click();
   document.addEventListener("visibilitychange", () => {
@@ -8919,6 +8973,7 @@ async function ev(s) {
       if(a.training&&returnClass)a.discipline=returnClass;
       (rooms.close(),
         a.backToTitle(),
+        hushVoices(),
 
         u.releaseAll(),
         ge("#pause").classList.remove("on"),

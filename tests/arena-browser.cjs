@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const server = require("../lan.cjs")();
@@ -20,7 +21,7 @@ const server = require("../lan.cjs")();
     page.setDefaultTimeout(75000);
     await page.goto("http://127.0.0.1:" + server.address().port + "/?debug=1");
     await page.waitForFunction(() => window.__WAHAJ?.ready);
-    await page.click("#start");
+    await home.tap(page,"#start","click");
     await page.waitForFunction(() => window.__WAHAJ.mode==="playing");
     for (const shape of shapes) {
       const dynamic = ["rotating","collapsing","terraces"].includes(shape);

@@ -39,13 +39,31 @@ html[dir=ltr] .cut-panel{clip-path:polygon(0 0,97% 0,100% 100%,3% 100%)}
 #ult-chip span span{width:100%;height:100%}
 #ult-chip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* A callout is a small speech bubble over the teammate's head. */
-.dmg.hype{
-  padding:1px 12px 2px;border:2.5px solid #140a1f;border-radius:16px;background:#fffbe9;color:#221036;font:900 17px/1.45 Cairo,system-ui,sans-serif;
-  text-shadow:none!important;direction:rtl
+/* A callout is a speech bubble beside the speaker's own health card, on the side of the arena. The tail points at the card. */
+#coop-hud :is(.team-member,header){position:relative}
+.team-say{
+  --paper:#fffbe9;--ink:#140a1f;position:absolute;top:50%;left:calc(100% + 11px);box-sizing:border-box;width:max-content;max-width:min(180px,40vw);height:26px;padding:0 11px;
+  border:2px solid var(--ink);border-radius:13px;background:var(--paper);color:#221036;font:900 15px/21px Cairo,system-ui,sans-serif;white-space:nowrap;quotes:none;direction:rtl;
+  transform:translateY(-50%);transform-origin:left center;opacity:0
 }
-html[lang=en] .dmg.hype{direction:ltr}
-.dmg.hype.win{margin-top:-24px;background:#ffe03d;color:#5a1500}
+html[lang=en] .team-say{direction:ltr}
+.team-say[hidden]{display:none}
+.team-say::before,.team-say::after{content:"";position:absolute;top:50%;right:100%;border:solid transparent;border-left:0;transform:translateY(-50%)}
+.team-say::before{border-width:7px 10px 7px 0;border-right-color:var(--ink)}
+.team-say::after{border-width:4px 7px 4px 0;border-right-color:var(--paper);margin-right:-1px}
+.team-say.win{--paper:#ffe03d;color:#5a1500}
+/* Left-handed play moves the panel to the other side, so the bubble turns round with it. */
+body.southpaw .team-say{left:auto;right:calc(100% + 11px);transform-origin:right center}
+body.southpaw .team-say::before,body.southpaw .team-say::after{right:auto;left:100%;border-left:solid transparent;border-right:0}
+body.southpaw .team-say::before{border-width:7px 0 7px 10px;border-left-color:var(--ink)}
+body.southpaw .team-say::after{border-width:4px 0 4px 7px;border-left-color:var(--paper);margin:0 0 0 -1px}
+.team-say.on{animation:team-say 1.85s ease-out both}
+@keyframes team-say{0%{opacity:0;transform:translateY(-50%) scale(.5)}9%{opacity:1;transform:translateY(-50%) scale(1.08)}15%,78%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(-50%)}}
+@keyframes team-say-calm{0%,100%{opacity:0}8%,80%{opacity:1}}
+body.calm .team-say.on{animation-name:team-say-calm}
+@media(prefers-reduced-motion:reduce){.team-say.on{animation-name:team-say-calm}}
+@media(max-height:380px){.team-say{height:23px;font-size:14px;line-height:18px}}
+@media(min-width:760px) and (min-height:700px){.team-say{height:32px;font-size:18px;line-height:26px;border-radius:16px}}
 
 /* Take over a teammate while your own hero is down. Above the movement area, clear of the action buttons. */
 #takeover{

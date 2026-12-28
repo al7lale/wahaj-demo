@@ -1,4 +1,5 @@
 // Simulate the local WebView asset route in a touch browser. Does not test Android OS.
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),path=require("node:path");
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--enable-unsafe-swiftshader","--use-angle="+(process.env.TEST_ANGLE||"swiftshader")]});
@@ -18,12 +19,12 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
  await p.goto("https://appassets.androidplatform.net/index.html?lightapp=1");
  await p.waitForSelector("#start:enabled");
  await snap("menu");
- await p.tap('[data-key="samurai"]');await p.tap('#story');
+ await home.tap(p,'[data-key="samurai"]');await home.tap(p,'#story');
  await p.waitForSelector("#btn-light");
  await p.waitForTimeout(650);await snap("story");
  await p.keyboard.down("Space");await p.waitForTimeout(2600);await snap("battle");
  await p.keyboard.up("Space");
- await p.tap("#btn-pause");await p.tap("#retitle");await p.tap("#tower");
+ await p.tap("#btn-pause");await p.tap("#retitle");await home.tap(p,"#tower");
  await p.waitForTimeout(960);await snap("tower");
  assert.deepEqual(errors,[]);console.log("Store preview PASS")
  }finally{await b.close()}

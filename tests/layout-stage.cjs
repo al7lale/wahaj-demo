@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
   const server=require("../lan.cjs")();
@@ -26,7 +27,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
     };
     await p.goto("http://127.0.0.1:"+server.address().port+"/");
     assert.ok(await p.isChecked("#language-hide"));await p.tap('[data-language="ar"]');
-    await p.waitForSelector("#start:enabled");await tap("start");await snap("welcome");
+    await p.waitForSelector("#start:enabled");await tap("start");await tap("hero-go");await snap("welcome");
     await tap("welcome-adjust");await snap("confirm");
     assert.equal(await p.textContent("#view-close span"),"حفظ");
     await tap("view-close");await tap("welcome-layout");await snap("stage");
@@ -40,7 +41,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
     await tap("layout-reset");await tap("layout-cancel");
     assert(await p.isVisible("#options"));
     await p.tap("#options .accept");
-    await tap("start");await tap("welcome-go");await p.waitForSelector("body.playing #btn-second");
+    await tap("start");await tap("hero-go");await tap("welcome-go");await p.waitForSelector("body.playing #btn-second");
     await snap("battle");
     assert(Math.abs((await box("btn-second")).x-after.x)<1);
     await p.waitForSelector("#btn-second svg");
@@ -56,7 +57,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
       await check();await tap("layout-cancel");await p.tap("#options .accept");
     }
     await p.setViewportSize({width:844,height:390});
-    await p.tap("#open-options");await tap("options-layout");
+    await home.tap(p,"#open-options");await tap("options-layout");
     const base=await box("btn-second");
     const point=[(base.x+base.width/2)/844,(base.y+base.height/2)/390];
     await p.evaluate(pos=>{
@@ -64,7 +65,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
       localStorage.setItem("wahaj-language","en");
     },point);
     await p.reload();await p.waitForSelector("#start:enabled");
-    await tap("start");
+    await tap("start");await tap("hero-go");
     assert.equal(await p.textContent("#welcome-layout"),"Move buttons");
     await tap("welcome-adjust");
     assert.equal(await p.textContent("#view-close span"),"Save");

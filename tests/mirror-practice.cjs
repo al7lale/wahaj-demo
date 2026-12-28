@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),server=require('../lan.cjs')();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -9,7 +10,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
   const errors=[];p.on('pageerror',e=>{console.error(e.stack);errors.push(e.message)});
   await p.goto('http://127.0.0.1:'+server.address().port+'/?debug=1&safe='+safe);
   await p.waitForFunction(()=>window.__WAHAJ?.ready);
-  await p.click('#train');
+  await home.unlock(p,'mirror');await p.waitForFunction(()=>window.__WAHAJ?.ready);
+  await home.tap(p,'#train',"click");
   for(let i=0;i<3;i++){
    await p.click('#practice-picks [data-job=mirror]');
    await p.keyboard.press('e');

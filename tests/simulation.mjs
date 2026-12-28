@@ -10,7 +10,7 @@ import {
   rareRealm,
   resonance,
 } from "../assets/embers.js";
-import {run,tick,saved,idle,Wx} from "./harness.mjs";
+import {run,tick,saved,idle,Wx,own} from "./harness.mjs";
 function boss(game) {
   for (let k = 0; k < game.killGoal && game.phase === "hunt"; k++) {
     game.fillMobs();
@@ -366,7 +366,7 @@ test("Blender headgear follows each head and training does not grant progress", 
   const before = JSON.stringify([...saved]);
   const pieces = new Set();
   for (const job of Object.keys(classes)) {
-    game.startPractice(job);
+    own(game, job).startPractice(job);
     const hero = game.active(),
       hat = hero.rig.getObjectByName("crest");
     assert.equal(hat.parent.name, "head");

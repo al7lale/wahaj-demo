@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),server=require('../lan.cjs')();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -14,13 +15,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  const ready=()=>p.waitForFunction(()=>window.__WAHAJ?.ready);
  await ready();
  if(!base){
- await p.tap('#open-market');
+ await home.tap(p,'#open-market');
  await p.screenshot({path:'evidence/wardrobe.png'});
  await p.tap('#claim-gems');await p.tap('[data-id="-4"] .gem');await p.screenshot({path:'evidence/wardrobe-equipped.png'});
  await p.tap('#market-close');
  await p.reload();await ready();
  }
- await p.tap('#train');await p.waitForFunction(()=>__WAHAJ.training);
+ await home.tap(p,'#train');await p.waitForFunction(()=>__WAHAJ.training);
  await p.waitForTimeout(500);
  const sample=await p.evaluate(async()=>{
  const h=inspectHero(),frames=[];

@@ -7,10 +7,11 @@ import {classes} from "../assets/embers.js";
 import {answers,callGap,calls,cast,cheers,impacts,praise,voiceNotes,women} from "../assets/hype.js";
 import {partyAPI} from "../assets/game.js";
 
-// The shared stub draws nothing, so record the labels here.
+// Record the announcements and the bubbles here.
 const watch=(g,vfx=g.vfx)=>{
- const shown=[],texts=[];g.onUltimate=u=>shown.push(u);
- g.vfx=new Proxy({spawnText:(p,text,cls,life,unit)=>texts.push({text,cls,unit})},{get:(o,k)=>k in o?o[k]:vfx[k],set:(o,k,v)=>{vfx[k]=v;return true}});
+ const shown=[],texts=[];g.onUltimate=u=>shown.push(u);g.onHype=t=>texts.push(t);
+ // A callout is never a number over the arena.
+ g.vfx=new Proxy({spawnText:(p,text,cls)=>assert.ok(!String(cls).includes("hype"))},{get:(o,k)=>k in o?o[k]:vfx[k],set:(o,k,v)=>{vfx[k]=v;return true}});
  return {shown,texts};
 };
 const ready=g=>{g.ultCharge[0]=100;g.stormT=0;g.active().hp=g.active().maxHp=99999};
@@ -20,7 +21,7 @@ const team=()=>{
  for(const p of party.players)p.hero.hp=p.hero.maxHp=99999;
  return {g,party,...watch(g)};
 };
-const hype=t=>t.filter(x=>x.cls==="dmg hype"),wins=t=>t.filter(x=>x.cls.includes("win"));
+const hype=t=>t.filter(x=>!x.proud),wins=t=>t.filter(x=>x.proud);
 
 test("one ultimate is announced once, and never when it is refused",()=>{
  const g=run("mage"),{shown,texts}=watch(g);

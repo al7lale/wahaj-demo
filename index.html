@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
     <script>if(location.hostname==="appassets.androidplatform.net")document.documentElement.classList.add("lightapp")</script>
-    <style>.lightapp #create-room,.lightapp #join-form,.lightapp:not(.friends) #coop-open,.lightapp #room-network,.lightapp #begin-room + p{display:none!important}</style>
+    <style>.lightapp #create-room,.lightapp #join-form,.lightapp:not(.friends) #coop-open,.lightapp #room-network,.lightapp #begin-room + p,.lightapp:not(.friends) #pick-friends{display:none!important}</style>
     <meta charset="UTF-8" />
     <meta
       name="viewport"
@@ -33,6 +33,7 @@
     <link rel="stylesheet" href="./assets/menu.css" />
     <link rel="stylesheet" href="./assets/home.css" />
     <link rel="stylesheet" href="./assets/hype.css" />
+    <link rel="stylesheet" href="./assets/picker.css" />
   </head>
   <body>
     <canvas id="c"></canvas>
@@ -63,11 +64,11 @@
       <footer id="kit-actions"></footer>
     </dialog>
     <dialog id="bot-picker" aria-labelledby="pick-title">
-      <header><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span></header>
+      <header><b id="pick-step" aria-hidden="true"></b><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span></header>
       <div id="pick-slots"></div>
       <p id="pick-warning" role="status" aria-live="polite" hidden></p>
       <div id="pick-grid"></div>
-      <footer><button id="pick-back">رجوع</button><button id="pick-random">اختيار عشوائي</button><button id="pick-go" disabled>ابدأ المغامرة</button></footer>
+      <footer><button id="pick-back">رجوع</button><button id="pick-friends"></button><button id="pick-next"></button><button id="pick-random">اختيار عشوائي</button><button id="pick-go" disabled>ابدأ المغامرة</button></footer>
     </dialog>
     <dialog id="view-welcome" aria-labelledby="welcome-heading">
       <h2 id="welcome-heading">اضبط زاوية اللعب</h2>
@@ -247,26 +248,69 @@
 
     <progress id="model-progress" aria-label="تحميل المجسمات" value="0" max="10"></progress>
     <main id="title" class="on">
-      <div class="menu-room"><div class="extras">
-        <button type="button" id="dawn">طور القصّة</button>
-        <button type="button" id="power-mode">القوة والتحدي</button>
-        <button type="button" id="tower">برج الزعماء</button>
-        <button type="button" id="trials">تحديات اليوم</button>
-        <button type="button" id="train">ساحة التدريب</button>
-        <button type="button" id="highscores">لوحة الصدارة</button>
-        <button type="button" id="open-gear">العتاد</button>
-        <button type="button" id="open-chests">الصناديق</button>
-        <button type="button" id="open-market">سوق اللعبة</button>
-        <button type="button" id="open-gifts">هدية اليوم</button>
-        <button type="button" id="open-league">نتائجي</button>
-        <button type="button" id="continue" hidden></button>
-        <button type="button" id="next-hero" hidden></button>
-      </div></div>
+      <section class="home" aria-label="وهج">
+        <header>
+          <h1 dir="ltr">Wahj</h1>
+          <div class="epithet" lang="ar" dir="rtl">وهج</div>
+          <small class="build-badge" dir="ltr"></small>
+        </header>
+        <div class="play-options">
+          <button type="button" id="continue" hidden></button>
+          <button type="button" id="start" disabled>جارٍ التحميل…</button>
+          <button type="button" id="open-room">لعب جماعي</button>
+        </div>
+        <nav class="home-bar">
+          <button type="button" id="open-modes" aria-haspopup="dialog">الأطوار</button>
+          <button type="button" id="open-market">سوق اللعبة</button>
+          <button type="button" id="open-board" aria-haspopup="dialog">لوحة الصدارة</button>
+          <button type="button" id="open-options">الإعدادات</button>
+          <button type="button" id="feedback-home" aria-haspopup="dialog">الاقتراحات والشكاوى</button>
+          <button type="button" id="helpbtn">مساعدة</button>
+        </nav>
+      </section>
+      <dialog id="modes-sheet" class="home-sheet" aria-labelledby="modes-heading">
+        <header><h2 id="modes-heading"></h2><button type="button" class="sheet-close">×</button></header>
+        <div class="extras">
+          <button type="button" id="dawn">طور القصّة</button>
+          <button type="button" id="next-hero" hidden></button>
+          <button type="button" id="power-mode">القوة والتحدي</button>
+          <button type="button" id="tower">برج الزعماء</button>
+          <button type="button" id="trials">تحديات اليوم</button>
+          <button type="button" id="story">المسبك</button>
+          <button type="button" id="train">ساحة التدريب</button>
+          <button type="button" id="open-gifts">هدية اليوم</button>
+          <button type="button" id="open-gear">العتاد</button>
+          <button type="button" id="open-chests">الصناديق</button>
+          <button type="button" id="open-tree">التطوير</button>
+        </div>
+      </dialog>
+      <dialog id="board-sheet" class="home-sheet" aria-labelledby="board-heading">
+        <header><h2 id="board-heading"></h2><button type="button" class="sheet-close">×</button></header>
+        <section id="home-board"></section>
+        <div class="extras">
+          <button type="button" id="highscores">لوحة الصدارة</button>
+          <button type="button" id="open-league">نتائجي</button>
+        </div>
+      </dialog>
+      <dialog id="hero-picker" aria-labelledby="hero-heading">
+        <header><strong id="hero-heading"></strong></header>
+        <div id="classes"></div>
+        <aside id="hero-stage">
+          <span id="hero-now"></span>
+          <div id="details" aria-live="polite">
+            <b id="hero-title"></b>
+            <p><i id="skill-symbol" aria-hidden="true"></i><strong id="skill-name"></strong></p>
+            <p><i id="ult-symbol"></i><span id="ult-name"></span></p>
+            <div id="class-line"></div>
+          </div>
+        </aside>
+        <footer><button type="button" id="hero-back"></button><button type="button" id="hero-go"></button></footer>
+      </dialog>
       <dialog id="chronicle" aria-labelledby="chron-name">
           <h2 id="chron-name"></h2><p id="chron-speech"></p><p id="chron-goal"></p><div id="chron-actions"></div>
         </dialog>
         <dialog id="unlock-card" aria-labelledby="lock-name"><h2 id="lock-name"></h2>
-        <div id="lock-icons" aria-hidden="true"></div><p id="lock-info"></p><p id="lock-goal"></p><button id="lock-practice"></button><button id="lock-close"></button></dialog>
+        <div id="lock-icons" aria-hidden="true"></div><p id="lock-info"></p><p id="lock-goal"></p><button id="lock-close"></button></dialog>
         <dialog id="market" aria-labelledby="market-title">
         <header><h2 id="market-title">سوق اللعبة</h2><small id="market-free"></small><strong id="balance"></strong><button type="button" id="closet">المهام</button><button type="button" id="market-close">✕</button></header>
         <nav id="market-tabs"></nav>
@@ -341,48 +385,6 @@
         <p role="status" id="gift-status"></p>
         <button type="button" class="accept">تم</button>
       </dialog>
-      <section class="lobby" aria-label="اختيار الفئة">
-        <header>
-          <h1 dir="ltr">Wahj</h1>
-          <small class="build-badge" dir="ltr"></small>
-          <div class="epithet" lang="ar" dir="rtl">وهج</div>
-        </header>
-        <div class="choose">اختر فئتك</div>
-        <div id="classes"></div>
-        <div id="details" aria-live="polite">
-          <i id="skill-symbol" aria-hidden="true"></i><strong id="skill-name"></strong>
-          <i id="ult-symbol"></i><span id="ult-name"></span>
-          <div id="class-line"></div>
-        </div>
-        <div class="play-options">
-          <button type="button" id="start" disabled>جارٍ التحميل…</button>
-          <button type="button" id="open-room">لعب جماعي</button>
-          <button type="button" id="story">المسبك</button>
-        </div>
-        <nav>
-          <button id="open-tree" type="button">
-            <svg viewBox="0 0 24 24">
-              <path d="M12 2 9 6l3 4 3-4ZM12 10v12m0-5L4 9m8 8 8-8M2 6l1 5 4-4Zm20 0-1 5-4-4Z" /></svg
-            >التطوير <b id="points">0</b>
-          </button>
-          <button id="open-options" type="button">
-            <svg viewBox="0 0 24 24">
-              <path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11" />
-              <circle cx="11" cy="6" r="2" />
-              <circle cx="16" cy="12" r="2" />
-              <circle cx="8" cy="18" r="2" /></svg
-            >الإعدادات
-          </button>
-          <button id="helpbtn" type="button">
-            <svg viewBox="0 0 24 24">
-              <path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 2v1" />
-              <circle cx="12" cy="12" r="9" /></svg
-            >التحكم
-          </button>
-        </nav>
-        <section id="home-board"></section>
-        <div id="best-line"></div>
-      </section>
       <dialog id="room" aria-labelledby="room-title">
         <h2 id="room-title">فريق وهج · ٢ إلى ٤ لاعبين</h2>
         <strong id="room-role"></strong>
@@ -466,7 +468,7 @@
           </select></label
         >
         <div id="tuning"></div>
-        <label class="setting">أصوات الشخصيات<input type="checkbox" id="voices" checked /></label>
+        <label class="setting voice-setting"><span><span>أصوات الشخصيات</span><small id="voices-note"></small></span><input type="checkbox" id="voices" checked aria-describedby="voices-note" /></label>
         <label class="setting">رذاذ دم كرتوني<input type="checkbox" id="splatter" /></label>
         <label class="setting">الموسيقى<input type="checkbox" id="music" checked /></label>
         <label class="setting">شرارة · الرفيق<input type="checkbox" id="spirit" checked /></label>

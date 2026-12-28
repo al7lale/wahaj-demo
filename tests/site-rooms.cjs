@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require('node:fs'),path=require('node:path');
 (async()=>{
  const remote=process.argv[2].startsWith('https'),power=process.argv[3]!=="normal",count=Number(process.argv[4])||2;
@@ -20,7 +21,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
  p.on("pageerror",e=>{errors.push(e.message);console.log(e.stack.slice(0,260))});
  p.on("console",m=>{if(["error","warning"].includes(m.type()))console.log(m.text().slice(0,145))});
  }
- await all(async(p,i)=>{await p.goto(url,{waitUntil:"domcontentloaded"});await p.tap('[data-language=ar]');await p.waitForSelector("#start:enabled");await p.tap('[data-key='+["warrior","ninja","mage","heavy"][i]+']');await p.tap(power?'#power-mode':'#open-room');await p.tap(power?'#route-online':'#coop-open')});
+ await all(async(p,i)=>{await p.goto(url,{waitUntil:"domcontentloaded"});await p.tap('[data-language=ar]');await p.waitForSelector("#start:enabled");await home.tap(p,'[data-key='+["warrior","ninja","mage","heavy"][i]+']');if(power)await home.tap(p,'#power-mode');else await home.friends(p);await p.tap(power?'#route-online':'#coop-open')});
  await pages[0].tap("#coop-create");await pages[0].waitForSelector('#coop-code');
  const code=await pages[0].textContent("#coop-code");console.log("host ready");
  for(const p of pages.slice(1)){await p.fill("#coop-key",code);await p.tap("#coop-join");await p.waitForSelector('#coop-code');assert.equal(await p.textContent("#coop-code"),code)}

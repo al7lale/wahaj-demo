@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const { chromium }=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
 (async()=>{
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
@@ -12,18 +13,18 @@ const { chromium }=require("playwright"),assert=require("node:assert/strict"),se
  assert.ok(items[0][1]<items[1][1]&&items[1][1]<items[2][1],JSON.stringify(items));
  };
  await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&lang=ar");await ready();
- await p.tap("#open-options");await labels("menu",["تبعيد","تقريب"]);
+ await home.tap(p,"#open-options");await labels("menu",["تبعيد","تقريب"]);
  await p.fill("#text-scale","125");
  await p.locator("#tuning summary").nth(1).tap();
  await p.fill("#opt-master","65");await p.uncheck("#motion");
  await p.fill("#menu-zoom","145");
- await p.reload();await ready();await p.tap("#open-options");
+ await p.reload();await ready();await home.tap(p,"#open-options");
  assert.equal(await p.inputValue("#menu-zoom"),"145");
  assert.equal(await p.inputValue("#text-scale"),"125");
  assert.equal(await p.inputValue("#opt-master"),"65");
  assert.ok(!await p.isChecked("#motion"));
  await p.locator("#menu-zoom").scrollIntoViewIfNeeded();await p.screenshot({path:"evidence/settings-zoom.png"});
- await p.tap("#options .accept");await p.tap("#start");
+ await p.tap("#options .accept");await home.tap(p,"#start");
  await p.waitForFunction(()=>window.__view?.mode==="classic");
  const check=async(mode,scale)=>{
  const base=mode==="classic"?13:6;
@@ -40,7 +41,7 @@ const { chromium }=require("playwright"),assert=require("node:assert/strict"),se
  await p.tap('#pause [data-action="zoom-save"]');await p.tap("#resume");await check(mode,value);
  }
  }
- await p.reload();await ready();await p.tap("#open-options");
+ await p.reload();await ready();await home.tap(p,"#open-options");
  assert.equal(await p.inputValue("#menu-zoom"),"200");
  assert.deepEqual(errors,[]);
  console.log("PASS");

@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),server=require('../lan.cjs')();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -21,7 +22,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
      g.account.gear(job,{type:"best"});
    }
  });
- await p.tap("#power-mode");await snap("checkpoints");
+ await home.tap(p,"#power-mode");await snap("checkpoints");
  await p.tap("#power-hub footer button");await p.selectOption("#kit-hero","mage");await p.waitForTimeout(510);await snap("mage-kit");
  await p.tap("#kit-close");await p.tap("#route-team");
  for(const job of ["ninja","mage","heavy"])await p.tap('#pick-grid [data-hero="'+job+'"]');
@@ -50,9 +51,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.deepEqual(await p.evaluate(()=>[gameTest.wave,gameTest.squadPlan.step,gameTest.trial.hit]),[6,1,1.2198]);
  await p.evaluate(()=>{delete gameTest.damage});
  await p.tap("#btn-light");await p.tap("#btn-dodge");await p.waitForTimeout(850);
- await p.tap("#btn-pause");await p.tap("#retitle");await p.waitForSelector("#power-mode");
+ await p.tap("#btn-pause");await p.tap("#retitle");await p.waitForSelector("#title.on");
  await p.evaluate(()=>gameTest.account.gear(gameTest.discipline,{type:"round",wave:30,cleared:true}));
- await p.tap("#power-mode");await snap("eclipse-menu");await p.tap("#route-solo");
+ await home.tap(p,"#power-mode");await snap("eclipse-menu");await p.tap("#route-solo");
  if(await p.isVisible('#welcome-go'))await p.tap('#welcome-go');
  await p.waitForSelector("#btn-light");
  assert.equal(await p.evaluate(()=>gameTest.wave),31);
@@ -66,7 +67,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.tap("#btn-pause");await p.tap("#retitle");
  await p.waitForSelector('#open-batch');await p.tap('#chest-close');
  await p.setViewportSize({width:1024,height:768});
- await p.tap("#power-mode");await p.tap("#route-team");await p.tap("#pick-go");
+ await home.tap(p,"#power-mode");await p.tap("#route-team");await p.tap("#pick-next");await p.tap("#pick-go");
  await p.waitForSelector("body.coop #btn-light");
  await p.evaluate(()=>{gameTest.active().iFrame=45});
  await p.tap("#btn-skill");await p.waitForTimeout(750);await snap("tablet-party");

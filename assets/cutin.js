@@ -16,6 +16,14 @@ const streaks='<svg class="cut-lines" viewBox="0 0 400 100" preserveAspectRatio=
  [[4,1.6],[15,.8],[25,2.2],[38,1],[52,.7],[63,2],[76,1.1],[87,2.4],[96,.9]].map(([y,h],i)=>'<path d="M'+(i%3)*34+" "+y+"L400 "+(y-h)+"V"+(y+h)+'Z"/>').join("")+"</svg>";
 const ease="cubic-bezier(.2,1.5,.4,1)";
 
+export const meets=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+// A callout at its full size. Its own box is still small while it pops in.
+export function sayBox(say){
+ const anchor=say.parentElement.getBoundingClientRect(),css=getComputedStyle(say),wide=say.offsetWidth*1.08,tall=say.offsetHeight*1.08;
+ const middle=(anchor.top+anchor.bottom)/2,left=parseFloat(css.transformOrigin)>1?anchor.left-11-wide:anchor.right+11;
+ return {left,right:left+wide,top:middle-tall/2,bottom:middle+tall/2};
+}
+
 export function bindCutIn(calm){
  const make=(id,html)=>{const el=document.createElement("div");el.id=id;el.hidden=true;el.dir=en?"ltr":"rtl";el.setAttribute("aria-hidden","true");el.innerHTML=html;document.body.append(el);return el};
  const strip=make("ult-cutin",'<div class="cut-panel">'+streaks+'</div><div class="cut-hero">'+burst(14,37)+'<span></span></div><div class="cut-words"><i></i><b></b></div><div class="cut-boom">'+burst(11,33)+"<em></em></div>");
@@ -33,21 +41,35 @@ export function bindCutIn(calm){
   strip.style.top=Math.round(Math.min(top,innerHeight*.5-tall))+"px";
  };
  // Beside the row of the teammate who fired, on whichever side the team panel is. True if that is the right side.
+ // Written callouts use the same lane and come first: the chip then stands past them, or under the panel where the screen is narrow.
  let slot=-1;
+ const solid="#boss.on,#heroplate,#hud-more,#btn-pause,#actions .act,.ult-btn,#stick,#takeover button";
  const place=()=>{
   const row=document.querySelector('#coop-hud .team-member[data-slot="'+slot+'"]')?.getBoundingClientRect();
   if(!row?.height)return null;
-  const right=row.left>innerWidth/2;
-  chip.style.top=Math.round(row.top+(row.height-chip.offsetHeight)/2)+"px";
-  chip.style.left=right?"auto":Math.round(row.right+7)+"px";chip.style.right=right?Math.round(innerWidth-row.left+7)+"px":"auto";
+  const right=row.left>innerWidth/2,wide=chip.offsetWidth,tall=chip.offsetHeight,panel=document.getElementById("coop-hud").getBoundingClientRect();
+  const says=[...document.querySelectorAll(".team-say:not([hidden])")].map(sayBox);
+  const seatAt=(gap,top)=>{const left=right?row.left-gap-wide:row.right+gap;return {left,top,right:left+wide,bottom:top+tall}};
+  const level=row.top+(row.height-tall)/2,beside=seatAt(7,level),near=says.filter(s=>s.top<beside.bottom+2&&s.bottom>beside.top-2);
+  const under=seatAt(7,Math.max(panel.bottom,...says.map(s=>s.bottom))+6);
+  under.left=right?panel.right-wide:panel.left;under.right=under.left+wide;
+  const past=near.length?seatAt(Math.max(...near.map(s=>right?row.left-s.left:s.right-row.right))+17,level):beside;
+  const busy=[...document.querySelectorAll(solid)].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
+  const free=b=>b.left>=0&&b.right<=innerWidth&&b.bottom<=innerHeight&&![...says,...busy].some(s=>meets(b,s));
+  const seat=near.length?[past,under].find(free):beside;
+  if(!seat)return null;
+  chip.style.top=Math.round(seat.top)+"px";chip.style.right="auto";chip.style.left=Math.round(seat.left)+"px";
   return right;
  };
+ const reseat=()=>{if(!chip.hidden&&place()===null)endChip()};
  // A boss bar arriving pushes the team panel down, and the chip goes with it.
  const bar=document.getElementById("topbar");
- if(bar)new ResizeObserver(()=>{if(!chip.hidden)requestAnimationFrame(place)}).observe(bar);
+ if(bar)new ResizeObserver(()=>{if(!chip.hidden)requestAnimationFrame(reseat)}).observe(bar);
  const run=(el,frames,options)=>playing.push(el.animate(frames,{duration:stripTime,fill:"both",...options}));
  const endStrip=()=>{
+  const was=!strip.hidden;
   for(const a of playing)a.cancel();playing=[];strip.hidden=true;
+  if(was)api.onStrip();
   if(waiting){const next=waiting;waiting=null;if(performance.now()-next.at<1400)showChip(next.u)}
  };
  const endChip=()=>{chipRun?.cancel();chipRun=null;chip.hidden=true};
@@ -57,7 +79,7 @@ export function bindCutIn(calm){
   part(".cut-hero span").replaceChildren(heroFace(u.job));
   part(".cut-words i").innerHTML=badge(u);part(".cut-words b").textContent=u.name;
   part(".cut-boom em").textContent=(impacts[u.kind]??impacts.bolt)[en?1:0];
-  strip.hidden=false;seat();
+  strip.hidden=false;seat();api.onStrip();
   if(calm()){run(strip,[{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.82},{opacity:0}])}
   else{
    run(strip,[{opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.86},{opacity:0}]);
@@ -81,5 +103,13 @@ export function bindCutIn(calm){
   chipRun=chip.animate([{opacity:0,transform:from},{opacity:1,transform:"none",offset:.12},{opacity:1,transform:"none",offset:.8},{opacity:0,transform:"none"}],{duration:chipTime,fill:"both"});
   chipRun.onfinish=endChip;
  }
- return {show:u=>u.own?showStrip(u):showChip(u),clear(){waiting=null;endStrip();endChip()},get busy(){return !strip.hidden}};
+ // The strip's bursts reach past its own box, see seat().
+ const covers=box=>{
+  if(strip.hidden)return false;
+  const r=strip.getBoundingClientRect(),out=Math.ceil(r.height*.25);
+  return meets({left:r.left-10,right:r.right+14,top:r.top-out,bottom:r.bottom+out},box);
+ };
+ // onStrip: called when the strip arrives and when it leaves. reseat: a callout has just appeared.
+ const api={show:u=>u.own?showStrip(u):showChip(u),clear(){waiting=null;endStrip();endChip()},get busy(){return !strip.hidden},covers,reseat,onStrip(){}};
+ return api;
 }

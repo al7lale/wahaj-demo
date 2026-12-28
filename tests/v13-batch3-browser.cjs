@@ -1,5 +1,6 @@
 // Batch 3 in a real page: the four chapters, the milestone after a loss, a freed guardian, the bot team and the version.
 // Set BATCH_DIR to keep the pictures. "node tests/v13-batch3-browser.cjs 1/2" runs one half.
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
 (async()=>{
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
@@ -17,7 +18,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const arabic=/[\u0600-\u06ff]/,right=(text,lang)=>{assert.ok(text.trim());assert.equal(arabic.test(text),lang==="ar",text)};
  // Nobody is hurt by accident, and shades leave the hero alone.
  const calm=p=>p.evaluate(()=>{const g=inspectRun();window.hit=(foe,n)=>g.damage(foe,n,g.pilot().pos,0,0,0,0,foe.accent,null,false,false);setInterval(()=>{if(window.fragile)return;const h=g.pilot();h.iFrame=9;if(h.alive)h.hp=h.maxHp},30)});
- const start=async(p,n)=>{await p.tap("#dawn");await p.waitForSelector("#tales[open]");await p.tap('[data-chapter="'+n+'"]');await p.waitForFunction(()=>inspectRun().reading&&inspectRun().shard);await p.locator("#chron-actions button").first().tap();await p.waitForFunction(()=>!inspectRun().reading);await calm(p)};
+ const start=async(p,n)=>{await home.tap(p,"#dawn");await p.waitForSelector("#tales[open]");await p.tap('[data-chapter="'+n+'"]');await p.waitForFunction(()=>inspectRun().reading&&inspectRun().shard);await p.locator("#chron-actions button").first().tap();await p.waitForFunction(()=>!inspectRun().reading);await calm(p)};
  // Walk to wherever the arrow points, as a player who follows it would.
  const follow=(p,n)=>p.evaluate(async n=>{const g=inspectRun(),s=g.shard,end=performance.now()+20000;while(s.road&&s.index<n){if(performance.now()>end)throw Error("stuck at "+s.index);g.pilot().pos.copy(s.steps[s.index].p);await new Promise(requestAnimationFrame)}},n);
  const inside=async(p,sel,w,h)=>{const b=await p.locator(sel).boundingBox();assert.ok(b&&b.x>=-1&&b.y>=-1&&b.x+b.width<=w+1&&b.y+b.height<=h+1,sel+" "+JSON.stringify(b));return b};
@@ -82,20 +83,20 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.waitForFunction(n=>document.querySelectorAll("#dawn .sun-part.lit").length===n,n);await p.context().close();
  };
  const milestone=(w,h,lang)=>async()=>{
-  const p=await open(w,h,lang),tag=w+"-"+lang;assert.match(await p.textContent(".lobby .build-badge"),/1\.3\.0/);await start(p,1);
+  const p=await open(w,h,lang),tag=w+"-"+lang;assert.match(await p.textContent(".home .build-badge"),/1\.3\.0/);await start(p,1);
   assert.match(await p.textContent("#hud-more .build-badge"),/1\.3\.0/);const badge=await inside(p,"#hud-more .build-badge",w,h);assert.ok(await p.isVisible("#hud-more .build-badge")&&badge.y<h/2);
   await follow(p,3);await p.reload();await p.waitForSelector("#start:enabled",{state:"attached"});
   // Closing the app keeps the place: the chapter card carries a flag and asks.
-  await p.tap("#dawn");await p.waitForSelector("#tales[open]");assert.equal(await p.getAttribute('[data-chapter="1"]',"data-kept"),"3");await shot(p,"kept-"+tag);
+  await home.tap(p,"#dawn");await p.waitForSelector("#tales[open]");assert.equal(await p.getAttribute('[data-chapter="1"]',"data-kept"),"3");await shot(p,"kept-"+tag);
   await p.tap('[data-chapter="1"]');await p.waitForSelector("#chronicle[open]");assert.equal(await p.locator("#chron-actions button").count(),3);await shot(p,"ask-"+tag);
   await p.locator("#chron-actions button").first().tap();await p.waitForFunction(()=>inspectRun().shard?.index===3&&inspectRun().mode==="playing");
-  await p.evaluate(()=>document.getElementById("retitle").click());await p.waitForSelector("#title.on");await p.tap("#dawn");await p.tap('[data-chapter="1"]');await p.locator("#chron-actions button").nth(1).tap();
+  await p.evaluate(()=>document.getElementById("retitle").click());await p.waitForSelector("#title.on");await home.tap(p,"#dawn");await p.tap('[data-chapter="1"]');await p.locator("#chron-actions button").nth(1).tap();
   await p.waitForFunction(()=>inspectRun().shard?.index===0&&inspectRun().reading);await p.context().close();
  };
  // Replaying an old chapter leaves the milestone of a later one alone.
  const apartPlaces=(w,h,lang)=>async()=>{
   const p=await open(w,h,lang,4);await p.evaluate(()=>{if(!inspectRun().account.trail(4,5))throw Error("not kept")});await start(p,1);await follow(p,1);
-  await p.reload();await p.waitForSelector("#start:enabled",{state:"attached"});await p.tap("#dawn");await p.waitForSelector("#tales[open]");
+  await p.reload();await p.waitForSelector("#start:enabled",{state:"attached"});await home.tap(p,"#dawn");await p.waitForSelector("#tales[open]");
   assert.deepEqual(await p.evaluate(()=>[1,2,3,4].map(n=>document.querySelector('[data-chapter="'+n+'"]').dataset.kept??null)),["1",null,null,"5"]);
   await shot(p,"places-"+w+"-"+lang);await p.context().close();
  };
@@ -108,16 +109,16 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const again=await p.textContent("#again");right(again.replace(/[\d/]/g,""),lang);assert.ok(again.includes(lang==="ar"?"لم يُحفظ":"not saved"),again);await p.locator("#again").scrollIntoViewIfNeeded();await inside(p,"#again",w,h);await shot(p,"refused-"+tag);
   await p.tap("#again");await p.waitForFunction(()=>inspectRun().mode==="playing"&&inspectRun().shard.index===2);await p.waitForTimeout(400);
   assert.ok(await p.isVisible("#quest"));assert.equal(await p.isVisible("#quest .quest-saved"),false,"a retry saves nothing");
-  await p.evaluate(()=>document.getElementById("retitle").click());await p.waitForSelector("#title.on");await p.tap("#dawn");await p.waitForSelector("#tales[open]");
+  await p.evaluate(()=>document.getElementById("retitle").click());await p.waitForSelector("#title.on");await home.tap(p,"#dawn");await p.waitForSelector("#tales[open]");
   assert.equal(await p.getAttribute('[data-chapter="1"]',"data-kept"),"2");assert.equal(await p.locator('[data-chapter="1"] .tale-kept').count(),0);
-  await p.reload();await p.waitForSelector("#start:enabled",{state:"attached"});await p.tap("#dawn");await p.waitForSelector("#tales[open]");assert.equal(await p.getAttribute('[data-chapter="1"]',"data-kept"),null);await p.context().close();
+  await p.reload();await p.waitForSelector("#start:enabled",{state:"attached"});await home.tap(p,"#dawn");await p.waitForSelector("#tales[open]");assert.equal(await p.getAttribute('[data-chapter="1"]',"data-kept"),null);await p.context().close();
  };
  const squad=(w,h,lang)=>async()=>{
-  const p=await open(w,h,lang);await p.tap("#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing");
+  const p=await open(w,h,lang);await home.tap(p,"#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing");
   const sample=()=>p.evaluate(()=>{const g=inspectRun(),roll=g.compositionRoll,wave=g.wave;g.wave=20;g.squadPlan=null;g.compositionRoll=()=>.99;const u=g.spawnEnemy("brute",2,2),out=[u.maxHp,g.threat(100),g.goalFor(20)];u.alive=false;u.remove=true;g.compositionRoll=roll;g.wave=wave;return out});
   assert.deepEqual(await sample(),[SOLO20.brute,SOLO20.hit,SOLO20.goal],"solo is untouched");
   await p.evaluate(()=>document.getElementById("retitle").click());await p.waitForSelector("#title.on");
-  await p.tap("#open-room");await p.tap("#bots");await p.tap("#pick-random");await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForSelector("body.coop #btn-light");await p.waitForFunction(()=>inspectRun().party?.bots);
+  await home.tap(p,"#open-room");await p.tap("#pick-next");await p.tap("#pick-random");await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForSelector("body.coop #btn-light");await p.waitForFunction(()=>inspectRun().party?.bots);
   const [hp,hit]=await p.evaluate(()=>{const g=inspectRun(),t=g.party;g.wave=20;const f=t.pressure();const u={enemyKind:"boss",speed:1,hp:1000,maxHp:1000};t.scaleEnemy(u);const online=t.bots;t.bots=false;const v={enemyKind:"boss",speed:1,hp:1000,maxHp:1000};t.scaleEnemy(v);const low=g.threat(100);t.bots=online;return [u.maxHp/v.maxHp,g.threat(100)/low,f]});
   assert.ok(hp>1.35&&hit>1.15,hp+" "+hit);await p.context().close();
  };

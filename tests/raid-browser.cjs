@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(70)}throw Error("Timeout "+what)}
@@ -32,8 +33,8 @@ async function until(fn,what){for(let i=0;i<440;i++){if(fn())return;await sleep(
    assert.equal(response.status(),200);
    if(remote)await p.tap('#language-welcome [data-language="ar"]');
    await p.waitForSelector("#title.on #start:not([disabled])");
-   await p.tap('[data-key="'+(natural?"ninja":i===1&&process.argv[4]==="watar"?"watar":["warrior","ninja","mage","heavy"][i])+'"]');
-   await p.tap("#power-mode");
+   await home.tap(p,'[data-key="'+(natural?"ninja":i===1&&process.argv[4]==="watar"?"watar":["warrior","ninja","mage","heavy"][i])+'"]');
+   await home.tap(p,"#power-mode");
    if(i===0)await snap("menu");
    await p.tap("#route-online");
   });

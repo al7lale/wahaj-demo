@@ -50,6 +50,22 @@ export function bossNotes(step){
 // Played once, when the theme takes over.
 export const bossSting=[["sine",.7,196,37,.34,0],["noise",.5,500,6200,.12,0],["sawtooth",.55,146.8,220,.07,0],["sawtooth",.55,220,311.1,.055,0]];
 
+// While somebody speaks, the music steps back and then returns. Overlapping voices share one dip.
+export const ducked=.38;
+export function ducker(gain){
+ let until=0;
+ const dip=(from,to)=>{
+  if(from>=until)until=0;
+  until=Math.max(until,to);
+  gain.cancelScheduledValues(from);
+  gain.setTargetAtTime(ducked,from,.035);
+  gain.setTargetAtTime(1,until,.18);
+ };
+ // Every voice was cut short, so the music may return at once.
+ dip.release=at=>{until=0;gain.cancelScheduledValues(at);gain.setTargetAtTime(1,at,.18)};
+ return dip;
+}
+
 const ahead=.12;
 // Every source sent to a theme's gain is kept here until it ends, so a theme can be cut mid-note.
 export function hold(bus,source,output){

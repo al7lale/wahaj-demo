@@ -1,5 +1,6 @@
 import { classes } from "./embers.js";
 import { roundsToHeal } from "./party.js";
+import { sayBox } from "./cutin.js";
 
 const arrows = "→↘↓↙←↖↑↗";
 const setText = (el, value) => {
@@ -11,8 +12,8 @@ function makeRow(player, en) {
   const row = document.createElement("div");
   row.className = "team-member";
   row.dataset.slot = index;
-  row.innerHTML = '<span class="team-face"></span><span class="team-id"><bdi></bdi><small></small></span><strong></strong><i><b></b></i><em></em>';
-  const [face, id, value, track, arrow] = row.children;
+  row.innerHTML = '<span class="team-face"></span><span class="team-id"><bdi></bdi><small></small></span><strong></strong><i><b></b></i><em></em><q class="team-say" aria-hidden="true" hidden></q>';
+  const [face, id, value, track, arrow, say] = row.children;
   const [name, zone] = id.children;
   const tile = document.querySelector('#practice-picks [data-job="'+hero.job+'"]');
   if (tile) {
@@ -23,16 +24,21 @@ function makeRow(player, en) {
   const label = bot ? (en ? hero.job : classes[hero.job].name) : hero.name;
   name.textContent = label;
   row.title = label;
-  return {row, player, zone, value, arrow, fill:track.firstChild};
+  return {row, player, zone, value, arrow, say, fill:track.firstChild};
 }
+
+// How long a callout stays beside its speaker, in milliseconds. The stylesheet fades it out inside this time.
+export const sayTime = 1900;
 
 // Runs on the existing HUD tick. Network and local parties share the same health data.
 export function teamVitals(game) {
   const hud = document.createElement("aside");
   hud.id = "coop-hud";
   hud.hidden = true;
-  hud.innerHTML = '<header><b>♥</b><span></span></header><div></div><footer></footer>';
+  hud.innerHTML = '<header><b>♥</b><span></span><q class="team-say" aria-hidden="true" hidden></q></header><div></div><footer></footer>';
   const [header, list, hint] = hud.children;
+  // The player has no row here, so their own hero speaks from the top of the panel.
+  const mine = {say: header.lastChild}, title = header.children[1];
   const percent = document.getElementById("team-percent");
   let lastHealth, flash;
   const meta = document.getElementById("leftmeta");
@@ -48,10 +54,46 @@ export function teamVitals(game) {
   observer.observe(bar);
   window.addEventListener("resize",position);
   let current, rows, en, lastWave, lastWaiting = false;
+  function hush(r) {
+    clearTimeout(r.saying);
+    r.line = null;
+    r.say.hidden = true;
+    r.say.classList.remove("on");
+  }
+  const speakers = () => rows ? [...rows, mine] : [];
+  function speak(r, line) {
+    hush(r);
+    r.line = line;
+    r.say.textContent = line.text;
+    r.say.classList.toggle("win",line.proud);
+    r.say.hidden = false;
+    // The big strip owns its place for a moment. The words wait and then get their full time.
+    if (game.notices?.covers(sayBox(r.say))) {
+      r.say.hidden = true;
+      return;
+    }
+    void r.say.offsetWidth; // restarts the entrance
+    r.say.classList.add("on");
+    r.saying = setTimeout(() => hush(r),sayTime);
+  }
+  // One bubble per speaker, pointing at their own card. A newer line takes the place of the older one.
+  game.onHype = ({unit, text, proud}) => {
+    if (hud.hidden) return;
+    const r = rows?.find(r => r.player.hero === unit);
+    if (r) speak(r,{text,proud});
+    else if (rows && unit === current.players[current.slot].hero) speak(mine,{text:(en ? "You: " : "أنت: ")+text,proud});
+    game.notices?.reseat();
+  };
+  if (game.notices) game.notices.onStrip = () => {
+    if (!hud.hidden) for (const r of speakers()) if (r.line && (r.say.hidden || game.notices.covers(sayBox(r.say)))) speak(r,r.line);
+  };
   game.syncTeam = () => {
     const team = game.party;
     if (!team || game.mode !== "playing") {
-      if (!hud.hidden) hud.hidden = true;
+      if (!hud.hidden) {
+        hud.hidden = true;
+        speakers().forEach(hush);
+      }
       if (current && !team) {
         current = rows = null;
         list.replaceChildren();
@@ -68,6 +110,7 @@ export function teamVitals(game) {
       lastWave = 0;
       lastWaiting = false;
       hud.setAttribute("aria-label",en ? "Team health" : "صحة الفريق");
+      speakers().forEach(hush);
       rows = team.players.filter(p => p.index !== team.slot).map(p => makeRow(p,en));
       list.replaceChildren(...rows.map(r => r.row));
     }
@@ -82,7 +125,7 @@ export function teamVitals(game) {
       lastWaiting = waiting;
       const left = roundsToHeal(lastWave);
       hud.dataset.remaining = left;
-      setText(header.lastChild, waiting ? game.returnCue(true) : left === 1
+      setText(title, waiting ? game.returnCue(true) : left === 1
         ? (en ? "Heal after this round" : "الشفاء بنهاية الجولة")
         : en ? "Heal in "+left+" rounds" : left === 2 ? "الشفاء بعد جولتين" : "الشفاء بعد "+left+" جولات");
     }

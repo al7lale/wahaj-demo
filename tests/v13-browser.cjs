@@ -1,4 +1,5 @@
 // The living sun, next hero, wide camera, green Resume, Customize and the boss theme in a real page.
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
 (async()=>{
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
@@ -14,7 +15,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.goto(url+"?debug=1&seed=5&lang="+lang+query);await ready(p);return p;
  };
  const big=async(p,...all)=>{for(const s of all){await p.waitForSelector(s);const b=await p.locator(s).boundingBox();assert.ok(b.height>=48&&b.width>=48,s+" "+JSON.stringify(b))}};
- const play=async p=>{await p.tap("#start");await p.waitForFunction(()=>window.__view&&__WAHAJ.mode==="playing")};
+ const play=async p=>{await home.tap(p,"#start");await p.waitForFunction(()=>window.__view&&__WAHAJ.mode==="playing")};
  const near=(p,d)=>p.waitForFunction(d=>Math.abs(__view.distance-d)<.02,d);
 
  const sun=async(w,h,lang)=>{
@@ -28,37 +29,34 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    await p.reload();await ready(p);assert.deepEqual([await lit(),await free()],[n,n]);
    assert.match(await p.getAttribute("#dawn","aria-label"),n<4?new RegExp(n+"/4"):lang==="ar"?/عادت الشمس/:/whole sun/);
   }
-  await p.tap("#dawn");await p.waitForSelector("dialog[open]");await p.reload();await ready(p);
-  const chip=await p.locator("#next-hero").evaluate(e=>({job:e.dataset.job,text:e.textContent,h:e.getBoundingClientRect().height}));
+  await home.tap(p,"#dawn");await p.waitForSelector("dialog[open]");await p.reload();await ready(p);
+  await p.tap("#open-modes");const chip=await p.locator("#next-hero").evaluate(e=>({job:e.dataset.job,text:e.textContent,h:e.getBoundingClientRect().height}));
   assert.ok(chip.job&&chip.h>=44&&(lang==="ar"?/البطل القادم/:/Next hero/).test(chip.text));
   const target=await p.getAttribute("#next-hero","data-target");
   await p.evaluate(id=>document.getElementById(id).addEventListener("click",()=>window.reached=id),target);
-  await p.tap("#next-hero");assert.equal(await p.evaluate(()=>window.reached),target);
+  await home.tap(p,"#next-hero");assert.equal(await p.evaluate(()=>window.reached),target);
   await p.context().close();
  };
- // A cutout at the top takes room from the menu: it scrolls inside its own box and never covers the leaderboard.
+ // The modes window keeps every mode within reach on the smallest screens, with a cutout and with a saved run.
  const room=async(w,h,lang)=>{
   const p=await open(w,h,lang);
   for(const inset of [0,40])for(const run of [false,true]){
    const at=[lang,w+"x"+h,"inset",inset,run?"saved run":""].join(" ");
    await p.evaluate(([inset,run])=>{
     document.getElementById("room-inset")?.remove();
-    if(inset){const s=document.createElement("style");s.id="room-inset";s.textContent="#title{--edge-top:"+inset+"px!important}";document.head.append(s)}
-    document.getElementById("continue").hidden=!run;document.querySelector("#title .extras").scrollTop=0;
+    if(inset){const s=document.createElement("style");s.id="room-inset";s.textContent="#title{--head:"+inset+"px!important}";document.head.append(s)}
+    document.getElementById("continue").hidden=!run;
    },[inset,run]);
-   await p.waitForTimeout(100);if(process.env.V13_DIR)await p.screenshot({path:process.env.V13_DIR+"/"+at.trim().replace(/ /g,"-")+".png"});
+   const v=await p.evaluate(home.look);assert.deepEqual([v.touching,v.outside,v.hidden,v.small],[[],[],[],[]],at);
+   await p.tap("#open-modes");await p.waitForTimeout(100);if(process.env.V13_DIR)await p.screenshot({path:process.env.V13_DIR+"/"+at.trim().replace(/ /g,"-")+".png"});
    const r=await p.evaluate(()=>{
-    const menu=document.querySelector("#title .extras"),box=menu.getBoundingClientRect(),clips=getComputedStyle(menu).overflowY!=="visible",board=document.getElementById("home-board").getBoundingClientRect().top;
+    const sheet=document.getElementById("modes-sheet").getBoundingClientRect(),menu=document.querySelector("#modes-sheet .extras");menu.scrollTop=0;
     const tiles=[...menu.querySelectorAll(".menu-tile")].filter(e=>e.offsetParent),top=e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))};
-    const seen=()=>Math.max(...tiles.map(e=>e.getBoundingClientRect().bottom).map(b=>clips?Math.min(b,box.bottom):b));
-    const first=box.top,bottoms=[],pencil=[],heights=tiles.map(e=>e.getBoundingClientRect().height);
-    for(const y of [0,1e4]){menu.scrollTop=y;bottoms.push(seen());pencil.push(top(document.getElementById("guest-edit")))}
-    const lost=tiles.filter(e=>{e.scrollIntoView({block:"nearest"});return !top(e)}).map(e=>e.id);menu.scrollTop=0;
-    return {clips,first,board,bottoms,pencil,lost,low:Math.min(...heights)};
+    const heights=tiles.map(e=>e.getBoundingClientRect().height),lost=tiles.filter(e=>{e.scrollIntoView({block:"nearest"});return !top(e)}).map(e=>e.id);
+    const close=top(document.querySelector("#modes-sheet .sheet-close"));menu.scrollTop=0;
+    return {lost,close,low:Math.min(...heights),count:tiles.length,fits:sheet.top>=0&&sheet.bottom<=innerHeight+1&&sheet.left>=0&&sheet.right<=innerWidth};
    });
-   assert.equal(r.first,inset||8,at);assert.equal(r.clips,inset>0,at+" scrolls only when the rows do not fit");
-   assert.ok(r.bottoms.every(b=>b<=r.board),at+" "+JSON.stringify(r));
-   assert.deepEqual([r.pencil,r.lost],[[true,true],[]],at);assert.ok(r.low>=44,at+" "+r.low);
+   assert.deepEqual([r.lost,r.close,r.fits],[[],true,true],at);assert.ok(r.low>=44&&r.count>=10,at+" "+JSON.stringify(r));await p.tap("#modes-sheet .sheet-close");
   }
   await p.context().close();
  };
@@ -93,7 +91,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  };
  const shop=async(w,h,lang)=>{
   const p=await open(w,h,lang),kept=()=>p.evaluate(async()=>(await import("./assets/progression.js")).profile(localStorage).state.fits||{});
-  const enter=async(slot,id)=>{if(!await p.isVisible("#fashion-tabs"))await p.tap("#open-market");await p.tap('#fashion-tabs [data-slot="'+slot+'"]');if(id)await p.locator('.look[data-style="'+id+'"] .try-on').tap()};
+  const enter=async(slot,id)=>{if(!await p.isVisible("#fashion-tabs"))await home.tap(p,"#open-market");await p.tap('#fashion-tabs [data-slot="'+slot+'"]');if(id)await p.locator('.look[data-style="'+id+'"] .try-on').tap()};
   await enter("hat","sail");assert.equal((await p.textContent("#fit-tune")).trim(),lang==="ar"?"تخصيص":"Customize");
   await p.tap("#fit-tune");const step=(k,n)=>'[data-fit="'+k+'"] [data-step="'+n+'"]';
   await big(p,"#fit-default","#fit-close",...["size","tilt","turn"].flatMap(k=>[step(k,-1),step(k,1)])).catch(e=>{if(h>480)throw e});
@@ -124,7 +122,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  // Two real players in a room: the host's pause silences the teammate too, and both get the theme back.
  const team=async()=>{
   const [host,mate]=await Promise.all([open(844,390,"en"),open(844,390,"ar")]),is=(p,t)=>p.waitForFunction(t=>__WAHAJ.music===t,t);
-  await Promise.all([host,mate].map(p=>p.tap("#open-room")));
+  await Promise.all([host,mate].map(p=>home.friends(p)));
   await host.tap("#create-room");await host.waitForSelector("#copy-room");const key=await host.textContent("#copy-room");
   await mate.fill("#room-code",key);await mate.tap("#join-room");
   await host.waitForFunction(()=>document.querySelector("#team-list").textContent.split("/").length===2);await host.tap("#begin-room");
@@ -140,7 +138,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  };
  // One finger drag sends many moves; the preview draws at most once per screen frame.
  const drag=async()=>{
-  const p=await open(844,390,"en");await p.tap("#open-market");await p.waitForSelector("#fashion-tabs");
+  const p=await open(844,390,"en");await home.tap(p,"#open-market");await p.waitForSelector("#fashion-tabs");
   await p.tap('#fashion-tabs [data-slot="hat"]');await p.locator('.look[data-style="sail"] .try-on').tap();await p.waitForTimeout(200);
   const r=await p.evaluate(async()=>{
    const c=document.querySelector("#market canvas"),proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;let draws=0,frames=0;

@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require('playwright'),assert=require('assert/strict'),server=require('../lan.cjs')();
 (async()=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -7,9 +8,9 @@ const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,
 const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
 await page.goto('http://127.0.0.1:'+server.address().port+'/?debug=1');
 await page.waitForFunction(()=>window.__WAHAJ?.ready);
-assert.equal(await page.isVisible('[data-key="gunner"].locked'),true);
+assert.equal(await page.locator('[data-key="gunner"].locked').count()===1,true);
 const snap=name=>page.screenshot({path:'evidence/forge-'+name+'.png'});
-await snap('lobby');await page.tap('#story');await page.waitForFunction(()=>__WAHAJ.story);
+await snap('lobby');await home.tap(page,'#story');await page.waitForFunction(()=>__WAHAJ.story);
 const b=await page.locator('#btn-light').boundingBox();
 const cdp=await page.context().newCDPSession(page);
 await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:1}]});
@@ -27,9 +28,9 @@ for(let wave=1;wave<=3;wave++){
 }
 await page.waitForSelector('#end.on');await snap('victory');
 assert.equal(await page.evaluate(()=>localStorage.getItem('wahaj-forge-v1')),'won');
-await page.tap('#home');await snap('unlocked');await page.waitForSelector('[data-key="gunner"]:not(.locked):visible');
+await page.tap('#home');await snap('unlocked');await page.waitForSelector('[data-key="gunner"]:not(.locked)',{state:"attached"});
 await page.reload();await page.waitForFunction(()=>window.__WAHAJ?.ready);
-await page.tap('[data-key="gunner"]');await page.tap('#train');await page.waitForFunction(()=>__WAHAJ.style==='bazooka');
+await home.tap(page,'[data-key="gunner"]');await home.tap(page,'#train');await page.waitForFunction(()=>__WAHAJ.style==='bazooka');
 await snap('gunner');await page.tap('#btn-light');await page.waitForFunction(()=>__WAHAJ.practiceDamage>0);await snap('blast');
 assert.deepEqual(errors,[]);console.log('PASS');
 }finally{await browser.close();server.close()}

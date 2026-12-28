@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),server=require('../lan.cjs')();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -18,11 +19,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    const g=gameTest;g.bonusRandom=()=>1;g.boxRandom=()=>0;
    for(let i=0;i<13;i++)g.account.gear(g.discipline,{type:"reward",kind:"boss",wave:40,tier:3});
  });
- await p.tap("#open-chests");await snap("box-market");
+ await home.tap(p,"#open-chests");await snap("box-market");
  await p.tap("#onyx-mythic");await p.waitForTimeout(690);await snap("box-market-win");
  await p.tap("#chest-equip");await p.tap("#kit-actions button");await p.waitForTimeout(500);
  await snap("box-kit");await p.tap("#kit-close");
- await p.tap("#power-mode");await p.tap("#route-solo");
+ await home.tap(p,"#power-mode");await p.tap("#route-solo");
  if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");
  await p.waitForSelector("#btn-light");
  await p.evaluate(()=>{gameTest.active().iFrame=90});
@@ -63,7 +64,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    const b=gameTest.account.state.gear.heroes[gameTest.discipline];
    return [b.checkpoint,b.boxes.length,b.items.length>=3,b.picks.every(set=>!set.left)];
  }),[11,0,true,true]);
- await p.tap("#power-mode");await p.tap("#route-solo");
+ await home.tap(p,"#power-mode");await p.tap("#route-solo");
  if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");
  await p.waitForSelector("#btn-light");
  await p.evaluate(()=>{const g=gameTest;g.trial.treasure=true;g.fillMobs();for(const u of g.enemies)if(u.hunter)g.kill(u)});
@@ -74,7 +75,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    const g=gameTest;
    for(let i=0;i<4;i++)g.account.gear("ninja",{type:"pickup",item:{slot:4,set:1,rank:3,subs:[0,4,6],level:0,locked:false}});
  });
- await p.tap("#open-gear");await p.selectOption("#kit-hero","ninja");
+ await home.tap(p,"#open-gear");await p.selectOption("#kit-hero","ninja");
  await p.tap("#kit-actions button");await p.waitForTimeout(400);await snap("box-blades");
  const coins=()=>p.evaluate(()=>gameTest.account.state.coins);
  const total=await coins();

@@ -14,6 +14,7 @@ const mime = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".glb": "model/gltf-binary",
+  ".mp3": "audio/mpeg",
   ".webmanifest": "application/manifest+json",
 };
 function localServer(options) {

@@ -1,4 +1,5 @@
 // The market end to end: buy with gold, see the gain, wear it into a fight, drink from the belt.
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
 const key="wahaj-expedition-v1";
 (async()=>{
@@ -17,7 +18,7 @@ const key="wahaj-expedition-v1";
  try{
   const p=await open("en",844,390,{coins:400,gems:33});
   const state=()=>p.evaluate(k=>JSON.parse(localStorage[k]),key);
-  await p.tap("#open-market");await p.waitForSelector("#market[open]");
+  await home.tap(p,"#open-market");await p.waitForSelector("#market[open]");
   await p.evaluate(()=>{const g=inspectRun(),play=g.tone;window.notes=0;g.tone=(...a)=>{window.notes++;return play?.(...a)}});
   await p.tap('#market-tabs [data-tab="weapons"]');
   const card=p.locator('.ware[data-ware="gale"]');await card.scrollIntoViewIfNeeded();
@@ -38,7 +39,7 @@ const key="wahaj-expedition-v1";
   console.log("PASS gold purchase, before and after stats, celebration, deal refresh");
 
   await p.reload();await p.waitForSelector("#start:enabled");
-  await p.evaluate(()=>document.getElementById("start").click());
+  await p.evaluate(()=>{document.getElementById("start").click();document.getElementById("hero-go").click()});
   await p.waitForFunction(()=>inspectRun().mode==="playing"&&inspectRun().simClock>.4);
   const rig=await p.evaluate(()=>{const names=[];inspectRun().active().root.traverse(o=>names.push(o.name));return names});
   assert.ok(rig.includes("ware-weapon")&&rig.includes("ware-aura"));
@@ -63,7 +64,7 @@ const key="wahaj-expedition-v1";
   await n.evaluate(()=>document.getElementById("second-name").click());
   assert.ok((await n.locator("#skill-info strong").first().innerText()).includes(" "+cd+"s"));
   await n.evaluate(()=>document.getElementById("skill-info").close());
-  await n.tap("#open-market");await n.tap('#market-tabs [data-tab="deals"]');
+  await home.tap(n,"#open-market");await n.tap('#market-tabs [data-tab="deals"]');
   assert.ok((await n.locator('#fit-stats [data-stat="cd"]').innerText()).includes(String(cd)));
   await n.getByRole("button",{name:"Open",exact:true}).tap();await n.waitForSelector("#chests[open]");
   await n.locator("#chests .black-list button:enabled").first().tap();
@@ -75,7 +76,7 @@ const key="wahaj-expedition-v1";
   await n.close();console.log("PASS one cooldown everywhere, market refresh after nested windows");
 
   for(const [lang,w,h] of [["ar",390,844],["en",390,844],["ar",740,360],["ar",844,390],["ar",915,515],["ar",1180,820]]){
-   const q=await open(lang,w,h,{coins:640,gems:120});await q.tap("#open-market");
+   const q=await open(lang,w,h,{coins:640,gems:120});await home.tap(q,"#open-market");
    assert.equal(await q.evaluate(()=>getComputedStyle(document.getElementById("market")).direction),lang==="ar"?"rtl":"ltr");
    for(const tab of ["weapons","relics","potions","style","deals"]){
     await q.tap('#market-tabs [data-tab="'+tab+'"]');

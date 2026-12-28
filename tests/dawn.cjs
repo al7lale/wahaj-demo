@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),server=require('../lan.cjs')();
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -14,7 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  const ready=()=>p.waitForFunction(()=>window.__WAHAJ?.ready);
  const snap=id=>p.screenshot({path:(process.env.DAWN_DIR||'evidence/trail')+'/'+id+'.png'});
  const choose=i=>p.locator('#chron-actions button').nth(i).tap();
- const chapter=async n=>{await p.tap('#dawn');await p.waitForSelector('#tales[open]');await snap('menu'+n);await p.tap('[data-chapter="'+n+'"]')};
+ const chapter=async n=>{await home.tap(p,'#dawn');await p.waitForSelector('#tales[open]');await snap('menu'+n);await p.tap('[data-chapter="'+n+'"]')};
  await ready();assert.equal(await p.locator('#dawn').textContent(),'طور القصّة');await chapter(1);
  for(let w=1;w<=4;w++){
    await p.waitForFunction(w=>inspectRun().wave===w&&inspectRun().reading,w);
@@ -61,7 +62,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  assert.equal(state.memories,15);assert.ok(state.owned[-5]);assert.equal(state.ending,'share');
  await p.tap('#home');await snap('unlock');
  for(const key of ['tayf','wameed']){
- await p.tap('[data-key="'+key+'"]');await p.tap('#train');
+ await home.tap(p,'[data-key="'+key+'"]');await home.tap(p,'#train');
  await p.waitForFunction(()=>inspectRun().training);
  await p.tap('#btn-skill');await p.waitForTimeout(210);await snap(key);
  await p.tap('#leave-practice');await p.waitForSelector('#title.on');

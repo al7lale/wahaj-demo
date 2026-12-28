@@ -17,15 +17,25 @@ export const entries={
  tower:["play","tower","برج الزعماء","Boss Tower"],
  trials:["play","medal","تحديات اليوم","Daily Trials"],
  train:["play","target","ساحة التدريب","Practice"],
+ story:["play","hammer","المسبك","The Forge"],
  highscores:["fame","cup","لوحة الصدارة","Leaderboard"],
  "open-gear":["kit","bag","العتاد","Gear"],
  "open-chests":["kit","chest","الصناديق","Chests"],
- "open-market":["kit","shop","سوق اللعبة","Shop"],
+ "open-tree":["kit","ember","التطوير","Upgrades"],
  "open-gifts":["gift","gift","هدية اليوم","Daily Gift"],
  "open-league":["fame","crown","نتائجي","My Scores"],
  continue:["resume","play","تابع اللعب","Continue"]
 };
-const starts={start:["solo","لعب فردي","Solo"],"open-room":["team","لعب جماعي","Team"],story:["hammer","المسبك","The Forge"]};
+const starts={start:["solo","لعب فردي","Solo Play"],"open-room":["team","لعب جماعي","Team Play"]};
+// The slim bar at the foot of the home screen: picture and short name.
+export const bar={
+ "open-modes":["map","الأطوار","Modes"],
+ "open-market":["shop","سوق اللعبة","Shop"],
+ "open-board":["cup","لوحة الصدارة","Leaderboard"],
+ "open-options":["settings","الإعدادات","Settings"],
+ "feedback-home":["talk","الاقتراحات والشكاوى","Feedback"],
+ helpbtn:["help","مساعدة","Help"]
+};
 export function tile(id,note){
  const btn=by(id),[group,icon,ar,eng]=entries[id];
  btn.classList.add("menu-tile",group);btn.style.setProperty("--tint",boostTint(icon));
@@ -39,7 +49,20 @@ export function dressMenu(){
  for(const [id,[icon,ar,eng]] of Object.entries(starts)){
   const btn=by(id);btn.classList.add("play-button");btn.innerHTML=boost(icon);make(btn,"span","",say(ar,eng));
  }
+ for(const [id,[icon,ar,eng]] of Object.entries(bar)){
+  const btn=by(id);btn.classList.add("bar-button");btn.innerHTML='<i aria-hidden="true">'+boost(icon)+"</i>";make(btn,"span","",say(ar,eng));
+ }
  by("story").title=say("أكمل ثلاثة فصول لفتح رامي البازوكا","Finish three chapters to unlock the Gunner");
+ make(by("open-tree"),"small").id="points";
+ for(const [sheet,open,ar,eng] of [["modes","open-modes","كل الأطوار","All Modes"],["board","open-board","لوحة الصدارة","Leaderboard"]]){
+  const box=by(sheet+"-sheet"),close=box.querySelector(".sheet-close");
+  by(sheet+"-heading").textContent=say(ar,eng);close.setAttribute("aria-label",say("إغلاق","Close"));
+  close.onclick=()=>box.close();by(open).onclick=()=>{if(!box.open)box.showModal()};
+ }
+}
+// A window left open behind a fight would block every touch, so each way into play closes them all.
+export function closeSheets(){
+ for(const id of ["modes-sheet","board-sheet","hero-picker","unlock-card"])if(by(id).open)by(id).close();
 }
 const digits=n=>{let c=0;for(;n;n>>=1)c+=n&1;return c};
 // What opens each closed hero: picture, home button, goal, progress, words.
@@ -91,12 +114,12 @@ export function bindHome(game,classes){
   btn.onclick=()=>by(next.target).click();
  };
 }
-export function bindUnlock(game,{classes,sigil,face,practice,bought}){
+export function bindUnlock(game,{classes,sigil,face,bought}){
  const card=by("unlock-card"),close=by("lock-close"),goal=by("lock-goal"),icons=by("lock-icons");
  const portrait=make(card,"div","unlock-hero");
- const go=make(card,"button","unlock-go"),buy=make(card,"button","unlock-buy"),test=by("lock-practice");
+ const go=make(card,"button","unlock-go"),buy=make(card,"button","unlock-buy");
  go.id="lock-go";buy.id="lock-buy";go.type=buy.type="button";
- const row=make(card,"div","unlock-actions");row.append(go,buy,test);
+ const row=make(card,"div","unlock-actions");row.append(go,buy);
  by("lock-info").hidden=true;
  card.prepend(close,portrait,by("lock-name"),goal,icons,row);
  close.textContent="×";close.setAttribute("aria-label",say("إغلاق","Close"));close.onclick=()=>card.close();
@@ -116,12 +139,13 @@ export function bindUnlock(game,{classes,sigil,face,practice,bought}){
   make(goal,"b","unlock-count",plan.have+"/"+plan.goal).dir="ltr";
   go.innerHTML=boost("play");make(go,"span","",say("اذهب","Go"));go.dataset.target=plan.target;
   go.setAttribute("aria-label",say("اذهب إلى ","Go to ")+plan.mode);
-  go.onclick=()=>{card.close();by(plan.target).click()};
+  go.onclick=()=>{
+   closeSheets();if(by("bot-picker").open)by("bot-picker").close();
+   by(plan.target).click();
+  };
   buy.hidden=!plan.price;
   if(plan.price){rich(buy,plan.price+" :coin:");buy.disabled=coins<plan.price;buy.setAttribute("aria-label",say("اشترِ بـ ","Buy for ")+plan.price);
    buy.onclick=()=>{if(game.account.buy(key,plan.price)&&available(game,key)){card.close();bought(key)}}}
-  test.innerHTML=boost("target");make(test,"span","",say("جرّبه","Try"));
-  test.onclick=()=>{card.close();practice(key)};
   card.showModal();
  };
 }

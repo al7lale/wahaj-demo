@@ -1,5 +1,6 @@
 // Five lights for five strikes, and taking over a teammate, in a real page: both languages, phones and a tablet.
 // Set BATCH_DIR to keep the pictures. "node tests/v13-batch2-browser.cjs 1/2" runs one half.
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
 (async()=>{
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
@@ -12,7 +13,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.goto(url+"?debug=1&seed=5&lang="+lang);await p.waitForSelector("#start:enabled",{state:"attached"});return p;
  };
  const bots=async p=>{
-  await p.tap("#open-room");await p.tap("#bots");// Heroes a new player owns: only those can be taken over.
+  await home.tap(p,"#open-room");await p.tap("#pick-next");// Heroes a new player owns: only those can be taken over.
   for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
   for(const job of ["ninja","mage","heavy"])await p.tap('#pick-grid [data-hero="'+job+'"]');
   await p.tap("#pick-go");
@@ -29,7 +30,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  });
 
  const strikes=(w,h,lang)=>async()=>{
-  const p=await open(w,h,lang);await p.tap("#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing");await calm(p);
+  const p=await open(w,h,lang);await home.tap(p,"#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing");await calm(p);
   assert.equal(await p.locator("#combo-pips s").count(),5);assert.equal(await p.locator("#combo-pips .lit").count(),0);
   await p.evaluate(()=>{const g=inspectRun();window.pipLog=[];window.swings=new Set;const look=()=>{g.active().iFrame=1;const n=document.querySelectorAll("#combo-pips .lit").length,s=g.active().swing;if(pipLog.at(-1)!==n)pipLog.push(n);if(s)swings.add(s.step+s.name);requestAnimationFrame(look)};look()});
   const b=await p.locator("#btn-light").boundingBox(),touch=await p.context().newCDPSession(p),at=[{x:b.x+b.width/2,y:b.y+b.height/2}];

@@ -1,4 +1,5 @@
 // Playwright WebKit, on this machine's OS. Mobile viewport emulation only.
+const home=require("./home.cjs");
 const {webkit}=require("playwright");
 const {resolve}=require("node:path");
 const assert=require("node:assert/strict");
@@ -58,13 +59,13 @@ const server=require("../lan.cjs")();
       throw Error(name+" scene still blank after resize");
     };
     await p.waitForFunction(()=>window.__WAHAJ?.ready);
-    await p.tap("#open-options");
+    await home.tap(p,"#open-options");
     await p.tap("#options .open-camera");
     await p.fill("#view-distance","15.5");
     await p.fill("#view-fov","48");
     await p.tap("#view-close");
     await p.tap("#options .accept");
-    await p.tap("#start");
+    await home.tap(p,"#start");
     await p.waitForFunction(()=>window.__view?.distance===15.5);
     const check=async(mode,distance,fov)=>{
       await p.waitForFunction(m=>__view.mode===m,mode);
@@ -91,7 +92,7 @@ const server=require("../lan.cjs")();
     await check("classic",15.5,48);
     await capture("rotated-back");
     await p.reload();await p.waitForFunction(()=>window.__WAHAJ?.ready);
-    await p.tap("#start");
+    await home.tap(p,"#start");
     await p.waitForFunction(()=>window.__view);
     await check("classic",15.5,48);
     assert.deepEqual(errors,[]);

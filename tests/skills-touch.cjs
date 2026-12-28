@@ -1,3 +1,4 @@
+const home=require("./home.cjs");
 const {chromium}=require('playwright'), assert=require("node:assert/strict");
 (async()=>{
  const server=require("../lan.cjs")();await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
@@ -12,12 +13,13 @@ const {chromium}=require('playwright'), assert=require("node:assert/strict");
  await page.waitForSelector("#title.on #start:enabled");
  const snap=name=>page.screenshot({path:"android/build/second-"+name+".png"});
  await snap("home");
- await tap("#second-name");await snap("info");await tap("#skill-info button");
- await tap("#open-options");await page.locator("#tuning summary").first().tap();
+ await tap("#start");await tap("#second-name");await snap("info");await tap("#skill-info button");
+ await home.tap(page,"#open-options");await page.locator("#tuning summary").first().tap();
  await page.fill("#opt-exposure","135");await tap("#options .accept");await page.reload();
- await page.waitForSelector("#title.on #start:enabled");await tap("#open-options");
+ await page.waitForSelector("#title.on #start:enabled");await home.tap(page,"#open-options");
  assert.equal(await page.inputValue("#opt-exposure"),"135");await tap("#options .accept");
- await tap("#train");await page.waitForSelector("#practice-picks [data-job]");
+ await home.unlock(page,...await page.locator("#classes button").evaluateAll(el=>el.map(x=>x.dataset.key)));
+ await home.tap(page,"#train");await page.waitForSelector("#practice-picks [data-job]");
  const jobs=await page.locator("#practice-picks [data-job]").evaluateAll(el=>el.map(x=>x.dataset.job));
  assert.equal(jobs.length,18);const icons=new Set();
  for(const job of jobs){
@@ -32,7 +34,7 @@ const {chromium}=require('playwright'), assert=require("node:assert/strict");
   assert.deepEqual(errors,[]);
  }
  assert.equal(icons.size,jobs.length);await tap("#leave-practice");await page.waitForSelector("#title.on");
- await tap("#start");await page.waitForSelector("body.playing #btn-second");
+ await home.tap(page,"#start");await page.waitForSelector("body.playing #btn-second");
  await page.keyboard.press("f");await page.waitForFunction(()=>+document.querySelector("#secondCd").textContent>0);
  assert.deepEqual(errors,[]);console.log("PASS 18 skills, distinct icons, exposure, keyboard");
  }finally{await browser.close();server.close()}

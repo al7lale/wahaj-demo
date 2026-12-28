@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {run,tick,saved} from './harness.mjs';
+import {run,tick,saved,own} from './harness.mjs';
 import {drops,roll,generate,bag} from '../assets/gear.js';
 import {drop} from '../assets/loot.js';
 test("legacy table weights and no floor drops even at maximum luck",()=>{
@@ -47,7 +47,7 @@ test("every rig attaches six animated pieces; gear stays private to each hero",(
  saved.clear();
  for(const job of Object.keys(classes)){
    const g=run(job);outfit(g,job);
-   g.startPractice(job,true);tick(g,16);
+   own(g,job).startPractice(job,true);tick(g,16);
    assert.deepEqual(g.active().gearMeshes.map(m=>m.parent.name),["head","chest","handl","handr","footl","footr"]);
    assert.ok(g.active().bonus.atk>0);
    g.startRun(false,true);assert.equal(g.active().bonus,null);

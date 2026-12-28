@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {run} from "./harness.mjs";
+import {run,own} from "./harness.mjs";
 import {partyAPI} from "../assets/game.js";
 
 const weapons={lancer:"spear",shadow:"eclipse-scythe",watar:"sunset-lyre"};
@@ -23,7 +23,7 @@ test("three distinct head meshes with the same identity across live and preview 
 test("a Watar appearance change does not leak into the next practice session",()=>{
  const g=run("watar");
  for(const [job,rig,radius] of [["watar","noura",.46],["mage","noura",.44],["shadow","rashid",.46],["lancer","rashid",.46],["watar","noura",.46]]){
-  g.startPractice(job,true);
+  own(g,job).startPractice(job,true);
   const h=g.active();
   assert.equal(h.heroId,rig);assert.equal(h.radius,radius);
   const names=[];h.rig.traverse(o=>names.push(o.name));

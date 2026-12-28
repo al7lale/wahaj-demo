@@ -12,18 +12,20 @@ const dir=process.env.KIDS_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".
   await p.evaluate(()=>{localStorage["wahaj-expedition-v1"]=JSON.stringify({version:1,coins:160,gems:0,unlocks:{},daily:{},chapter:2,cleared:1,memories:1,peak:4})});
   await p.reload();await p.waitForSelector("#start:enabled");return p;
  };
- const clipped=p=>p.evaluate(()=>[...document.querySelectorAll("#title .menu-tile b,#title .play-button,#unlock-card[open] button,#unlock-card[open] strong,#tales[open] strong")]
+ const clipped=p=>p.evaluate(()=>[...document.querySelectorAll("#title .menu-tile b,.home button span,#unlock-card[open] button,#unlock-card[open] strong,#tales[open] strong")]
   .filter(e=>e.offsetParent&&(e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=="inline"||e.getBoundingClientRect().left<-1||e.getBoundingClientRect().right>innerWidth+1)).map(e=>e.textContent));
  try{
   await Promise.all([["ar",844,390],["en",390,844],["ar",1180,820]].map(async([lang,w,h])=>{
    const p=await visit(lang,w,h),tag=lang+w,ar=lang==="ar";
-   assert.equal(await p.locator(".menu-tile .boost").count(),12);assert.equal(await p.locator(".play-button .boost").count(),3);
+   assert.equal(await p.locator("#title .menu-tile .boost").count(),13);assert.equal(await p.locator(".play-options .boost").count(),3);assert.equal(await p.locator(".home-bar .boost").count(),6);
    assert.equal(await p.textContent("#dawn"),ar?"طور القصّة":"Story Mode");assert.equal(await p.textContent("#highscores"),ar?"لوحة الصدارة":"Leaderboard");
    if(w>h){
-    // In landscape every mode is on screen at once and nothing touches the hero picker.
-    const boxes=await p.evaluate(()=>[...document.querySelectorAll(".menu-tile:not([hidden])")].map(e=>e.getBoundingClientRect().toJSON()));
-    const picker=await p.locator("#classes").boundingBox();
-    assert.ok(boxes.every(b=>b.top>=0&&b.bottom<=h+1&&b.right<=picker.x+1&&b.height>=44));
+    // In landscape every mode is in sight at once inside its window.
+    await p.tap("#open-modes");
+    const boxes=await p.evaluate(()=>[...document.querySelectorAll("#modes-sheet .menu-tile:not([hidden])")].map(e=>e.getBoundingClientRect().toJSON()));
+    const box=await p.locator("#modes-sheet").boundingBox();
+    assert.ok(boxes.length>=10&&boxes.every(b=>b.top>=box.y&&b.bottom<=box.y+box.height+1&&b.left>=box.x&&b.right<=box.x+box.width&&b.height>=44),JSON.stringify([box,boxes]));
+    assert.deepEqual(await clipped(p),[]);await shot(p,tag+"-modes");await p.tap("#modes-sheet .sheet-close");
    }
    assert.deepEqual(await clipped(p),[]);await shot(p,tag+"-home");
    // A closed hero: picture, progress and one button that leads to the right mode.
