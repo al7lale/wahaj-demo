@@ -17,7 +17,7 @@ import {
   Tn as Ball,
   _n as Ring,
 } from "./three-runtime.js";
-import { drawn, forge, keepShape } from "./insignia.js";
+import { curveThrough, drawn, forge, keepShape, tailor } from "./insignia.js";
 
 const tau = Math.PI * 2;
 const gem = new Gem(1, 0),
@@ -72,10 +72,6 @@ function contour(fn,segments=12){
   return surface(p);
 }
 const crescent=contour(t=>[[.38*t*t-.08*(1-t),.19+t*1.22,0],[.38*t*t+.12*(1-t)+.04*Math.sin(t*Math.PI),.19+t*1.22,0]]);
-const lash=contour(t=>{
- const x=Math.sin(t*tau)*.24,w=.078-.05*t;
- return [[x-w,t*1.18,0],[x+w,t*1.18,0]];
-},20);
 // `tint` replaces the coloured part: the shot of a guardian flies in its bond colour.
 export function missile(type, tint) {
   const root = new Group();
@@ -178,6 +174,17 @@ function cutScythe(dye) {
   light.computeBoundingSphere();
   return { body: body.finish(), fire: fire.finish(), light };
 }
+// A piece cut to measure. It is cut while the weapon is fused, so only once, and never where nothing is drawn.
+const carve = (group, material, cut) => { add(group, hollow, material, 0, 0, 0, 1).userData.cut = () => { const kit = tailor(); cut(kit); return kit.finish(); } };
+// A pipe along a smooth line, and a closed ring in the plane given by two directions.
+const pipe = (kit, points, steps, radii, more) => kit.tube(curveThrough(points, steps), radii, 0, more);
+const loop = (kit, [x, y, z], r, w, n, sides, [a, b, c] = [1, 0, 0]) => kit.tube(Array.from({ length: n + 1 }, (_, i) => { const q = i * tau / n, u = r * Math.sin(q), v = r * Math.cos(q); return [x + u * a, y + v * (1 - Math.abs(c)) + u * c, z + u * b + v * c]; }), [w, w], 0, { sides });
+// A blade with a ridge on both sides. Rows are [left x, right x, height, half thickness], from the guard to the tip.
+const hone = (kit, rows) => { for (let i = 1; i < rows.length; i++) for (const d of [-1, 1]) {
+  const line = ([l, r, y, t]) => [[l, y, 0], [l + (r - l) * 0.4, y, t * d], [r, y, 0]], a = line(rows[i - 1]), b = line(rows[i]);
+  for (const k of [0, 1]) d > 0 ? kit.quad(a[k], a[k + 1], b[k + 1], b[k], 0) : kit.quad(b[k], b[k + 1], a[k + 1], a[k], 0);
+} };
+const glowing = color => new Flat({ color, toneMapped: false });
 // One mesh per material for a weapon of many small pieces. The pieces were only laid out by hand; they never move.
 function fuse(shape, key) {
   const lots = new Map();
@@ -191,7 +198,7 @@ function fuse(shape, key) {
     const spots = [], normals = [], p = new Vec();
     for (const piece of pieces) {
       piece.updateMatrix();
-      const flat = piece.geometry.index ? piece.geometry.toNonIndexed() : piece.geometry, at = flat.attributes.position, up = flat.attributes.normal, k = piece.scale;
+      const own = piece.userData.cut?.() ?? piece.geometry, flat = own.index ? own.toNonIndexed() : own, at = flat.attributes.position, up = flat.attributes.normal, k = piece.scale;
       for (let i = 0; i < at.count; i++) {
         spots.push(...p.fromBufferAttribute(at, i).applyMatrix4(piece.matrix).toArray());
         p.fromBufferAttribute(up, i); p.set(p.x / k.x, p.y / k.y, p.z / k.z).applyQuaternion(piece.quaternion).normalize();
@@ -224,17 +231,19 @@ export function signatureWeapon(hero, weapon) {
   if(identity)shape.name=identity;
   const grip = (len, offset) => add(shape, shaft, dark, 0, offset, 0, 0.062, len, 0.062);
   if(identity==="sunset-lyre"){
-    steel.color.set("#ffcf66");dark.color.set("#912346");grip(.34,0);
-    add(shape,gem,dark,0,.24,0,.46,.32,.145);
-    add(shape,halo,steel,0,.24,.119,.15);
-    for(const side of [-1,1]){
-      add(shape,shaft,steel,side*.381,.61,0,.07,.83,.073).rotation.z=-side*.29;
-      add(shape,gem,steel,side*.496,1.06,0,.135,.241,.105);
-      add(shape,gem,dark,side*.493,1.06,.077,.068,.14,.063);
-    }
-    add(shape,box,steel,0,.93,0,.98,.073,.084);
-    for(const d of [-1,1])add(shape,halo,steel,.43*d,1.13,0,.13);
-    for(let j=-2;j<=2;j++)add(shape,box,steel,j*.119,.61,.025,.021,.69,.024);
+    // A golden lyre: two arms that curl over at the top, seven strings, leaves at the foot and a ruby.
+    steel.color.set("#ffc648");steel.emissive.set("#a86410");steel.emissiveIntensity=.28;steel.metalness=.45;dark.color.set("#b0143a");dark.emissive.set("#6a0a20");grip(.34,0);
+    carve(shape,steel,kit=>{
+      for(const d of [-1,1]){
+        pipe(kit,[[0,.1,0],[.3,.12,0],[.5,.38,0],[.42,.72,0],[.36,.98,0],[.5,1.22,0],[.68,1.14,0],[.6,1.0,0],[.53,1.08,0]].map(([x,y,z])=>[x*d,y,z]),20,[.1,.115,.105,.085,.07,.06,.055,.045,.02],{sides:7});
+        for(const [x,y,u,v] of [[.2,.22,.24,.5],[.36,.42,.3,.72],[.12,.12,.4,.02]])kit.strand([x*d,y,.09],[(x+u)/2*d+.08*d,(y+v)/2,.17],[u*d,v,.09],.06,.03,0,{out:[0,0,1],steps:5});
+      }
+      pipe(kit,[[-.45,1.03,0],[0,.98,0],[.45,1.03,0]],6,[.05,.06,.05],{sides:6});
+      for(let j=-3;j<=3;j++)kit.tube([[j*.075,.3,.02],[j*.092,1.0,.02]],[.011,.011],0,{sides:3});
+      kit.jewel(0,.2,0,.24,.24,.15,0);
+    });
+    for(const d of [-1,1])add(shape,gem,dark,0,.2,.1*d,.115,.15,.09);
+    fuse(shape,"sunset-lyre");
   }else if(identity==="twin-sun"){
     grip(.48,0);steel.color.set("#ffb92e");steel.emissiveIntensity=.2;dark.color.set("#167973");
     add(shape,crescent,steel,0,0,0,1,1,1);add(shape,box,steel,0,.19,0,.52,.088,.096);
@@ -257,22 +266,43 @@ export function signatureWeapon(hero, weapon) {
     add(shape,fire,new Flat({vertexColors:true,toneMapped:false}),0,0,0,1).name="scythe-fire";
     add(shape,light,new Flat({vertexColors:true,toneMapped:false,fog:false,transparent:true,depthWrite:false,side:DoubleSide,blending:Add}),0,0,0,1).name="scythe-light";
   }else if(identity==="hook-dagger"){
-    grip(.44,0);
-    add(shape,box,steel,0,.185,0,.51,.069,.09);
-    add(shape,gem,steel,0,.49,0,.17,.39,.069);
-    add(shape,spike,steel,.075,.82,0,.077,.34,.059).rotation.z=-.51;
-    add(shape,gem,dark,0,.42,.048,.057,.194,.05);
-    add(shape,halo,steel,0,-.24,0,.132);
+    // A swept golden blade with a second tooth at its root, on a dark grip that ends in a ring.
+    steel.color.set("#ffd98a");steel.emissive.set("#8a5a18");steel.emissiveIntensity=.25;steel.metalness=.5;dark.color.set("#3a2450");dark.emissive.set("#2a1048");
+    grip(.46,0);
+    carve(shape,steel,kit=>{
+      hone(kit,[[-.1,.13,.2,.05],[-.13,.17,.36,.06],[-.13,.19,.52,.055],[-.08,.23,.7,.05],[.01,.29,.88,.042],[.15,.36,1.05,.03],[.33,.45,1.2,.018],[.56,.57,1.32,0]]);
+      kit.strand([.1,.3,0],[.34,.34,0],[.3,.62,0],.07,.03,0,{out:[0,0,1],steps:5});
+      pipe(kit,[[-.28,.27,0],[-.2,.17,0],[0,.18,0],[.2,.15,0],[.28,.02,0]],8,[0,.05,.065,.05,0],{sides:6});
+      for(const y of [-.1,.05])kit.tube([[0,y-.02,0],[0,y+.02,0]],[.08,.08],0,{sides:7});
+      loop(kit,[0,-.33,0],.1,.028,10,5);
+    });
+    for(const d of [-1,1])add(shape,gem,dark,.02,.4,.05*d,.045,.12,.035);
+    fuse(shape,"hook-dagger");
   }else if(identity==="pulse-cannon"){
-    dark.color.set("#123867");steel.color.set("#70dbff");
-    add(shape,box,dark,0,.35,0,.45,.89,.36);
-    add(shape,gem,steel,0,.46,0,.35,.45,.27);
-    for(const d of [-1,1]){
-      add(shape,box,dark,.188*d,.95,0,.14,.93,.24);
-      add(shape,box,steel,.188*d,1.27,0,.158,.12,.27);
-    }
-    add(shape,gem,steel,0,1.12,0,.124,.35,.133);
-    add(shape,shaft,steel,0,.15,0,.316,.083,.316);
+    // Silver plates around a navy core, gold bands, and the pulse shining from the muzzle and three windows.
+    dark.color.set("#2a3a86");dark.emissive.set("#142058");steel.color.set("#c4cbe4");steel.emissive.set("#3a4670");steel.emissiveIntensity=.3;steel.metalness=.45;
+    const band=metal("#f6bc48","#8a5608",.3),pulse=glowing("#52dcff");
+    carve(shape,dark,kit=>{
+      kit.tube([[0,-.12,0],[0,.0,0],[0,.95,0],[0,1.1,0]],[.12,.25,.25,.24],0,{sides:8});
+      // Two rings and eight spokes before the light.
+      for(const r of [.11,.2])kit.tube(Array.from({length:13},(_,i)=>[r*Math.sin(i*tau/12),1.385,r*Math.cos(i*tau/12)]),[.012,.012],0,{sides:3,out:[0,1,0]});
+      for(let i=0;i<8;i++){const a=i*tau/8,s=Math.sin(a),c=Math.cos(a);kit.tube([[.12*s,1.385,.12*c],[.26*s,1.385,.26*c]],[.008,.012],0,{sides:3})}
+    });
+    carve(shape,steel,kit=>{
+      // Four long plates, a broad muzzle and the sight on top.
+      for(const a of [0,1,2,3].map(k=>k*Math.PI/2+Math.PI/4)){const s=Math.sin(a),c=Math.cos(a),at=(u,y,r)=>[r*s+u*c,y,r*c-u*s];kit.plate([at(-.13,.08,.25),at(.13,.08,.25),at(.15,.5,.29),at(.1,.92,.26),at(-.1,.92,.26),at(-.15,.5,.29)],{out:[s,0,c],rise:.09,bevel:.25,tint:0})}
+      kit.tube([[0,.98,0],[0,1.06,0],[0,1.3,0],[0,1.36,0]],[.27,.36,.38,.33],0,{sides:10});
+      kit.tube([[0,.3,.32],[0,.36,.42],[0,.78,.42],[0,.86,.32]],[.06,.09,.09,.06],0,{sides:6});
+    });
+    carve(shape,band,kit=>{
+      for(const [y,r] of [[.03,.29],[.96,.3]])kit.tube([[0,y-.035,0],[0,y+.035,0]],[r,r],0,{sides:8});
+      kit.tube(Array.from({length:13},(_,i)=>[.345*Math.sin(i*tau/12),1.37,.345*Math.cos(i*tau/12)]),[.035,.035],0,{sides:4,out:[0,1,0]});
+    });
+    carve(shape,pulse,kit=>{
+      kit.tube([[0,1.33,0],[0,1.375,0]],[.27,.27],0,{sides:12});
+      for(const a of [0,1,2,3].map(k=>k*Math.PI/2)){const s=Math.sin(a),c=Math.cos(a),at=(u,y)=>[.262*s+u*c,y,.262*c-u*s];kit.plate([at(-.05,.3),at(.05,.3),at(.05,.8),at(-.05,.8)],{out:[s,0,c],rise:.03,tint:0})}
+    });
+    fuse(shape,"pulse-cannon");
   }else if(identity==="living-branch"){
     dark.color.set("#8a5a36");steel.color.set("#62c42e");steel.emissiveIntensity=.16;grip(1.65,.3);
     for(const d of [-1,1]){
@@ -283,26 +313,44 @@ export function signatureWeapon(hero, weapon) {
     add(shape,gem,steel,0,1.43,0,.15,.32,.16);
     fuse(shape,"living-branch");
   }else if(identity==="wave-lash"){
-    grip(.66,0);dark.color.set("#08368b");steel.color.set("#65efff");
-    add(shape,shaft,steel,0,.31,0,.118,.195,.125);
-    add(shape,lash,steel,0,.38,0,1);
-    add(shape,gem,steel,0,1.56,0,.105,.17,.11);
+    // A stream of water that swings out of a gold-bound grip and breaks in a curl of foam.
+    grip(.6,0);dark.color.set("#1c4cb4");dark.emissive.set("#0c2a70");steel.color.set("#58c8ff");steel.emissive.set("#1c80dc");steel.emissiveIntensity=.4;steel.roughness=.2;
+    const band=metal("#ffca5a","#8a5a10",.3),foam=glowing("#dcf8ff");
+    const line=[[0,.28,0],[.16,.52,0],[.1,.8,.03],[-.14,1.02,0],[-.1,1.34,-.03],[.16,1.56,0],[.44,1.5,0],[.46,1.24,0],[.28,1.2,0],[.27,1.33,0]];
+    carve(shape,steel,kit=>{
+      pipe(kit,line,24,[.055,.1,.115,.105,.115,.125,.105,.08,.055,.02],{sides:7,flat:.6,out:[0,0,1]});
+      kit.strand([-.06,1.2,0],[-.34,1.4,0],[-.3,1.66,0],.06,.04,0,{out:[0,0,1],steps:5});
+      kit.strand([.1,.66,0],[.34,.74,0],[.42,.94,0],.055,.035,0,{out:[0,0,1],steps:5});
+    });
+    carve(shape,foam,kit=>{
+      for(const [k,d] of [[1,.055],[1,-.055],[-.6,.05],[-.6,-.05]])pipe(kit,line.slice(1,8).map(([x,y,z],i)=>[x+k*[.05,.08,-.02,-.09,-.05,.03,.09][i],y+k*[-.02,.02,.05,.0,.08,.09,.02][i],z+d]),12,[0,.022,.03,.026,.03,.034,.02,0],{sides:3});
+      for(const [x,y,r] of [[-.36,1.78,.05],[.56,1.72,.055],[.5,1.02,.04],[.68,1.5,.035]])kit.jewel(x,y,0,r,r*1.3,r,0);
+    });
+    carve(shape,band,kit=>{for(const y of [-.27,.26])kit.tube([[0,y-.045,0],[0,y,0],[0,y+.045,0]],[.075,.115,.075],0,{sides:8})});
+    fuse(shape,"wave-lash");
   }else if(identity==="mirror-fan"){
-    grip(.62,0);steel.color.set("#fea4ff");dark.color.set("#6835c6");
-    for(let j=-2;j<=2;j++){
-      const a=j*.397,d=.77-.056*Math.abs(j);
-      add(shape,gem,j%2?dark:steel,Math.sin(a)*d,.22+Math.cos(a)*d,0,.159,.47,.082).rotation.z=-a;
-    }
-    add(shape,halo,steel,0,.4,0,.236);
+    // Five mirrors in gold frames, spread from one hinge. Every other one is violet.
+    grip(.62,0);steel.color.set("#f4c45c");steel.emissive.set("#8a5a14");steel.emissiveIntensity=.28;steel.metalness=.5;dark.color.set("#8a4ce0");dark.emissive.set("#4a1c9c");
+    const glass=metal("#eadcff","#a884ea",.42);glass.roughness=.12;
+    const leaf=(j,k)=>{const a=j*.4,s=Math.sin(a),c=Math.cos(a),long=1-.05*Math.abs(j);return [[0,.2],[.13,.62],[.15,.92],[0,1.3],[-.15,.92],[-.13,.62]].map(([x,y])=>{const u=x*k,v=(mix(.74,y,k))*long;return [u*c+v*s,.12+v*c-u*s,0]})};
+    const mix=(a,b,t)=>a+(b-a)*t,fan=(kit,list,k,rise)=>{for(const j of list)kit.plate(leaf(j,k),{out:[0,0,1],both:true,rise,bevel:.3,tint:0})};
+    carve(shape,steel,kit=>{fan(kit,[-2,-1,0,1,2],1,.035);for(const z of [-.05,.05])kit.jewel(0,.2,z,.14,.14,.07,0);loop(kit,[0,-.38,0],.08,.024,9,5)});
+    carve(shape,glass,kit=>fan(kit,[-2,0,2],.8,.06));
+    carve(shape,dark,kit=>fan(kit,[-1,1],.8,.06));
+    fuse(shape,"mirror-fan");
   }else if(identity==="orbit-wheel"){
-    dark.color.set("#701335");grip(.44,0);
-    add(shape,halo,dark,0,.75,0,.54);
-    add(shape,halo,steel,0,.75,.012,.46);
-    add(shape,gem,steel,0,.75,0,.18,.26,.13);
-    for(let i=0;i<5;i++){
-      const a=tau*i/5;
-      add(shape,spike,steel,.55*Math.sin(a),.75+.55*Math.cos(a),0,.129,.32,.096).rotation.z=.52-a;
-    }
+    // A golden orbit with five crescent teeth, a second one leaning through it, two moons and a ruby for a sun.
+    dark.color.set("#a01c48");dark.emissive.set("#5a0a24");steel.color.set("#ffca54");steel.emissive.set("#9a5e10");steel.emissiveIntensity=.28;steel.metalness=.5;grip(.44,0);
+    carve(shape,steel,kit=>{
+      loop(kit,[0,.75,0],.5,.05,20,5);loop(kit,[0,.75,0],.36,.026,16,4,[.82,.5,0]);
+      for(let i=0;i<5;i++){const a=tau*(i+.5)/5,at=(r,q)=>[r*Math.sin(a+q),.75+r*Math.cos(a+q),0];kit.strand(at(.46,-.28),at(.84,-.02),at(.82,.46),.085,.04,0,{out:[0,0,1],root:1,steps:6})}
+      for(const [x,y,z,r] of [[.3,.75,.18,.07],[-.3,.75,-.18,.055]]){kit.jewel(x,y,z,r,r,r,0)}
+      for(const d of [-1,1])kit.tube([[.0,.75,0],[.44*d,.75+.2*d,0]],[.022,.022],0,{sides:4});
+      kit.tube([[0,.16,0],[0,.27,0]],[.09,.07],0,{sides:7});
+    });
+    carve(shape,dark,kit=>loop(kit,[0,.75,0],.43,.032,20,4));
+    add(shape,gem,dark,0,.75,0,.16,.2,.14);
+    fuse(shape,"orbit-wheel");
   }else if(weapon==="bow"){
     for(const sign of [-1,1]){
       for(let j=0;j<5;j++){

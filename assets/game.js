@@ -1447,6 +1447,7 @@ function outfit(hero, job, lib, levels, girl) {
   // Preserve the original collision radius when swapping Watar's visual rig.
   if(hero.heroId==="noura")hero.radius = job==="watar" && !girl ? .46 : .44;
   undressIdentity(hero);strip(hero);hero.bare=null;hero.plain=null;
+  hero.boy=job==="watar"&&!girl;   // both of the pair wear the same frame here
   const info = classes[job];
   hero.job = job;hero.drainEnd=0;
   if(hero.cells){hero.cells.removeFromParent();hero.cells.children[0].material.dispose();hero.cells=null}
