@@ -12,7 +12,7 @@ import {bindChestPick} from "./chest-pick.js";
 import {bindFarm,drop,clearLoot} from "./loot.js";
 import {startTrial,finishWave,choose,bindTrials,colors,grade} from "./trials.js";
 import {seal,seals as marks,strike} from "./marks.js";
-import {arm,crown,cover,strain,bossDamage,metamorph,script,conduct,masters,masterName,tempo} from "./duels.js";
+import {arm,crown,cover,strain,bossDamage,metamorph,script,conduct,masters,masterName,hues,tempo} from "./duels.js";
 import {telegraph,ringFront,ringReach,ringBand,sweepWarnings,clearWarning} from "./danger.js";
 import {planFor,enlist,tactics,charge,defend} from "./squad.js";
 import {spire, seals, chooseMove} from "./spire.js";
@@ -2416,12 +2416,15 @@ function Rx(s, e, t) {
   // A guardian with an identity of its own brings its helm, plates and weapon. The rest wear the shared marks.
   guardianMarks(s, e, t, dressGuardian(s, "g" + bn.indexOf(e), t > 0 ? s.accent : null));
 }
-// The four masters keep the plain body their crest was made for: Sultan, Echo, Shard, Eclipse. A guardian learns that it is
-// one of them only when the crest arrives, so its own identity comes off again there.
+// The one body each master owns: Sultan, Echo, Shard, Eclipse. A guardian learns that it is one of them only when the crest
+// arrives, so there it changes from its own identity into the master's, which has the crest worked into it.
 const masterBodies = [6, 5, 1, 3];
 const isMaster = (s, id) => id != null && masterBodies[id] === s.originBoss;
-function plainGuardian(s) {
-  if (!undressGuardian(s)) return;
+// Returns false on every other body, and where nothing is drawn: those wear the plain crest instead.
+function masterLook(s, id) {
+  if (!isMaster(s, id)) return false;
+  if (s.identity?.guardian === "m" + id) return true;
+  if (!undressGuardian(s)) return false;
   for (const name of ["boss-kit", "boss-orbit"]) {
     const kit = s.pose.getObjectByName(name);
     if (!kit) continue;
@@ -2431,11 +2434,14 @@ function plainGuardian(s) {
   s.kitRing = null;
   const e = bn[s.originBoss], t = Math.floor((Math.max(1, s.originWave) - 1) / bn.length), held = s.accent.clone();
   s.accent.set(Ls(e.glow, t));
-  guardianMarks(s, e, t, false);
+  guardianMarks(s, { ...e, trim: hues[id], glow: hues[id], ring: hues[id] }, t, dressGuardian(s, "m" + id, t > 0 ? s.accent : null));
   s.accent.copy(held);
+  for (const mat of s.mats) if (mat.userData.wash) mat.userData.washTone = new ie(hues[id]); // its second phase glows in its own colour
   rimLight(s);
+  return true;
 }
 function guardianMarks(s, e, t, own) {
+  const regal = own && s.identity.regal;
   const i = Ls(e.trim, t),
     r = Ls(e.glow, t);
   if (!own) {
@@ -2454,13 +2460,13 @@ function guardianMarks(s, e, t, own) {
   // Floating runes. With an identity they are tall diamonds that circle the hood.
   if (e.kit === "runes" || e.kit === "ice")
     for (let c = 0; c < 3; c++) {
-      const h = (c / 3) * Math.PI * 2, far = own ? 0.82 : 0.62, rune = new ne(Kt.shard, Mn(own ? i : r));
+      const h = (c / 3) * Math.PI * 2, far = regal ? 1.1 : own ? 0.82 : 0.62, rune = new ne(Kt.shard, Mn(own ? i : r));
       if (own) rune.scale.set(0.85, 1.35, 0.45);
-      Yt(a, rune, Math.sin(h) * far, own ? 1.5 : 0.95, Math.cos(h) * far, own && [0, h, 0]);
+      Yt(a, rune, Math.sin(h) * far, regal ? 1.72 : own ? 1.5 : 0.95, Math.cos(h) * far, own && [0, h, 0]);
     }
   if (
     (e.kit === "wind" && Yt(o, new ne(Kt.wind, Mn(r, 0.75)), 0, 0.95, 0, [1.1, 0, 0.4]),
-    ((e.kit === "halo" && !own) || e.kit === "sun" || t >= 2) &&
+    !regal && ((e.kit === "halo" && !own) || e.kit === "sun" || t >= 2) &&
       Yt(o, new ne(Kt.halo, Mn(r)), 0, 1.95, 0, [Math.PI / 2, 0, 0]),
     e.kit === "ice")
   )
@@ -2472,8 +2478,8 @@ function guardianMarks(s, e, t, own) {
     (Yt(o, new ne(Kt.halo, Mn(r)), 0, 1.78, 0.05, [1.2, 0, 0.6]),
     Yt(o, new ne(Kt.spike, Mn(r)), -0.16, 1.7, 0, [0, 0, 0.7]),
     Yt(o, new ne(Kt.spike, Mn(r)), 0.16, 1.7, 0, [0, 0, -0.7])),
-    e.kit === "sun" && Yt(o, new ne(Kt.gem, Mn(r)), 0, 2.05, 0),
-    (e.kit === "wings" || t >= 1) &&
+    e.kit === "sun" && !regal && Yt(o, new ne(Kt.gem, Mn(r)), 0, 2.05, 0),
+    !regal && (e.kit === "wings" || t >= 1) &&
       (Yt(o, new ne(Kt.wing, Bo(i, r)), -0.48, 1.2, -0.2, [0, 0.4, 0.55]),
       Yt(o, new ne(Kt.wing, Bo(i, r)), 0.48, 1.2, -0.2, [0, -0.4, -0.55])),
     s.pose.add(o),
@@ -2676,7 +2682,7 @@ export function partyAPI(a) {
         if(view.prize){unit.prize=true;unit.accent.setHex(0xffbf37);prize.crown(unit)}
         else if(view.team!=="ally")a.book?.meet({originBoss:unit.originBoss,master:view.master});
         if(view.master!=null){
-          unit.hue=new ie(["#ffbd54","#c786ff","#56f5ff","#ff5030"][view.master]);
+          unit.hue=new ie(hues[view.master]);
           a.emblem(unit,view.master);
         }
       } else {
@@ -4775,7 +4781,7 @@ export class Wx {
     }
   }
   emblem(b,id){
-    if(isMaster(b,id))plainGuardian(b);
+    if(masterLook(b,id))return;
     const jewel=(shape,x,y,z,w,h,angle=0,color=b.hue)=>{
       const part=new ne(Kt[shape],Bo(color,color));
       part.scale.set(w,h,1.15);
@@ -4908,8 +4914,8 @@ export class Wx {
       e.marker.getObjectByName("boss-ring")?.material.color.set("#ff3737");
       for (const mat of e.mats) {
         if (mat.userData.steady) continue; // eyes that keep their own light in every phase
-        mat.userData.baseEm?.copy(e.accent);
-        mat.userData.baseEmI = mat.userData.face ? 0 : 0.16;
+        mat.userData.baseEm?.copy(mat.userData.washTone ?? e.accent);
+        mat.userData.baseEmI = mat.userData.face ? 0 : mat.userData.wash ?? 0.16;
       }
       this.vfx.shockwave(e.pos, e.accent, 4);
       this.banner("تحوّل الزعيم", e.name, "احذر دائرة الانفجار", 1.25);
@@ -5797,14 +5803,14 @@ export class Wx {
     if((this.dawn&&(this.wave===1||this.wave===3))||this.training||this.party||this.prepared||this.phase!=="hunt"||!this.lib||this.mode!=="playing")return;
     const index=this.bossIndex(this.wave)??this.wave-1;
     const unit=On(this.wave,this.lib,index);
-    if(isMaster(unit,this.masterId()))plainGuardian(unit);   // compile what will be drawn
+    masterLook(unit,this.masterId());   // compile what will be drawn
     this.prepared=unit;
     renderer.compile(unit.root,camera,this.scene);
   }
   // A hollow double of a Story guardian. One blow bursts it.
   mirrorImage(boss){
     const u=On(this.wave,this.lib,boss.originBoss);
-    if(isMaster(u,boss.master))plainGuardian(u);
+    masterLook(u,boss.master);
     u.enemyKind="double";u.node=true;u.name=boss.name;u.hp=u.maxHp=24;u.radius=.7;u.scale=boss.scale*.94;
     u.pos.copy(boss.pos).multiplyScalar(-.8);this.clampPos(u.pos,u.radius);u.yaw=boss.yaw;
     this.scene.add(u.root);this.enemies.push(u);At(u);this.vfx.ring(u.pos,u.accent,.2,2,.5);
