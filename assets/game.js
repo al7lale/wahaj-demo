@@ -36,7 +36,7 @@ import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
 import { potionBelt } from "./belt.js";
 import { tuningDefaults, setupTuning, secondKey, qualityGovernor, renderRatio, smoothEdges } from "./tuning.js";
-import { clearIdentitySpares, costumeBerth, crownTop, dressGuardian, enemyMark, equipInsignia, harness, hasIdentity, identityCape, identityDye, identityFrame, identityPose, identityWear, masterTone, releaseShapes, trimWeapon, undressGuardian, undressIdentity } from "./insignia.js";
+import { clearIdentitySpares, costumeBerth, crownTop, dressGuardian, enemyMark, equipInsignia, evolveLook, harness, hasIdentity, identityCape, identityDye, identityFrame, identityPose, identityWear, masterTone, releaseShapes, trimWeapon, undressGuardian, undressIdentity } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { rigFor, carvedRelief, carvedFloor, carvedKerb, ambientMotes } from "./atmosphere.js";
@@ -2423,7 +2423,10 @@ const isMaster = (s, id) => id != null && masterBodies[id] === s.originBoss;
 // Returns false on every other body, and where nothing is drawn: those wear the plain crest instead.
 function masterLook(s, id) {
   if (!isMaster(s, id)) return false;
-  if (s.identity?.guardian === "m" + id) return ownTone(s);
+  // A master whose armour has a colour of its own strikes in it too, also on a server that draws nothing.
+  // On every other body only the crest has that colour.
+  if (masterTone(id)) s.hue = new ie(masterTone(id));
+  if (s.identity?.guardian === "m" + id) return true;
   if (!undressGuardian(s)) return false;
   for (const name of ["boss-kit", "boss-orbit"]) {
     const kit = s.pose.getObjectByName(name);
@@ -2438,12 +2441,8 @@ function masterLook(s, id) {
   guardianMarks(s, { ...e, trim: hue, glow: hue, ring: hue }, t, own);
   s.accent.copy(held);
   for (const mat of s.mats) if (mat.userData.wash) mat.userData.washTone = new ie(hue); // its second phase glows in its own colour
+  s.shadowEyes?.removeFromParent(); // a recruit that changed clothes had none for a moment and was lent a pair
   rimLight(s);
-  return ownTone(s);
-}
-// A master whose armour has a colour of its own strikes in that colour too. On every other body only the crest has it.
-function ownTone(s) {
-  if (s.identity.tone) s.hue = new ie(s.identity.tone);
   return true;
 }
 function guardianMarks(s, e, t, own) {
@@ -4917,12 +4916,7 @@ export class Wx {
       e.scale *= 1.12;
       e.poise = 4;
       this.cancelThreats(e.uid);
-      e.marker.getObjectByName("boss-ring")?.material.color.set("#ff3737");
-      for (const mat of e.mats) {
-        if (mat.userData.steady) continue; // eyes that keep their own light in every phase
-        mat.userData.baseEm?.copy(mat.userData.washTone ?? e.accent);
-        mat.userData.baseEmI = mat.userData.face ? 0 : mat.userData.wash ?? 0.16;
-      }
+      evolveLook(e);
       this.vfx.shockwave(e.pos, e.accent, 4);
       this.banner("تحوّل الزعيم", e.name, "احذر دائرة الانفجار", 1.25);
       this.pushCircle(e, e.pos, 4, 1.16, this.threat(18, e), 6);

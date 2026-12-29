@@ -3036,8 +3036,17 @@ export function undressGuardian(unit){
     const at=unit.mats.indexOf(part.material);if(at>=0)unit.mats.splice(at,1);part.material.dispose();
   }
   for(const [part,parent,flashes] of was.back){parent.add(part);if(flashes)unit.mats.push(part.material)}
-  for(const [material,color,roughness] of was.dyed){material.color.copy(color);material.roughness=roughness;delete material.userData.wash}
+  for(const [material,color,roughness] of was.dyed){material.color.copy(color);material.roughness=roughness;delete material.userData.wash;delete material.userData.washTone}
   return true;
+}
+// The look of a guardian's second phase: a redder ground ring and a new resting glow on its body. The host and every joined screen share it.
+export function evolveLook(unit){
+  unit.marker.getObjectByName("boss-ring")?.material.color.set("#ff3737");
+  for(const {userData:own} of unit.mats){
+    if(own.steady)continue; // eyes that keep their own light in every phase
+    own.baseEm?.copy(own.washTone??unit.accent);
+    own.baseEmI=own.face?0:own.wash??.16;
+  }
 }
 // Around the animation step: clips own the head bone's scale, so it is handed back at 1 and enlarged afterwards.
 // Every hero is posed before it is drawn, so one that never visited the wardrobe gets its contour here.
