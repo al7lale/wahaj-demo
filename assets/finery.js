@@ -1,5 +1,6 @@
 import {forge,fitHeadgear} from "./insignia.js";
-import {weaponSeat,cleanFit,isPlain,plainFit,seatFit,unseat} from "./seats.js";
+import {weaponSeat,weaponShape,cleanFit,isPlain,plainFit,seatFit,unseat} from "./seats.js";
+import {dyeScythe} from "./arts.js";
 import {We as Standard,ne as Mesh,ie as Color,at as DoubleSide,De as Basic} from "./three-runtime.js";
 
 // Stable identifiers. Purchased once per profile, mixed independently on every hero.
@@ -79,10 +80,10 @@ export function refit(hero,id,fit){
 
 const meshes=new Map(),gold=0xffd879,white=0xfcfeff;
 // Every hero shares one skull: 0.54 half-width, eyes at (±0.2, 0.4), brow at z 0.48, crown at y 1.05.
-// The masked shadow hero needs a wider, more angled frame outside the mask.
+// The hooded shadow hero has only two lights for eyes. The frames go around them, open, with a coloured lip instead of a pane.
 const frames={
   face:{x:.212,y:.375,z:.55,r:.182,turn:.2,ear:[.565,.45,.04],hinge:.02},
-  mask:{x:.3,y:.45,z:.95,r:.2,turn:.5,ear:[.87,.5,.16],hinge:.0}
+  mask:{x:.31,y:.345,z:.875,r:.262,turn:.32,ear:[.87,.5,.16],hinge:.0}
 };
 export function shapeOf(item,frame="face"){
  const key=item.slot==="lens"?item.id+"/"+frame:item.id;
@@ -146,8 +147,17 @@ export function shapeOf(item,frame="face"){
        const [u,v]=outline(k,1),[u2,v2]=outline(k+1,1);
        quad(at(d,u,v),at(d,u2,v2),at(d,u2,v2,-.035),at(d,u,v,-.035),gold);
      }
-     pane(d,1,0,trim,i===2);pane(d,i===2?.74:.8,.012,base,i===2);
-     jewel(...at(d,-.055,.055,.03),.03,.022,.008,white);
+     if(frame==="mask"){
+       for(let k=0;k<n;k++)for(const [out,low,w,tint] of [[1.07,.96,.004,gold],[.96,.88,.002,trim]]){
+         const p=j=>outline(k+j,out),q=j=>outline(k+j,low);
+         quad(at(d,...p(0),w),at(d,...p(1),w),at(d,...q(1),w),at(d,...q(0),w),tint);
+       }
+       // The star keeps its five points, outside the rim.
+       if(i===2)for(let k=0;k<n;k++){const [u,v]=outline(k,1.02),[u1,v1]=outline(k-.34,.98),[u2,v2]=outline(k+.34,.98),tip=at(d,u*1.3,v*1.3,.002);quad(at(d,u1,v1,.002),at(d,u,v,.02),tip,tip,trim);quad(at(d,u,v,.02),at(d,u2,v2,.002),tip,tip,trim)}
+     }else{
+       pane(d,1,0,trim,i===2);pane(d,i===2?.74:.8,.012,base,i===2);
+       jewel(...at(d,-.055,.055,.03),.03,.022,.008,white);
+     }
      if(i===3)continue;
      const side=outline(0,1)[0]*(i===1?1:.94);
      const [hx,hy,hz]=at(d,side,.045,-.02),[ex,ey,ez]=f.ear;
@@ -216,6 +226,7 @@ export function adorn(hero,state,preview,shine=false){
  const hat=chosen("hat"),glasses=chosen("lens");
  hero.hatted=!!hat;
  fitHeadgear(hero,{covered:hat,glasses});
+ dyeScythe(weaponShape(hero.grip),{skin:chosen("blade")??null});
  for(const slot of Object.keys(ranges)){
    const item=chosen(slot);
    if(!item||item.slot!==slot)continue;

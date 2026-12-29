@@ -51,7 +51,7 @@ export function seatFit(part,slot,fit,masked=false){
   if(isPlain(fit)||!hold)return;
   const bone=hold;hold=new Group();hold.name="style-fit";bone.add(hold);hold.add(part);
  }
- const [x,y,z]=masked&&slot==="lens"?[0,.45,.88]:fitRules[slot].pivot,k=fit.size/100;
+ const [x,y,z]=masked&&slot==="lens"?[0,.345,.86]:fitRules[slot].pivot,k=fit.size/100;
  // A small hat is narrower than the head, so it climbs and perches on the crown instead of sinking
  // in. A big one is raised just enough to keep its brim off the eyes.
  const perch=slot==="hat"?(k<1?(1-k)*(masked?1.4:.9):(k-1)*.5):0;

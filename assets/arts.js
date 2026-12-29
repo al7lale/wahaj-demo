@@ -17,6 +17,7 @@ import {
   Tn as Ball,
   _n as Ring,
 } from "./three-runtime.js";
+import { drawn, forge, keepShape } from "./insignia.js";
 
 const tau = Math.PI * 2;
 const gem = new Gem(1, 0),
@@ -47,6 +48,8 @@ for (let j = 0; j < 4; j++) {
     ...point(-0.12, 0.13),
   );
 }
+// What a weapon wears where nothing is ever drawn: the same meshes, without a point in them and outside the cache.
+const hollow = surface([]);
 const star = surface(blades);
 const head = surface([
   0, -0.16, 0, 0.65, -0.49, 0, 0.8, 0.12, 0, 0, -0.16, 0, 0.8, 0.12, 0, 0.63, 0.56, 0, 0, -0.16, 0, 0.63,
@@ -69,7 +72,6 @@ function contour(fn,segments=12){
   return surface(p);
 }
 const crescent=contour(t=>[[.38*t*t-.08*(1-t),.19+t*1.22,0],[.38*t*t+.12*(1-t)+.04*Math.sin(t*Math.PI),.19+t*1.22,0]]);
-const moonEdge=contour(t=>[[-1.09*t,.14+.5*t-1.39*t*t,0],[-1.09*t,-.235+.125*t-.64*t*t,0]]);
 const lash=contour(t=>{
  const x=Math.sin(t*tau)*.24,w=.078-.05*t;
  return [[x-w,t*1.18,0],[x+w,t*1.18,0]];
@@ -112,6 +114,97 @@ export function missile(type, tint) {
   }
   return root;
 }
+// The dark knight's scythe: a beaten blade, maroon at its notched spine and crimson towards the edge, the burning edge
+// itself with the stones, and a soft light along it. Three meshes, cut once.
+// A weapon skin or an element dyes the metal of the blade, its edge, its stones and their light; the shape never changes.
+const crimson = { spine: [0x3d0713, 0x4c0a18], flat: [0x9c1024, 0xb0142a], lip: 0xe8202f, edge: 0xff5a26, back: 0x260409, barb: 0x5c0c1c, foot: 0x7a1020, stone: 0xff2433, spark: 0xffb09a, light: [0.9, 0.1, 0.03], heat: "#7a0818" };
+function reaperDye(base, trim) {
+  const deep = new Color(base), bright = new Color(trim), white = new Color("#ffffff"), mix = (a, b, k) => a.clone().lerp(b, k), hex = c => c.getHex(), dim = (c, k) => hex(c.clone().multiplyScalar(k));
+  return { spine: [dim(deep, 0.55), dim(deep, 0.75)], flat: [hex(mix(deep, bright, 0.22)), hex(mix(deep, bright, 0.32))], lip: hex(mix(deep, bright, 0.72)), edge: hex(mix(bright, white, 0.12)), back: dim(deep, 0.35), barb: hex(deep), foot: hex(mix(deep, bright, 0.2)),
+    stone: hex(bright), spark: hex(mix(bright, white, 0.6)), light: bright.clone().multiplyScalar(0.75).toArray(), heat: "#" + mix(deep, bright, 0.3).getHexString() };
+}
+function scytheShapes(key = "", dye = crimson) {
+  if (!drawn()) return { body: hollow, fire: hollow, light: hollow };
+  let made = null;
+  const all = () => made ??= cutScythe(dye), kept = part => keepShape("scythe-" + part + key, () => all()[part]);
+  return { body: kept("body"), fire: kept("fire"), light: kept("light") };
+}
+// `skin` is a wardrobe item or null, `element` a colour or null. What is left out stays as it was; an element outshines a skin.
+export function dyeScythe(shape, change) {
+  if (shape?.name !== "eclipse-scythe" || !drawn()) return;
+  const { skin, element } = Object.assign(shape.userData.dye ??= { skin: null, element: null }, change);
+  const [base, trim] = element ? [new Color(element).multiplyScalar(0.22).getHex(), element] : skin ? [skin.base, skin.trim] : [];
+  const dye = trim ? reaperDye(base, trim) : crimson, cut = scytheShapes(trim ? "-" + new Color(base).getHexString() + new Color(trim).getHexString() : "", dye);
+  for (const mesh of shape.children) {
+    const part = mesh.name.startsWith("scythe-") && mesh.name.slice(7);
+    if (!part) continue;
+    mesh.geometry = cut[part];
+    if (part === "body") { mesh.material.color.set("#ffffff"); mesh.material.emissive.set(dye.heat); mesh.material.emissiveIntensity = 0.3; }
+  }
+}
+function cutScythe(dye) {
+  const n = 12, body = forge(), fire = forge(), glow = forge(), shades = [];
+  const notch = [0, 0, 0.11, -0.02, 0.02, 0.12, -0.02, 0.02, 0.1, -0.01, 0.01, 0.0, 0];
+  const mid = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const rows = Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    const back = [-0.12 + 1.4 * t + notch[i] * 0.2, 1.5 + 0.38 * t - 1.5 * t * t + notch[i], 0], edge = [0.06 + 1.22 * t, 1.08 + 0.24 * t - 0.94 * t * t, 0];
+    return { t, back, edge };
+  });
+  const thick = (p, z) => [p[0], p[1], z];
+  for (let i = 0; i < n; i++) for (const d of [-1, 1]) {
+    const cut = ({ t, back, edge }) => { const k = 1 - t * 0.85; return [thick(back, 0.026 * k * d), thick(mid(back, edge, 0.42), 0.07 * k * d), thick(mid(back, edge, 0.74), 0.04 * k * d), thick(mid(back, edge, 0.88), 0.022 * k * d), edge] };
+    const a = cut(rows[i]), b = cut(rows[i + 1]);
+    const strip = (kit, j, tint) => d > 0 ? kit.quad(a[j + 1], b[j + 1], b[j], a[j], tint) : kit.quad(a[j], b[j], b[j + 1], a[j + 1], tint);
+    strip(body, 0, dye.spine[i % 2 ? 0 : 1]); strip(body, 1, dye.flat[i % 2 ? 0 : 1]); strip(body, 2, dye.lip); strip(fire, 3, dye.edge);
+    if (d > 0) body.quad(a[0], b[0], thick(b[0], -b[0][2]), thick(a[0], -a[0][2]), dye.back);
+  }
+  // A fringe of light on both sides of the edge, bright at the edge and gone at its rim.
+  const spots = [], put = (p, k) => { spots.push(...p); shades.push(dye.light[0] * k, dye.light[1] * k, dye.light[2] * k) };
+  for (let i = 0; i < n; i++) for (const way of [-0.32, 0.38]) {
+    const a = rows[i], b = rows[i + 1], out = r => mid(r.edge, r.back, r.t > 0.98 ? 0 : -way * (1 - r.t * 0.5));
+    for (const [p, k] of [[a.edge, 1], [b.edge, 1], [out(b), 0], [a.edge, 1], [out(b), 0], [out(a), 0]]) put(thick(p, 0.0), k);
+  }
+  // Socket, back barb, bands on the haft and the foot spike.
+  body.lathe(0, 1.28, 0, 1, [[-0.3, 0, 0x1c1020], [-0.28, 0.1, 0x6a5a78], [-0.22, 0.12, 0x2a1830], [-0.05, 0.16, 0x2a1830], [0.16, 0.16, 0x3a2142], [0.24, 0.11, 0x6a5a78], [0.42, 0, dye.spine[1]]], 6);
+  body.jewel(-0.14, 1.33, 0, 0.23, 0.13, 0.07, dye.barb);
+  for (const y of [-0.62, 0.02, 0.62]) body.lathe(0, y, 0, 1, [[-0.045, 0.06, 0x2a1830], [-0.035, 0.092, 0x6a5a78], [0.035, 0.092, 0x6a5a78], [0.045, 0.06, 0x2a1830]], 6);
+  body.jewel(0, -0.9, 0, 0.095, 0.22, 0.095, dye.foot);
+  body.jewel(0, 1.31, 0, 0.16, 0.3, 0.18, 0x8a7898);
+  for (const z of [-0.135, 0.135]) { fire.jewel(0, 1.31, z, 0.095, 0.21, 0.1, dye.stone); fire.jewel(0, 1.33, z * 1.35, 0.045, 0.075, 0.075, dye.spark) }
+  const light = glow.finish();
+  light.setAttribute("position", new Attribute(new Float32Array(spots), 3));
+  light.setAttribute("color", new Attribute(new Float32Array(shades), 3));
+  light.computeBoundingSphere();
+  return { body: body.finish(), fire: fire.finish(), light };
+}
+// One mesh per material for a weapon of many small pieces. The pieces were only laid out by hand; they never move.
+function fuse(shape, key) {
+  const lots = new Map();
+  for (const piece of [...shape.children]) {
+    if (!lots.has(piece.material)) lots.set(piece.material, []);
+    lots.get(piece.material).push(piece);
+    piece.removeFromParent();
+  }
+  let n = 0;
+  for (const [material, pieces] of lots) shape.add(new Mesh(!drawn() ? hollow : keepShape(key + "-" + n++, () => {
+    const spots = [], normals = [], p = new Vec();
+    for (const piece of pieces) {
+      piece.updateMatrix();
+      const flat = piece.geometry.index ? piece.geometry.toNonIndexed() : piece.geometry, at = flat.attributes.position, up = flat.attributes.normal, k = piece.scale;
+      for (let i = 0; i < at.count; i++) {
+        spots.push(...p.fromBufferAttribute(at, i).applyMatrix4(piece.matrix).toArray());
+        p.fromBufferAttribute(up, i); p.set(p.x / k.x, p.y / k.y, p.z / k.z).applyQuaternion(piece.quaternion).normalize();
+        normals.push(...p.toArray());
+      }
+    }
+    const whole = new Geometry();
+    whole.setAttribute("position", new Attribute(new Float32Array(spots), 3));
+    whole.setAttribute("normal", new Attribute(new Float32Array(normals), 3));
+    whole.computeBoundingSphere();
+    return whole;
+  }), material));
+}
 export function signatureWeapon(hero, weapon) {
   const metal = (color, light, strength) =>
     new Metal({
@@ -143,24 +236,26 @@ export function signatureWeapon(hero, weapon) {
     for(const d of [-1,1])add(shape,halo,steel,.43*d,1.13,0,.13);
     for(let j=-2;j<=2;j++)add(shape,box,steel,j*.119,.61,.025,.021,.69,.024);
   }else if(identity==="twin-sun"){
-    grip(.48,0);steel.color.set("#ffc73c");dark.color.set("#167973");
+    grip(.48,0);steel.color.set("#ffb92e");steel.emissiveIntensity=.2;dark.color.set("#167973");
     add(shape,crescent,steel,0,0,0,1,1,1);add(shape,box,steel,0,.19,0,.52,.088,.096);
     add(shape,gem,dark,0,.19,0,.117,.13,.11);add(shape,halo,steel,0,-.245,0,.108);
+    fuse(shape,"twin-sun");
   }else if(identity==="dragon-claws"){
     dark.color.set("#ad2616");steel.color.set("#ffc445");
     add(shape,shaft,dark,0,.08,0,.265,.49,.264);
     for(const y of [-.15,.23])add(shape,shaft,steel,0,y,0,.3,.08,.3);
     for(const k of [-1,0,1])add(shape,spike,steel,k*.158,.405,0,.104,k?.36:.55,.128).rotation.z=-k*.2;
     for(const k of [-1,1]) add(shape,gem,steel,0,.04,k*.24,.13,.177,.068);
+    fuse(shape,"dragon-claws");
   }else if(identity==="eclipse-scythe"){
-    dark.color.set("#311747");steel.color.set("#c786ff");
+    // The haft takes a costume's colour. The blade is red until a weapon skin or an element dyes it.
+    dark.color.set("#2a1836");dark.emissive.set("#2a1048");
     grip(2.26,.29);
-    add(shape,gem,steel,0,-.86,0,.102,.23,.1);
-    add(shape,box,dark,.16,1.28,0,.79,.24,.19);
-    add(shape,gem,steel,0,1.32,0,.21,.34,.16);
-    add(shape,moonEdge,steel,0,1.28,0,-1.1,1.07,1);
-    add(shape,moonEdge,dark,0,1.29,.012,-1.02,.88,1);
-    add(shape,moonEdge,dark,0,1.325,.014,-.8,.59,1);
+    const {body,fire,light}=scytheShapes();
+    steel.color.set("#ffffff");steel.vertexColors=true;steel.emissive.set("#7a0818");steel.emissiveIntensity=.3;steel.roughness=.5;steel.metalness=.2;
+    add(shape,body,steel,0,0,0,1).name="scythe-body";
+    add(shape,fire,new Flat({vertexColors:true,toneMapped:false}),0,0,0,1).name="scythe-fire";
+    add(shape,light,new Flat({vertexColors:true,toneMapped:false,fog:false,transparent:true,depthWrite:false,side:DoubleSide,blending:Add}),0,0,0,1).name="scythe-light";
   }else if(identity==="hook-dagger"){
     grip(.44,0);
     add(shape,box,steel,0,.185,0,.51,.069,.09);
@@ -179,13 +274,14 @@ export function signatureWeapon(hero, weapon) {
     add(shape,gem,steel,0,1.12,0,.124,.35,.133);
     add(shape,shaft,steel,0,.15,0,.316,.083,.316);
   }else if(identity==="living-branch"){
-    dark.color.set("#734323");steel.color.set("#88fa43");grip(1.65,.3);
+    dark.color.set("#8a5a36");steel.color.set("#62c42e");steel.emissiveIntensity=.16;grip(1.65,.3);
     for(const d of [-1,1]){
       add(shape,shaft,dark,.153*d,1.25,0,.066,.55,.066).rotation.z=-d*.68;
       add(shape,gem,steel,.347*d,1.49,0,.16,.36,.11).rotation.z=-d*.41;
       add(shape,gem,steel,.19*d,.66,0,.118,.31,.1).rotation.z=-d*.76;
     }
     add(shape,gem,steel,0,1.43,0,.15,.32,.16);
+    fuse(shape,"living-branch");
   }else if(identity==="wave-lash"){
     grip(.66,0);dark.color.set("#08368b");steel.color.set("#65efff");
     add(shape,shaft,steel,0,.31,0,.118,.195,.125);
@@ -214,8 +310,19 @@ export function signatureWeapon(hero, weapon) {
         add(shape,shaft,j===4?steel:dark,sign*Math.sin(a),Math.cos(a)-.8,0,.054,.31,.054).rotation.z=sign*(Math.PI/2-a);
       }
       add(shape,shaft,steel,sign*.48,-.55,0,.012,.97,.012).rotation.z=Math.PI/2;
+      if(hero.job==="archer"){
+        // Dark wood in gold fittings: a swept tip, a band and a leaf on each limb.
+        add(shape,spike,steel,sign*1.02,-.68,0,.075,.34,.075).rotation.z=sign*2.62;
+        add(shape,shaft,steel,sign*.62,-.01,0,.082,.09,.082).rotation.z=sign*(Math.PI/2-.67);
+        add(shape,gem,steel,sign*.3,.19,0,.2,.062,.07).rotation.z=-sign*.3;
+      }
     }
     grip(.38,0);
+    if(hero.job==="archer"){
+      dark.color.set("#6e4128");dark.emissive.set("#3a1c0c");steel.color.set("#ffc04a");steel.emissive.set("#a86410");steel.emissiveIntensity=.3;
+      add(shape,gem,steel,0,.2,0,.12,.17,.1);
+      fuse(shape,"archer-bow");
+    }
   }else if(weapon==="fists"){
     add(shape,box,dark,0,.07,0,.37,.48,.34);
     for(const x of [-.13,0,.13])add(shape,gem,steel,x,.31,0,.09,.16,.17);
@@ -231,6 +338,15 @@ export function signatureWeapon(hero, weapon) {
     add(shape,shaft,dark,-.23,1.49,0,.20,.05,.20);
     add(shape,box,dark,-.51,.16,0,.12,.24,.09);
     add(shape,gem,steel,-.53,.3,0,.086);
+    if(hero.job==="gunner"){
+      // Gunmetal in brass bands, with embers down the barrel.
+      dark.color.set("#4a4650");dark.emissive.set("#1a1210");steel.color.set("#f2a838");steel.emissive.set("#9a5208");steel.emissiveIntensity=.3;steel.metalness=.5;
+      add(shape,shaft,steel,-.23,1.36,0,.3,.05,.3);
+      add(shape,box,steel,-.23,.8,.22,.16,.5,.1);
+      add(shape,spike,steel,-.23,.86,-.25,.05,.2,.05);
+      fuse(shape,"gunner-cannon");
+      add(shape,shaft,new Flat({color:"#ff7a1c",toneMapped:false}),-.23,1.505,0,.15,.04,.15);
+    }
   }else if (weapon === "star") {
     add(shape, star, steel, 0, 0.14, 0, 0.57).rotation.x = Math.PI / 4;
     add(shape, gem, dark, 0, 0.14, 0, 0.12);
@@ -276,7 +392,7 @@ export function signatureWeapon(hero, weapon) {
   shape.traverse((mesh) => {
     if (!mesh.isMesh) return;
     mesh.material.userData.forged = true;
-    mesh.castShadow = true;
+    mesh.castShadow = !mesh.material.transparent;
   });
   return shape;
 }
