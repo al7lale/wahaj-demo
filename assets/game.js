@@ -2452,17 +2452,17 @@ function guardianMarks(s, e, t, own) {
     for (const c of [-1, 1])
       (Yt(o, new ne(Kt.box, Bo(i, r)), c * 0.42, 1.28, 0), Yt(o, new ne(Kt.spike, Mn(r)), c * 0.42, 1.48, 0));
   // Floating runes. With an identity they are tall diamonds that circle the hood.
-  if (e.kit === "runes" || (e.kit === "ice" && !own))
+  if (e.kit === "runes" || e.kit === "ice")
     for (let c = 0; c < 3; c++) {
       const h = (c / 3) * Math.PI * 2, far = own ? 0.82 : 0.62, rune = new ne(Kt.shard, Mn(own ? i : r));
       if (own) rune.scale.set(0.85, 1.35, 0.45);
       Yt(a, rune, Math.sin(h) * far, own ? 1.5 : 0.95, Math.cos(h) * far, own && [0, h, 0]);
     }
   if (
-    (e.kit === "wind" && !own && Yt(o, new ne(Kt.wind, Mn(r, 0.75)), 0, 0.95, 0, [1.1, 0, 0.4]),
+    (e.kit === "wind" && Yt(o, new ne(Kt.wind, Mn(r, 0.75)), 0, 0.95, 0, [1.1, 0, 0.4]),
     ((e.kit === "halo" && !own) || e.kit === "sun" || t >= 2) &&
       Yt(o, new ne(Kt.halo, Mn(r)), 0, 1.95, 0, [Math.PI / 2, 0, 0]),
-    e.kit === "ice" && !own)
+    e.kit === "ice")
   )
     for (let c = 0; c < 4; c++) {
       const h = (c / 4) * Math.PI * 2;

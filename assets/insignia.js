@@ -656,14 +656,10 @@ const casing=({upper,arm,cuff,hand,thigh,shin,boot},k=1)=>({
   foot:[{kind:"tube",sides:6,steps:4,flat:.8,out:[0,1,0],radii:[.13,.16,.155,.115,.03],tint:boot[0],stripe:boot[1],points:[[0,-.04,-.12],[0,-.04,0],[0,-.05,.15],[0,-.075,.29],[0,-.11,.41]]}]
 });
 const wearing=(limbs,extra)=>{for(const bone in extra)limbs[bone]=[...limbs[bone]||[],...extra[bone]];return limbs};
-// The five that follow Boulder. Cinder: burnt violet cloth, tarnished silver, one arcane light.
+// Cinder: burnt violet cloth, tarnished silver, one arcane light.
 const ash={cloth:0x32144f,clothLit:0x43205f,clothDeep:0x1c0b30,iron:0x2b2733,ironLit:0x514a5e,silver:0x8d84a0,skin:0x8a7f98,skinLit:0xa79bb2,skinDeep:0x544a66,void:0x0b0612,rune:0xb14df0,runeLit:0xe7a4ff,trim:0x8a2fa8};
-// Gale: weathered emerald hide, old bronze, storm-teal.
-const gust={skin:0x1f6b45,skinLit:0x2f8658,skinDeep:0x124430,brow:0x17523a,hide:0x3a2a1c,hideLit:0x553d27,fur:0x2a2f25,furLit:0x4b5240,bronze:0x8a5a24,bronzeLit:0xc48a3a,bronzeDeep:0x4d3014,hair:0x9a5f22,hairLit:0xcf9240,hairDeep:0x5e3614,iron:0x343b3a,ironLit:0x5c6966,worn:0x9fb0a8,storm:0x2fc9ae,stormLit:0xa6fff0,void:0x07100c};
-// Sivar: gold gone dark in the creases, ivory enamel, umber cloth.
-const gilt={gold:0xa87722,goldLit:0xd6a63f,goldDeep:0x5f3f12,ivory:0xa5884a,ivoryLit:0xc9aa62,ivoryDeep:0x664e28,iron:0x332c24,ironLit:0x5c5143,cloth:0x3a2715,clothLit:0x50371d,void:0x0d0905,amber:0xffb52e,amberLit:0xffe9a8,steel:0x9c968a,steelLit:0xd8d2c0};
-// Rime: pale plate over slate, glacier blue in every crack.
-const hoar={plate:0x82b2d0,plateLit:0xc0e6f6,plateDeep:0x436b88,slate:0x24384a,slateLit:0x36536a,ice:0x74c6ea,iceLit:0xdcf8ff,iceDeep:0x2f7fae,skin:0x9cc4d8,skinLit:0xcbe8f3,skinDeep:0x557f9c,cloth:0x182a3c,clothLit:0x233c52,void:0x07121c};
+// Sivar: black steel and midnight cloth, aged gold laid over them, one amber light.
+const gilt={gold:0xa8701c,goldLit:0xdca33c,goldDeep:0x5a370e,iron:0x1f2029,ironLit:0x383a4a,ironDeep:0x111218,cloth:0x14213f,clothLit:0x1d3160,clothDeep:0x0b1328,skin:0x98704a,skinLit:0xc09468,skinDeep:0x5e402a,hair:0x17141a,hairLit:0x2b2529,void:0x0a0706,amber:0xffa51f,amberLit:0xffe3a0};
 // Dusk: moonless cloth, gunmetal, one magenta light.
 const murk={cloth:0x1d1436,clothLit:0x2b1f4b,clothDeep:0x110b22,iron:0x2c2a3a,ironLit:0x4d4a62,worn:0x8b88a4,skin:0x6d6286,skinLit:0x877ba0,skinDeep:0x3f3658,void:0x0a0614,rose:0xd92aa8,roseLit:0xff9be4,roseDeep:0x6c1658,bone:0x9a90a8};
 const glare=(low,high,s=1,drop=0)=>{const at=q=>q.map(([x,y,z])=>[x*s,y-drop,z*s]);return [
@@ -1733,181 +1729,72 @@ const IDENTITY={
     ]
   },
 
-  // عاصف, the Emerald Berserker: an emerald face under a storm-swept bronze mane, bare arms, fur, and one great bearded axe.
-  g2:{
-    foe:true,headRatio:.75,glow:.012,wear:.3,metal:[.66,.12],fury:.17,flare:[0x16d8b4,1.1],bare:/_(Head|Hat|Cape)$|^Mug/,
-    dyes:{Body:0x3c4a3a,Arm:0x2c7a50,Leg:0x33291d},
-    gaze:glare(0x2ff0cc,0xd8fff6),
-    head:[
-      visage({lit:gust.skinLit,mid:gust.skin,deep:gust.skinDeep,brow:gust.brow,dark:gust.void}),
-      // Skull and ears behind the face.
-      {kind:"shell",flat:true,n:12,rows:[[-.12,.5,-.1,1.2,gust.skinDeep],[.2,.64,-.04,1.25,gust.skin],[.6,.67,-.03,1.15,gust.hairDeep],[.92,.64,-.02,.7,gust.hairDeep],[1.08,.52,-.03,0,gust.hairDeep],[1.24,.26,-.05,0,gust.hair],[1.28,0,-.05,0,gust.hair]]},
-      {kind:"plate",flat:true,pair:true,both:true,out:[1,0,.2],rise:.03,bevel:.3,tint:gust.skin,edge:gust.skinDeep,points:[[.64,.24,.08],[.68,.5,.1],[.8,.68,-.1],[.7,.34,-.08]]},
-      {kind:"jewel",flat:true,pair:true,at:[.7,.2,.05],size:[.05,.07,.05],tint:gust.bronzeLit},
-      // War paint across one eye, and the bronze of his brows.
-      {kind:"facets",flat:true,list:[[gust.storm,[.4,.965,.485],[.47,.95,.455],[.42,.79,.715],[.36,.79,.735]],[gust.storm,[.375,.33,.745],[.43,.335,.71],[.4,.12,.665],[.36,.13,.69]]]},
-      {kind:"plate",flat:true,pair:true,out:[.35,.5,1],rise:.05,bevel:.3,tint:gust.hair,edge:gust.hairDeep,points:[[.03,.56,.95],[.06,.66,.93],[.4,.8,.76],[.68,.9,.44],[.36,.65,.83]]},
-      // The mane: heavy locks thrown back and to his left by a wind that never drops.
-      ...[[-.42,.92,.42,-.5,1.5,.3,-.02,1.92,-.2,.15],[-.2,.98,.54,-.2,1.62,.42,.42,2.02,-.05,.16],[.05,1.0,.56,.2,1.62,.4,.86,1.9,.02,.16],[.3,.96,.48,.62,1.46,.34,1.22,1.62,.0,.15],[.5,.86,.3,.94,1.2,.16,1.42,1.24,-.16,.14],
-        [-.55,.84,.2,-.86,1.3,-.1,-.6,1.68,-.6,.15],[-.3,1.0,.1,-.3,1.66,-.2,.24,1.86,-.76,.17],[.1,1.02,.1,.3,1.62,-.26,.86,1.66,-.76,.17],[.42,.9,.02,.88,1.32,-.3,1.3,1.18,-.72,.15],
-        [-.6,.6,-.05,-.98,.8,-.4,-.86,.98,-.95,.14],[-.4,.7,-.4,-.6,1.02,-.86,-.24,1.12,-1.24,.17],[.0,.76,-.5,.06,1.12,-.98,.44,1.1,-1.3,.17],[.42,.66,-.36,.78,.86,-.8,1.04,.62,-1.12,.16],[.6,.5,-.05,.98,.56,-.34,1.2,.2,-.62,.13],
-        [-.5,.4,-.38,-.8,.3,-.74,-.72,-.1,-.98,.14],[-.1,.4,-.56,-.12,.24,-1.0,.1,-.26,-1.1,.15],[.36,.36,-.46,.6,.2,-.86,.74,-.24,-.98,.14],
-        [-.3,.36,-.52,-.42,.06,-.88,-.34,-.4,-.86,.18],[.14,.32,-.56,.2,.02,-.92,.36,-.46,-.88,.19],[.5,.3,-.3,.7,.02,-.56,.76,-.4,-.6,.15],[-.56,.3,-.2,-.72,.02,-.42,-.66,-.36,-.46,.14]]
-        .map(([a,b,c,d,e,f,g,h,k,w],i)=>({kind:"strand",flat:true,from:[a,b,c],bend:[d,e,f],to:[g,h,k],w:w*1.25,t:.075,tint:[gust.hair,gust.hairDeep,gust.hair][i%3],tip:i%3===1?gust.hair:gust.hairLit,root:.9,steps:4})),
-      // A short hard beard along the jaw; the mouth stays shut.
-      ...[[.0,-.13,.83,0,-.5,.84,.13],[.16,-.12,.76,.18,-.46,.72,.12],[.33,-.08,.6,.4,-.4,.56,.12],[.48,.02,.36,.58,-.28,.34,.11]].flatMap(([x,y,z,u,v,w,s])=>(x?[1,-1]:[1]).map(d=>({kind:"strand",flat:true,from:[x*d,y,z],bend:[(x+u)/2*d,(y+v)/2,Math.max(z,w)+.08],to:[u*d+.05,v,w],w:s,t:.06,tint:gust.hairDeep,tip:gust.hair,root:1,steps:3}))),
-      {kind:"plate",flat:true,pair:true,out:[.2,0,1],rise:.04,bevel:.3,tint:gust.hair,edge:gust.hairDeep,points:[[0,.15,.87],[.16,.13,.82],[.34,-.06,.7],[.2,.055,.82],[0,.075,.88]]},
-      // A thin bronze band keeps the mane out of his eyes.
-      {kind:"panel",flat:true,r:.69,rLow:.72,thick:.06,tint:gust.bronze,edge:gust.bronzeDeep,cols:[[-1.5,.8,.9],[-.8,.86,.97],[0,.84,1.0],[.8,.86,.97],[1.5,.8,.9]]}
-    ],
-    chest:[
-      // Pelt over the back.
-      {kind:"flap",flat:true,thick:.05,tint:gust.fur,other:gust.furLit,cols:[[[.56,-.5,-.26],[.44,.22,-.22]],[[.42,-.8,-.42],[.3,.27,-.33]],[[.22,-.62,-.48],[.15,.29,-.37]],[[.04,-.9,-.52],[0,.3,-.39]],[[-.18,-.64,-.48],[-.15,.29,-.37]],[[-.36,-.84,-.42],[-.3,.27,-.33]],[[-.56,-.52,-.26],[-.44,.22,-.22]]]},
-      // Bare emerald chest, cut in planes, with a crossed harness and a storm stone.
-      {kind:"plate",flat:true,pair:true,out:[.35,.15,1],rise:.1,bevel:.35,tint:gust.skinLit,edge:gust.skin,points:[[.01,.16,.38],[.28,.18,.34],[.46,.04,.2],[.36,-.14,.32],[.01,-.18,.42]]},
-      {kind:"plate",flat:true,pair:true,out:[.3,0,1],rise:.05,bevel:.25,tint:gust.skin,edge:gust.skinDeep,points:[[.01,-.17,.4],[.32,-.15,.32],[.36,-.4,.3],[.01,-.42,.42]]},
-      {kind:"plate",flat:true,pair:true,out:[.3,.2,1],rise:.03,bevel:.25,tint:gust.hide,edge:gust.hideLit,points:[[.0,-.1,.53],[.3,.25,.32],[.42,.22,.26],[.07,-.17,.53],[0,-.2,.53]]},
-      {kind:"plate",flat:true,pair:true,out:[.3,.1,1],rise:.03,bevel:.25,tint:gust.hide,edge:gust.hideLit,points:[[.0,-.08,.53],[.07,-.12,.53],[.44,-.38,.26],[.36,-.42,.32],[0,-.18,.53]]},
-      {kind:"star",flat:true,at:[0,-.13,.56],r:.15,thick:.05,points:6,waist:.6,tints:[gust.bronzeLit,gust.bronze],core:gust.storm},
-      // Fur over both shoulders, one iron cap on his left.
-      ...[0,1,2,3,4,5].map(i=>({kind:"strand",flat:true,pair:true,from:[.26+.04*(i%2),.28,.3-.12*i],bend:[.6,.42,.36-.145*i],to:[.82+.05*(i%2),.06,.4-.16*i],w:.13,t:.07,tint:i%2?gust.fur:gust.furLit,tip:gust.furLit,root:1,steps:3})),
-      {kind:"lathe",flat:true,at:[.56,.2,0],depth:1.1,count:7,rows:[[-.06,.3,gust.bronzeDeep],[-.05,.36,gust.bronzeLit],[0,.36,gust.bronze],[.03,.32,gust.iron],[.14,.24,gust.ironLit],[.21,.1,gust.ironLit],[.22,0,gust.ironLit]]},
-      ...[-.17,.17].map(z=>({kind:"jewel",flat:true,at:[.72,.36,z],size:[.05,.09,.05],tint:gust.bronzeLit})),
-      // Broad belt, hide skirt and hanging bronze plates.
-      drape({n:14,open:.1,top:[-.46,.42],low:[-.8,.54],rag:.12,tint:gust.hide,other:gust.hideLit}),
-      {kind:"lathe",flat:true,at:[0,-.44,.005],depth:.92,count:12,rows:[[-.1,.42,gust.bronzeDeep],[-.08,.485,gust.bronze],[-.05,.48,gust.hide],[.06,.475,gust.hideLit],[.09,.46,gust.bronze],[.11,.4,gust.bronzeDeep]]},
-      {kind:"plate",flat:true,out:[0,0,1],rise:.06,bevel:.3,tint:gust.bronze,edge:gust.bronzeLit,points:[[-.15,-.36,.45],[0,-.32,.47],[.15,-.36,.45],[.13,-.52,.46],[0,-.62,.48],[-.13,-.52,.46]]},
-      {kind:"plate",flat:true,pair:true,out:[.6,.1,.8],rise:.04,bevel:.25,tint:gust.bronzeDeep,edge:gust.bronze,points:[[.2,-.5,.46],[.42,-.5,.32],[.46,-.72,.36],[.32,-.82,.46],[.21,-.7,.52]]},
-      {kind:"jewel",bare:true,at:[0,-.46,.55],size:[.045,.06,.03],tint:gust.storm}
-    ],
-    limbs:wearing(casing({upper:[gust.skin,gust.skinLit],arm:[gust.hide,gust.hideLit],cuff:gust.bronzeLit,hand:[gust.skinDeep,gust.skin],thigh:[gust.hide,gust.hideLit],shin:[gust.fur,gust.furLit],boot:[gust.hide,gust.hideLit]},1.06),{
-      upperarm:[{kind:"tube",sides:7,steps:1,radii:[.165,.165],tint:gust.bronze,points:[[.09,0,0],[.135,0,0]]}],
-      lowerarm:[{kind:"plate",out:[0,.8,.5],rise:.05,bevel:.3,tint:gust.bronze,edge:gust.bronzeLit,points:[[.0,.1,.1],[.02,.12,-.06],[.19,.15,-.06],[.21,.13,.12]]}],
-      lowerleg:[{kind:"plate",out:[0,.15,1],rise:.05,bevel:.3,tint:gust.bronzeDeep,edge:gust.bronze,points:[[-.09,.06,.13],[0,.12,.13],[.09,.06,.13],[.07,-.08,.15],[0,-.14,.15],[-.07,-.08,.15]]}]
-    }),
-    weapon:[
-      {kind:"tube",flat:true,sides:6,steps:8,radii:[.05,.045,.05],tint:0x2b1d12,stripe:0x4a3320,points:[[0,-.42,0],[.015,.3,0],[0,1.12,0]]},
-      {kind:"lathe",flat:true,at:[0,-.44,0],depth:1,count:6,rows:[[-.1,0,gust.bronzeLit],[-.03,.08,gust.bronze],[.05,.05,gust.bronzeDeep]]},
-      {kind:"lathe",flat:true,at:[0,.84,0],depth:.9,count:6,rows:[[-.26,.05,gust.bronzeDeep],[-.22,.095,gust.bronze],[-.16,.1,gust.iron],[.16,.1,gust.iron],[.22,.095,gust.bronze],[.27,.05,gust.bronzeDeep]]},
-      // One huge bearded bit, and a bent spike behind it.
-      blade([[.2,.42,.46,.5,.004],[.34,.3,.46,.66,.03],[.56,.16,.4,.78,.055],[.78,.04,.34,.83,.07],[.96,.04,.34,.82,.065],[1.14,.2,.42,.77,.045],[1.34,.42,.52,.66,.02],[1.44,.52,.54,.56,.003]],{tint:gust.iron,other:gust.ironLit,edge:gust.worn,ground:.2}),
-      blade([[.66,-.04,-.06,-.08,.02],[.76,-.04,-.16,-.3,.05],[.84,-.04,-.24,-.46,.055],[.92,-.04,-.2,-.62,.03],[.96,-.04,-.1,-.3,.01]],{tint:gust.bronze,edge:gust.bronzeLit}),
-      ...[1,-1].flatMap(d=>[{kind:"plate",flat:true,out:[0,0,d],rise:.02,bevel:.3,tint:gust.bronze,edge:gust.bronzeLit,points:[[.1,.74,d*.085],[.3,.7,d*.075],[.42,.84,d*.07],[.3,.98,d*.07],[.1,.94,d*.085]]},
-        {kind:"jewel",bare:true,at:[.24,.84,d*.1],size:[.055,.075,.03],tint:gust.storm},{kind:"jewel",bare:true,at:[0,.84,d*.1],size:[.045,.07,.025],tint:gust.stormLit}])
-    ]
-  },
-
-  // سيفار, the Golden Knight: a tall closed helm with a gold bar over the face, a sun halo behind it, ivory and aged gold plate.
+  // سيفار, the golden sovereign: a stern bearded face under a tall open war crown, a broken sun behind him, black steel and
+  // midnight cloth edged in old gold, and a king's greatsword.
   g3:{
-    foe:true,headRatio:.76,glow:.014,wear:.32,metal:[.42,.38],fury:.17,flare:[0xff9a10,1.15],bare:/_(Head|Helmet|Cape)$/,
-    dyes:{Body:0x5c4d33,Arm:0x5a4c36,Leg:0x4a3d2a},
-    gaze:[{kind:"facets",pair:true,list:[[gilt.amber,[.1,.41,.855],[.5,.52,.66],[.5,.45,.66],[.1,.35,.86]]]},{kind:"facets",pair:true,list:[[gilt.amberLit,[.14,.405,.86],[.42,.482,.71],[.42,.455,.71],[.14,.375,.86]]]}],
+    foe:true,headRatio:.7,glow:.012,wear:.3,metal:[.44,.34],fury:.17,flare:[0xff9410,1.2],bare:/_(Head|Helmet|Cape)$/,
+    dyes:{Body:0x1a1d2b,Arm:0x20222e,Leg:0x171922},
+    gaze:glare(0xffa51f,0xfff0c4),
     head:[
-      // Halo: a heavy ring behind the helm, with worn rays.
-      {kind:"tube",flat:true,sides:5,steps:24,radii:[.078,.078],tint:gilt.gold,stripe:gilt.goldLit,out:[0,0,1],points:Array.from({length:13},(_,i)=>[1.06*Math.sin(i*tau/12),.62+1.06*Math.cos(i*tau/12),-.42])},
-      ...Array.from({length:12},(_,i)=>{const a=i*tau/12,s=Math.sin(a),c=Math.cos(a),len=i%3?.17:.36,p=(r,u)=>[r*s+u*c,.62+r*c-u*s,-.42];return {kind:"plate",flat:true,both:true,out:[0,0,1],rise:.035,bevel:.3,tint:gilt.gold,edge:i%3?gilt.goldDeep:gilt.goldLit,points:[p(1.08,-.075),p(1.1+len*.35,-.05),p(1.1+len,0),p(1.1+len*.35,.05),p(1.08,.075)]}}),
-      // Helm: a round ivory bowl, a gold brow and a long pointed face guard split by the bar.
-      {kind:"shell",flat:true,n:12,lining:gilt.void,edge:gilt.gold,rows:[[-.2,.58,-.05,1,gilt.ivoryDeep],[.05,.66,-.03,1,gilt.ivory],[.36,.7,-.01,1,gilt.ivory],[.58,.71,0,1,gilt.ivoryLit]]},
-      {kind:"shell",flat:true,n:12,rows:[[.55,.72,0,0,gilt.goldDeep],[.64,.75,0,0,gilt.gold],[.72,.72,0,0,gilt.goldLit],[.92,.64,-.01,0,gilt.ivory],[1.1,.47,-.03,0,gilt.ivoryLit],[1.24,.24,-.05,0,gilt.ivory],[1.3,0,-.05,0,gilt.ivory]]},
-      {kind:"facets",flat:true,pair:true,list:[
-        [gilt.void,[0,.58,.7],[.62,.66,.42],[.62,.34,.42],[0,.28,.74]],
-        [gilt.goldLit,[0,.46,.96],[.62,.56,.6],[.68,.76,.44],[0,.7,.9]],[gilt.goldDeep,[0,.46,.96],[.62,.56,.6],[.6,.56,.42],[0,.46,.72]],
-        [gilt.ivoryLit,[.07,.33,.91],[.56,.42,.63],[.48,.12,.63],[.1,.06,.93]],[gilt.ivory,[.56,.42,.63],[.7,.5,.3],[.64,.02,.28],[.48,.12,.63]],
-        [gilt.ivory,[.1,.06,.93],[.48,.12,.63],[.36,-.2,.6],[.06,-.36,.86]],[gilt.ivoryDeep,[.48,.12,.63],[.64,.02,.28],[.5,-.24,.3],[.36,-.2,.6]],
-        [gilt.goldLit,[.07,.345,.92],[.56,.435,.64],[.56,.395,.645],[.07,.295,.93]],[gilt.goldDeep,[.36,-.2,.6],[.5,-.24,.3],[0,-.3,.3],[0,-.38,.86],[.06,-.36,.86]]]},
-      ...[0,1,2,3].map(i=>({kind:"facets",flat:true,pair:true,list:[[gilt.void,[.17+i*.07,.17,.892-i*.06],[.2+i*.07,.17,.868-i*.06],[.17+i*.055,-.1+i*.02,.825-i*.055],[.145+i*.055,-.1+i*.02,.845-i*.055]]]})),
-      {kind:"plate",flat:true,out:[0,0,1],rise:.06,bevel:.3,tint:gilt.gold,edge:gilt.goldLit,points:[[-.1,.76,.88],[0,.86,.86],[.1,.76,.88],[.07,.4,.965],[.085,0,.945],[0,-.4,.87],[-.085,0,.945],[-.07,.4,.965]]},
-      // A single upright fin over the bowl.
-      {kind:"plate",flat:true,both:true,out:[1,0,0],rise:.055,bevel:.25,tint:gilt.gold,edge:gilt.goldLit,points:[[0,.78,.84],[0,1.12,.74],[0,1.46,.34],[0,1.52,-.12],[0,1.3,-.52],[0,.9,-.72],[0,1.0,0]]},
-      // Small swept guards at the temples.
-      {kind:"plate",flat:true,pair:true,both:true,out:[1,.1,.15],rise:.04,bevel:.3,tint:gilt.gold,edge:gilt.goldLit,points:[[.72,.5,.24],[.75,.74,.22],[.84,1.02,-.16],[.76,.74,-.2],[.72,.52,-.12]]},
-      {kind:"shell",flat:true,n:10,lining:gilt.void,edge:gilt.gold,rows:[[-.3,.76,-.07,1.2,gilt.gold],[-.25,.75,-.07,1.2,gilt.goldDeep],[0,.67,-.04,1.15,gilt.ivoryDeep]]}
+      visage({lit:gilt.skinLit,mid:gilt.skin,deep:gilt.skinDeep,brow:gilt.skin,dark:gilt.void}),
+      // Heavy black brows.
+      {kind:"plate",flat:true,pair:true,out:[.35,.5,1],rise:.05,bevel:.3,tint:gilt.hair,edge:gilt.hairLit,points:[[.04,.51,.95],[.06,.59,.94],[.38,.72,.8],[.64,.83,.49],[.36,.63,.84]]},
+      // Under the crown, midnight cloth falls to the nape with a gold hem.
+      {kind:"shell",flat:true,n:12,lining:gilt.void,edge:gilt.gold,rows:[[-.36,.8,-.12,1.35,gilt.gold],[-.29,.78,-.12,1.35,gilt.gold],[.1,.7,-.06,1.28,gilt.cloth],[.5,.71,-.03,1.22,gilt.clothLit],[.86,.7,-.02,1.0,gilt.cloth]]},
+      // The beard: a long squared fall, bound in gold, and short locks along the jaw.
+      {kind:"tube",flat:true,sides:6,steps:5,flat:.5,out:[0,0,1],radii:[.36,.35,.27,.07],tint:gilt.hair,stripe:gilt.hairLit,points:[[0,-.13,.62],[0,-.3,.73],[0,-.52,.76],[0,-.78,.73]]},
+      {kind:"lathe",flat:true,at:[0,-.5,.755],depth:.56,count:8,rows:[[-.05,.24,gilt.goldDeep],[-.035,.31,gilt.goldLit],[.035,.33,gilt.gold],[.05,.27,gilt.goldDeep]]},
+      ...[[.38,-.06,.56,.44,-.32,.52,.12],[.54,.08,.34,.6,-.22,.3,.11]].map(([x,y,z,u,v,w,s],i)=>({kind:"strand",flat:true,pair:true,from:[x,y,z],bend:[(x+u)/2,(y+v)/2,Math.max(z,w)+.06],to:[u,v,w],w:s,t:.06,tint:i%2?gilt.hairLit:gilt.hair,tip:gilt.hairLit,root:1,steps:3})),
+      {kind:"plate",flat:true,pair:true,out:[.2,0,1],rise:.03,bevel:.3,tint:gilt.hair,edge:gilt.hairLit,points:[[0,.13,.87],[.16,.1,.82],[.3,-.06,.7],[.16,.05,.83],[0,.07,.88]]},
+      // One bound lock before each ear.
+      {kind:"tube",flat:true,pair:true,sides:5,steps:6,radii:[.1,.115,.11,.1,.05],tint:gilt.hair,stripe:gilt.gold,points:[[.66,.6,.26],[.76,.2,.3],[.78,-.22,.34],[.72,-.62,.38]]},
+      // The crown: a dark drum that widens upward, ribbed and rimmed with gold leaves.
+      {kind:"lathe",flat:true,at:[0,.88,0],depth:1.03,count:12,rows:[[-.1,.68,gilt.goldDeep],[-.08,.77,gilt.goldLit],[.05,.77,gilt.gold],[.08,.72,gilt.goldDeep]]},
+      {kind:"shell",flat:true,n:12,rows:[[.94,.71,0,0,gilt.iron],[1.14,.75,0,0,gilt.iron],[1.34,.83,0,0,gilt.ironLit],[1.41,.86,0,0,gilt.goldLit]]},
+      // The cloth cap inside it, for the camera above.
+      {kind:"shell",flat:true,n:10,rows:[[1.06,.73,0,0,gilt.clothDeep],[1.24,.5,0,0,gilt.clothLit],[1.33,.14,0,0,gilt.cloth],[1.38,0,0,0,gilt.gold]]},
+      ...Array.from({length:12},(_,i)=>{const a=i*tau/12,s=Math.sin(a),c=Math.cos(a),h=i===0?.62:i%2?.24:.4,p=(u,y,r)=>[r*s+u*c,y,r*1.03*c-u*s];return {kind:"plate",flat:true,both:true,out:[s,.1,c],rise:.04,bevel:.28,tint:i%2?gilt.goldDeep:gilt.gold,edge:gilt.goldLit,points:[p(-.07,1.0,.75),p(-.13,1.38,.88),p(0,1.4+h,.96+h*.12),p(.13,1.38,.88),p(.07,1.0,.75)]}}),
+      {kind:"star",flat:true,at:[0,1.1,.86],r:.23,thick:.07,points:8,waist:.52,tints:[gilt.goldLit,gilt.gold],core:gilt.amber},
     ],
     chest:[
-      // Long cape, umber, with one gold hem.
-      {kind:"flap",flat:true,thick:.03,tint:gilt.cloth,other:gilt.clothLit,edge:gilt.goldDeep,pipe:.02,cols:[[[.56,-.8,-.36],[.42,.22,-.24]],[[.38,-.92,-.5],[.28,.26,-.34]],[[.2,-.86,-.52],[.14,.28,-.38]],[[0,-.95,-.57],[0,.29,-.39]],[[-.2,-.86,-.52],[-.14,.28,-.38]],[[-.38,-.92,-.5],[-.28,.26,-.34]],[[-.56,-.8,-.36],[-.42,.22,-.24]]]},
-      {kind:"lathe",flat:true,at:[0,0,-.01],depth:.95,count:10,rows:[[.08,.42,gilt.goldDeep],[.12,.47,gilt.goldLit],[.17,.46,gilt.gold],[.28,.4,gilt.ivory],[.37,.42,gilt.goldLit],[.36,.33,gilt.goldDeep]]},
-      {kind:"plate",flat:true,pair:true,out:[.4,.12,1],rise:.11,bevel:.2,tint:gilt.ivoryLit,edge:gilt.gold,points:[[.012,.17,.43],[.3,.19,.36],[.47,.03,.24],[.38,-.18,.33],[.012,-.26,.48]]},
-      {kind:"panel",flat:true,r:.46,rLow:.45,thick:.05,tint:gilt.gold,edge:gilt.goldDeep,cols:[[-1.2,-.3,-.16],[-.6,-.33,-.18],[0,-.4,-.24],[.6,-.33,-.18],[1.2,-.3,-.16]]},
-      // A sun on the breast.
-      {kind:"star",flat:true,at:[0,.0,.555],r:.17,thick:.05,points:8,waist:.5,tints:[gilt.goldLit,gilt.gold],core:gilt.amber},
-      // Pauldrons: three gold-lipped ivory lames, and a tall flange beside the neck.
-      ...[[-.1,.34,.0,gilt.ivoryDeep],[.03,.37,.02,gilt.ivory]].map(([y,r,x,t])=>({kind:"lathe",flat:true,pair:true,at:[.56+x,y,0],depth:1.1,count:8,rows:[[-.06,r-.06,gilt.goldDeep],[-.05,r,gilt.goldLit],[-.01,r+.005,gilt.gold],[.01,r-.03,t],[.1,r-.07,t]]})),
-      {kind:"lathe",flat:true,pair:true,at:[.55,.19,0],depth:1.12,count:8,rows:[[-.06,.32,gilt.goldDeep],[-.05,.38,gilt.goldLit],[0,.38,gilt.gold],[.02,.345,gilt.ivory],[.12,.29,gilt.ivoryLit],[.21,.16,gilt.ivoryLit],[.25,0,gilt.gold]]},
-      {kind:"plate",flat:true,pair:true,both:true,out:[1,.3,0],rise:.045,bevel:.25,tint:gilt.gold,edge:gilt.goldLit,points:[[.4,.36,.3],[.46,.56,.24],[.5,.66,0],[.46,.54,-.26],[.4,.34,-.32]]},
-      // Belt, tabard and tassets.
-      {kind:"lathe",flat:true,at:[0,-.44,.005],depth:.92,count:12,rows:[[-.08,.41,gilt.goldDeep],[-.07,.48,gilt.gold],[-.03,.47,gilt.iron],[.05,.47,gilt.iron],[.08,.46,gilt.goldLit],[.1,.4,gilt.goldDeep]]},
-      {kind:"flap",flat:true,thick:.025,tint:gilt.clothLit,other:gilt.cloth,edge:gilt.gold,pipe:.016,cols:[[[-.15,-.8,.52],[-.13,-.46,.43]],[[0,-.92,.56],[0,-.46,.46]],[[.15,-.8,.52],[.13,-.46,.43]]]},
-      {kind:"plate",flat:true,pair:true,out:[.6,.15,.8],rise:.06,bevel:.2,tint:gilt.ivory,edge:gilt.gold,points:[[.15,-.47,.47],[.43,-.45,.28],[.52,-.62,.3],[.42,-.78,.42],[.2,-.7,.5]]},
-      {kind:"plate",flat:true,pair:true,out:[.95,.15,-.35],rise:.055,bevel:.2,tint:gilt.ivoryDeep,edge:gilt.gold,points:[[.47,-.45,.22],[.45,-.46,-.24],[.5,-.68,-.28],[.58,-.76,-.04],[.57,-.62,.2]]},
-      {kind:"plate",flat:true,out:[0,.1,1],rise:.05,bevel:.3,tint:gilt.gold,edge:gilt.goldLit,points:[[-.11,-.38,.47],[.11,-.38,.47],[.12,-.47,.47],[0,-.57,.5],[-.12,-.47,.47]]},
-      {kind:"jewel",bare:true,at:[0,-.45,.535],size:[.04,.05,.03],tint:gilt.amber}
+      // The sun stands behind his shoulders: a ring broken at the foot, long and short blades of light.
+      {kind:"tube",flat:true,sides:4,steps:16,radii:[.03,.11,.125,.125,.11,.03],tint:gilt.gold,stripe:gilt.goldLit,out:[0,0,1],points:Array.from({length:11},(_,i)=>{const a=-2.2+i*.44;return [.9*Math.sin(a),.84+.9*Math.cos(a),-.5]})},
+      ...Array.from({length:13},(_,i)=>{const a=-1.92+i*.32,s=Math.sin(a),c=Math.cos(a),len=i===6?.74:i%2?.24:.5,w=i%2?.1:.14,p=(r,u)=>[r*s+u*c,.84+r*c-u*s,-.5];return {kind:"plate",flat:true,both:true,out:[0,0,1],rise:.05,bevel:.35,tint:i%2?gilt.goldDeep:gilt.gold,edge:i%2?gilt.gold:gilt.goldLit,points:[p(.92,-w),p(.98+len*.45,-w*.62),p(.98+len,0),p(.98+len*.45,w*.62),p(.92,w)]}}),
+      // The mantle: midnight cloth in deep folds, thrown wide, with a gold hem.
+      {kind:"flap",flat:true,thick:.035,tint:gilt.cloth,other:gilt.clothLit,edge:gilt.gold,pipe:.026,cols:[[.98,-.88,.12],[.86,-.98,-.3],[.62,-.94,-.44],[.44,-1.04,-.7],[.2,-.98,-.6],[0,-1.06,-.8],[-.2,-.98,-.6],[-.44,-1.04,-.7],[-.62,-.94,-.44],[-.86,-.98,-.3],[-.98,-.88,.12]].map(([x,y,z],i)=>{const a=(5-i)/5;return [[x,y,z],[.6*Math.sin(a*1.75),.27-.05*Math.abs(a),-.4*Math.cos(a*1.75)]]})},
+      // Black scale over the body, every row lipped in gold.
+      {kind:"lathe",flat:true,at:[0,0,0],depth:.92,count:12,rows:[[-.44,.44,gilt.ironDeep],[-.32,.47,gilt.iron],[-.3,.455,gilt.goldDeep],[-.18,.485,gilt.ironLit],[-.16,.465,gilt.goldDeep],[-.02,.49,gilt.iron],[.12,.45,gilt.ironLit],[.24,.34,gilt.iron]]},
+      // A broad collar in bands of gold and midnight.
+      {kind:"lathe",flat:true,at:[0,0,.02],depth:.98,count:14,rows:[[-.06,.5,gilt.goldDeep],[-.04,.56,gilt.goldLit],[.02,.54,gilt.gold],[.09,.49,gilt.clothLit],[.13,.465,gilt.goldLit],[.2,.4,gilt.clothLit],[.24,.37,gilt.gold],[.29,.3,gilt.goldDeep]]},
+      // Shoulders: black plates, and three gold leaves on each that rise like rays.
+      {kind:"lathe",flat:true,pair:true,at:[.58,-.02,0],depth:1.12,count:8,rows:[[-.13,.27,gilt.ironDeep],[-.12,.34,gilt.gold],[-.08,.335,gilt.iron],[.06,.3,gilt.ironLit]]},
+      {kind:"lathe",flat:true,pair:true,at:[.56,.15,0],depth:1.14,count:8,rows:[[-.07,.33,gilt.goldDeep],[-.06,.39,gilt.goldLit],[-.01,.38,gilt.iron],[.1,.32,gilt.ironLit],[.19,.18,gilt.iron],[.22,0,gilt.gold]]},
+      ...[[.15,.5,.1,.12],[.7,.6,0,.14],[1.22,.44,-.1,.12]].map(([a,h,z,w])=>{const s=Math.sin(a),c=Math.cos(a),p=(r,u)=>[.62+r*s+u*c,.2+r*c-u*s,z];return {kind:"plate",flat:true,pair:true,both:true,out:[.25,.15,1],rise:.05,bevel:.3,tint:gilt.gold,edge:gilt.goldLit,points:[p(.08,-w*.6),p(.24,-w),p(.18+h,0),p(.24,w),p(.08,w*.6)]}}),
+      // A split robe of the same cloth, a gold-hemmed panel in front and black tassets over the hips.
+      drape({n:10,open:.32,top:[-.4,.44],low:[-.84,.6],rag:.06,tint:gilt.clothDeep,other:gilt.cloth}),
+      {kind:"flap",flat:true,thick:.025,tint:gilt.clothLit,other:gilt.cloth,edge:gilt.goldLit,pipe:.022,cols:[[[-.16,-.78,.56],[-.14,-.44,.45]],[[0,-.92,.6],[0,-.44,.48]],[[.16,-.78,.56],[.14,-.44,.45]]]},
+      ...[-.64,-.76].map(y=>({kind:"plate",flat:true,out:[0,.1,1],rise:.014,thick:.004,bevel:.4,tint:gilt.goldLit,edge:gilt.gold,points:[[-.06,y,.56-.2*(y+.66)],[0,y+.05,.57-.2*(y+.66)],[.06,y,.56-.2*(y+.66)],[0,y-.05,.6-.2*(y+.66)]]})),
+      {kind:"plate",flat:true,pair:true,out:[.6,.15,.8],rise:.06,bevel:.18,tint:gilt.iron,edge:gilt.gold,points:[[.2,-.45,.47],[.46,-.43,.28],[.58,-.62,.32],[.45,-.76,.44],[.25,-.67,.53]]},
+      {kind:"lathe",flat:true,at:[0,-.42,.005],depth:.93,count:12,rows:[[-.08,.44,gilt.goldDeep],[-.07,.51,gilt.goldLit],[-.03,.495,gilt.ironDeep],[.04,.495,gilt.iron],[.07,.5,gilt.gold],[.09,.43,gilt.goldDeep]]},
+      {kind:"plate",flat:true,out:[0,0,1],rise:.06,bevel:.3,tint:gilt.gold,edge:gilt.goldLit,points:[[-.14,-.4,.47],[0,-.31,.48],[.14,-.4,.47],[.1,-.52,.48],[0,-.58,.49],[-.1,-.52,.48]]},
+      {kind:"jewel",bare:true,at:[0,-.44,.55],size:[.05,.065,.03],tint:gilt.amber}
     ],
-    limbs:wearing(casing({upper:[gilt.ivory,gilt.gold],arm:[gilt.ivory,gilt.ivoryDeep],cuff:gilt.goldLit,hand:[gilt.gold,gilt.goldDeep],thigh:[gilt.ivoryDeep,gilt.ivory],shin:[gilt.ivory,gilt.gold],boot:[gilt.gold,gilt.ivoryDeep]}),{
-      lowerarm:[{kind:"jewel",at:[0,.02,-.03],size:[.14,.13,.13],tint:gilt.gold},{kind:"plate",both:true,out:[0,.4,-1],rise:.03,bevel:.3,tint:gilt.gold,edge:gilt.goldLit,points:[[-.02,.08,-.1],[-.1,.14,-.28],[.1,.14,-.12]]}],
-      lowerleg:[{kind:"plate",out:[0,.15,1],rise:.06,bevel:.25,tint:gilt.gold,edge:gilt.goldLit,points:[[-.1,.07,.13],[0,.15,.13],[.1,.07,.13],[.085,-.06,.15],[0,-.15,.15],[-.085,-.06,.15]]}]
+    limbs:wearing(casing({upper:[gilt.iron,gilt.ironDeep],arm:[gilt.iron,gilt.ironLit],cuff:gilt.goldLit,hand:[gilt.iron,gilt.ironLit],thigh:[gilt.ironDeep,gilt.iron],shin:[gilt.iron,gilt.ironDeep],boot:[gilt.iron,gilt.gold]}),{
+      upperarm:[{kind:"tube",sides:7,steps:1,radii:[.16,.16],tint:gilt.gold,points:[[.17,0,0],[.21,0,0]]}],
+      lowerarm:[{kind:"plate",out:[0,.8,.5],rise:.05,bevel:.3,tint:gilt.gold,edge:gilt.goldLit,points:[[-.03,.1,.03],[.06,.12,-.07],[.2,.15,-.05],[.2,.13,.11],[.06,.11,.11]]}],
+      lowerleg:[{kind:"plate",out:[0,.15,1],rise:.06,bevel:.28,tint:gilt.gold,edge:gilt.goldLit,points:[[-.09,.07,.13],[0,.19,.13],[.09,.07,.13],[.07,-.08,.15],[0,-.16,.15],[-.07,-.08,.15]]}]
     }),
     weapon:[
-      {kind:"tube",flat:true,sides:6,steps:5,radii:[.045,.05,.045],tint:gilt.cloth,stripe:gilt.iron,points:[[0,-.26,0],[0,-.05,0],[0,.16,0]]},
-      {kind:"star",flat:true,at:[0,-.33,0],r:.11,thick:.07,points:8,waist:.7,tints:[gilt.goldLit,gilt.gold],core:gilt.amber},
-      // A guard with drooping arms, and a broad blade with a gold spine.
-      {kind:"tube",flat:true,pair:true,sides:5,steps:4,radii:[.075,.06,.05,.075,.02],tint:gilt.gold,stripe:gilt.goldLit,points:[[0,.2,0],[.17,.22,0],[.29,.17,0],[.36,.07,0]]},
-      blade([[.18,-.12,0,.12,.045],[.3,-.135,0,.135,.05],[.44,-.11,0,.11,.048],[1.2,-.125,0,.125,.04],[1.36,-.1,0,.1,.03],[1.56,-.004,0,.004,.003]],{tint:gilt.steel,other:gilt.ivory,edge:gilt.steelLit,ground:.3}),
-      ...[1,-1].map(d=>({kind:"plate",flat:true,out:[0,0,d],rise:.02,bevel:.3,tint:gilt.goldLit,edge:gilt.gold,points:[[-.05,.2,d*.045],[.05,.2,d*.045],[.035,.8,d*.042],[0,1.0,d*.04],[-.035,.8,d*.042]]})),
-      ...[1,-1].map(d=>({kind:"jewel",bare:true,at:[0,.21,d*.09],size:[.05,.065,.03],tint:gilt.amber}))
-    ]
-  },
-
-  // صقيع, the Frost Lord: a pale stern face, a crown of living ice, ice-grown shoulders and a jagged glacier blade.
-  g4:{
-    foe:true,headRatio:.76,glow:.03,wear:.24,metal:[.34,.14],fury:.17,flare:[0x1c8cff,1.2],bare:/_(Head|Jaw|Eyes|Helmet|Cloak)$/,
-    dyes:{Body:0x3a566c,Arm:0x3e5a70,Leg:0x2c4356},
-    gaze:glare(0x3aa8ff,0xe6fbff),
-    head:[
-      visage({lit:hoar.skinLit,mid:hoar.skin,deep:hoar.skinDeep,brow:hoar.plateDeep,dark:hoar.void}),
-      {kind:"shell",flat:true,n:12,lining:hoar.void,edge:hoar.plateDeep,rows:[[-.26,.64,-.08,1.05,hoar.slate],[.05,.7,-.05,1.1,hoar.slateLit],[.4,.71,-.03,1.12,hoar.slate],[.75,.7,-.02,1.0,hoar.slateLit],[.96,.6,-.02,0,hoar.slate],[1.1,.36,-.03,0,hoar.slateLit],[1.14,0,-.03,0,hoar.slate]]},
-      // Cheek guards, frozen to the jaw.
-      {kind:"plate",flat:true,pair:true,both:true,out:[1,0,.5],rise:.04,bevel:.25,tint:hoar.plate,edge:hoar.plateLit,points:[[.7,.62,.28],[.62,.52,.5],[.54,.12,.55],[.42,-.24,.5],[.6,-.1,.2],[.72,.3,.12]]},
-      // The crown: a slate band and uneven spears of ice.
-      {kind:"lathe",flat:true,at:[0,.86,0],depth:1.03,count:12,rows:[[-.08,.7,hoar.slate],[-.06,.78,hoar.plateLit],[.05,.78,hoar.plate],[.09,.7,hoar.slate]]},
-      ...[[0,.92,.15],[.44,.58,.12],[.86,.78,.13],[1.32,.46,.11],[1.8,.66,.13],[2.3,.42,.12],[2.8,.6,.13]].flatMap(([a,h,w],i)=>(a?[1,-1]:[1]).map(d=>{
-        const b=a*d,s=Math.sin(b),c=Math.cos(b),H=h*(d<0?.86:1),lean=.16+.12*(i%2),top=[(.74+lean)*s,.9+H,.76*c+lean*c];
-        return {kind:"tube",flat:true,sides:5,steps:3,radii:[w,w*.95,w*.5,0],tint:0,shades:[hoar.iceDeep,hoar.ice,hoar.iceLit],points:[[.72*s,.84,.74*c],[(.74+lean*.4)*s,.9+H*.42,(.76+lean*.4)*c],top]};
-      })),
-      {kind:"plate",flat:true,out:[0,.1,1],rise:.06,bevel:.35,tint:hoar.iceLit,edge:hoar.ice,points:[[0,.7,.88],[.11,.86,.82],[0,1.04,.8],[-.11,.86,.82]]},
-      // Beard of icicles, the longest at the chin.
-      ...[[0,-.1,.86,.62,.12],[.17,-.1,.78,.46,.1],[.33,-.1,.62,.36,.09],[.46,-.04,.46,.28,.08]].flatMap(([x,y,z,l,w])=>(x?[1,-1]:[1]).map(d=>({kind:"tube",flat:true,sides:4,steps:2,radii:[w,w*.75,0],tint:0,shades:[hoar.plateLit,hoar.ice,hoar.iceLit],points:[[x*d,y,z],[x*d*1.03,y-l*.45,z+.03],[x*d*1.02,y-l,z-.02]]})))
-    ],
-    chest:[
-      {kind:"flap",flat:true,thick:.03,tint:hoar.cloth,other:hoar.clothLit,cols:[[[.56,-.7,-.34],[.42,.22,-.24]],[[.4,-.93,-.48],[.28,.26,-.34]],[[.2,-.78,-.52],[.14,.28,-.38]],[[.02,-.96,-.56],[0,.29,-.39]],[[-.2,-.8,-.52],[-.14,.28,-.38]],[[-.38,-.94,-.48],[-.28,.26,-.34]],[[-.56,-.72,-.34],[-.42,.22,-.24]]]},
-      // Icicles along the hem.
-      ...[[.4,-.86,-.49],[.02,-.88,-.57],[-.38,-.87,-.49]].map(p=>({kind:"jewel",flat:true,at:p,size:[.05,.13,.05],tint:hoar.ice})),
-      {kind:"lathe",flat:true,at:[0,0,-.01],depth:.95,count:10,rows:[[.08,.42,hoar.slate],[.12,.48,hoar.plateLit],[.17,.47,hoar.plate],[.29,.41,hoar.slateLit],[.38,.44,hoar.plateLit],[.36,.33,hoar.slate]]},
-      {kind:"plate",flat:true,pair:true,out:[.42,.12,1],rise:.12,bevel:.22,tint:hoar.plate,edge:hoar.plateLit,points:[[.02,.17,.43],[.3,.19,.36],[.48,.03,.24],[.4,-.2,.33],[.02,-.32,.46]]},
-      {kind:"panel",flat:true,r:.45,rLow:.44,thick:.05,tint:hoar.slateLit,edge:hoar.plateDeep,cols:[[-1.2,-.34,-.16],[-.6,-.36,-.18],[0,-.4,-.24],[.6,-.36,-.18],[1.2,-.34,-.16]]},
-      // A split down the breast, blue light deep inside, and cracks running from it.
-      {kind:"plate",flat:true,out:[0,0,1],rise:.05,bevel:.4,tint:hoar.iceLit,edge:hoar.iceDeep,points:[[0,.12,.47],[.055,.0,.51],[.03,-.16,.52],[0,-.34,.49],[-.04,-.18,.52],[-.05,.02,.51]]},
-      ...[[.08,.02,.545,.26,.09,.46],[-.08,-.1,.55,-.27,-.03,.47],[.07,-.17,.54,.22,-.22,.47]].map(([x,y,z,u,v,w])=>({kind:"facets",flat:true,list:[[hoar.iceDeep,[x,y+.02,z],[(x+u)/2,(y+v)/2+.035,(z+w)/2+.035],[u,v,w],[(x+u)/2,(y+v)/2-.005,(z+w)/2+.035],[x,y-.02,z]]]})),
-      // Shoulders: a pale plate, and a cluster of ice grown through it.
-      {kind:"lathe",flat:true,pair:true,at:[.56,.02,0],depth:1.1,count:7,rows:[[-.14,.28,hoar.slate],[-.13,.35,hoar.plateLit],[-.08,.355,hoar.plateDeep],[.06,.33,hoar.slateLit]]},
-      {kind:"lathe",flat:true,pair:true,at:[.56,.18,0],depth:1.12,count:7,rows:[[-.08,.32,hoar.slate],[-.07,.4,hoar.plateLit],[-.01,.4,hoar.plate],[.11,.34,hoar.plate],[.21,.2,hoar.plateLit],[.25,0,hoar.plateLit]]},
-      ...[[.6,.3,.06,.8,.92,.1,.13],[.72,.26,-.1,1.04,.68,-.18,.11],[.72,.24,.16,1.0,.54,.28,.095],[.5,.32,-.14,.58,.72,-.32,.1]].map(([a,b,c,d,e,f,w],i)=>({kind:"tube",flat:true,pair:true,sides:5,steps:3,radii:[w,w*.9,w*.5,0],tint:0,shades:i%2?[hoar.iceDeep,hoar.ice,hoar.iceLit]:[hoar.ice,hoar.iceLit,hoar.iceLit],points:[[a,b,c],[(a+d)/2,(b+e)/2,(c+f)/2],[d,e,f]]})),
-      {kind:"lathe",flat:true,at:[0,-.44,.005],depth:.92,count:12,rows:[[-.09,.41,hoar.slate],[-.08,.48,hoar.plate],[-.04,.47,hoar.slate],[.06,.47,hoar.slateLit],[.09,.45,hoar.plateLit],[.11,.4,hoar.slate]]},
-      {kind:"plate",flat:true,out:[0,.1,1],rise:.06,bevel:.3,tint:hoar.ice,edge:hoar.plateLit,points:[[-.12,-.37,.47],[.12,-.37,.47],[.13,-.47,.47],[0,-.62,.5],[-.13,-.47,.47]]},
-      {kind:"plate",flat:true,pair:true,out:[.6,.15,.8],rise:.06,bevel:.2,tint:hoar.plate,edge:hoar.plateLit,points:[[.13,-.47,.47],[.43,-.45,.28],[.53,-.62,.3],[.4,-.86,.43],[.19,-.68,.5]]},
-      {kind:"plate",flat:true,pair:true,out:[.95,.15,-.35],rise:.055,bevel:.2,tint:hoar.plateDeep,edge:hoar.plate,points:[[.47,-.45,.22],[.45,-.46,-.24],[.5,-.7,-.28],[.59,-.82,-.04],[.57,-.62,.2]]},
-      {kind:"flap",flat:true,thick:.025,tint:hoar.cloth,other:hoar.clothLit,cols:[[[-.12,-.8,.5],[-.11,-.46,.43]],[[.0,-.92,.53],[0,-.46,.45]],[[.12,-.76,.5],[.11,-.46,.43]]]}
-    ],
-    limbs:wearing(casing({upper:[hoar.slateLit,hoar.plateDeep],arm:[hoar.plate,hoar.plateDeep],cuff:hoar.plateLit,hand:[hoar.slateLit,hoar.plateDeep],thigh:[hoar.slate,hoar.plateDeep],shin:[hoar.plate,hoar.slateLit],boot:[hoar.plateDeep,hoar.plate]}),{
-      lowerarm:[{kind:"jewel",at:[0,.02,-.03],size:[.14,.13,.13],tint:hoar.plate},...[[.04,-.1],[.15,-.02]].map(([x,z])=>({kind:"tube",sides:4,steps:1,radii:[.055,0],tint:hoar.iceLit,points:[[x,.09,z-.04],[x-.09,.2,z-.24]]}))],
-      lowerleg:[{kind:"plate",out:[0,.15,1],rise:.06,bevel:.25,tint:hoar.plate,edge:hoar.plateLit,points:[[-.1,.07,.13],[0,.18,.13],[.1,.07,.13],[.085,-.06,.15],[0,-.16,.15],[-.085,-.06,.15]]}]
-    }),
-    weapon:[
-      {kind:"tube",flat:true,sides:6,steps:5,radii:[.05,.045,.05],tint:hoar.slate,stripe:hoar.slateLit,points:[[0,-.28,0],[0,-.05,0],[0,.16,0]]},
-      {kind:"jewel",flat:true,at:[0,-.34,0],size:[.08,.13,.08],tint:hoar.ice},
-      {kind:"tube",flat:true,sides:5,steps:4,radii:[.0,.07,.085,.07,0],tint:hoar.plateDeep,stripe:hoar.plate,points:[[-.36,.32,0],[-.17,.19,0],[0,.17,0],[.17,.19,0],[.36,.32,0]]},
-      // One slab of glacier: broken teeth along the back, a clean edge in front.
-      blade([[.18,-.1,.0,.12,.06],[.36,-.15,.0,.17,.075],[.52,-.24,.01,.19,.075],[.54,-.13,.01,.19,.07],[.74,-.25,.02,.21,.07],[.76,-.13,.02,.21,.065],[1.0,-.23,.03,.21,.055],[1.02,-.1,.03,.21,.05],[1.26,-.1,.05,.18,.035],[1.56,.07,.08,.1,.004]],{tint:hoar.iceDeep,other:hoar.ice,edge:hoar.iceLit,ground:.3})
+      {kind:"tube",flat:true,sides:6,steps:7,radii:[.05,.045,.052],tint:gilt.ironDeep,stripe:gilt.goldDeep,points:[[0,-.24,0],[0,-.05,0],[0,.16,0]]},
+      {kind:"star",flat:true,at:[0,-.27,0],r:.11,thick:.07,points:8,waist:.66,tints:[gilt.goldLit,gilt.gold],core:gilt.amber},
+      // The guard: a rising sun between two wings that sweep up along the blade.
+      ...[[.2,.22,.42,.36,.5,.62,.075],[.14,.12,.4,.12,.56,.3,.06]].map(([a,b,c,d,e,f,r])=>({kind:"tube",flat:true,pair:true,sides:5,steps:4,flat:.7,out:[0,0,1],radii:[r,r*1.1,r*.8,0],tint:gilt.gold,stripe:gilt.goldLit,points:[[0,.2,0],[a,b,0],[c,d,0],[e,f,0]]})),
+      // A black heart inside broad golden edges, widest near the point.
+      blade([[.2,-.13,0,.13,.06],[.42,-.17,0,.17,.06],[.62,-.135,0,.135,.055],[1.1,-.17,0,.17,.052],[1.52,-.235,0,.235,.045],[1.68,-.2,0,.2,.036],[2.04,-.004,0,.004,.003]],{tint:gilt.gold,other:gilt.goldDeep,edge:gilt.goldLit,ground:.4}),
+      ...[1,-1].flatMap(d=>[
+        {kind:"plate",flat:true,out:[0,0,d],rise:.02,bevel:.25,tint:gilt.ironDeep,edge:gilt.ironLit,points:[[-.05,.3,d*.055],[.05,.3,d*.055],[.05,1.1,d*.05],[.075,1.44,d*.042],[0,1.66,d*.04],[-.075,1.44,d*.042],[-.05,1.1,d*.05]]},
+        {kind:"star",flat:true,at:[0,.2,d*.06],r:.19,thick:.05,points:8,waist:.6,tints:[gilt.goldLit,gilt.gold],core:gilt.amber},
+        ...[.66,1.0,1.34].map((y,i)=>({kind:"jewel",bare:true,at:[0,y,d*.07],size:[.024+.009*i,.085,.014],tint:gilt.amber}))])
     ]
   },
 
