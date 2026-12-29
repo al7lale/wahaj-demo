@@ -36,7 +36,7 @@ import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
 import { potionBelt } from "./belt.js";
 import { tuningDefaults, setupTuning, secondKey, qualityGovernor, renderRatio, smoothEdges } from "./tuning.js";
-import { clearIdentitySpares, costumeBerth, crownTop, dressGuardian, enemyMark, equipInsignia, harness, hasIdentity, identityCape, identityDye, identityFrame, identityPose, identityWear, releaseShapes, trimWeapon, undressGuardian, undressIdentity } from "./insignia.js";
+import { clearIdentitySpares, costumeBerth, crownTop, dressGuardian, enemyMark, equipInsignia, harness, hasIdentity, identityCape, identityDye, identityFrame, identityPose, identityWear, masterTone, releaseShapes, trimWeapon, undressGuardian, undressIdentity } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { rigFor, carvedRelief, carvedFloor, carvedKerb, ambientMotes } from "./atmosphere.js";
@@ -2441,7 +2441,7 @@ function masterLook(s, id) {
   rimLight(s);
   return ownTone(s);
 }
-// A master whose armour has a colour of its own strikes in that colour too. On every other body its crest keeps the usual one.
+// A master whose armour has a colour of its own strikes in that colour too. On every other body only the crest has it.
 function ownTone(s) {
   if (s.identity.tone) s.hue = new ie(s.identity.tone);
   return true;
@@ -4802,7 +4802,7 @@ export class Wx {
         jewel("spike",side*.56,1.39,-.3,.8,4.6,-side*.63);
       }
     }else if(id===2){
-      for(let i=-2;i<=2;i++)jewel("gem",i*.38,1.97-Math.abs(i)*.28,-.45,1.12,3.4,-i*.43);
+      for(let i=-2;i<=2;i++)jewel("gem",i*.38,1.97-Math.abs(i)*.28,-.45,1.12,3.4,-i*.43,masterTone(2));
     }else{
       jewel("ring",0,1.39,-.48,1,1);
       for(let i=-3;i<=3;i++){

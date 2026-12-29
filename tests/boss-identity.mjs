@@ -3,7 +3,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {run} from "./harness.mjs";
 import {partyAPI} from "../assets/game.js";
-import {undressGuardian} from "../assets/insignia.js";
+import {masterTone,undressGuardian} from "../assets/insignia.js";
+import {bossFace} from "../assets/guardian-book.js";
+import {hues} from "../assets/duels.js";
 import {Party} from "../assets/party.js";
 
 // A page without a 2D canvas is enough to cut the real shapes. Without a page nobody is dressed, which gives the original look.
@@ -56,6 +58,15 @@ test("a master on its own body wears its own identity, any other crest leaves th
   }
  });
 });
+
+test("the Warden's crest and book face are emerald like its armour, the other crests keep their colour",()=>onPage(()=>{
+ const signs=u=>u.root.children.filter(m=>m.isMesh&&m!==u.blob&&m!==u.marker&&m.name==="").map(m=>"#"+m.material.color.getHexString());
+ for(const id of [0,2,4,7]){
+  assert.equal(signs(boss(id,2)).filter(c=>c===masterTone(2)).length,5,"g"+id+" wears five emeralds");assert.ok(!signs(boss(id,2)).includes(hues[2]));
+  for(const m of [0,1,3])assert.ok(signs(boss(id,m)).includes(hues[m]),"g"+id+" crest m"+m);
+ }
+ const face=bossFace("m2",[]);assert.ok(face.includes(masterTone(2)));assert.ok(!face.includes(hues[2]));
+}));
 
 test("the trial's prepared master, the one that fights and its mirror double all wear the same identity",()=>onPage(()=>{
  homes.forEach((body,master)=>{

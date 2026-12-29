@@ -2258,6 +2258,8 @@ const IDENTITY={
   }
 };
 const identityOf=job=>Object.hasOwn(IDENTITY,job)?IDENTITY[job]:null;
+// The colour a master's armour has of its own, if any. Its crest on another body is cut from the same stone.
+export const masterTone=id=>identityOf("m"+id)?.tone;
 
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unitOf=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
