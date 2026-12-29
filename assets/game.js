@@ -4907,6 +4907,7 @@ export class Wx {
       this.cancelThreats(e.uid);
       e.marker.getObjectByName("boss-ring")?.material.color.set("#ff3737");
       for (const mat of e.mats) {
+        if (mat.userData.steady) continue; // eyes that keep their own light in every phase
         mat.userData.baseEm?.copy(e.accent);
         mat.userData.baseEmI = mat.userData.face ? 0 : 0.16;
       }

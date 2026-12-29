@@ -2596,7 +2596,7 @@ export function dressGuardian(unit,id,tone=null){
   chest.add(forgeOn("guild-collar",shapeFor(id,"chest",look).geometry));
   // Named as the eyes of every guardian are, so a recruit's eyes take the colour of its bond.
   const [flare,power]=spec.flare??[0xff3c08,1.15],eyes=fit("Guardian_Eyes",keepShape("gaze-"+id,()=>assemble(spec.gaze,look,.55)),new Standard({vertexColors:true,side:DoubleSide,emissive:flare,emissiveIntensity:power,roughness:1}));
-  eyes.material.userData.face=true;eyes.castShadow=false;head.add(eyes);
+  eyes.material.userData.face=eyes.material.userData.steady=true;eyes.castShadow=false;head.add(eyes);
   if(body){
     // The copy shares the live skeleton, like the contour of a hero.
     const limbs=body.clone(false),armour=forgeOn("Guardian_Limbs",keepShape("limbs-"+id,()=>limbShape(body,id)));

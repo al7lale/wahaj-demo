@@ -39,8 +39,11 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    assert.equal(s.cpu,"cpu");
    // The plain copies really carry the colours: a dark body with a share of the bond colour, and bright eyes.
    const baked=await p.evaluate(async()=>{const {bonds}=await import("/assets/shadow.js"),C=inspectRun().active().accent.constructor;
-    return inspectRun().allies.map(a=>{const bond=bonds[a.shadowSlot],want=new C(bond.body).lerp(new C(bond.accent),.09),got=[],eyes=[];
-     a.rig.traverseVisible(m=>{if(m.name==="shadow-eyes")eyes.push(m.material.color.getHex()===bond.core);if(!m.isSkinnedMesh||!m.cpuSkin)return;const c=m.cpuSkin.material.color;
+    return inspectRun().allies.map(a=>{const bond=bonds[a.shadowSlot],lit=new C(bond.accent).getHex(),want=new C(bond.body).lerp(new C(bond.accent),.09),got=[],eyes=[];
+     a.rig.traverseVisible(m=>{if(m.name==="shadow-eyes")eyes.push(m.material.color.getHex()===bond.core);
+      // A guardian with an identity of its own has rigid eyes, drawn as they are: both bond colours at full strength.
+      if(m.name==="Guardian_Eyes"&&m.isMesh&&!m.isSkinnedMesh)eyes.push(m.material.visible&&m.material.color.getHex()===bond.core&&m.material.emissive.getHex()===lit&&m.material.emissiveIntensity>=2.5);
+      if(!m.isSkinnedMesh||!m.cpuSkin)return;const c=m.cpuSkin.material.color;
       if(m.material.shadowLook)got.push(Math.max(Math.abs(c.r-want.r),Math.abs(c.g-want.g),Math.abs(c.b-want.b)));else if(/Eyes/.test(m.name))eyes.push(Math.max(c.r,c.g,c.b)>.5)});return {got,eyes}})});
    for(const {got,eyes} of baked){assert.ok(got.length>=3&&got.every(d=>d<.02),"baked body "+got);assert.ok(eyes.length&&eyes.every(Boolean),"baked eyes")}
   }else assert.ok(s.smoke,tag);
