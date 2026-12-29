@@ -686,12 +686,12 @@ const sunDisc=({y,z,r,ring,lean=.2,...more})=>[{kind:"tube",flat:true,sides:4,st
 const sol={bronze:0x6e451d,bronzeLit:0xa06a2a,bronzeDeep:0x38220f,gold:0xb87216,goldLit:0xf0a636,cloth:0x1a1f48,clothLit:0x272e64,clothDeep:0x0e112b,skin:0x2a1c18,skinLit:0x412c22,skinDeep:0x160e0e,void:0x050409,brim:0x1b2358,amber:0xff9a1e,glow:0xffbe48,amberLit:0xffe9a8};
 // Ironwing: night-blue steel with bare ground edges.
 const vane={steel:0x39434f,steelLit:0x566474,steelDeep:0x1b2129,worn:0xa3b6ca,blue:0x1c3c9c,blueLit:0x3a6cff,blueDeep:0x101f52,cloth:0x141b2c,clothLit:0x1e2940,skin:0x77706f,skinLit:0x9c9390,skinDeep:0x474246,hair:0x23262e,hairLit:0x3b414d,void:0x05070b};
-// Dune Sultan: sun-bleached cloth over dark wine, desert gold and one blood-red stone.
-const dune={sand:0x80643c,sandLit:0xaa8c58,sandDeep:0x4c371e,gold:0xb87a1e,goldLit:0xffbd54,goldDeep:0x5f3b10,wine:0x4c1018,wineLit:0x6d1a20,wineDeep:0x26080d,veil:0x1d0f0c,veilLit:0x33190f,skin:0x7a4223,skinLit:0x9d5a30,skinDeep:0x472412,void:0x0a0504,ruby:0xff3b2c};
+// Dune Sultan: dark bronze and sand gold, crimson lacquer and one blood-red stone.
+const dune={bronze:0x472c18,bronzeLit:0x6e4823,bronzeDeep:0x23150e,gold:0xc08426,goldLit:0xf0bd5a,goldDeep:0x5f3b10,red:0x7c1218,redLit:0xb01e22,redDeep:0x3e090e,sand:0x7a5a32,sandLit:0x96713f,sandDeep:0x3f2e1c,skin:0x7a4223,skinLit:0x9d5a30,skinDeep:0x472412,void:0x0a0504,steel:0x2e2624,steelLit:0x4a3c34,ground:0xe0c48a,ruby:0xff3b2c};
 // Echo Lord: violet lacquer in ripples, every edge repeated.
 const peal={deep:0x150c28,cloth:0x24143f,clothLit:0x3a2064,violet:0x3d2274,violetLit:0x5d3aa2,lilac:0xc786ff,pale:0xf0dcff,iron:0x2d2740,ironLit:0x524a70,skin:0x553884,skinLit:0x7a58b0,skinDeep:0x2f1d52,void:0x08040f};
-// Shard Warden: basalt split open by living crystal.
-const geode={rock:0x1c2830,rockLit:0x31454f,rockDeep:0x0e151a,teal:0x115666,tealLit:0x1e8fb0,cyan:0x38c6e6,cyanLit:0x8ff8ff,pale:0xd4fdff,void:0x030a0d};
+// Shard Warden: black-green plate with pale brass borders, set with living emerald.
+const verd={iron:0x1b2523,ironLit:0x32423d,ironDeep:0x0d1412,trim:0x8a7c50,trimLit:0xcdbd84,trimDeep:0x453d28,green:0x0f7a48,greenLit:0x1fb86c,greenDeep:0x0a4630,glow:0x4dffa6,pale:0xdcffe9,cloth:0x0d2a24,clothLit:0x153c33,void:0x030806};
 // Eclipse King: a body of cooled black, a crown of gold, and the burning edge of a covered sun.
 const umbra={black:0x120d16,iron:0x241c28,ironLit:0x43363f,cloth:0x1a0b12,clothLit:0x2c1018,lining:0x7a1712,ember:0xff5030,emberLit:0xffa04a,emberDeep:0x8c1e12,gold:0xb87414,goldLit:0xffb02e,goldDeep:0x5c3608,skin:0x3b2f3a,skinLit:0x5e4c5a,skinDeep:0x150e16,void:0x040205};
 const IDENTITY={
@@ -1992,63 +1992,74 @@ const IDENTITY={
   },
 
   // ---- the masters, each on the body of one guardian and in clothes of its own.
-  // سلطان الكثبان, the Dune Sultan: a great wound turban with a crown in it, a veiled dark face, the golden ring behind, a curved war glaive.
+  // سلطان الكثبان, the Dune Sultan: a crowned war helm under a crimson crest that runs like a ridge of sand, armour as broad as a gate, a great curved blade.
   m0:{
-    foe:true,regal:true,headRatio:.8,glow:.012,wear:.24,metal:[.56,.2],fury:.17,flare:[0xffa030,1.2],bare:/_(Head|Hat|Cape)$/,
-    dyes:{Body:0x35110f,Arm:0x3a1512,Leg:0x230b0a},
+    foe:true,regal:true,headRatio:.78,glow:.012,wear:.28,metal:[.44,.32],fury:.17,flare:[0xffa030,1.2],bare:/_(Head|Hat|Cape)$/,
+    dyes:{Body:0x2a1a12,Arm:0x2f1c12,Leg:0x21140d},
     gaze:[...glare(0xffc24a,0xfff3c8)],
     head:[
       visage({lit:dune.skinLit,mid:dune.skin,deep:dune.skinDeep,brow:dune.skinDeep,dark:dune.void}),
-      {kind:"plate",flat:true,pair:true,out:[.35,.5,1],rise:.05,bevel:.3,tint:0x120a09,edge:0x261512,points:[[.05,.5,.95],[.07,.58,.94],[.4,.72,.8],[.68,.86,.48],[.36,.63,.84]]},
-      // The veil over nose and jaw, weighted with gold.
-      {kind:"facets",flat:true,pair:true,list:[[dune.veilLit,[0,.3,1.04],[.36,.29,.8],[.32,-.1,.84],[0,-.06,1.02]],[dune.veil,[.36,.29,.8],[.72,.38,.36],[.62,-.12,.48],[.32,-.1,.84]],[dune.veil,[0,-.06,1.02],[.32,-.1,.84],[.24,-.5,.76],[0,-.64,.82]],[dune.veilLit,[.32,-.1,.84],[.62,-.12,.48],[.4,-.42,.5],[.24,-.5,.76]],
-        [dune.goldLit,[0,.36,1.05],[.37,.345,.81],[.37,.29,.81],[0,.3,1.05]],[dune.gold,[.37,.345,.81],[.73,.43,.36],[.73,.38,.36],[.37,.29,.81]]]},
-      ...[[0,-.62,.84],[.24,-.48,.78],[.42,-.38,.54]].map(([x,y,z])=>({kind:"plate",flat:true,pair:x>0,out:[0,0,1],rise:.025,bevel:.3,tint:dune.goldLit,edge:dune.gold,points:[[x-.05,y,z],[x,y+.06,z],[x+.05,y,z],[x,y-.1,z]]})),
-      // Cloth from the turban down the neck.
-      {kind:"shell",flat:true,n:10,lining:dune.void,edge:dune.gold,rows:[[-.5,.86,-.16,1.4,dune.sandDeep],[-.1,.78,-.1,1.32,dune.sand],[.4,.78,-.04,1.2,dune.sandDeep],[.8,.74,0,1.0,dune.sand]]},
-      // The turban: broad, wound tight, wider than the head.
-      {kind:"turban",flat:true,n:14,drop:.1,rows:[[.62,.72,dune.sandDeep],[.7,.9,dune.sandDeep],[.84,1.02,dune.sand],[1.0,1.06,dune.sandLit],[1.16,1.0,dune.wineLit],[1.3,.84,dune.wine],[1.42,.58,dune.sandDeep],[1.48,0,dune.wine]]},
-      ...[[-.92,.8,.36,-.1,1.24,.98,.92,1.02,.42],[-.5,1.36,.62,.3,1.24,.9,1.02,.86,.1]].map(([a,b,c,d,e,f,g,h,i],k)=>({kind:"tube",flat:true,sides:5,steps:6,flat:.6,radii:[.07,.13,.14,.12,.06],tint:k?dune.wineLit:dune.sandLit,stripe:k?dune.wine:dune.sand,points:[[a,b,c],[(a+d)/2-.08,(b+e)/2+.03,(c+f)/2+.16],[d,e,f],[(d+g)/2+.06,(e+h)/2+.03,(f+i)/2+.12],[g,h,i]]})),
-      // The crown in it: a gold band, five tall blades in front, and the stone.
-      {kind:"lathe",flat:true,at:[0,1.3,0],depth:1.03,count:12,rows:[[-.03,.82,dune.goldDeep],[0,.92,dune.goldLit],[.07,.86,dune.gold],[.1,.7,dune.goldDeep]]},
-      ...[-2,-1,0,1,2].map(i=>quill({at:[.74*Math.sin(i*.5),1.3,.76*Math.cos(i*.5)],a:i*.2,len:i===0?1.2:i%2?.9:.68,w:i===0?.16:.13,sweep:-.05,rise:.05,tint:i%2?dune.gold:dune.goldLit,edge:dune.goldLit})),
-      {kind:"plate",flat:true,out:[0,0,1],rise:.05,bevel:.3,tint:dune.goldDeep,edge:dune.goldLit,points:[[-.2,1.13,.98],[0,1.38,.96],[.2,1.13,.98],[0,.86,1.0]]},
-      {kind:"jewel",bare:true,at:[0,1.13,1.04],size:[.1,.15,.07],tint:dune.ruby}
+      // The guard over nose and mouth: dark ribbed bronze, drawn down to a point.
+      {kind:"facets",flat:true,pair:true,list:[
+        [dune.bronzeLit,[0,.3,1.06],[.16,.29,.98],[.13,-.36,.9],[0,-.5,.94]],[dune.bronzeDeep,[.16,.29,.98],[.4,.27,.82],[.34,-.24,.78],[.13,-.36,.9]],
+        [dune.bronze,[.4,.27,.82],[.72,.4,.42],[.62,-.1,.44],[.34,-.24,.78]],
+        [dune.goldLit,[0,.37,1.07],[.4,.33,.83],[.4,.26,.83],[0,.29,1.07]],[dune.gold,[.4,.33,.83],[.74,.46,.42],[.74,.39,.42],[.4,.26,.83]]]},
+      // The helm: neck and cheeks open in front, a heavy brow, a ridged bowl.
+      {kind:"shell",flat:true,n:12,lining:dune.void,edge:dune.goldLit,rows:[[-.34,.86,-.14,1.25,dune.gold],[-.27,.84,-.13,1.22,dune.bronzeDeep],[.1,.78,-.06,1.1,dune.bronze],[.5,.79,-.02,1.02,dune.bronzeDeep],[.84,.78,0,.95,dune.bronze]]},
+      {kind:"plate",flat:true,pair:true,out:[.4,.35,1],rise:.08,bevel:.26,tint:dune.bronze,edge:dune.goldLit,points:[[0,.53,1.04],[0,.86,1.0],[.44,.98,.82],[.82,1.02,.36],[.78,.84,.44],[.4,.67,.88]]},
+      {kind:"shell",flat:true,n:12,rows:[[.82,.8,0,0,dune.bronzeDeep],[1.02,.79,0,0,dune.redDeep],[1.22,.64,-.02,0,dune.bronzeDeep],[1.36,.36,-.04,0,dune.redDeep],[1.42,0,-.04,0,dune.gold]]},
+      // The crown is forged onto it: a gold rim, and broad blades that open outward.
+      {kind:"lathe",flat:true,at:[0,.98,0],depth:1.03,count:14,rows:[[-.06,.78,dune.goldDeep],[-.03,.88,dune.goldLit],[.05,.87,dune.gold],[.08,.78,dune.goldDeep]]},
+      ...[[.62,.5,.2],[1.2,.62,.21],[1.8,.44,.18]].map(([a,h,w])=>{const s=Math.sin(a),c=Math.cos(a),p=(u,v,r)=>[r*s+u*c,1.0+v,r*1.03*c-u*s];return {kind:"plate",flat:true,pair:true,both:true,out:[s,-.3,c],rise:.05,bevel:.26,tint:dune.gold,edge:dune.goldLit,points:[p(-w*.7,0,.84),p(-w,h*.4,.96),p(w*.3,h,1.24),p(w,h*.4,.96),p(w*.7,0,.84)]}}),
+      {kind:"plate",flat:true,out:[0,-.1,1],rise:.08,bevel:.24,tint:dune.gold,edge:dune.goldLit,points:[[-.22,.86,1.0],[-.32,1.2,1.0],[0,1.78,1.1],[.32,1.2,1.0],[.22,.86,1.0],[0,.66,1.06]]},
+      {kind:"jewel",bare:true,at:[0,1.17,1.1],size:[.13,.22,.08],tint:dune.ruby},
+      // The crest: three ridges of crimson blades, swept back as wind sweeps a dune, the outer two turned to show their faces.
+      ...[[0,0,0,[.95,1.2,1.34,1.22,.95,.65],dune.redLit,dune.red],[.2,.5,.75,[.74,.98,1.08,.94,.7],dune.red,dune.redLit]].flatMap(([x,lean,turn,tall,tint,edge])=>tall.map((h,i)=>{
+        const t=mix(.95,2.75,i/(tall.length-1)),d=t+.42,by=.88+.46*Math.sin(t),bz=.68*Math.cos(t)-.03,p=(r,u)=>[x+lean*r-u*Math.sin(turn),by+r*Math.sin(d)+u*Math.cos(d),bz+r*Math.cos(d)-u*Math.sin(d)*Math.cos(turn)];
+        return {kind:"plate",flat:true,pair:!!x,both:true,out:[Math.cos(turn),0,Math.sin(turn)],rise:.08,bevel:.16,tint,edge,points:[p(-.06,.22),p(h*.5,.27),p(h,-.14),p(h*.6,-.2),p(-.06,-.22)]}})),
+      // It falls down his back as one long tail, bound twice in gold.
+      {kind:"tube",flat:true,sides:6,steps:7,radii:[.12,.2,.22,.2,.15,0],tint:dune.red,stripe:dune.redLit,points:[[0,1.0,-.72],[0,.6,-1.0],[0,.0,-1.12],[0,-.7,-1.22],[0,-1.3,-1.36]]},
+      ...[[.52,-1.02],[-.34,-1.17]].map(([y,z])=>({kind:"lathe",flat:true,at:[0,y,z],depth:1,count:6,rows:[[-.09,.19,dune.goldDeep],[-.05,.27,dune.goldLit],[.05,.27,dune.gold],[.09,.19,dune.goldDeep]]}))
     ],
     chest:[
-      // The ring of the dunes, whole, with a pointed bead at each quarter.
-      hoop({at:[0,.86,-.62],r:1.16,w:.075,steps:22,tint:dune.gold,stripe:dune.goldLit}),
-      hoop({at:[0,.86,-.62],r:.98,w:.028,steps:18,tint:dune.goldDeep,stripe:dune.gold}),
-      ...[-2,-1,0,1,2].map(i=>({kind:"plate",flat:true,both:true,out:[0,0,1],rise:.07,bevel:.3,tint:i%2?dune.ruby:dune.gold,edge:dune.goldLit,points:[[-.13,0],[0,.2],[.13,0],[0,-.2]].map(([u,v])=>{const a=i*.79,s=Math.sin(a),c=Math.cos(a);return [(1.16+v)*s+u*c,.86+(1.16+v)*c-u*s,-.62]})})),
-      // A heavy wine mantle that sweeps the ground, bordered in gold.
-      {kind:"flap",flat:true,thick:.035,tint:dune.wine,other:dune.wineLit,edge:dune.goldLit,pipe:.03,cols:[[1.1,-.86,.02],[.94,-1.0,-.4],[.66,-.94,-.56],[.44,-1.05,-.84],[.2,-.98,-.72],[0,-1.06,-.94],[-.2,-.98,-.72],[-.44,-1.05,-.84],[-.66,-.94,-.56],[-.94,-1.0,-.4],[-1.1,-.86,.02]].map(([x,y,z],i)=>{const a=(5-i)/5;return [[x,y,z],[.66*Math.sin(a*1.7),.26-.04*Math.abs(a),-.44*Math.cos(a*1.7)]]})},
-      // A long coat of sand cloth over wine, a broad wound sash.
-      drape({n:14,open:.34,top:[-.3,.46],low:[-.98,.72],rag:.03,tint:dune.sandDeep,other:dune.sand,edge:dune.gold}),
-      {kind:"flap",flat:true,thick:.025,tint:dune.wineLit,other:dune.wine,edge:dune.goldLit,pipe:.02,cols:[[[-.18,-.9,.62],[-.14,-.4,.46]],[[0,-.98,.65],[0,-.4,.49]],[[.18,-.9,.62],[.14,-.4,.46]]]},
-      {kind:"lathe",flat:true,at:[0,0,0],depth:.92,count:12,rows:[[-.44,.45,dune.wineDeep],[-.2,.48,dune.wine],[.05,.48,dune.wineLit],[.2,.38,dune.wine]]},
-      {kind:"plate",flat:true,pair:true,both:true,out:[.4,.2,1],rise:.05,bevel:.16,tint:dune.sand,edge:dune.goldLit,points:[[.02,-.3,.5],[.1,.14,.46],[.4,.24,.3],[.46,-.02,.3],[.26,-.32,.42]]},
-      {kind:"lathe",flat:true,at:[0,-.4,0],depth:.93,count:12,rows:[[-.14,.47,dune.wineDeep],[-.12,.55,dune.wineLit],[-.05,.52,dune.wine],[-.03,.56,dune.wineLit],[.06,.52,dune.gold],[.1,.46,dune.goldDeep]]},
-      {kind:"plate",flat:true,out:[0,0,1],rise:.07,bevel:.3,tint:dune.gold,edge:dune.goldLit,points:[[-.18,-.42,.52],[0,-.26,.53],[.18,-.42,.52],[0,-.62,.54]]},
-      {kind:"jewel",bare:true,at:[0,-.43,.61],size:[.06,.08,.035],tint:dune.ruby},
-      // Shoulders like the crest of a dune: a gold-lipped shell that runs out and turns up to a point.
-      {kind:"lathe",flat:true,pair:true,at:[.56,.08,0],depth:1.15,count:8,rows:[[-.16,.32,dune.wineDeep],[-.14,.41,dune.goldLit],[-.08,.4,dune.gold],[-.05,.37,dune.wine],[.1,.3,dune.wineLit],[.2,.15,dune.wine],[.23,0,dune.gold]]},
-      {kind:"tube",flat:true,pair:true,sides:5,steps:6,flat:2.1,out:[0,0,1],radii:[.16,.15,.11,.06,0],tint:dune.gold,stripe:dune.goldLit,points:[[.52,.2,0],[.86,.18,0],[1.12,.34,0],[1.2,.66,0]]},
-      {kind:"tube",flat:true,pair:true,sides:5,steps:5,flat:1.8,out:[0,0,1],radii:[.13,.12,.07,0],tint:dune.wineLit,stripe:dune.wine,points:[[.55,.02,0],[.88,-.04,0],[1.12,.06,0],[1.26,.28,0]]},
-      // The chain of office.
-      ...[-2,-1,0,1,2].map(i=>({kind:"plate",flat:true,out:[i*.2,.2,1],rise:.035,bevel:.35,tint:i?dune.gold:dune.ruby,edge:dune.goldLit,points:[[-.075,0],[0,.075],[.075,0],[0,-.095]].map(([u,v])=>[i*.155+u,-.12+Math.abs(i)*.1+v,.57-Math.abs(i)*.05])}))
+      // A sand-worn mantle, crimson inside, its hem torn by the road.
+      {kind:"flap",flat:true,thick:.035,tint:dune.sandLit,other:dune.sand,edge:dune.gold,pipe:.02,cols:[[1.3,-.66,.0],[1.14,-1.0,-.36],[.84,-.78,-.52],[.56,-1.06,-.78],[.3,-.84,-.72],[.06,-1.08,-.94],[-.2,-.86,-.74],[-.46,-1.06,-.82],[-.78,-.76,-.56],[-1.1,-1.02,-.38],[-1.3,-.7,.0]].map(([x,y,z],i)=>{const a=(5-i)/5;return [[x,y,z],[.8*Math.sin(a*1.6),.3-.04*Math.abs(a),-.46*Math.cos(a*1.6)]]})},
+      {kind:"flap",flat:true,thick:.01,pair:true,tint:dune.red,other:dune.redDeep,cols:[[[.5,-.86,-.6],[.42,.1,-.3]],[[.8,-.72,-.42],[.58,.12,-.22]],[[1.22,-.68,.0],[.74,.14,-.04]]]},
+      // The mantle lies in a heavy roll around the neck.
+      {kind:"tube",flat:true,sides:6,steps:12,radii:[.1,.16,.18,.16,.1],tint:dune.sand,stripe:dune.sandLit,points:[[-.56,.2,.26],[-.62,.3,-.14],[-.34,.36,-.46],[0,.38,-.54],[.34,.36,-.46],[.62,.3,-.14],[.56,.2,.26]]},
+      // Lames over the body, a great breastplate with the crown on it.
+      {kind:"lathe",flat:true,at:[0,0,0],depth:.92,count:12,rows:[[-.44,.45,dune.bronzeDeep],[-.33,.49,dune.bronze],[-.31,.47,dune.gold],[-.2,.51,dune.bronze],[-.18,.49,dune.gold],[.04,.52,dune.bronzeLit],[.2,.42,dune.bronze],[.3,.36,dune.gold]]},
+      {kind:"plate",flat:true,pair:true,out:[.42,.12,1],rise:.12,bevel:.15,tint:dune.bronze,edge:dune.goldLit,points:[[.012,.2,.46],[.34,.24,.38],[.56,.06,.24],[.44,-.2,.34],[.012,-.3,.52]]},
+      {kind:"plate",flat:true,out:[0,.1,1],rise:.05,bevel:.24,tint:dune.red,edge:dune.goldLit,points:[[-.2,.1,.58],[0,.16,.58],[.2,.1,.58],[.15,-.13,.6],[0,-.26,.6],[-.15,-.13,.6]]},
+      {kind:"plate",flat:true,out:[0,.1,1],rise:.03,thick:.01,bevel:.3,tint:dune.goldLit,edge:dune.gold,points:[[-.1,-.1,.635],[-.13,.06,.63],[0,.1,.64],[.13,.06,.63],[.1,-.1,.635]]},
+      {kind:"jewel",bare:true,at:[0,-.02,.67],size:[.045,.07,.03],tint:dune.ruby},
+      // Shoulders in three broad steps, each lipped in gold, the top one turned up like the lee of a dune.
+      ...[[.76,-.16,.46,dune.bronzeDeep],[.8,.05,.54,dune.bronze]].map(([x,y,r,tint])=>({kind:"lathe",flat:true,pair:true,at:[x,y,0],depth:1.12,count:8,rows:[[-.12,r*.78,dune.goldDeep],[-.11,r,dune.goldLit],[-.05,r*.97,tint],[.08,r*.8,dune.bronzeLit]]})),
+      {kind:"lathe",flat:true,pair:true,at:[.78,.27,0],depth:1.12,count:9,rows:[[-.1,.5,dune.goldDeep],[-.09,.62,dune.goldLit],[-.02,.6,dune.gold],[0,.56,dune.redDeep],[.06,.54,dune.redLit],[.08,.5,dune.goldLit],[.1,.47,dune.bronzeDeep],[.19,.33,dune.bronzeDeep],[.26,.15,dune.gold],[.29,0,dune.goldLit]]},
+      ...[[.5,-.27,.17],[.78,0,.21],[.5,.27,.17]].map(([h,z,w])=>({kind:"plate",flat:true,pair:true,both:true,out:[-1,.4,0],rise:.06,bevel:.24,tint:dune.gold,edge:dune.goldLit,points:[[1.2,.16,z*1.1+w*.8],[1.4,.32,z*1.25+w],[1.42+h*.22,.28+h,z*1.4],[1.4,.32,z*1.25-w],[1.2,.16,z*1.1-w*.8]]})),
+      // War skirt: short plates over a torn sand cloth, so the legs show.
+      drape({n:12,open:.5,top:[-.4,.44],low:[-.78,.62],rag:.14,tint:dune.sandDeep,other:dune.sand}),
+      ...[[.62,.36],[1.2,.4],[1.8,.36]].map(([a,h])=>{const s=Math.sin(a),c=Math.cos(a),p=(u,y,r)=>[r*s+u*c,y,r*.94*c-u*s];return {kind:"plate",flat:true,pair:true,out:[s,.15,c],rise:.07,bevel:.18,tint:dune.bronze,edge:dune.goldLit,points:[p(-.17,-.42,.5),p(.17,-.42,.5),p(.21,-.62,.6),p(0,-.46-h,.68),p(-.21,-.62,.6)]}}),
+      {kind:"flap",flat:true,thick:.025,tint:dune.red,other:dune.redDeep,edge:dune.goldLit,pipe:.022,cols:[[[-.17,-.76,.57],[-.14,-.44,.47]],[[0,-.92,.61],[0,-.44,.5]],[[.17,-.76,.57],[.14,-.44,.47]]]},
+      {kind:"lathe",flat:true,at:[0,-.42,.005],depth:.93,count:12,rows:[[-.09,.45,dune.goldDeep],[-.07,.54,dune.goldLit],[-.03,.52,dune.redDeep],[.05,.52,dune.redDeep],[.08,.5,dune.gold]]},
+      {kind:"plate",flat:true,out:[0,0,1],rise:.08,bevel:.28,tint:dune.gold,edge:dune.goldLit,points:[[-.19,-.36,.52],[0,-.3,.54],[.19,-.36,.52],[.14,-.52,.54],[0,-.6,.55],[-.14,-.52,.54]]},
+      {kind:"jewel",bare:true,at:[0,-.44,.64],size:[.06,.08,.035],tint:dune.ruby}
     ],
-    limbs:wearing(casing({upper:[dune.wine,dune.wineDeep],arm:[dune.wineDeep,dune.wine],cuff:dune.goldLit,hand:[dune.skinDeep,dune.skin],thigh:[dune.wineDeep,dune.wine],shin:[dune.sandDeep,dune.wineDeep],boot:[dune.goldDeep,dune.gold]}),{
-      lowerarm:[{kind:"tube",sides:8,steps:2,flat:1.3,radii:[.13,.2,.25],tint:dune.sandDeep,stripe:dune.sand,points:[[-.02,-.02,0],[.1,-.03,0],[.22,-.06,0]]},{kind:"plate",out:[0,.8,.5],rise:.05,bevel:.3,tint:dune.gold,edge:dune.goldLit,points:[[0,.13,.03],[.1,.17,-.1],[.24,.2,.02],[.1,.17,.14]]}]
+    limbs:wearing(casing({upper:[dune.bronze,dune.bronzeDeep],arm:[dune.bronze,dune.bronzeLit],cuff:dune.goldLit,hand:[dune.bronzeDeep,dune.bronze],thigh:[dune.redDeep,dune.red],shin:[dune.bronze,dune.bronzeLit],boot:[dune.bronzeDeep,dune.gold]},1.14),{
+      lowerarm:[{kind:"plate",out:[0,.8,.5],rise:.06,bevel:.26,tint:dune.red,edge:dune.goldLit,points:[[-.04,.13,.03],[.08,.17,-.12],[.25,.2,.02],[.08,.16,.15]]}],
+      lowerleg:[{kind:"plate",out:[0,.15,1],rise:.07,bevel:.26,tint:dune.gold,edge:dune.goldLit,points:[[-.11,.07,.15],[0,.2,.15],[.11,.07,.15],[.09,-.08,.17],[0,-.18,.18],[-.09,-.08,.17]]}]
     }),
     weapon:[
-      {kind:"tube",flat:true,sides:6,steps:8,radii:[.045,.045],tint:dune.wineDeep,stripe:0x3c1a12,points:[[0,-.85,0],[0,0,0],[0,.8,0]]},
-      {kind:"lathe",flat:true,at:[0,-.9,0],depth:1,count:5,rows:[[-.18,0,dune.goldLit],[0,.075,dune.gold],[.1,.045,dune.goldDeep]]},
-      ...[-.2,.24].map(y=>({kind:"lathe",flat:true,at:[0,y,0],depth:1,count:6,rows:[[-.05,.05,dune.goldDeep],[-.02,.085,dune.goldLit],[.02,.085,dune.gold],[.05,.05,dune.goldDeep]]})),
-      {kind:"lathe",flat:true,at:[0,.76,0],depth:.8,count:6,rows:[[-.14,.05,dune.goldDeep],[-.08,.13,dune.goldLit],[.04,.14,dune.gold],[.12,.08,dune.goldDeep]]},
-      // One broad curved blade, dark inside a ground edge, and a gold spur behind it.
-      blade([[.84,-.08,0,.1,.05],[1.0,-.06,.04,.24,.05],[1.24,-.03,.09,.34,.045],[1.48,-.06,.06,.32,.036],[1.7,-.17,-.06,.16,.026],[1.92,-.4,-.36,-.3,.003]],{tint:0x3a2f2c,other:0x4c3e38,edge:0xd2b98c,ground:.26}),
-      {kind:"tube",flat:true,sides:5,steps:4,flat:.6,out:[0,0,1],radii:[.07,.07,.045,0],tint:dune.gold,stripe:dune.goldLit,points:[[-.04,.86,0],[-.22,.9,0],[-.32,1.04,0],[-.3,1.24,0]]},
-      ...[1,-1].map(d=>({kind:"jewel",bare:true,at:[0,.76,d*.12],size:[.075,.09,.04],tint:dune.ruby}))
+      {kind:"tube",flat:true,sides:6,steps:8,radii:[.05,.045,.055],tint:dune.redDeep,stripe:dune.goldDeep,points:[[0,-.42,0],[0,-.1,0],[0,.2,0]]},
+      {kind:"plate",flat:true,both:true,out:[0,0,1],rise:.06,bevel:.3,tint:dune.gold,edge:dune.goldLit,points:[[-.08,-.4,0],[.08,-.4,0],[.12,-.52,0],[0,-.64,0],[-.12,-.52,0]]},
+      // The guard: a crown laid on its side.
+      ...[1.3,2.0].map((a,i)=>quill({at:[.05*Math.sin(a),.24,0],a,len:i?.32:.46,w:.09,wide:.3,pair:true,rise:.06,tint:dune.gold,edge:dune.goldLit})),
+      // One great curved blade, widest beyond the middle, dark inside a bright ground edge.
+      blade([[.24,-.12,0,.12,.07],[.56,-.13,.02,.2,.065],[.95,-.13,.06,.34,.06],[1.35,-.16,.08,.46,.052],[1.68,-.26,.02,.46,.044],[1.98,-.46,-.14,.26,.032],[2.26,-.86,-.84,-.8,.003]],{tint:dune.steelLit,other:dune.steel,edge:dune.ground,ground:.24}),
+      ...[1,-1].map(d=>({kind:"plate",flat:true,out:[0,0,d],rise:.02,bevel:.3,tint:dune.red,edge:dune.goldLit,points:[[-.04,.34,d*.07],[.07,.34,d*.07],[.16,.95,d*.062],[.2,1.45,d*.054],[.02,1.72,d*.048],[.0,1.3,d*.056],[-.02,.8,d*.064]]})),
+      // Teeth along its back.
+      ...[[.7,-.12],[1.0,-.12],[1.32,-.15]].map(([y,x])=>({kind:"plate",flat:true,both:true,out:[0,0,1],rise:.04,bevel:.3,tint:dune.gold,edge:dune.goldLit,points:[[x+.03,y-.12,0],[x-.17,y+.12,0],[x+.03,y+.1,0]]})),
+      ...[1,-1].map(d=>({kind:"jewel",bare:true,at:[0,.25,d*.09],size:[.07,.09,.04],tint:dune.ruby}))
     ]
   },
 
@@ -2106,57 +2117,76 @@ const IDENTITY={
     ]
   },
 
-  // حارس الشظية, the Shard Warden: a face cut from living crystal, five great shards behind it, a body of split basalt, a crystal maul.
+  // حارس الشظية, the Shard Warden: a peaked closed helm, a tall shield on each shoulder, one great emerald in his breast, a glaive with a blade at either end.
   m2:{
-    foe:true,regal:true,headRatio:.78,glow:.02,wear:.3,metal:[.34,.22],fury:.17,flare:[0x5cf0ff,1.25],bare:/_(Skull|Jaw|Eyes|Hat)$/,
-    dyes:{Body:0x16232a,Arm:0x1a2a32,Leg:0x111b21},
-    gaze:[...glare(0xaef8ff,0xffffff)],
+    foe:true,regal:true,headRatio:.74,glow:.014,wear:.26,metal:[.38,.36],fury:.17,flare:[0x35f59a,1.25],tone:"#35e893",bare:/_(Skull|Jaw|Eyes|Hat)$/,
+    dyes:{Body:0x121b19,Arm:0x16211e,Leg:0x0f1715},
+    gaze:[...glare(0xa8ffd2,0xffffff)],
+    // The shard he guards. It burns with the eyes.
+    core:[{kind:"jewel",at:[0,-.07,.6],size:[.15,.31,.13],tint:verd.green},{kind:"jewel",at:[0,-.02,.69],size:[.06,.15,.06],tint:verd.glow}],
     head:[
-      visage({lit:geode.cyan,mid:geode.tealLit,deep:geode.teal,brow:geode.tealLit,dark:geode.void}),
-      // The wedge from brow to chin, and the cut planes around it.
-      {kind:"plate",flat:true,out:[0,0,1],rise:.1,bevel:.4,tint:geode.cyanLit,edge:geode.cyan,points:[[0,.78,.93],[.09,.5,.98],[.13,.2,1.0],[0,-.42,.92],[-.13,.2,1.0],[-.09,.5,.98]]},
-      {kind:"plate",flat:true,pair:true,out:[.7,-.1,1],rise:.06,bevel:.3,tint:geode.teal,edge:geode.tealLit,points:[[.3,.26,.8],[.66,.38,.5],[.72,.0,.34],[.42,-.34,.5],[.16,-.16,.82]]},
-      // The brow: three great facets that climb to a point.
+      // The helm: a face of dark planes that meet in a keel, void behind the slits.
       {kind:"facets",flat:true,pair:true,list:[
-        [geode.pale,[0,.74,.96],[.3,.98,.74],[0,1.55,.42]],[geode.cyan,[0,.74,.96],[.36,.68,.86],[.3,.98,.74]],
-        [geode.tealLit,[.36,.68,.86],[.76,.9,.4],[.3,.98,.74]],[geode.cyan,[.3,.98,.74],[.76,.9,.4],[.5,1.3,.1],[0,1.55,.42]],
-        [geode.teal,[.76,.9,.4],[.8,.6,-.1],[.5,1.3,.1]],[geode.teal,[0,1.55,.42],[.5,1.3,.1],[0,1.4,-.4]],[geode.rockLit,[.5,1.3,.1],[.8,.6,-.1],[.5,.8,-.66],[0,1.4,-.4]]]},
-      // Basalt around the back of the head.
-      {kind:"shell",flat:true,n:9,lining:geode.void,edge:geode.rockLit,rows:[[-.4,.66,-.1,1.2,geode.rockDeep],[0,.82,-.06,1.15,geode.rock],[.5,.88,-.04,1.0,geode.rockLit],[.9,.74,-.08,1.1,geode.rock],[1.2,.36,-.2,1.2,geode.rockDeep]]},
-      // Crystal ears swept back.
-      spar([.7,.5,.1],[1.12,.98,-.2],.13,geode.tealLit,geode.cyan,{pair:true}),
-      spar([.72,.2,.0],[1.1,.16,-.24],.1,geode.teal,geode.tealLit,{pair:true})
+        [verd.void,[0,.64,.7],[.66,.72,.4],[.64,.28,.4],[0,.24,.72]],
+        [verd.ironLit,[0,.44,1.0],[.66,.73,.56],[.76,.92,.4],[0,.74,.98]],
+        [verd.iron,[0,.74,.98],[.76,.92,.4],[.5,1.3,.26],[0,1.62,.34]],
+        [verd.ironDeep,[.76,.92,.4],[.8,.86,-.2],[.5,1.3,.26]],
+        [verd.iron,[.5,1.3,.26],[.8,.86,-.2],[.4,1.1,-.6],[0,1.62,.34]],
+        [verd.ironLit,[.4,1.1,-.6],[0,1.24,-.62],[0,1.62,.34]],
+        [verd.ironDeep,[0,.44,1.0],[.66,.73,.56],[.62,.68,.42],[0,.46,.76]],
+        [verd.ironLit,[.05,.32,.98],[.58,.37,.64],[.46,-.06,.66],[.05,-.2,.98]],
+        [verd.iron,[.58,.37,.64],[.78,.56,.3],[.7,-.04,.28],[.46,-.06,.66]],
+        [verd.iron,[.05,-.2,.98],[.46,-.06,.66],[.3,-.34,.6],[0,-.56,.84]],
+        [verd.ironDeep,[.46,-.06,.66],[.7,-.04,.28],[.44,-.34,.3],[.3,-.34,.6]],
+        [verd.trimLit,[.05,.33,.985],[.59,.385,.65],[.59,.33,.65],[.05,.27,.985]]]},
+      {kind:"shell",flat:true,n:12,lining:verd.void,edge:verd.trim,rows:[[-.38,.8,-.14,1.3,verd.trim],[-.31,.78,-.13,1.3,verd.ironDeep],[.1,.78,-.06,1.2,verd.iron],[.55,.82,-.03,1.12,verd.ironLit],[.92,.8,-.04,1.12,verd.iron],[1.16,.56,-.12,1.25,verd.ironDeep]]},
+      // The keel from chin to brow, and the emerald above it.
+      {kind:"plate",flat:true,out:[0,0,1],rise:.09,bevel:.34,tint:verd.trim,edge:verd.trimLit,points:[[0,.8,1.02],[.08,.5,1.04],[.1,.2,1.04],[0,-.54,.92],[-.1,.2,1.04],[-.08,.5,1.04]]},
+      {kind:"plate",flat:true,pair:true,out:[.45,.5,1],rise:.05,bevel:.3,tint:verd.trim,edge:verd.trimLit,points:[[0,.7,1.03],[.0,.84,1.0],[.5,1.0,.66],[.84,1.08,.26],[.8,.94,.4],[.46,.86,.76]]},
+      {kind:"plate",flat:true,out:[0,.35,1],rise:.05,bevel:.24,tint:verd.trimDeep,edge:verd.trimLit,points:[[0,.8,1.02],[.24,1.2,.76],[0,2.02,.44],[-.24,1.2,.76]]},
+      {kind:"plate",flat:true,bare:true,out:[0,.35,1],rise:.1,bevel:.45,tint:verd.greenLit,edge:verd.green,points:[[0,.93,1.0],[.15,1.22,.8],[0,1.8,.56],[-.15,1.22,.8]]},
+      // A ridge over the crown to the nape.
+      {kind:"tube",flat:true,sides:4,steps:5,radii:[.05,.06,.06,.04],tint:verd.trim,stripe:verd.trimLit,points:[[0,1.62,.32],[0,1.42,-.3],[0,1.14,-.7],[0,.5,-.92],[0,-.2,-.96]]},
+      // Two fins on each side, laid back.
+      ...[[[.8,.62,.24],[.9,1.02,.06],[1.12,1.72,-.5],[.92,.98,-.36],[.8,.6,-.16]],[[.78,.3,.2],[.9,.56,-.02],[1.12,.98,-.62],[.9,.42,-.4],[.78,.12,-.1]]].map((points,i)=>({kind:"plate",flat:true,pair:true,both:true,out:[1,.1,.25],rise:.05,bevel:.24,tint:i?verd.iron:verd.ironLit,edge:verd.trimLit,points}))
     ],
     chest:[
-      // The fan of five, each a whole crystal, with small ones at their feet.
-      ...[-2,-1,0,1,2].map(i=>{const a=i*.47,s=Math.sin(a),c=Math.cos(a),h=[2.34,1.96,1.62][Math.abs(i)];return spar([.42*s,.42+.3*c,-.56],[h*s,.3+h*c,-.72],.25-.02*Math.abs(i),i%2?geode.teal:geode.tealLit,i%2?geode.tealLit:geode.cyan)}),
-      ...[-1.5,-.5,.5,1.5].map(i=>{const a=i*.47,s=Math.sin(a),c=Math.cos(a);return spar([.42*s,.4+.3*c,-.6],[1.42*s,.3+1.42*c,-.68],.13,geode.teal,geode.tealLit)}),
-      // Basalt torso, cracked open over a heart of crystal.
-      {kind:"lathe",flat:true,at:[0,0,0],depth:.94,count:9,rows:[[-.46,.44,geode.rockDeep],[-.22,.5,geode.rock],[.04,.52,geode.rockLit],[.22,.4,geode.rock],[.34,.36,geode.rockDeep]]},
-      {kind:"plate",flat:true,pair:true,out:[.45,.12,1],rise:.12,bevel:.2,tint:geode.rockLit,edge:geode.tealLit,points:[[.13,.2,.42],[.42,.22,.32],[.54,.0,.24],[.36,-.24,.36],[.09,-.08,.5]]},
-      {kind:"plate",flat:true,pair:true,out:[.4,-.1,1],rise:.08,bevel:.22,tint:geode.rock,edge:geode.teal,points:[[.08,-.14,.49],[.36,-.24,.38],[.36,-.4,.36],[.07,-.42,.48]]},
-      {kind:"plate",flat:true,out:[0,.05,1],rise:.13,bevel:.4,bare:true,tint:geode.cyanLit,edge:geode.cyan,points:[[0,.22,.45],[.11,.02,.5],[.05,-.34,.5],[0,-.42,.5],[-.08,-.2,.5],[-.11,.04,.5]]},
-      // Shoulders: a boulder each, and crystals driven up through it.
-      {kind:"lathe",flat:true,pair:true,at:[.62,.06,0],depth:1.1,count:7,rows:[[-.2,.22,geode.rockDeep],[-.1,.38,geode.rock],[.06,.4,geode.rockLit],[.2,.26,geode.rock],[.26,0,geode.rockLit]]},
-      ...[[.58,.16,.02,.8,.84,.02,.15,1],[.76,.12,.1,1.18,.6,.16,.12,0],[.74,.12,-.14,1.1,.52,-.26,.11,0],[.84,.02,.0,1.26,.2,.0,.1,1]].map(([x,y,z,u,v,w,r,k])=>spar([x,y,z],[u,v,w],r,k?geode.cyan:geode.tealLit,k?geode.cyanLit:geode.cyan,{pair:true})),
-      // A long skirt of standing slabs, crystal showing in the gaps.
-      ...Array.from({length:11},(_,i)=>{const a=(i+.5)*tau/11+tau/22,s=Math.sin(a),c=Math.cos(a),h=i%2?.94:.82,p=(u,y,r)=>[r*s+u*c,y,r*.94*c-u*s];return {kind:"plate",flat:true,out:[s,.1,c],rise:.07,bevel:.2,tint:i%2?geode.rock:geode.rockLit,edge:i%2?geode.teal:geode.rockDeep,points:[p(-.15,-.4,.46),p(.15,-.4,.46),p(.2,-.72,.62),p(.04,-h,.7),p(-.19,-.76,.63)]}}),
-      ...[-1,0,1].map(i=>spar([i*.26,-.42,.44-Math.abs(i)*.08],[i*.36,-.9+Math.abs(i)*.14,.74-Math.abs(i)*.12],.09,geode.tealLit,geode.cyan)),
-      {kind:"lathe",flat:true,at:[0,-.42,0],depth:.94,count:9,rows:[[-.08,.46,geode.rockDeep],[-.05,.54,geode.tealLit],[.04,.53,geode.rockLit],[.08,.46,geode.rockDeep]]},
-      // A short torn mantle behind, dark as a cave.
-      drape({n:10,open:1.5,top:[.2,.42],low:[-.9,.8],rag:.22,dz:-.08,tint:geode.rockDeep,other:0x12313a})
+      // A cloak parted in two long tails.
+      {kind:"flap",flat:true,pair:true,thick:.03,tint:verd.cloth,other:verd.clothLit,edge:verd.trim,pipe:.02,cols:[[[.08,-.62,-.62],[.02,.26,-.42]],[[.3,-.98,-.84],[.2,.26,-.4]],[[.56,-1.06,-.72],[.38,.25,-.34]],[[.84,-.9,-.42],[.54,.22,-.2]]]},
+      // Plate over the body, narrow at the waist.
+      {kind:"lathe",flat:true,at:[0,0,0],depth:.92,count:12,rows:[[-.46,.42,verd.ironDeep],[-.34,.41,verd.iron],[-.32,.43,verd.trim],[-.29,.41,verd.ironDeep],[-.14,.47,verd.iron],[.06,.53,verd.ironLit],[.2,.44,verd.iron],[.32,.38,verd.trim]]},
+      {kind:"plate",flat:true,pair:true,out:[.5,.15,1],rise:.1,bevel:.16,tint:verd.ironLit,edge:verd.trimLit,points:[[.16,.24,.42],[.42,.24,.32],[.58,.04,.22],[.4,-.24,.34],[.2,-.14,.46]]},
+      {kind:"plate",flat:true,pair:true,out:[.55,.05,1],rise:.08,bevel:.2,tint:verd.iron,edge:verd.trim,points:[[.22,-.18,.46],[.42,-.12,.36],[.54,-.3,.28],[.5,-.48,.32],[.26,-.48,.48]]},
+      // On his back a smaller emerald in the same setting, between the tails.
+      {kind:"plate",flat:true,out:[0,.1,-1],rise:.06,bevel:.18,tint:verd.ironLit,edge:verd.trimLit,points:[[0,.4,-.58],[.3,.12,-.56],[.2,-.4,-.62],[0,-.96,-.74],[-.2,-.4,-.62],[-.3,.12,-.56]]},
+      {kind:"plate",flat:true,bare:true,out:[0,.1,-1],rise:.09,bevel:.45,tint:verd.greenLit,edge:verd.green,points:[[0,.26,-.64],[.14,.04,-.63],[0,-.56,-.72],[-.14,.04,-.63]]},
+      // The setting of the shard: a dark lozenge, and four claws.
+      {kind:"plate",flat:true,out:[0,.05,1],rise:.04,bevel:.2,tint:verd.void,edge:verd.trimLit,points:[[0,.33,.5],[.24,.06,.53],[.2,-.2,.53],[0,-.48,.54],[-.2,-.2,.53],[-.24,.06,.53]]},
+      ...[[.27,.14,.1,.1],[.24,-.3,.08,-.2]].map(([x,y,u,v])=>({kind:"tube",flat:true,pair:true,sides:4,steps:3,radii:[.05,.045,0],tint:verd.trim,stripe:verd.trimLit,points:[[x,y,.5],[(x+u)/2+.04,(y+v)/2,.68],[u,v,.7]]})),
+      // The high collar, open in front.
+      {kind:"shell",flat:true,n:10,lining:verd.greenDeep,edge:verd.trimLit,rows:[[.12,.46,-.03,.8,verd.iron],[.34,.58,-.08,.95,verd.ironLit],[.6,.74,-.14,1.3,verd.iron]]},
+      // Close shoulder caps, and a tall shield standing on each.
+      {kind:"lathe",flat:true,pair:true,at:[.58,.06,0],depth:1.1,count:8,rows:[[-.18,.26,verd.ironDeep],[-.16,.34,verd.trimLit],[-.11,.33,verd.iron],[.08,.28,verd.ironLit],[.17,0,verd.iron]]},
+      ...[[1,0,.07,verd.iron,verd.trimLit,false],[.7,.05,.06,verd.ironLit,verd.trimDeep,false]].map(([k,off,rise,tint,edge])=>({kind:"plate",flat:true,pair:true,both:!off,out:[.8,.1,.6],rise,bevel:.13,tint,edge,points:[[0,1.02],[.3,.62],[.38,.12],[.24,-.4],[0,-.82],[-.24,-.4],[-.38,.12],[-.3,.62]].map(([u,v])=>[.92+u*k*.6+v*k*.16+off*.8,.24+v*k,.14-u*k*.8+off*.6])})),
+      {kind:"plate",flat:true,bare:true,pair:true,out:[.8,.1,.6],rise:.08,bevel:.45,tint:verd.greenLit,edge:verd.green,points:[[0,.5],[.12,.08],[0,-.4],[-.12,.08]].map(([u,v])=>[.92+u*.6+v*.16+.1*.8,.24+v,.14-u*.8+.1*.6])},
+      // Long narrow plates below the belt, a pointed one between them.
+      drape({n:10,open:.4,top:[-.42,.4],low:[-.86,.54],rag:.05,tint:verd.cloth,other:verd.ironDeep}),
+      ...[[.55,.5],[1.05,.44],[1.6,.4]].map(([a,h],i)=>{const s=Math.sin(a),c=Math.cos(a),p=(u,y,r)=>[r*s+u*c,y,r*.94*c-u*s];return {kind:"plate",flat:true,pair:true,out:[s,.15,c],rise:.06,bevel:.18,tint:i%2?verd.ironLit:verd.iron,edge:verd.trim,points:[p(-.14,-.42,.46),p(.14,-.42,.46),p(.18,-.64,.56),p(0,-.46-h,.66),p(-.18,-.64,.56)]}}),
+      {kind:"plate",flat:true,out:[0,.1,1],rise:.06,bevel:.2,tint:verd.iron,edge:verd.trimLit,points:[[-.15,-.44,.47],[.15,-.44,.47],[.17,-.72,.56],[0,-1.0,.64],[-.17,-.72,.56]]},
+      {kind:"plate",flat:true,bare:true,out:[0,.1,1],rise:.04,bevel:.4,tint:verd.greenLit,edge:verd.green,points:[[0,-.54,.56],[.06,-.7,.6],[0,-.9,.65],[-.06,-.7,.6]]},
+      {kind:"lathe",flat:true,at:[0,-.43,0],depth:.93,count:12,rows:[[-.06,.42,verd.trimDeep],[-.04,.49,verd.trimLit],[.03,.48,verd.ironDeep],[.06,.42,verd.trim]]}
     ],
-    limbs:wearing(casing({upper:[geode.rock,geode.rockDeep],arm:[geode.rock,geode.rockLit],cuff:geode.tealLit,hand:[geode.teal,geode.tealLit],thigh:[geode.rockDeep,geode.rock],shin:[geode.rock,geode.rockLit],boot:[geode.rock,geode.rockDeep]},1.14),{
-      lowerarm:[spar([.08,.1,-.02],[-.1,.32,-.1],.07,geode.tealLit,geode.cyan),spar([.18,.12,.0],[.06,.36,-.02],.06,geode.cyan,geode.cyanLit)],
-      lowerleg:[{kind:"plate",out:[0,.1,1],rise:.08,bevel:.3,tint:geode.tealLit,edge:geode.cyan,points:[[-.08,.05,.14],[0,.2,.13],[.08,.05,.14],[0,-.16,.16]]}]
+    limbs:wearing(casing({upper:[verd.iron,verd.ironDeep],arm:[verd.iron,verd.ironLit],cuff:verd.trimLit,hand:[verd.ironDeep,verd.iron],thigh:[verd.ironDeep,verd.iron],shin:[verd.iron,verd.ironLit],boot:[verd.ironDeep,verd.trim]}),{
+      lowerarm:[{kind:"plate",out:[0,.8,.5],rise:.05,bevel:.28,tint:verd.ironLit,edge:verd.trimLit,points:[[-.14,.2,.02],[.06,.14,-.09],[.22,.15,.02],[.06,.13,.13]]}],
+      lowerleg:[{kind:"plate",out:[0,.15,1],rise:.07,bevel:.28,tint:verd.ironLit,edge:verd.trimLit,points:[[-.09,.06,.14],[0,.24,.14],[.09,.06,.14],[0,-.18,.17]]}]
     }),
     weapon:[
-      {kind:"tube",flat:true,sides:5,steps:7,radii:[.05,.06,.05,.07],tint:geode.rockDeep,stripe:geode.rockLit,points:[[0,-.85,0],[.02,-.3,0],[-.02,.3,0],[0,.86,0]]},
-      spar([0,-.72,0],[0,-1.08,0],.08,geode.tealLit,geode.cyan),
-      {kind:"lathe",flat:true,at:[0,.84,0],depth:1,count:6,rows:[[-.16,.06,geode.rockDeep],[-.06,.17,geode.rockLit],[.06,.19,geode.rock],[.16,.1,geode.rockDeep]]},
-      // The head of the maul is one shard, with splinters growing from its root.
-      spar([0,.8,0],[0,1.78,0],.22,geode.cyan,geode.cyanLit,{sides:6,steps:4}),
-      ...[[.4,1.3,0,.1],[-.42,1.22,0,.1],[.1,1.24,.34,.08],[-.1,1.26,-.34,.08]].map(([x,y,z,r])=>spar([x*.2,.86,z*.2],[x,y,z],r,geode.teal,geode.cyan))
+      {kind:"tube",flat:true,sides:6,steps:8,radii:[.045,.045],tint:verd.ironDeep,stripe:verd.trimDeep,points:[[0,-.62,0],[0,0,0],[0,.72,0]]},
+      // Dark sockets, and in each a blade ground from one emerald. The far one is longer.
+      ...[[1,.72,1],[-1,-.62,.66]].flatMap(([d,y,k])=>[
+        {kind:"lathe",flat:true,at:[0,y,0],depth:.8,count:6,rows:[[-.1,.05,verd.trimDeep],[-.05,.12,verd.trimLit],[.05,.12,verd.trim],[.1,.05,verd.trimDeep]]},
+        quill({at:[0,y,0],a:d>0?1.0:Math.PI-1.0,len:.42*k,w:.08,wide:.35,hook:-.1*d,pair:true,rise:.05,tint:verd.ironLit,edge:verd.trimLit}),
+        blade([[.04,-.09,0,.09,.05],[.2,-.25,0,.25,.055],[.34,-.13,0,.13,.055],[.62,-.17,0,.17,.05],[1.0,-.13,0,.13,.04],[1.56,-.004,0,.004,.003]].map(([h,l,m,r,t])=>[y+d*h*k,l*k,m,r*k,t]),{tint:verd.greenLit,other:verd.green,edge:verd.glow,ground:.26})])
     ]
   },
 
@@ -2932,6 +2962,7 @@ function settle(unit){
 //           arms, from the joint on, and mirrored for the right side; `side` keeps a part to one. All become one skinned mesh
 //   weapon  parts in the place of the weapon it holds, and gaze, the corners of one burning eye
 //   flare   the colour and strength of the light in those eyes, ember when it is left out; fury the share of the red glow it takes
+//   core    parts on the chest that burn with the eyes; tone a master's own colour, where its crest's does not suit its armour
 //   dyes    the colour of each original body part that stays, bare the ones that go
 //   regal   it carries signs of its own, so the shared halo, crown jewel and wing plates of the later rounds stay off,
 //           and the glow of the second phase stays faint enough for its dark colours
@@ -2983,6 +3014,7 @@ export function dressGuardian(unit,id,tone=null){
   // Named as the eyes of every guardian are, so a recruit's eyes take the colour of its bond.
   const [flare,power]=spec.flare??[0xff3c08,1.15],eyes=fit("Guardian_Eyes",keepShape("gaze-"+id,()=>assemble(spec.gaze,look,.55)),new Standard({vertexColors:true,side:DoubleSide,emissive:flare,emissiveIntensity:power,roughness:1}));
   eyes.material.userData.face=eyes.material.userData.steady=true;eyes.castShadow=false;head.add(eyes);
+  if(spec.core){const core=fit("Guardian_Core",keepShape("core-"+id,()=>assemble(spec.core,look,.55)),new Standard({vertexColors:true,emissive:flare,emissiveIntensity:power*.3,roughness:.4}));core.material.userData.face=core.material.userData.steady=true;core.castShadow=false;chest.add(core)}
   if(body){
     // The copy shares the live skeleton, like the contour of a hero.
     const limbs=body.clone(false),armour=forgeOn("Guardian_Limbs",keepShape("limbs-"+id,()=>limbShape(body,id)));
@@ -2990,7 +3022,7 @@ export function dressGuardian(unit,id,tone=null){
   }
   const back=gone.map(part=>[part,part.parent,unit.mats.includes(part.material)]);
   for(const part of gone){part.removeFromParent();const at=unit.mats.indexOf(part.material);if(at>=0)unit.mats.splice(at,1);part.material.dispose()}
-  unit.identity={guardian:id,regal:!!spec.regal,head,ratio:spec.headRatio,own,back,dyed};head.scale.setScalar(spec.headRatio);
+  unit.identity={guardian:id,regal:!!spec.regal,tone:spec.tone,head,ratio:spec.headRatio,own,back,dyed};head.scale.setScalar(spec.headRatio);
   return true;
 }
 // Takes all of it off again and hands the original parts back, for a body that turns out to belong to a master and changes clothes.

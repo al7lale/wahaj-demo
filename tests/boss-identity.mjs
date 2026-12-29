@@ -86,6 +86,7 @@ test("identity eyes keep their light at half health and in rage, on the host and
   const u=onPage(()=>partyAPI(host).unit({kind:"boss",body:id,master})),rest=light(eyes(u));assert.ok(rest[1]>1,"g"+id);
   if(master!=null){u.master=master;u.name=u.title="m"+master}u.hp=u.maxHp*.1;host.enemies=[u];host.updateBoss(u,1/60);host.tickEnrage(u);u.flash=0;
   assert.ok(u.evolved&&u.enraged,"g"+id);const skin=u.identity.own[0].material.userData,regal=id>5||master!=null;assert.equal(skin.baseEmI,regal?.045:.16,"the body still changes");if(master!=null)assert.equal(skin.baseEm.getHex(),u.hue.getHex(),"m"+master+" glows in its own colour");
+  const heart=u.identity.own.find(m=>m.name==="Guardian_Core");assert.equal(!!heart,master===2,"only the Warden carries a shard");if(heart)assert.ok(heart.material.emissiveIntensity>.3&&heart.material.userData.steady,"it keeps burning");
   onPage(()=>read.receive(send.snapshot()));
   const twin=guest.enemies.find(e=>e.enemyKind==="boss"&&e.originBoss===id);assert.ok(twin?.evolved&&twin.enraged,"g"+id+" joined");assert.equal(twin.identity.guardian,u.identity.guardian);
   for(const g of [host,guest])g.poseAll(0);

@@ -2423,7 +2423,7 @@ const isMaster = (s, id) => id != null && masterBodies[id] === s.originBoss;
 // Returns false on every other body, and where nothing is drawn: those wear the plain crest instead.
 function masterLook(s, id) {
   if (!isMaster(s, id)) return false;
-  if (s.identity?.guardian === "m" + id) return true;
+  if (s.identity?.guardian === "m" + id) return ownTone(s);
   if (!undressGuardian(s)) return false;
   for (const name of ["boss-kit", "boss-orbit"]) {
     const kit = s.pose.getObjectByName(name);
@@ -2434,10 +2434,16 @@ function masterLook(s, id) {
   s.kitRing = null;
   const e = bn[s.originBoss], t = Math.floor((Math.max(1, s.originWave) - 1) / bn.length), held = s.accent.clone();
   s.accent.set(Ls(e.glow, t));
-  guardianMarks(s, { ...e, trim: hues[id], glow: hues[id], ring: hues[id] }, t, dressGuardian(s, "m" + id, t > 0 ? s.accent : null));
+  const own = dressGuardian(s, "m" + id, t > 0 ? s.accent : null), hue = s.identity?.tone ?? hues[id];
+  guardianMarks(s, { ...e, trim: hue, glow: hue, ring: hue }, t, own);
   s.accent.copy(held);
-  for (const mat of s.mats) if (mat.userData.wash) mat.userData.washTone = new ie(hues[id]); // its second phase glows in its own colour
+  for (const mat of s.mats) if (mat.userData.wash) mat.userData.washTone = new ie(hue); // its second phase glows in its own colour
   rimLight(s);
+  return ownTone(s);
+}
+// A master whose armour has a colour of its own strikes in that colour too. On every other body its crest keeps the usual one.
+function ownTone(s) {
+  if (s.identity.tone) s.hue = new ie(s.identity.tone);
   return true;
 }
 function guardianMarks(s, e, t, own) {
