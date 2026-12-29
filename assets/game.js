@@ -9659,7 +9659,7 @@ function nv(s, e) {
     ge("#enrage").classList.toggle("on", s.enrageT > 0 && t.mode === "playing" && !t.showEnd),
     t.boss &&
       (hudText(ge("#bossName"),tr(t.boss.name)),
-      hudText(ge("#bossTitle"),tr(t.boss.title)===tr(t.boss.name)?"":tr(t.boss.title)),
+      hudText(ge("#bossTitle"),titleBeside(tr(t.boss.name),tr(t.boss.title))),
       hudText(ge("#boss-percent"),Math.ceil(100*meter("bossHp",t.boss.hp,t.boss.max))+"%"),
       meter("boss-balance",t.boss.gauge,1)));
   const a = ge("#ult-slots"),
@@ -9893,6 +9893,8 @@ function bannerPicture(name){
   if(el.dataset.icon===key)return;
   el.dataset.icon=key;el.hidden=!key;el.innerHTML=key?boost(key):"";
 }
+// The plate has one line. A master's title is its own name, so beside the name only the rest is worth the room.
+export const titleBeside=(name,title)=>title===name?"":title.endsWith(" · "+name)?title.slice(0,-name.length-3):title;
 function hudText(el,value){const text=String(value);if(el.textContent!==text)el.textContent=text}
 function rv(s) {
   const e = s.soulCards(),

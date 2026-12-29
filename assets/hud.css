@@ -71,8 +71,8 @@ html[lang=en] #topbar :is(#wave,#quota,#combo,#rage,#legend){direction:ltr}
 html[lang=ar] #topbar #boss{padding:5px 52px 7px 12px;direction:rtl}
 .boss-crest{position:absolute;inset-inline-start:7px;top:50%;width:40px;height:40px;transform:translateY(-50%)}
 #topbar #boss .nm{display:flex;justify-content:flex-start;align-items:baseline;gap:8px;font-size:15px;line-height:1.35;white-space:nowrap}
-#bossName{min-width:0;overflow:hidden;text-overflow:ellipsis;color:#fff3e2}
-#topbar #boss #bossTitle{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;color:#ffb99a;font-size:12px}
+#bossName{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;unicode-bidi:isolate;color:#fff3e2}
+#topbar #boss #bossTitle{min-width:0;flex:0 6 auto;unicode-bidi:isolate;overflow:hidden;text-overflow:ellipsis;color:#ffb99a;font-size:12px}
 #bossTitle:empty{display:none}
 html[lang=ar] #boss-percent{margin:0 auto 0 0}
 #boss-percent{margin-left:auto;font-size:14px;font-variant-numeric:tabular-nums;color:#ffd9a0}
@@ -211,3 +211,8 @@ html[lang=en] #ultpick .card{direction:ltr}
 @media(prefers-reduced-motion:reduce){#enrage,#enrage.on{transition:none}}
 /* The fallen-hero cue sits under the team panel on an upright screen. */
 @media(orientation:portrait) and (max-width:700px){body.coop #banner.hero-down{top:222px!important}}
+/* The name of the boss keeps clear of the line above it, also where the system enlarges the text. */
+#boss-percent{flex:none}
+#banner.boss-arrival .kicker{line-height:1.7}
+#banner.boss-arrival .big{line-height:1.9}
+#banner.boss-arrival .sub{line-height:1.7}
