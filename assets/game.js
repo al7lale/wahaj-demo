@@ -36,7 +36,7 @@ import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
 import { potionBelt } from "./belt.js";
 import { tuningDefaults, setupTuning, secondKey, qualityGovernor, renderRatio, smoothEdges } from "./tuning.js";
-import { clearIdentitySpares, costumeBerth, crownTop, enemyMark, equipInsignia, harness, hasIdentity, identityCape, identityDye, identityFrame, identityPose, identityWear, releaseShapes, trimWeapon, undressIdentity } from "./insignia.js";
+import { clearIdentitySpares, costumeBerth, crownTop, dressGuardian, enemyMark, equipInsignia, harness, hasIdentity, identityCape, identityDye, identityFrame, identityPose, identityWear, releaseShapes, trimWeapon, undressIdentity } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { rigFor, carvedRelief, carvedFloor, carvedKerb, ambientMotes } from "./atmosphere.js";
@@ -1903,7 +1903,7 @@ function Sr(s, e) {
     if (!i) continue;
     Hc.copy(i);
     let power = r;
-    if (rage && !n.userData.face) { Hc.lerp(rageRed, .8); power = Math.max(r, .12) + rage * .55; }
+    if (rage && !n.userData.face) { Hc.lerp(rageRed, .8); power = Math.max(r, .12) + rage * .55 * (n.userData.fury ?? 1); }
     n.emissive.copy(Hc.lerp(ux, t));
     n.emissiveIntensity = power + t * (n.userData.face ? 0.14 : foe ? 0.62 : 0.5);
   }
@@ -2416,15 +2416,19 @@ function Rx(s, e, t) {
     i = Ls(e.trim, t),
     r = Ls(e.glow, t);
   Sx(s, n, i, r);
-  equipInsignia(s, "boss");
-  enemyMark(s,e.kit);
+  // A guardian with an identity of its own brings its helm, plates and weapon. The rest wear the shared marks.
+  const own = dressGuardian(s, "g" + bn.indexOf(e), t > 0 ? s.accent : null);
+  if (!own) {
+    equipInsignia(s, "boss");
+    enemyMark(s,e.kit);
+  }
   const o = new Qe();
   o.name = "boss-kit";
   const a = new Qe();
   a.name = "boss-orbit";
   const l = new ne(Kt.ring, Mn(Ls(e.ring, t), 0.88));
   l.name = "kit-ring";
-  if ((Yt(o, l, 0, 0.05, 0, [-Math.PI / 2, 0, 0]), e.kit === "pauldrons" || (t >= 1 && e.kit === "halo")))
+  if ((Yt(o, l, 0, 0.05, 0, [-Math.PI / 2, 0, 0]), (e.kit === "pauldrons" && !own) || (t >= 1 && e.kit === "halo")))
     for (const c of [-1, 1])
       (Yt(o, new ne(Kt.box, Bo(i, r)), c * 0.42, 1.28, 0), Yt(o, new ne(Kt.spike, Mn(r)), c * 0.42, 1.48, 0));
   if (e.kit === "runes" || e.kit === "ice")
@@ -8670,7 +8674,7 @@ function characterRenderer(renderer) {
       const geometry = mesh.geometry.clone();
       geometry.deleteAttribute("skinIndex");
       geometry.deleteAttribute("skinWeight");
-      const mat = new De({ map: mesh.material.map, side: at, toneMapped: false });
+      const mat = new De({ map: mesh.material.map, vertexColors: mesh.material.vertexColors, side: at, toneMapped: false });
       mat.userData.owned = true;
       copy = mesh.cpuSkin = new ne(geometry, mat);
       copy.userData.cpuDisplay=true;

@@ -606,6 +606,10 @@ const breaker=(side,k)=>{
     {kind:"tube",skip,points:at([[.02,.27,.38],[.3,.46,.33],[.6,.52,.26],[.9,.38,.22],[.98,.14,.22],[.88,-.04,.24]]),steps:10,radii:[.03,.075,.085,.08,.06,0].map(r=>r*k),flat:.8,out:[0,0,1],tint:0xffffff,stripe:0xeaf8ff,sides:5},
     ...[[[.84,.42,.24],[1.06,.48,.24],[1.14,.24,.22],.075],[[.56,.48,.26],[.78,.66,.26],[.98,.56,.22],.075],[[.3,.42,.32],[.4,.62,.32],[.6,.64,.28],.06],[[.92,.18,.22],[1.08,.12,.22],[1.06,-.08,.22],.055]].map(([from,bend,to,w])=>{const [a,b,c]=at([from,bend,to]);return {kind:"strand",skip,from:a,bend:b,to:c,w:w*k,t:.045,tint:0xf4fbff,tip:0xffffff,root:1,out:[0,0,1],steps:4}})];
 };
+// Boulder's worn war gear: deep crimson lacquer over blackened iron, old bronze, horn, and one ember tone.
+const crag={red:0x6a1416,redLit:0x7a1c1b,redDeep:0x3c0a0f,iron:0x2f292e,ironLit:0x51484d,ironDeep:0x181317,worn:0x8d7f7c,bronze:0x8a5a24,bronzeLit:0xc0904a,bronzeDeep:0x54330f,cloth:0x3a0b12,clothLit:0x541119,void:0x0b0608,ember:0xff5a1c,emberLit:0xffb05a};
+// The crimson shield lies along the left forearm. [along the arm, across, off the face] on its plane.
+const onShield=(u,v,k=0)=>[.37+u*1.1,.26+v*.66+k*.8,.17-v*.88+k*.6];
 const IDENTITY={
   ninja:{
     headRatio:1.28,seat:[-.1,.04],dye:"#8874b4",outline:0x0d0719,
@@ -1520,6 +1524,105 @@ const IDENTITY={
       ...stone([0,-.08,.51],[.07,.1],0xe81438,0xffd8dc,"plated"),
       ...stone([0,-.39,.44],[.06,.07],0xe81438,0xffd8dc)
     ])
+  },
+
+  // جلمود, the Crimson Shield: a horned closed helm, a bronze nose guard, slanted ember eyes, great pauldrons, axe and shield.
+  g0:{
+    foe:true,headRatio:.71,glow:.012,wear:.36,metal:[.5,.3],bare:/_(Head|Jaw|Eyes|Helmet)$/,
+    dyes:{Body:0x4a3230,Arm:0x3b2a2a,Leg:0x35272a,Cloak:0x7a1a20},
+    gaze:[
+      {kind:"facets",pair:true,list:[[0xff3a10,[.14,.345,.8],[.56,.585,.56],[.5,.42,.59],[.31,.345,.715]]]},
+      {kind:"facets",pair:true,list:[[0xffd080,[.235,.38,.78],[.45,.505,.645],[.43,.435,.655],[.32,.375,.735]]]}
+    ],
+    head:[
+      // The bowl and the cheeks, open where the mask stands.
+      {kind:"shell",flat:true,n:12,lining:crag.void,edge:crag.ironLit,rows:[[-.14,.6,-.05,.95,crag.ironDeep],[.08,.68,-.04,.95,crag.redDeep],[.36,.72,-.01,.95,crag.red],[.6,.73,0,.95,crag.red]]},
+      {kind:"shell",flat:true,n:12,rows:[[.58,.735,0,0,crag.iron],[.68,.745,0,0,crag.ironLit],[.76,.72,0,0,crag.iron],[.95,.63,-.01,0,crag.redDeep],[1.1,.42,-.03,0,crag.red],[1.2,.16,-.05,0,crag.redLit],[1.21,0,-.05,0,crag.redLit]]},
+      // The mask: darkness behind the slits, a heavy brow that dips to the nose, hard cheeks and a pointed chin.
+      {kind:"facets",flat:true,pair:true,list:[
+        [crag.void,[0,.62,.68],[.62,.7,.42],[.62,.3,.4],[0,.24,.72]],
+        [crag.ironLit,[0,.44,.94],[.66,.74,.53],[.7,.86,.42],[0,.68,.9]],
+        [crag.iron,[0,.68,.9],[.7,.86,.42],[.47,1.0,.5],[0,.98,.71]],
+        [crag.ironDeep,[0,.44,.94],[.66,.74,.53],[.62,.68,.42],[0,.46,.74]],
+        [crag.redLit,[.08,.3,.86],[.57,.37,.6],[.5,.1,.6],[.12,.06,.87]],
+        [crag.red,[.57,.37,.6],[.69,.5,.32],[.66,-.02,.3],[.5,.1,.6]],
+        [crag.red,[.12,.06,.87],[.5,.1,.6],[.34,-.18,.62],[.08,-.24,.8]],
+        [crag.redDeep,[.5,.1,.6],[.66,-.02,.3],[.46,-.2,.36],[.34,-.18,.62]],
+        [crag.ironDeep,[0,.3,.84],[.08,.3,.86],[.12,.06,.87],[.08,-.24,.8],[0,-.28,.84]],
+        [crag.worn,[.08,.3,.875],[.57,.37,.615],[.57,.335,.615],[.09,.265,.88]],
+        [crag.ironDeep,[.34,-.18,.62],[.46,-.2,.36],[0,-.26,.5],[0,-.28,.84],[.08,-.24,.8]]]},
+      // Breathing slits, and the scar of an old blow across one cheek.
+      ...[0,1,2].map(i=>({kind:"facets",flat:true,pair:true,list:[[crag.void,[.19+i*.075,.05-i*.012,.84-i*.052],[.225+i*.075,.05-i*.012,.822-i*.052],[.2+i*.06,-.14+i*.02,.765-i*.05],[.17+i*.06,-.14+i*.02,.785-i*.05]]]})),
+      {kind:"facets",flat:true,list:[[crag.worn,[.2,.27,.82],[.225,.27,.81],[.43,.1,.67],[.41,.1,.685]]]},
+      {kind:"plate",flat:true,out:[0,0,1],rise:.06,bevel:.3,tint:crag.bronze,edge:crag.bronzeLit,points:[[-.075,.66,.93],[.075,.66,.93],[.085,.4,.965],[.115,.02,.92],[0,-.13,.9],[-.115,.02,.92],[-.085,.4,.965]]},
+      // The keel over the bowl, notched like a used blade.
+      {kind:"tube",flat:true,sides:4,steps:6,radii:[.06,.07,.075,.07,.05],tint:crag.bronzeDeep,stripe:crag.bronze,points:[[0,.72,.84],[0,1.08,.5],[0,1.24,0],[0,1.06,-.46],[0,.62,-.75]]},
+      ...[[.93,.62,.2],[1.17,.26,.24],[1.2,-.16,.22]].map(([y,z,h])=>({kind:"plate",flat:true,both:true,out:[1,0,0],rise:.04,bevel:.3,tint:crag.ironLit,edge:crag.worn,points:[[0,y,z+.12],[0,y+h,z-.12],[0,y+.02,z-.17],[0,y-.08,z-.02]]})),
+      // Iron straps from the brow over the bowl to the neck.
+      {kind:"tube",flat:true,pair:true,sides:4,steps:5,radii:[.045,.05,.05,.045],tint:crag.iron,stripe:crag.ironLit,points:[[.34,1.0,.47],[.34,1.08,.24],[.34,1.07,-.27],[.38,.72,-.69]]},
+      // Great horns, swept out and up.
+      {kind:"tube",flat:true,pair:true,sides:7,steps:2,radii:[.24,.25,.22],tint:crag.bronze,stripe:crag.bronzeLit,points:[[.5,.8,0],[.66,.85,0],[.78,.88,.01]]},
+      {kind:"tube",flat:true,pair:true,sides:7,steps:9,radii:[.205,.19,.155,.115,.065,0],tint:0,shades:[0x33201a,0x4a2f1f,0x6b4827,0x8d6434,0xb08345,0xd0a863],points:[[.68,.87,0],[.98,.99,-.05],[1.24,1.22,-.06],[1.42,1.52,0],[1.5,1.86,.12]]},
+      // Lames down the neck.
+      {kind:"shell",flat:true,n:10,lining:crag.void,edge:crag.bronzeDeep,rows:[[-.24,.8,-.08,1.3,crag.bronze],[-.2,.79,-.08,1.3,crag.bronze],[.02,.7,-.05,1.25,crag.iron]]},
+      {kind:"facets",flat:true,pair:true,list:[[crag.bronze,[0,.2,-.76],[.1,.42,-.78],[0,.62,-.8]]]}
+    ],
+    chest:[
+      // A torn cloak behind, heavy enough to hang still.
+      {kind:"flap",flat:true,thick:.03,tint:crag.cloth,other:crag.clothLit,cols:[[[.5,-.62,-.3],[.4,.2,-.26]],[[.36,-.86,-.46],[.26,.24,-.36]],[[.2,-.7,-.5],[.13,.26,-.39]],[[.02,-.92,-.53],[0,.27,-.4]],[[-.16,-.74,-.5],[-.13,.26,-.39]],[[-.34,-.88,-.46],[-.26,.24,-.36]],[[-.5,-.66,-.3],[-.4,.2,-.26]]]},
+      // Gorget, two crimson breast plates on a keel, iron lames over the belly.
+      {kind:"lathe",flat:true,at:[0,0,-.01],depth:.95,count:10,rows:[[.1,.42,crag.ironDeep],[.13,.47,crag.bronze],[.17,.46,crag.bronzeLit],[.27,.4,crag.iron],[.38,.43,crag.ironLit],[.4,.4,crag.bronze],[.36,.33,crag.ironDeep]]},
+      {kind:"plate",flat:true,pair:true,out:[.42,.12,1],rise:.1,bevel:.16,tint:crag.red,edge:crag.worn,points:[[.012,.17,.43],[.3,.19,.36],[.47,.02,.24],[.38,-.19,.33],[.012,-.27,.48]]},
+      {kind:"panel",flat:true,r:.47,rLow:.45,thick:.05,tint:crag.iron,edge:crag.ironLit,cols:[[-1.2,-.3,-.16],[-.6,-.33,-.18],[0,-.38,-.24],[.6,-.33,-.18],[1.2,-.3,-.16]]},
+      {kind:"plate",flat:true,pair:true,out:[.3,.1,-1],rise:.06,bevel:.18,tint:crag.redDeep,edge:crag.ironLit,points:[[.01,.16,-.4],[.34,.14,-.34],[.38,-.1,-.32],[.01,-.3,-.44]]},
+      // His sign, a small shield with an ember in it.
+      {kind:"plate",flat:true,out:[0,.1,1],rise:.05,bevel:.25,tint:crag.bronzeDeep,edge:crag.bronzeLit,points:[[-.12,.12,.51],[.12,.12,.51],[.11,-.04,.54],[0,-.17,.54],[-.11,-.04,.54]]},
+      // Pauldrons: a wide lame below, a great dome over it, a guard beside the neck and two iron spikes.
+      {kind:"lathe",flat:true,pair:true,at:[.55,.05,0],depth:1.12,count:8,rows:[[-.2,.26,crag.ironDeep],[-.19,.35,crag.bronze],[-.14,.37,crag.bronze],[-.12,.345,crag.iron],[.02,.36,crag.ironLit],[.05,.32,crag.iron]]},
+      {kind:"lathe",flat:true,pair:true,at:[.54,.21,0],depth:1.14,count:8,rows:[[-.1,.32,crag.ironDeep],[-.09,.4,crag.bronzeLit],[-.03,.415,crag.bronze],[-.01,.38,crag.redDeep],[.11,.355,crag.red],[.23,.245,crag.redLit],[.29,.11,crag.redLit],[.3,0,crag.redLit]]},
+      {kind:"plate",flat:true,pair:true,both:true,out:[1,.25,0],rise:.045,bevel:.25,tint:crag.iron,edge:crag.worn,points:[[.4,.4,.32],[.45,.64,.22],[.5,.74,-.04],[.45,.6,-.28],[.4,.38,-.34]]},
+      {kind:"tube",flat:true,pair:true,sides:5,steps:3,radii:[.085,.06,0],tint:0,shades:[crag.iron,crag.ironLit,crag.worn],points:[[.72,.4,.1],[.87,.55,.12],[.95,.77,.13]]},
+      {kind:"tube",flat:true,pair:true,sides:5,steps:3,radii:[.075,.05,0],tint:0,shades:[crag.iron,crag.ironLit,crag.worn],points:[[.81,.3,-.1],[.97,.38,-.12],[1.09,.53,-.14]]},
+      // Belt and hip plates, and a strip of torn cloth between them.
+      {kind:"lathe",flat:true,at:[0,-.44,.005],depth:.92,count:12,rows:[[-.09,.41,crag.ironDeep],[-.08,.47,crag.ironDeep],[-.05,.485,crag.bronze],[-.03,.47,0x1c1214],[.06,.47,0x1c1214],[.08,.45,crag.bronze],[.1,.4,crag.ironDeep]]},
+      {kind:"flap",flat:true,thick:.025,tint:crag.cloth,other:crag.clothLit,cols:[[[-.13,-.8,.5],[-.12,-.46,.43]],[[-.04,-.72,.52],[-.04,-.46,.45]],[[.05,-.84,.52],[.04,-.46,.45]],[[.14,-.74,.5],[.12,-.46,.43]]]},
+      {kind:"plate",flat:true,pair:true,out:[.6,.15,.8],rise:.06,bevel:.2,tint:crag.red,edge:crag.ironLit,points:[[.13,-.47,.47],[.43,-.45,.28],[.52,-.62,.29],[.4,-.8,.41],[.19,-.66,.5]]},
+      {kind:"plate",flat:true,pair:true,out:[.95,.15,-.35],rise:.055,bevel:.2,tint:crag.iron,edge:crag.worn,points:[[.47,-.45,.22],[.45,-.46,-.24],[.5,-.68,-.28],[.58,-.78,-.04],[.57,-.62,.2]]},
+      {kind:"plate",flat:true,out:[0,.1,1],rise:.055,bevel:.25,tint:crag.bronze,edge:crag.bronzeLit,points:[[-.12,-.36,.46],[.12,-.36,.46],[.13,-.46,.46],[0,-.57,.49],[-.13,-.46,.46]]},
+      {kind:"jewel",bare:true,at:[0,-.01,.6],size:[.055,.075,.04],tint:crag.ember},
+      {kind:"jewel",bare:true,at:[0,-.445,.525],size:[.04,.05,.03],tint:crag.ember}
+    ],
+    limbs:{
+      upperarm:[{kind:"tube",sides:6,steps:2,radii:[.13,.145,.125],tint:crag.iron,stripe:crag.ironLit,points:[[.07,0,0],[.16,0,0],[.24,0,0]]}],
+      lowerarm:[
+        {kind:"jewel",at:[.0,.02,-.03],size:[.14,.13,.13],tint:crag.ironLit},
+        {kind:"tube",sides:7,steps:3,radii:[.115,.14,.155],tint:crag.red,stripe:crag.redDeep,points:[[.02,0,.005],[.12,0,.01],[.23,0,.01]]},
+        {kind:"tube",sides:7,steps:1,radii:[.175,.175],tint:crag.bronze,points:[[.2,0,.01],[.25,0,.01]]},
+        // The crimson shield.
+        {kind:"plate",side:1,both:true,out:[0,.8,.6],rise:.06,bevel:.14,tint:crag.ironDeep,edge:crag.worn,points:[[-.38,-.29],[-.44,0],[-.38,.29],[.04,.32],[.3,.19],[.48,0],[.3,-.19],[.04,-.32]].map(([u,v])=>onShield(u,v))},
+        {kind:"plate",side:1,out:[0,.8,.6],rise:.075,bevel:.3,tint:crag.redLit,edge:crag.red,points:[[-.32,-.235],[-.37,0],[-.32,.235],[.03,.265],[.25,.155],[.4,0],[.25,-.155],[.03,-.265]].map(([u,v])=>onShield(u,v,.03))},
+        {kind:"plate",side:1,out:[0,.8,.6],rise:.07,bevel:.35,tint:crag.bronze,edge:crag.bronzeLit,points:[[-.16,0],[-.02,.12],[.14,0],[-.02,-.12]].map(([u,v])=>onShield(u,v,.085))},
+        {kind:"plate",side:1,out:[0,.8,.6],rise:.03,bevel:.4,tint:crag.ember,edge:crag.emberLit,points:[[-.065,0],[-.01,.045],[.055,0],[-.01,-.045]].map(([u,v])=>onShield(u,v,.15))},
+        ...[[-.26,-.17,-.12,-.2],[.08,.1,.24,.03]].map(([u,v,s,t])=>({kind:"plate",side:1,out:[0,.8,.6],rise:.006,thick:.004,tint:crag.ironDeep,edge:crag.worn,points:[onShield(u,v,.085),onShield((u+s)/2,(v+t)/2+.014,.09),onShield(s,t,.085),onShield((u+s)/2,(v+t)/2-.014,.09)]}))
+      ],
+      hand:[{kind:"tube",sides:6,steps:3,flat:.95,radii:[.12,.145,.125,.08],tint:crag.iron,stripe:crag.ironLit,points:[[-.03,-.01,0],[.06,-.01,0],[.13,-.01,0],[.2,-.015,0]]}],
+      upperleg:[{kind:"tube",sides:7,steps:2,radii:[.15,.165,.15],tint:crag.redDeep,stripe:crag.red,points:[[0,-.02,0],[0,-.1,0],[0,-.2,0]]}],
+      lowerleg:[
+        {kind:"tube",sides:7,steps:2,radii:[.135,.16,.15],tint:crag.iron,stripe:crag.ironLit,points:[[0,.02,0],[0,-.09,-.01],[0,-.18,-.02]]},
+        {kind:"plate",out:[0,.15,1],rise:.06,bevel:.25,tint:crag.red,edge:crag.bronzeLit,points:[[-.1,.07,.13],[0,.13,.13],[.1,.07,.13],[.085,-.06,.15],[0,-.14,.15],[-.085,-.06,.15]]}
+      ],
+      foot:[{kind:"tube",sides:6,steps:4,flat:.8,out:[0,1,0],radii:[.13,.165,.16,.12,.03],tint:crag.iron,stripe:crag.ironLit,points:[[0,-.04,-.12],[0,-.04,0],[0,-.05,.15],[0,-.075,.29],[0,-.11,.41]]}]
+    },
+    weapon:[
+      {kind:"tube",flat:true,sides:6,steps:7,radii:[.045,.045],tint:0x1d1214,stripe:0x33201c,points:[[0,-.34,0],[0,.3,0],[0,1,0]]},
+      {kind:"jewel",flat:true,at:[0,-.36,0],size:[.085,.11,.085],tint:crag.bronze},
+      {kind:"lathe",flat:true,at:[0,.76,0],depth:1,count:6,rows:[[-.22,.05,crag.bronzeDeep],[-.18,.095,crag.bronze],[-.13,.1,crag.iron],[.13,.1,crag.iron],[.17,.095,crag.bronze],[.21,.05,crag.bronzeDeep]]},
+      {kind:"lathe",flat:true,at:[0,.98,0],depth:.6,count:4,rows:[[-.04,.05,crag.iron],[.04,.075,crag.ironLit],[.3,0,crag.worn]]},
+      // Two broad bits, the lower corners drawn down like beards, with ground edges.
+      {kind:"plate",flat:true,pair:true,both:true,out:[0,0,1],rise:.06,bevel:.2,tint:crag.iron,edge:0xa39896,points:[[.05,.92,0],[.24,.98,0],[.46,1.14,0],[.6,.96,0],[.645,.74,0],[.6,.5,0],[.47,.28,0],[.24,.55,0],[.05,.61,0]]},
+      {kind:"plate",flat:true,pair:true,both:true,out:[0,0,1],rise:.075,bevel:.3,tint:crag.red,edge:crag.redDeep,points:[[.12,.85,0],[.3,.89,0],[.4,.76,0],[.3,.62,0],[.12,.68,0]]},
+      ...[-1,1].map(d=>({kind:"jewel",bare:true,at:[0,.76,d*.105],size:[.05,.075,.025],tint:crag.ember}))
+    ]
   }
 };
 const identityOf=job=>Object.hasOwn(IDENTITY,job)?IDENTITY[job]:null;
@@ -1571,8 +1674,8 @@ export function tailor(){
     }
     for(const d of [-1,1])kit.jewel(x,y,z+d*thick*.75,r*.2,r*.2,thick*.75,core);
   }
-  // A round or flattened pipe with closed ends. `stripe` colours every other ring.
-  function tube(line,radii,tint,{sides=6,flat=1,out=null,stripe=tint}={}){
+  // A round or flattened pipe with closed ends. `stripe` colours every other ring, `shades` run from one end to the other.
+  function tube(line,radii,tint,{sides=6,flat=1,out=null,stripe=tint,shades=null}={}){
     const n=line.length-1;let last=null,up=null;
     for(let i=0;i<=n;i++){
       const at=line[i],way=unitOf([0,1,2].map(k=>line[Math.min(n,i+1)][k]-line[Math.max(0,i-1)][k]));
@@ -1580,7 +1683,7 @@ export function tailor(){
       let side=cross(way,out??up??(Math.abs(way[1])>.8?[0,0,1]:[0,1,0]));
       side=unitOf(side);up=unitOf(cross(side,way));
       const r=along(radii,i/n),ring=Array.from({length:sides},(_,k)=>{const a=(k+.5)*tau/sides,s=Math.cos(a)*r,u=Math.sin(a)*r*flat;return at.map((v,j)=>v+side[j]*s+up[j]*u)});
-      const color=i%2?tint:stripe;
+      const color=shades?shades[Math.min(shades.length-1,Math.floor(i/(n+1)*shades.length))]:i%2?tint:stripe;
       if(last)for(let k=0;k<sides;k++){
         const j=(k+1)%sides;
         if(last.r)kit.triangle(last.ring[k],ring[k],last.ring[j],color);
@@ -1776,15 +1879,17 @@ function assemble(parts,look,limit,wear=0){
     for(const d of part.pair?[-1,1]:[1])craft[part.kind](kit,part,d,look);
   }
   const total=kit.count(),g=soften(kit.finish(),limit,total-(soft??total));
-  if(wear){
-    const c=g.attributes.color;
-    for(let i=soft??total;i<(plain??total);i+=3){
-      const roll=Math.sin(i*12.9898)*43758.5453,k=1-wear*(roll-Math.floor(roll));
-      for(let j=i;j<i+3;j++)c.setXYZ(j,c.getX(j)*k,c.getY(j)*k,c.getZ(j)*k);
-    }
-  }
+  if(wear)weather(g,soft??total,plain??total,wear);
   // A line around inner stones would cover them.
   g.userData.unlined=total-(plain??total);
+  return g;
+}
+function weather(g,from,to,wear){
+  const c=g.attributes.color;
+  for(let i=from;i<to;i+=3){
+    const roll=Math.sin(i*12.9898)*43758.5453,k=1-wear*(roll-Math.floor(roll));
+    for(let j=i;j<i+3;j++)c.setXYZ(j,c.getX(j)*k,c.getY(j)*k,c.getZ(j)*k);
+  }
   return g;
 }
 const spot=(g,i)=>{const p=g.attributes.position;return Math.round(p.getX(i)*2e3)+","+Math.round(p.getY(i)*2e3)+","+Math.round(p.getZ(i)*2e3)};
@@ -2219,12 +2324,73 @@ function settle(unit){
   if(own.key)giveBack(own.key);
   own.key=next;
 }
+// ---- guardians
+// A guardian listed in IDENTITY as `foe` is dressed by the same parts, on its own rig. Beyond `head` and `chest` it has
+//   limbs   parts for the arms and legs, listed by bone without its side. They are placed as the body stands with spread
+//           arms, from the joint on, and mirrored for the right side; `side` keeps a part to one. All become one skinned mesh
+//   weapon  parts in the place of the weapon it holds, and gaze, the corners of one burning eye
+//   dyes    the colour of each original body part that stays, bare the ones that go
+// It keeps the usual lit materials, so the edge light, hit flashes, fury and the look of a recruited ally work as on every guardian.
+function limbShape(body,id){
+  const spec=IDENTITY[id],kit=tailor(),joints=[],at=new Vec();
+  kit.bare=()=>{};
+  const spans=[];
+  for(const name in spec.limbs)for(const [end,d] of [["l",1],["r",-1]]){
+    const joint=body.skeleton.bones.findIndex(b=>b.name===name+end);if(joint<0)continue;
+    const from=kit.count();
+    for(const part of spec.limbs[name])if(!part.side||part.side===d)craft[part.kind](kit,part,d,{});
+    at.setFromMatrixPosition(body.skeleton.boneInverses[joint].clone().invert());
+    spans.push([from,kit.count(),joint,at.x,at.y,at.z]);
+  }
+  const g=weather(kit.finish(),0,kit.count(),spec.wear),p=g.attributes.position,weights=new Float32Array(p.count*4);
+  for(const [from,to,joint,x,y,z] of spans)for(let i=from;i<to;i++){p.setXYZ(i,p.getX(i)+x,p.getY(i)+y,p.getZ(i)+z);joints[i*4]=joint;joints[i*4+1]=joints[i*4+2]=joints[i*4+3]=0;weights[i*4]=1}
+  g.setAttribute("skinIndex",new Attribute(new Uint16Array(joints),4));
+  g.setAttribute("skinWeight",new Attribute(weights,4));
+  g.computeBoundingSphere();return g;
+}
+// Returns false for everyone without such a list, and where nothing is ever drawn.
+export function dressGuardian(unit,id,tone=null){
+  const spec=drawn()?identityOf(id):null;
+  if(!spec?.foe)return false;
+  const head=unit.rig.getObjectByName("head"),chest=unit.rig.getObjectByName("chest"),gone=[];let body=null,weapon=null;
+  unit.rig.traverse(part=>{
+    if(!part.isMesh)return;
+    if(/_Body$/.test(part.name))body=part;
+    if(/Axe$/.test(part.name))weapon=part;
+    if(spec.bare.test(part.name))gone.push(part);
+    for(const word in spec.dyes)if(part.name.includes(word)){part.material.color.set(spec.dyes[word]);part.material.roughness=.86}
+  });
+  if(weapon)gone.push(weapon);
+  const look={long:false},forgeOn=(name,geometry)=>{
+    const material=new Standard({vertexColors:true,side:DoubleSide,emissive:unit.accent,emissiveIntensity:spec.glow,roughness:spec.metal[0],metalness:spec.metal[1]});
+    if(tone)material.color.lerp(tone,.3);
+    material.userData.fury=.3;   // so much metal would drown in the full red glow
+    return fit(name,geometry,material);
+  },fit=(name,geometry,material)=>{
+    Object.assign(material.userData,{owned:true,baseEm:material.emissive.clone(),baseEmI:material.emissiveIntensity});unit.mats.push(material);
+    const mesh=new Mesh(geometry,material);mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;return mesh;
+  };
+  if(weapon)weapon.parent.add(forgeOn("Guardian_Axe",keepShape("weapon-"+id,()=>assemble(spec.weapon,look,.55,spec.wear))));
+  head.add(forgeOn("guild-locks",shapeFor(id,"head",look).geometry));
+  chest.add(forgeOn("guild-collar",shapeFor(id,"chest",look).geometry));
+  // Named as the eyes of every guardian are, so a recruit's eyes take the colour of its bond.
+  const eyes=fit("Guardian_Eyes",keepShape("gaze-"+id,()=>assemble(spec.gaze,look,.55)),new Standard({vertexColors:true,side:DoubleSide,emissive:0xff3c08,emissiveIntensity:1.15,roughness:1}));
+  eyes.material.userData.face=true;eyes.castShadow=false;head.add(eyes);
+  if(body){
+    // The copy shares the live skeleton, like the contour of a hero.
+    const limbs=body.clone(false),armour=forgeOn("Guardian_Limbs",keepShape("limbs-"+id,()=>limbShape(body,id)));
+    limbs.name=armour.name;limbs.geometry=armour.geometry;limbs.material=armour.material;limbs.castShadow=limbs.receiveShadow=true;body.parent.add(limbs);
+  }
+  for(const part of gone){part.removeFromParent();const at=unit.mats.indexOf(part.material);if(at>=0)unit.mats.splice(at,1);part.material.dispose()}
+  unit.identity={guardian:id,head,ratio:spec.headRatio};head.scale.setScalar(spec.headRatio);
+  return true;
+}
 // Around the animation step: clips own the head bone's scale, so it is handed back at 1 and enlarged afterwards.
 // Every hero is posed before it is drawn, so one that never visited the wardrobe gets its contour here.
 export function identityPose(unit,after){
   const own=unit.identity;if(!own)return;
   own.head.scale.setScalar(after?own.ratio:1);
-  if(after)settle(unit);
+  if(after&&!own.guardian)settle(unit);
 }
 // The last step of a pose, once the body is bent and the hat has swayed: what a costume rests on the hero follows.
 export function identityWear(unit,dt){
@@ -2235,7 +2401,7 @@ export function identityWear(unit,dt){
 export function undressIdentity(unit){
   const own=unit.identity;if(!own)return;
   unit.identity=null;
-  own.head.scale.setScalar(1);if(own.skull)own.skull.visible=true;
+  own.head.scale.setScalar(1);if(own.guardian)return;if(own.skull)own.skull.visible=true;
   const listed=unit.mats.indexOf(own.face.material);if(listed>=0)unit.mats.splice(listed,1);
   for(const part of [own.face,own.halo,own.contour])if(part){part.removeFromParent();part.material.dispose()}
   for(const m of own.cloths)plainLight(m);
