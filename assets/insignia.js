@@ -540,6 +540,10 @@ const shine=[[-.75,.2,.75],[-.42,.1,.4],[1.05,.16,.4],[2.4,.2,.35]];
 // A scarf of closed rings, [x, height, z, radius, half thickness, colour].
 const wrap=(wide,close,shade)=>[{kind:"rings",skip:"plated",turns:wide,shade},{kind:"rings",only:"plated",turns:close,shade}];
 
+// The mage's brim, short enough to leave the face in the light.
+const brim=drop=>[[.72,.55,0,0,0x17307c],[.7,.8,-.03,0,0x17307c],[.69,.94,-.04,0,0x1c3f9c],[.715,.97,-.04,0,0x9fd8ff],[.74,.94,-.04,0,0x58a6f6],[.77,.78,-.03,0,0x2a62d4],[.8,.65,-.02,0,0x2a62d4]].map(([y,...rest])=>[y-drop,...rest]);
+const crown=[[.94,.545,-.03,0,0x2353c0],[1.08,.4,-.05,0,0x2a62d4],[1.23,.275,-.09,0,0x3a7ce8,-.02],[1.37,.185,-.13,0,0x2a62d4,-.08],[1.47,.125,-.17,0,0x3a7ce8,-.17],[1.49,.08,-.2,0,0x58a6f6,-.29],[1.42,0,-.23,0,0x9fd8ff,-.42]];
+
 const IDENTITY={
   ninja:{
     headRatio:1.28,seat:[-.1,.04],dye:"#8874b4",outline:0x0d0719,
@@ -604,13 +608,13 @@ const IDENTITY={
       {kind:"panel",skip:"covered",pair:true,r:.665,rLow:.61,thick:.05,tint:steelMid,shine,edge:gold,cols:[[.84,-.1,.6],[1.12,-.03,.6],[1.44,.14,.6]]},
       {kind:"jewel",skip:"covered helmed",pair:true,at:[.745,.69,.06],size:[.06,.3,.13],tint:gold},
       {kind:"tube",skip:"covered domed",points:[[0,.95,.66],[0,1.17,.42],[0,1.25,.05],[0,1.17,-.4],[0,.85,-.72]],steps:10,radii:[.045,.07,.07,.07,.04],tint:gold,sides:6},
-      // The flame plume opens to both sides, then falls down the back over one shoulder.
-      ...[[[0,1.14,.4],[.1,1.5,.52],[.36,1.44,.4],.13,0xff8a24],[[0,1.17,.3],[.2,1.68,.36],[.6,1.38,.16],.17,0xf06a14],[[0,1.2,.12],[.3,1.86,.06],[.8,1.26,-.14],.19,0xe2520c],
-        [[0,1.19,-.06],[.34,1.84,-.26],[.84,.98,-.5],.2,0xf06a14],[[0,1.17,-.2],[.12,1.95,-.5],[.42,1.2,-.98],.2,0xff8a24]].map(([from,bend,to,w,tint])=>
-        ({kind:"strand",skip:"covered domed",pair:true,from,bend,to,w,t:.075,tint,tip:0xff9c30,out:[.2,.3,1],steps:8})),
-      ...[[[0,1.17,.34],[0,1.62,.44],[0,1.64,.02],.15,0xff9c30],[[0,1.2,.1],[0,1.86,.02],[0,1.58,-.6],.17,0xf06a14],[[0,1.14,-.25],[.05,1.75,-1.1],[.1,.2,-1.06],.27,0xe2520c],[[0,1.15,-.2],[.72,1.85,-.9],[.76,.26,-.84],.23,0xff8a24],
-        [[0,1.15,-.25],[-.6,1.7,-1],[-.44,.4,-.98],.23,0xf06a14],[[.05,1.15,-.12],[1.12,1.74,-.5],[1.02,.3,-.46],.19,0xf06a14]].map(([from,bend,to,w,tint])=>
-        ({kind:"strand",skip:"covered domed",loose:.74,from,bend,to,w,t:.08,tint,tip:0xff9c30,steps:9})),
+      // The flame plume: a trim crest along the ridge, then a short tail down the back over one shoulder.
+      ...[[[0,1.14,.4],[.05,1.34,.48],[.2,1.33,.4],.085,0xff8a24],[[0,1.17,.28],[.1,1.48,.33],[.34,1.32,.2],.11,0xf06a14],[[0,1.19,.12],[.15,1.58,.08],[.44,1.27,-.06],.12,0xe2520c],
+        [[0,1.19,-.06],[.17,1.58,-.2],[.46,1.15,-.34],.125,0xf06a14],[[0,1.17,-.2],[.08,1.6,-.4],[.26,1.2,-.7],.125,0xff8a24]].map(([from,bend,to,w,tint])=>
+        ({kind:"strand",skip:"covered domed",pair:true,from,bend,to,w,t:.05,tint,tip:0xff9c30,out:[.2,.3,1],steps:8})),
+      ...[[[0,1.17,.34],[0,1.45,.42],[0,1.46,.12],.1,0xff9c30],[[0,1.2,.1],[0,1.6,.02],[0,1.42,-.4],.11,0xf06a14],[[0,1.14,-.25],[.03,1.52,-.92],[.06,.62,-.9],.17,0xe2520c],[[0,1.15,-.2],[.44,1.56,-.76],[.46,.68,-.78],.145,0xff8a24],
+        [[0,1.15,-.25],[-.36,1.5,-.82],[-.26,.74,-.86],.145,0xf06a14],[[.05,1.15,-.12],[.72,1.5,-.46],[.7,.74,-.5],.12,0xf06a14]].map(([from,bend,to,w,tint])=>
+        ({kind:"strand",skip:"covered domed",loose:.86,from,bend,to,w,t:.055,tint,tip:0xff9c30,steps:9})),
       {kind:"fringe",locks:fringe,tints:[0x3b2015,0x5e3620,0x7a4a2c]},
       {kind:"strand",pair:true,from:[.43,.66,.3],bend:[.55,.4,.36],to:[.46,.16,.38],sink:.12,w:.06,t:.035,tint:0x3b2015,tip:0x5e3620},
       ...nape([0x3b2015,0x5e3620]),
@@ -677,7 +681,7 @@ const IDENTITY={
   },
 
   mage:{
-    headRatio:1.28,seat:[-.06,.02],dye:"#f2f4ff",glow:.015,outline:0x0b1030,view:[.56,3.7],
+    headRatio:1.28,seat:[-.06,.02],dye:"#f2f4ff",glow:.015,outline:0x0b1030,view:[.47,3.25],
     face:{
       jaw:.5,skin:["#d9a79c","#ffe0d0","#f6c4b4"],temple:"#8a86c8",
       eye:{shape:"soft",socket:"#d08a90",white:"#ffffff",iris:["#0a4a9c","#22a6f2","#a8f4ff"],ring:"#08306e",pupil:"#062048",glow:"#d6ffff",shade:"#10307044",lash:"#2a2348",lid:"#a8687c"},
@@ -686,25 +690,25 @@ const IDENTITY={
     head:[
       {kind:"cap",slim:true,tints:[0xa9a2d8,0xc6c0ea]},
       // One hat: the brim dips at the sides and lifts off the eyes, the crown leans back into a folded tip.
-      {kind:"shell",skip:"covered domed",n:26,wave:.075,lift:.1,rows:[
-        [.61,.62,0,0,0x17307c],[.585,1,-.04,0,0x17307c],[.56,1.17,-.06,0,0x1c3f9c],[.585,1.2,-.06,0,0x9fd8ff],[.615,1.17,-.06,0,0x58a6f6],[.67,.95,-.04,0,0x2a62d4],[.71,.74,-.02,0,0x2a62d4],
-        [.88,.66,-.02,0,0x2353c0],[1.08,.5,-.04,0,0x2a62d4],[1.3,.35,-.08,0,0x3a7ce8,-.03],[1.5,.24,-.12,0,0x2a62d4,-.1],[1.66,.16,-.16,0,0x3a7ce8,-.24],[1.7,.1,-.2,0,0x58a6f6,-.42],[1.6,0,-.24,0,0x9fd8ff,-.62]]},
-      {kind:"shell",only:"domed",skip:"covered",n:26,wave:.075,lift:.1,rows:[[.61,.62,0,0,0x17307c],[.585,1,-.04,0,0x17307c],[.56,1.17,-.06,0,0x1c3f9c],[.585,1.2,-.06,0,0x9fd8ff],[.615,1.17,-.06,0,0x58a6f6],[.67,.95,-.04,0,0x2a62d4],[.7,.6,-.02,0,0x2a62d4]]},
+      // A forged helm rests on the brim, so under one the brim sits lower.
+      ...[["covered helmed","",0],["covered domed","helmed",.13]].map(([skip,only,drop])=>({kind:"shell",skip,only,n:26,wave:.05,lift:.1,rows:[...brim(drop),...crown]})),
+      {kind:"shell",only:"domed",skip:"covered",n:26,wave:.05,lift:.1,rows:[...brim(.13),[.7,.56,-.02,0,0x2a62d4]]},
       // Braided ribbon around the crown.
-      ...Array.from({length:18},(_,i)=>{const a=i*tau/18;return {kind:"jewel",skip:"covered helmed",at:[.73*Math.sin(a),.79+.02*Math.cos(a)+.02*(i%2),.75*Math.cos(a)-.02],size:[.12,.075,.06],turn:a,tint:i%2?0xe4f3ff:0xa8cdf6}}),
-      {kind:"part",locks:[[-.04,-.47,.22,.13,0],[-.14,-.33,.46,.12,1],[.04,-.03,.36,.1,0],[.04,-.16,.47,.1,1],[.1,.32,.45,.13,1],[.16,.5,.2,.13,0]],tints:[0xc6c0ea,0xe9e6fb,0xffffff]},
-      // Long silver hair: framing locks, then a full fall behind the shoulders.
-      {kind:"strand",pair:true,from:[.34,.7,.38],bend:[.7,.34,.44],to:[.5,-.4,.36],w:.12,t:.05,tint:0xd8d3f4,tip:0xffffff,steps:8,skip:"plated padded"},
-      {kind:"strand",pair:true,from:[.34,.7,.38],bend:[.68,.36,.44],to:[.56,-.02,.36],w:.12,t:.05,tint:0xd8d3f4,tip:0xffffff,only:"plated padded"},
-      {kind:"strand",pair:true,from:[.44,.62,.24],bend:[.74,.3,.24],to:[.7,-.12,.2],loose:.8,w:.13,t:.06,tint:0xb9b2e4,tip:0xe9e6fb,steps:7},
+      ...Array.from({length:18},(_,i)=>{const a=i*tau/18;return {kind:"jewel",skip:"covered helmed",at:[.645*Math.sin(a),.855+.015*Math.cos(a)+.015*(i%2),.66*Math.cos(a)-.025],size:[.105,.058,.05],turn:a,tint:i%2?0xe4f3ff:0xa8cdf6}}),
+      // The parting opens over the brow. Every lock ends above the eyes or outside them.
+      {kind:"part",locks:[[-.08,-.5,.3,.115,0],[-.14,-.4,.52,.115,1],[.02,-.14,.55,.085,0],[.04,-.27,.55,.095,1],[.1,.36,.52,.125,1],[.16,.52,.28,.115,0]],tints:[0xb4aed8,0xe4e2f6,0xffffff]},
+      // Long silver hair: broad framing locks in front of the shoulders, then a full fall behind them.
+      {kind:"strand",pair:true,from:[.36,.7,.36],bend:[.74,.36,.46],to:[.53,-.42,.42],w:.145,t:.06,tint:0xe4e2f6,tip:0xffffff,steps:8,skip:"plated padded"},
+      {kind:"strand",pair:true,from:[.36,.7,.36],bend:[.72,.36,.46],to:[.58,-.02,.4],w:.145,t:.06,tint:0xe4e2f6,tip:0xffffff,only:"plated padded"},
+      {kind:"strand",pair:true,from:[.44,.63,.22],bend:[.82,.32,.24],to:[.76,-.2,.2],loose:.8,w:.145,t:.06,tint:0xb4aed8,tip:0xe4e2f6,steps:7},
       ...[[.46,.78,-.28,-.34,.15],[.36,.72,-.5,-.56,.18],[.14,.3,-.62,-.72,.18]].map(([x,b,y,z,w],i)=>
-        ({kind:"strand",pair:true,loose:.72,from:[x*.9,.6,-.2-i*.1],bend:[b,.25,z-.12],to:[x*1.25,y,z],w,t:.08,tint:i%2?0xd8d3f4:0xb9b2e4,tip:0xf4f2ff,steps:8})),
-      {kind:"star",flat:true,pair:true,at:[.575,.2,.33],r:.06,thick:.025,tints:[goldLit,gold],core:goldLit},
-      {kind:"jewel",flat:true,pair:true,at:[.58,.03,.34],size:[.055,.13,.045],tint:0x38b4ff},
-      ...[[.62,.66,.68,.07],[-.75,.655,.5,.06],[-.32,1.02,.45,.065],[.3,1.14,.26,.05]].map(([x,y,z,r])=>({kind:"star",flat:true,skip:"covered helmed",at:[x,y+.03,z],r,thick:.03,tints:[0xffffff,0xbfe8ff],core:0xffffff})),
-      {kind:"star",flat:true,skip:"covered helmed",at:[.12,.97,.7],r:.28,thick:.07,tints:[goldLit,goldDeep],core:gold,waist:.42},
-      {kind:"jewel",bare:true,skip:"covered helmed",at:[.12,.97,.76],size:[.11,.155,.08],tint:0x2a9cff},
-      {kind:"jewel",bare:true,skip:"covered helmed",at:[.12,1,.815],size:[.045,.07,.04],tint:0xd6f6ff}
+        ({kind:"strand",pair:true,loose:.72,from:[x*.9,.62,-.2-i*.1],bend:[b,.25,z-.12],to:[x*1.25,y,z],w,t:.08,tint:i%2?0xd8d5f0:0xb4aed8,tip:0xf4f2ff,steps:8})),
+      {kind:"star",flat:true,pair:true,at:[.68,.2,.475],r:.065,thick:.025,tints:[goldLit,gold],core:goldLit},
+      {kind:"jewel",flat:true,pair:true,at:[.675,.04,.475],size:[.055,.13,.045],tint:0x38b4ff},
+      ...[[-.29,1.05,.34,.055],[.24,1.19,.17,.045]].map(([x,y,z,r])=>({kind:"star",flat:true,skip:"covered helmed",at:[x,y,z],r,thick:.03,tints:[0xffffff,0xbfe8ff],core:0xffffff})),
+      {kind:"star",flat:true,skip:"covered helmed",at:[.1,.98,.63],r:.21,thick:.06,tints:[goldLit,goldDeep],core:gold,waist:.42},
+      {kind:"jewel",bare:true,skip:"covered helmed",at:[.1,.98,.68],size:[.085,.12,.07],tint:0x2a9cff},
+      {kind:"jewel",bare:true,skip:"covered helmed",at:[.1,1.005,.73],size:[.035,.055,.035],tint:0xd6f6ff}
     ],
     chest:[
       // Short mantle with gold hems, open at the throat.
@@ -717,7 +721,7 @@ const IDENTITY={
   },
 
   lancer:{
-    headRatio:1.28,seat:[-.08,.03],dye:"#e6f4ea",glow:.015,outline:0x06160f,view:[.53,3.4],
+    headRatio:1.28,seat:[-.08,.03],dye:"#e6f4ea",glow:.015,outline:0x06160f,view:[.55,3.75],
     face:{
       jaw:.56,skin:["#a8653f","#f0b184","#dc9468"],temple:"#3a3020",
       eye:{shape:"keen",socket:"#8f5034",white:"#fbfff6",iris:["#0c4a14","#36b838","#c2ff8a"],ring:"#08300c",pupil:"#041c06",glow:"#dcffa8",shade:"#0a2a0a55",lash:"#20130c",lid:"#6b3a24"},
@@ -725,24 +729,29 @@ const IDENTITY={
     },
     head:[
       {kind:"cap",slim:true,tints:[0x3a2216,0x4c2e1c]},
-      {kind:"shell",skip:"covered",lining:0x0a2418,edge:silverDim,shine:[[2.4,.2,.25]],rows:[[.26,.7,-.01,1.5,silver],[.31,.71,-.01,1.5,silver],[.33,.7,-.01,1.5,0x14803e],[.63,.705,0,1.5,0x14803e]]},
-      {kind:"shell",skip:"covered",shine:[[-.75,.2,.45],[1.05,.16,.3],[2.4,.2,.25]],tuck:true,rows:bowl(0x14803e)},
-      // Silver ribs, brow guard with the emerald, and long cheek guards.
-      {kind:"tube",skip:"covered helmed",points:[[0,.85,.72],[0,1.05,.5],[0,1.19,.08],[0,1.07,-.46],[0,.8,-.7],[0,.45,-.73]],steps:12,radii:[.045,.05,.045,.045,.04],tint:silver,sides:6},
-      {kind:"tube",skip:"covered helmed",pair:true,points:[[.42,.77,.6],[.4,.97,.42],[.22,1.12,.1],[0,1.17,-.12]],steps:7,radii:[.028,.028],tint:silver,sides:5},
-      {kind:"panel",skip:"covered helmed",r:.75,thick:.05,tint:steelMid,shine,edge:silver,cols:[[-1.45,.58,.71],[-.95,.595,.73],[-.45,.62,.77],[0,.525,.98],[.45,.62,.77],[.95,.595,.73],[1.45,.58,.71]]},
-      {kind:"panel",skip:"covered",pair:true,r:.665,rLow:.6,thick:.05,tint:0x1c9a4c,shine:[[1.05,.12,.4]],edge:silver,cols:[[.86,-.1,.6],[1.1,-.05,.6],[1.32,.06,.6]]},
-      // Swept wings, long feathers over short ones.
-      ...[[1.02,1.5,.02,.1,0],[1.24,1.36,-.04,.105,0],[1.34,1.14,-.1,.1,0],[1.28,.93,-.12,.09,0],[1.1,.78,-.1,.08,0],[.98,1.18,.08,.085,1],[1.1,1.02,.05,.085,1],[1.06,.86,.03,.075,1]].map(([x,y,z,w,top])=>
-        ({kind:"strand",skip:"covered",aside:[.1,0,-.3],pair:true,from:[.7,.67,.08+top*.05],bend:[mix(.78,x,.55),mix(.66,y,.38),z+.05+top*.05],to:[x,y+.04,z],w,t:.028,tint:top?0xffffff:0xdfe4f4,tip:top?0xe6ebf8:0xaeb8d6,out:[.25,0,1],root:.8,steps:6})),
-      {kind:"jewel",skip:"covered helmed",pair:true,at:[.74,.69,.14],size:[.09,.13,.09],tint:silver},
+      // The neck guard flares into a silver lip; the bowl above it rises to a point.
+      {kind:"shell",skip:"covered",lining:0x0a2418,edge:0x0f6a34,rows:[[.2,.785,-.05,1.34,silver],[.235,.79,-.05,1.34,silver],[.25,.76,-.04,1.34,0x0f6a34],[.42,.715,-.01,1.34,0x14803e],[.63,.705,0,1.34,0x14803e]]},
+      {kind:"shell",skip:"covered",shine:[[-.75,.2,.4],[1.05,.16,.3]],tuck:true,rows:[[.6,.715,0,0,silver],[.61,.726,0,0,silver],[.665,.726,0,0,silver],[.675,.705,0,0,0x14803e],[.8,.695,0,0,0x14803e],[.94,.6,-.01,0,0x14803e],[1.08,.44,-.03,0,0x14803e],[1.2,.24,-.06,0,0x1c9a4c],[1.27,.1,-.08,0,silver],[1.38,0,-.1,0,silver]]},
+      // Three silver ribs a side, swept back to the point.
+      ...[.5,1.35,2.3].map(a=>({kind:"tube",skip:"covered helmed",pair:true,points:[[.715,.72,0],[.625,.94,-.01],[.45,1.09,-.03],[.17,1.225,-.065]].map(([r,y,z])=>[r*Math.sin(a),y,r*1.03*Math.cos(a)+z]),steps:6,radii:[.032,.022],tint:silver,sides:4})),
+      {kind:"tube",skip:"covered helmed",points:[[0,1.225,-.24],[0,1.09,-.49],[0,.94,-.65],[0,.68,-.735]],steps:6,radii:[.022,.032],tint:silver,sides:4},
+      // One slim diadem dips between the brows and climbs to the wings. A spear blade stands on it.
+      {kind:"panel",skip:"covered helmed",r:.76,thick:.05,tint:steelMid,shine,edge:silver,cols:[[-1.5,.62,.84],[-1.05,.6,.76],[-.5,.6,.73],[0,.5,.8],[.5,.6,.73],[1.05,.6,.76],[1.5,.62,.84]]},
+      {kind:"panel",skip:"covered",pair:true,r:.67,rLow:.6,thick:.05,tint:0x1c9a4c,shine:[[1.05,.12,.4]],edge:silver,cols:[[.86,.08,.6],[1.06,-.13,.6],[1.4,.12,.6]]},
+      // Wings: five broad feathers in one even fan, the tallest in front, under a green covert.
+      ...[[1.12,.98,1.08,1.6,.135],[1.24,.92,1.27,1.42,.13],[1.28,.84,1.39,1.2,.12],[1.22,.77,1.4,.98,.11],[1.08,.7,1.28,.79,.09]].map(([bx,by,x,y,w],i)=>
+        ({kind:"strand",skip:"covered",aside:[.1,0,-.3],pair:true,from:[.7,.7,.06-i*.03],bend:[bx,by,.04-i*.045],to:[x,y,-.08-i*.045],w,t:.03,tint:i%2?0xdfe4f4:0xffffff,tip:0xc4cce4,out:[.22,0,1],root:.75,steps:7})),
+      ...[[.92,.88,.96,1.1,.07],[.96,.81,1.06,.95,.065],[.92,.74,1.04,.81,.055]].map(([bx,by,x,y,w],i)=>
+        ({kind:"strand",skip:"covered",aside:[.1,0,-.3],pair:true,from:[.7,.7,.13-i*.02],bend:[bx,by,.13-i*.03],to:[x,y,.07-i*.03],w,t:.03,tint:0x1c9a4c,tip:0x36bc68,out:[.22,0,1],root:.85,steps:5})),
       {kind:"fringe",locks:fringe,tints:[0x3a2216,0x6b4226,0x8a5a34]},
-      // Wind-blown hair escapes under the helmet.
-      ...[[[.45,.5,.2],[.62,.32,.3],[.72,.1,.3],.075],[[.47,.46,.1],[.74,.34,.12],[.88,.16,.1],.085],[[.45,.4,-.05],[.72,.16,-.05],[.8,-.08,-.06],.09],
+      // Wind-blown hair escapes under the helmet, behind the cheek guards.
+      ...[[[.46,.4,.0],[.6,.16,.0],[.77,-.03,-.03],.08],[[.45,.36,-.12],[.7,.1,-.14],[.84,-.1,-.18],.1],
         [[.36,.4,-.3],[.6,.1,-.52],[.66,-.1,-.6],.12],[[.14,.4,-.45],[.24,.05,-.72],[.22,-.14,-.8],.14]].map(([from,bend,to,w],i)=>
         ({kind:"strand",pair:true,loose:.8,from,bend,to,w,t:.05,tint:i%2?0x6b4226:0x3a2216,tip:0x8a5a34})),
       ...nape([0x3a2216,0x6b4226]),
-      {kind:"gem",skip:"covered helmed",at:[0,.77,.735],tints:[silver,0x22d860,0xdcffe6]}
+      {kind:"jewel",flat:true,skip:"covered helmed",at:[0,.95,.765],size:[.115,.34,.07],tint:steelLit},
+      {kind:"jewel",flat:true,skip:"covered helmed",pair:true,at:[.77,.71,.14],size:[.1,.15,.12],tint:silver},
+      {kind:"gem",skip:"covered helmed",at:[0,.68,.765],tints:[silver,0x22d860,0xdcffe6]}
     ],
     chest:[
       ...wrap([[0,.09,.01,.41,.08,0x0f5a28],[.012,.17,.02,.4,.075,0x1c8a3e],[-.01,.245,.01,.37,.065,0x2cae54]],
@@ -759,9 +768,9 @@ const IDENTITY={
     headRatio:1.28,seat:[-.17,.07],dye:"#ffffff",glow:.015,outline:0x1c0d08,view:[.45,3.95],
     face:{
       skin:["#b0694c","#f4b794","#e09a78"],temple:"#7a3a20",
-      eye:{shape:"merry",socket:"#a5583c",white:"#fffdf8",iris:["#143a72","#3a86d8","#b4e4ff"],ring:"#0e2850",pupil:"#081630",glow:"#d8f4ff",shade:"#40180a44",lash:"#4a1c0c",lid:"#8a4028"},
-      brow:{shape:"bushy",tint:"#c9480e",lit:"#f27a24"},nose:"#c0694a",bigNose:"#f09a78",mouth:{shape:"grin",tint:"#5a1c14",teeth:"#fffaf0"},blush:"#f0603c",
-      scars:[[330,292,398,320,6],[352,284,344,322,4],[376,294,370,330,4]],scar:"#b04a3a",line:"#5a2414"
+      eye:{shape:"stern",socket:"#7c3d2a",white:"#f6f1ea",iris:["#143a72","#3a86d8","#b4e4ff"],ring:"#0e2850",pupil:"#081630",glow:"#d8f4ff",shade:"#2a100877",lash:"#2c120a",lid:"#7a3a26"},
+      brow:{shape:"heavy",tint:"#8c3c12",lit:"#c9692a"},planes:{shade:"#8f452c",light:"#ffd2b4"},mouth:{shape:"firm",tint:"#4a1a12",lips:"#b06a52",beard:"#a4501c"},
+      scars:[[330,292,398,320,6],[352,284,344,322,4],[376,294,370,330,4]],scar:"#a85a48",line:"#5a2414"
     },
     head:[
       {kind:"cap",tints:[0xb8400c,0xd4560f]},
@@ -1054,15 +1063,15 @@ const eyeShapes={
   // Round and tall, with two upturned lashes.
   soft:{white:[30,254,38,196,90,186,138,182,150,228,150,276,112,290,52,298,30,254],socket:[24,258,46,188,92,176,150,172,160,226,156,286,112,298,48,304,24,258],
     lash:[[20,256,34,186,92,172,142,166,164,204,154,204,152,218,136,194,92,194,50,200,32,250],[142,192,166,186,180,168,176,202,152,216],[148,214,170,212,186,200,176,226,150,234]],lid:[56,290,98,302,136,280]},
-  // Pushed up by a grin.
-  merry:{white:[32,262,52,222,92,212,132,208,148,236,142,266,110,274,62,280,32,262],socket:[26,266,56,212,94,200,146,194,160,232,150,276,110,284,58,292,26,266],
-    lash:[[22,266,46,214,92,202,138,194,164,226,152,222,150,232,134,216,94,220,56,228,34,262]],lid:[54,276,98,288,140,262]}
+  // Narrow under a heavy brow, with a level lower lid.
+  stern:{white:[30,262,50,222,92,212,134,206,148,228,146,264,112,276,60,284,30,262],socket:[22,268,54,208,94,196,150,188,164,226,154,278,112,292,56,298,22,268],
+    lash:[[18,266,44,212,92,200,140,190,168,222,154,218,150,230,134,214,94,218,56,228,34,262]],lid:[56,284,98,292,138,268]}
 };
 const browShapes={
   angled:[18,212,70,164,160,136,172,138,166,150,84,180,26,226],
   straight:[20,196,74,160,158,148,172,152,164,164,84,180,26,212],
   gentle:[40,168,86,140,150,152,160,158,152,162,88,152,44,178],
-  bushy:[8,214,60,150,156,128,196,136,186,168,96,176,20,238]
+  heavy:[10,236,58,176,150,158,188,166,180,190,96,194,22,254]
 };
 const mouths={
   smirk(c,{tint}){
@@ -1079,13 +1088,11 @@ const mouths={
     c.strokeStyle=tint;c.lineWidth=5;c.beginPath();c.moveTo(202,386);c.quadraticCurveTo(256,418,310,386);c.stroke();
     c.fillStyle="#ffffff88";c.beginPath();c.ellipse(262,411,14,4,0,0,7);c.fill();
   },
-  grin(c,{tint,teeth}){
-    const mouth=()=>{c.beginPath();c.moveTo(160,372);c.quadraticCurveTo(256,398,352,372);c.quadraticCurveTo(346,444,256,452);c.quadraticCurveTo(166,444,160,372);c.closePath()};
-    mouth();c.fillStyle=teeth;c.fill();c.save();mouth();c.clip();
-    c.strokeStyle="#c9b8a8";c.lineWidth=4;
-    for(let x=184;x<340;x+=24){c.beginPath();c.moveTo(x,360);c.lineTo(x+(x-256)*-.06,460);c.stroke()}
-    c.beginPath();c.moveTo(160,408);c.quadraticCurveTo(256,430,352,408);c.stroke();c.restore();
-    c.strokeStyle=tint;c.lineWidth=8;mouth();c.stroke();
+  // Shut, with the beard closing in under the lower lip.
+  firm(c,{tint,lips,beard}){
+    c.fillStyle=beard;c.beginPath();c.moveTo(60,512);c.quadraticCurveTo(90,400,184,398);c.quadraticCurveTo(256,470,328,398);c.quadraticCurveTo(422,400,452,512);c.fill();
+    c.fillStyle=lips;c.beginPath();c.moveTo(206,412);c.quadraticCurveTo(256,406,306,412);c.quadraticCurveTo(256,446,206,412);c.fill();
+    c.strokeStyle=tint;c.lineWidth=8;c.beginPath();c.moveTo(190,414);c.quadraticCurveTo(256,402,322,414);c.stroke();
   }
 };
 const masks={
@@ -1131,7 +1138,7 @@ const masks={
     c.strokeStyle=dark;c.lineWidth=6;c.beginPath();c.moveTo(216,480);c.quadraticCurveTo(256,466,296,480);c.stroke();
   }
 };
-function paintFace({skin:tones,temple,eye,brow,nose,bigNose,mouth,mask,blush,scars,scar,line}){
+function paintFace({skin:tones,temple,eye,brow,nose,planes,mouth,mask,blush,scars,scar,line}){
   const canvas=globalThis.document?.createElement?.("canvas"),c=canvas?.getContext?.("2d");
   if(!c)return null;   // simulation without a page
   canvas.width=canvas.height=512;
@@ -1168,9 +1175,17 @@ function paintFace({skin:tones,temple,eye,brow,nose,bigNose,mouth,mask,blush,sca
     c.restore();
   }
   c.lineCap="round";
-  if(bigNose){
-    c.fillStyle=bigNose;c.beginPath();c.ellipse(256,318,42,30,0,0,7);c.fill();c.fillStyle="#ffffff66";c.beginPath();c.ellipse(244,308,14,8,-.4,0,7);c.fill();
-    c.strokeStyle=nose;c.lineWidth=6;c.beginPath();c.moveTo(212,316);c.quadraticCurveTo(222,350,256,348);c.quadraticCurveTo(290,350,300,316);c.stroke();
+  if(planes){
+    // A weathered face: hollow cheeks, a lit cheekbone, and a straight broad nose modelled in light and shade.
+    for(const d of [-1,1]){
+      c.save();c.translate(256,0);c.scale(d,1);
+      c.fillStyle=planes.shade;c.globalAlpha=.4;path(224,304,150,330,84,322,120,350,150,400,210,390,224,304);c.fill();
+      c.globalAlpha=.5;path(14,214,26,262,24,300,44,316,40,338,24,346,6,340,16,300,14,214);c.fill();
+      c.fillStyle=planes.light;c.globalAlpha=.4;path(66,308,120,312,176,288,130,328,66,308);c.fill();
+      c.restore();
+    }
+    c.fillStyle=planes.light;c.globalAlpha=.55;path(248,226,256,222,264,226,268,290,266,322,256,330,246,322,244,290,248,226);c.fill();c.globalAlpha=1;
+    c.strokeStyle=planes.shade;c.lineWidth=6;c.beginPath();c.moveTo(214,334);c.quadraticCurveTo(222,350,242,344);c.quadraticCurveTo(256,354,270,344);c.quadraticCurveTo(290,350,298,334);c.stroke();
   }else if(nose){c.strokeStyle=nose;c.lineWidth=5;c.beginPath();c.moveTo(262,292);c.quadraticCurveTo(274,330,268,338);c.quadraticCurveTo(258,344,246,338);c.stroke()}
   if(scars){c.strokeStyle=scar;for(const [x,y,tx,ty,w] of scars){c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke()}}
   if(mouth)mouths[mouth.shape](c,mouth);
