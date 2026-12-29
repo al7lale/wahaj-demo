@@ -678,8 +678,12 @@ const spar=(from,to,r,tint,stripe,more)=>({kind:"tube",flat:true,sides:5,steps:3
 // A band that stands around the head, seen from outside: `n` blades of the height that `tall` gives.
 const palisade=({n,y,r,lean=.12,w,tall,tints,more})=>Array.from({length:n},(_,i)=>{const a=i*tau/n,s=Math.sin(a),c=Math.cos(a),h=tall(i,a),p=(u,v,q)=>[q*s+u*c,y+v,q*1.03*c-u*s],[tint,edge]=tints(i);
   return {kind:"plate",flat:true,both:true,out:[s,.1,c],rise:.04,bevel:.28,tint,edge,points:[p(-w*.7,0,r),p(-w,h*.45,r+lean*.5),p(0,h,r+lean),p(w,h*.45,r+lean*.5),p(w*.7,0,r)],...more}});
-// Beacon: umber cloth, dark bronze, old ivory, one amber light.
-const sol={bronze:0x6e451d,bronzeLit:0xa06a2a,bronzeDeep:0x38220f,gold:0xae6c14,goldLit:0xe8a033,cloth:0x2c1a11,clothLit:0x412617,clothDeep:0x170d09,skin:0x8a5a38,skinLit:0xb27a4c,skinDeep:0x54331f,ivory:0xb9a679,ivoryLit:0xe0cf9f,void:0x0a0604,amber:0xffa62a,amberLit:0xffe9a8};
+// A smooth round of metal facing the front, or the back, its top leaning away by `lean`.
+const round=({at:[x,y,z],r,n,lean=0,back=false,both=true,...more})=>({kind:"plate",flat:true,both,out:[0,back?-lean:lean,back?-1:1],rise:.05,bevel:.25,points:Array.from({length:n},(_,i)=>{const a=i*tau/n,v=r*Math.cos(a);return [x+r*Math.sin(a),y+v,z-v*lean]}),...more});
+// The rim that belongs to such a round.
+const sunDisc=({y,z,r,ring,lean=.2,...more})=>[{kind:"tube",flat:true,sides:4,steps:24,radii:[ring,ring],out:[0,0,1],points:Array.from({length:25},(_,i)=>{const a=i*tau/24;return [r*Math.sin(a),y+r*Math.cos(a),z-r*Math.cos(a)*lean]}),...more}];
+// Beacon: night indigo, bronze and warm gold, a face in shadow, one amber light.
+const sol={bronze:0x6e451d,bronzeLit:0xa06a2a,bronzeDeep:0x38220f,gold:0xb87216,goldLit:0xf0a636,cloth:0x1a1f48,clothLit:0x272e64,clothDeep:0x0e112b,skin:0x2a1c18,skinLit:0x412c22,skinDeep:0x160e0e,void:0x050409,brim:0x1b2358,amber:0xff9a1e,glow:0xffbe48,amberLit:0xffe9a8};
 // Ironwing: night-blue steel with bare ground edges.
 const vane={steel:0x39434f,steelLit:0x566474,steelDeep:0x1b2129,worn:0xa3b6ca,blue:0x1c3c9c,blueLit:0x3a6cff,blueDeep:0x101f52,cloth:0x141b2c,clothLit:0x1e2940,skin:0x77706f,skinLit:0x9c9390,skinDeep:0x474246,hair:0x23262e,hairLit:0x3b414d,void:0x05070b};
 // Dune Sultan: sun-bleached cloth over dark wine, desert gold and one blood-red stone.
@@ -1870,57 +1874,61 @@ const IDENTITY={
     ]
   },
 
-  // نبراس, the Sun of the Arena: an old mage whose hood opens inside a full sun, umber robes under a rayed mantle, and the sun staff.
+  // نبراس, the Sun of the Arena: a mage under a wide pointed hat of night indigo, a smooth round sun rising behind it. The brim keeps
+  // his face dark, so only the eyes burn. Robes to the ground, and a tall staff that cradles a small sun of its own.
   g6:{
-    foe:true,regal:true,headRatio:.73,glow:.012,wear:.28,metal:[.52,.24],fury:.17,flare:[0xff9a1c,1.2],bare:/_(Head|Hat|Cape)$/,
-    dyes:{Body:0x2a1a12,Arm:0x2c1c13,Leg:0x1c120d},
+    foe:true,regal:true,headRatio:.73,glow:.012,wear:.2,metal:[.8,.12],fury:.17,flare:[0xff9a1c,1.2],bare:/_(Head|Hat|Cape)$/,
+    dyes:{Body:0x171b3a,Arm:0x191d3e,Leg:0x0f1228},
     gaze:[...glare(0xffa62a,0xfff2c8),
-      // Light between the rays.
-      ...[-3.5,-2.5,-1.5,-.5,.5,1.5,2.5,3.5].map(i=>quill({at:[1.0*Math.sin(i*tau/12),.5+1.0*Math.cos(i*tau/12),-.02],a:i*tau/12,len:.34,w:.07,tint:0xffb02e,edge:sol.amber}))],
+      // One thin line of light around the sun behind the hat.
+      ...sunDisc({y:1.42,z:-.56,r:.84,ring:.022,tint:sol.amberLit})],
     head:[
-      visage({lit:sol.skinLit,mid:sol.skin,deep:sol.skinDeep,brow:sol.skin,dark:sol.void}),
-      {kind:"plate",flat:true,pair:true,out:[.35,.5,1],rise:.05,bevel:.3,tint:sol.ivory,edge:sol.ivoryLit,points:[[.04,.52,.95],[.06,.6,.94],[.4,.74,.8],[.72,.88,.5],[.36,.65,.84]]},
-      // A long parted beard of old ivory.
-      ...[[.0,-.12,.8,.0,-1.1,.92,.2],[.2,-.1,.7,.17,-.88,.84,.17],[.4,-.02,.56,.36,-.6,.7,.14]].map(([x,y,z,u,v,w,s],i)=>({kind:"strand",flat:true,pair:!!i,from:[x,y+.1,z-.08],bend:[x*1.15,(y+v)/2,z+.2],to:[u,v,w],w:s,t:.09,tint:i%2?sol.ivoryLit:sol.ivory,tip:sol.ivoryLit,root:1,steps:4})),
-      {kind:"strand",flat:true,pair:true,from:[.02,.13,.9],bend:[.24,.12,.92],to:[.44,-.26,.72],w:.07,t:.05,tint:sol.ivoryLit,root:1,steps:4},
-      // The hood, bound with gold along its opening.
-      {kind:"shell",flat:true,n:14,lining:sol.void,edge:sol.gold,rim:[sol.gold,sol.goldLit],pipe:.04,rows:[[-.34,.74,-.08,.9,sol.clothDeep],[-.05,.8,-.03,.84,sol.cloth],[.35,.84,.0,.8,sol.clothLit],[.7,.83,.0,.62,sol.cloth],[.94,.74,0,.36,sol.clothLit],[1.08,.6,-.04,0,sol.cloth]]},
-      // The tall hat of his craft, dark, ringed twice, its point bent back.
-      {kind:"tube",flat:true,sides:8,steps:5,radii:[.62,.47,.33,.2,.09,0],tint:sol.clothLit,stripe:sol.cloth,points:[[0,1.0,-.04],[0,1.3,-.06],[0,1.6,-.14],[0,1.84,-.36]]},
-      {kind:"lathe",flat:true,at:[0,1.08,-.05],depth:1.03,count:10,rows:[[-.06,.58,sol.bronzeDeep],[-.04,.66,sol.gold],[.03,.62,sol.goldLit],[.06,.54,sol.bronzeDeep]]},
-      // The sun itself: a dark bronze round behind the face, twelve parts of it, nine of them free as broad rays.
-      hoop({at:[0,.5,-.08],r:.93,w:.115,from:-2.3,to:2.3,steps:14,tint:sol.bronze,stripe:sol.bronzeLit}),
-      ...[-4,-3,-2,-1,0,1,2,3,4].map(i=>quill({at:[.96*Math.sin(i*tau/12),.5+.96*Math.cos(i*tau/12),-.1],a:i*tau/12,len:i===0?1.15:i%2?.62:.88,w:i%2?.17:.22,wide:.12,rise:.07,bevel:.36,tint:i%2?sol.bronzeLit:sol.gold,edge:i%2?sol.gold:sol.goldLit})),
-      {kind:"star",flat:true,at:[0,1.13,.63],r:.24,thick:.08,points:12,waist:.6,tints:[sol.goldLit,sol.gold],core:sol.amberLit}
+      // A bare, hollow face, lost in the shade of the hat. No beard, no brows.
+      visage({lit:sol.skinLit,mid:sol.skin,deep:sol.skinDeep,brow:sol.skinDeep,dark:sol.void}),
+      {kind:"shell",flat:true,n:12,lining:sol.void,edge:sol.clothLit,rows:[[-.34,.78,-.1,1.05,sol.clothDeep],[.0,.76,-.06,1.0,sol.cloth],[.5,.77,-.02,.98,sol.clothDeep],[1.0,.72,-.02,.9,sol.cloth]]},
+      // The hat: a wide brim, bent up a little over the eyes and low at the sides, its edge bound in gold.
+      {kind:"shell",flat:true,n:20,lift:.12,wave:.125,rows:[[.88,.78,-.05,0,sol.void],[.78,1.15,-.12,0,sol.void],[.665,1.45,-.17,0,sol.clothDeep],[.655,1.52,-.18,0,sol.gold],[.71,1.54,-.18,0,sol.goldLit],[.755,1.45,-.17,0,sol.goldLit],[.86,1.15,-.12,0,sol.brim],[.94,.92,-.05,0,sol.brim],[1.0,.72,-.05,0,sol.clothDeep]]},
+      // The band inside the hat, low on the forehead.
+      {kind:"lathe",flat:true,at:[0,.78,0],depth:1.04,count:14,rows:[[-.08,.78,sol.void],[-.06,.87,sol.bronze],[-.01,.88,sol.clothDeep],[.14,.86,sol.clothDeep]]},
+      // The tall point, bent back near its end.
+      {kind:"tube",flat:true,sides:10,steps:6,radii:[.78,.64,.5,.37,.24,.12,0],tint:sol.clothLit,stripe:sol.cloth,points:[[0,.88,-.05],[0,1.45,-.04],[.02,2.08,-.1],[.18,2.62,-.4]]},
+      {kind:"lathe",flat:true,at:[0,1.02,-.05],depth:1.0,count:14,rows:[[-.1,.76,sol.bronzeDeep],[-.08,.82,sol.goldLit],[-.03,.79,sol.bronze],[.08,.765,sol.bronze],[.13,.765,sol.goldLit],[.15,.64,sol.bronzeDeep]]},
+      // A round sun on the band.
+      round({at:[0,1.13,.73],r:.24,n:12,rise:.06,tint:sol.goldLit,edge:sol.gold}),
+      round({at:[0,1.13,.79],r:.135,n:10,rise:.06,tint:sol.glow,edge:sol.amber}),
+      // The sun: a clean gold round in a bronze rim, leaning back a little. Dark behind, with the same round worked into it.
+      ...sunDisc({y:1.42,z:-.6,r:1.02,ring:.065,tint:sol.bronze,stripe:sol.gold}),
+      round({at:[0,1.42,-.6],r:1.0,n:24,lean:.2,rise:.045,bevel:.17,both:false,tint:sol.goldLit,edge:sol.gold}),
+      round({at:[0,1.42,-.63],r:1.0,n:24,lean:.2,rise:.05,bevel:.2,both:false,back:true,tint:sol.cloth,edge:sol.bronze}),
+      ...sunDisc({y:1.42,z:-.68,r:.68,ring:.045,tint:sol.gold,stripe:sol.goldLit})
     ],
     chest:[
-      // Robes to the ground, open over an ivory stole.
-      drape({n:16,open:.4,top:[-.3,.47],low:[-1.0,.72],rag:.05,tint:sol.cloth,other:sol.clothLit,edge:sol.gold}),
-      drape({n:10,open:1.5,top:[.2,.4],low:[-.98,.84],rag:.08,dz:-.06,tint:sol.clothDeep,other:sol.cloth}),
+      // Robes to the ground, closed in front, bound twice in gold near the hem.
+      drape({n:18,top:[-.3,.47],low:[-1.0,.8],tint:sol.cloth,other:sol.clothLit,edge:sol.gold}),
+      {kind:"lathe",flat:true,at:[0,-.8,0],depth:.92,count:18,rows:[[-.05,.76,sol.bronzeDeep],[-.04,.765,sol.goldLit],[.03,.735,sol.gold],[.04,.7,sol.bronzeDeep]]},
       {kind:"lathe",flat:true,at:[0,0,0],depth:.92,count:12,rows:[[-.46,.45,sol.clothDeep],[-.2,.48,sol.clothLit],[.05,.47,sol.cloth],[.2,.36,sol.cloth]]},
-      {kind:"flap",flat:true,thick:.02,pair:true,tint:sol.ivory,other:sol.ivory,edge:sol.gold,pipe:.018,cols:[[[.04,-.96,.66],[.05,.0,.5]],[[.24,-.9,.62],[.2,.04,.46]]]},
-      ...[-.3,-.56,-.8].map(y=>({kind:"plate",flat:true,pair:true,out:[0,.1,1],rise:.014,thick:.004,bevel:.4,tint:sol.gold,edge:sol.bronze,points:[[.09,y,.6-.2*(y+.5)],[.14,y+.07,.59-.2*(y+.5)],[.19,y,.59-.2*(y+.5)],[.14,y-.07,.61-.2*(y+.5)]]})),
-      // The mantle: a round of dark bronze scales whose hem breaks into rays.
-      {kind:"lathe",flat:true,at:[0,0,0],depth:.92,count:14,rows:[[-.06,.72,sol.bronzeDeep],[-.03,.77,sol.gold],[.05,.68,sol.bronze],[.12,.6,sol.bronzeDeep],[.16,.6,sol.bronzeLit],[.25,.42,sol.bronze],[.29,.4,sol.gold],[.33,.3,sol.bronzeDeep]]},
-      ...Array.from({length:14},(_,i)=>{const a=(i+.5)*tau/14,s=Math.sin(a),c=Math.cos(a),h=i%2?.2:.32,p=(u,y,r)=>[r*s+u*c,y,r*.92*c-u*s];return {kind:"plate",flat:true,out:[s,.2,c],rise:.035,bevel:.3,tint:i%2?sol.bronze:sol.gold,edge:i%2?sol.gold:sol.goldLit,points:[p(-.14,-.02,.75),p(.14,-.02,.75),p(0,-.06-h,.8)]}}),
-      // The same sun, dark, worked into the back of the mantle.
-      {kind:"star",flat:true,at:[0,-.42,-.72],r:.34,thick:.07,points:12,waist:.6,tints:[sol.gold,sol.bronzeLit],core:sol.amber},
-      // Leaves of the sun on each shoulder.
-      ...[[.62,.56],[1.1,.72],[1.6,.56]].map(([a,h])=>quill({at:[.6,.06,0],a,len:h,w:.15,pair:true,rise:.05,tint:sol.gold,edge:sol.goldLit})),
-      {kind:"star",flat:true,at:[0,.02,.72],r:.2,thick:.07,points:12,waist:.62,tints:[sol.goldLit,sol.gold],core:sol.amber},
-      {kind:"lathe",flat:true,at:[0,-.4,0],depth:.93,count:12,rows:[[-.06,.48,sol.bronzeDeep],[-.04,.54,sol.gold],[.03,.53,sol.bronze],[.06,.47,sol.bronzeDeep]]}
+      // A short mantle over the shoulders and a collar that stands around the jaw.
+      {kind:"lathe",flat:true,at:[0,0,0],depth:.92,count:16,rows:[[-.2,.76,sol.bronzeDeep],[-.17,.81,sol.goldLit],[-.1,.77,sol.clothLit],[.06,.67,sol.cloth],[.2,.5,sol.clothLit],[.3,.36,sol.cloth]]},
+      {kind:"shell",flat:true,n:12,lining:sol.bronzeDeep,edge:sol.goldLit,rows:[[.16,.46,-.02,.5,sol.clothDeep],[.34,.56,-.05,.62,sol.clothLit],[.52,.7,-.1,.85,sol.cloth],[.56,.72,-.1,.9,sol.gold]]},
+      // Shoulders: smooth bronze rounds, no points.
+      {kind:"lathe",flat:true,pair:true,at:[.6,.03,0],depth:1.1,count:10,rows:[[-.12,.27,sol.bronzeDeep],[-.1,.35,sol.goldLit],[-.05,.33,sol.gold],[-.02,.3,sol.cloth],[.09,.25,sol.clothLit],[.12,.24,sol.gold],[.17,.12,sol.bronze],[.19,0,sol.bronzeLit]]},
+      // The sun on his chest.
+      round({at:[0,.02,.71],r:.23,n:14,rise:.06,tint:sol.gold,edge:sol.goldLit}),
+      round({at:[0,.02,.76],r:.13,n:10,rise:.07,tint:sol.glow,edge:sol.amber}),
+      // And again, larger, between the shoulders.
+      round({at:[0,.0,-.7],r:.3,n:14,lean:.25,both:false,back:true,rise:.07,tint:sol.gold,edge:sol.goldLit}),
+      {kind:"lathe",flat:true,at:[0,-.36,0],depth:.93,count:12,rows:[[-.06,.48,sol.bronzeDeep],[-.04,.54,sol.gold],[.03,.53,sol.bronze],[.06,.47,sol.bronzeDeep]]}
     ],
-    limbs:wearing(casing({upper:[sol.cloth,sol.clothDeep],arm:[sol.clothDeep,sol.cloth],cuff:sol.gold,hand:[sol.skinDeep,sol.skin],thigh:[sol.clothDeep,sol.cloth],shin:[sol.clothDeep,sol.cloth],boot:[sol.bronzeDeep,sol.bronze]},.95),{
-      lowerarm:[{kind:"tube",sides:8,steps:3,flat:1.25,radii:[.12,.18,.24,.27],tint:sol.cloth,stripe:sol.clothLit,points:[[-.02,-.02,0],[.09,-.03,0],[.19,-.05,0],[.27,-.07,0]]},{kind:"tube",sides:8,steps:1,flat:1.25,radii:[.275,.275],tint:sol.gold,points:[[.245,-.065,0],[.275,-.07,0]]}]
+    limbs:wearing(casing({upper:[sol.cloth,sol.clothDeep],arm:[sol.clothDeep,sol.cloth],cuff:sol.gold,hand:[sol.bronzeDeep,sol.bronze],thigh:[sol.clothDeep,sol.cloth],shin:[sol.clothDeep,sol.cloth],boot:[sol.bronzeDeep,sol.bronze]},.95),{
+      lowerarm:[{kind:"tube",sides:8,steps:3,flat:1.25,radii:[.12,.18,.24,.27],tint:sol.cloth,stripe:sol.clothLit,points:[[-.02,-.02,0],[.09,-.03,0],[.19,-.05,0],[.27,-.07,0]]},{kind:"tube",sides:8,steps:1,flat:1.25,radii:[.275,.275],tint:sol.goldLit,points:[[.245,-.065,0],[.275,-.07,0]]}]
     }),
     weapon:[
       {kind:"tube",flat:true,sides:6,steps:8,radii:[.04,.05,.045,.05],tint:sol.bronzeDeep,stripe:0x21150c,points:[[0,-.85,0],[0,0,0],[0,.95,0]]},
       {kind:"lathe",flat:true,at:[0,-.88,0],depth:1,count:5,rows:[[-.14,0,sol.goldLit],[0,.07,sol.gold],[.1,.045,sol.bronze]]},
-      ...[-.14,.2,.8].map(y=>({kind:"lathe",flat:true,at:[0,y,0],depth:1,count:6,rows:[[-.04,.05,sol.bronzeDeep],[-.02,.085,sol.gold],[.02,.085,sol.goldLit],[.04,.05,sol.bronzeDeep]]})),
-      // A small sun, whole, with its light held in the middle.
-      hoop({at:[0,1.2,0],r:.25,w:.05,steps:12,tint:sol.bronze,stripe:sol.gold}),
-      ...Array.from({length:12},(_,i)=>quill({at:[.27*Math.sin(i*tau/12),1.2+.27*Math.cos(i*tau/12),0],a:i*tau/12,len:i===6?.1:i%2?.17:.27,w:.065,wide:.15,tint:i%2?sol.bronzeLit:sol.gold,edge:sol.goldLit})),
-      {kind:"jewel",bare:true,at:[0,1.2,0],size:[.17,.17,.12],tint:sol.amber},{kind:"jewel",bare:true,at:[0,1.2,0],size:[.09,.09,.145],tint:sol.amberLit}
+      ...[-.14,.2,.86].map(y=>({kind:"lathe",flat:true,at:[0,y,0],depth:1,count:6,rows:[[-.04,.05,sol.bronzeDeep],[-.02,.085,sol.gold],[.02,.085,sol.goldLit],[.04,.05,sol.bronzeDeep]]})),
+      // Two horns of bronze that hold the small sun between them.
+      crescent({at:[0,1.26,0],r:.38,w:.13,t:.07,from:-4.1,to:.96,n:14,tint:sol.bronzeLit,edge:sol.goldLit}),
+      {kind:"lathe",bare:true,at:[0,1.28,0],depth:1,count:10,rows:[[-.23,0,sol.amber],[-.16,.16,sol.amber],[0,.23,sol.glow],[.16,.16,sol.amber],[.23,0,sol.glow]]}
     ]
   },
 
