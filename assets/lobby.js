@@ -150,7 +150,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       : "استلم " + prize.amount + " من الجمر";
     rich(get("claim"),label+(prize.claimed||giftOwed(state,game.account)?"":" + "+dailyCoins[prize.slot]+" :coin:"+(prize.slot===6?" + 50 :gem:":"")));
     get("next-suit").textContent = en ? "Defeat the round "+(state.unlocked*3+3)+" boss to unlock "+tr(costume(state.unlocked+1).name) :
-      "اهزم زعيم الدائرة " + (state.unlocked * 3 + 3) + " لفتح " + costume(state.unlocked + 1).name;
+      "اهزم زعيم الجولة " + (state.unlocked * 3 + 3) + " لفتح " + costume(state.unlocked + 1).name;
     get("suits").replaceChildren();
     for (let i = 0; i <= state.unlocked; i++) {
       const info = costume(i),
@@ -188,7 +188,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   function showPoints(){
     get("points").textContent = state.points;
     const ready=game.account.mastery(game.discipline);
-    if(ready.cost&&ready.xp>=ready.cost)get("points").textContent+=" · XP ↑";
+    if(ready.cost&&ready.xp>=ready.cost)get("points").textContent+=en?" · XP ↑":" · خبرة ↑";
   }
   function redraw() {
     game.account.refresh();
@@ -224,10 +224,10 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     const gain=document.createElement("span");gain.className="chips";
     gain.append(chip("attack","+4%",en?"Damage":"ضرر"),chip("cooldown","−3%",en?"Waiting":"انتظار"));
     const note=document.createElement("small");
-    note.textContent=level.cost?level.xp+"/"+level.cost+" XP · "+(en?"boss +40":"الزعيم +٤٠"):(en?"Max":"مكتمل");
+    note.textContent=level.cost?level.xp+"/"+level.cost+(en?" XP · ":" خبرة · ")+(en?"boss +40":"الزعيم +٤٠"):(en?"Max":"مكتمل");
     const xp=document.createElement("progress");
     xp.max=level.cost||1;xp.value=level.cost?level.xp:1;
-    xp.setAttribute("aria-label","XP");
+    xp.setAttribute("aria-label",en?"XP":"الخبرة");
     mastery.append(xp,gain,note);
     mastery.onclick=()=>{if(game.account.train(job))chime();redraw();if(game.account.blocked)get("wallet").textContent=tr("تعذّر الحفظ الدائم")};
     get("branches").replaceChildren();

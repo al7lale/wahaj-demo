@@ -46,7 +46,7 @@ export function bindChests(g,sound,unlock){
    toast.classList.remove("shone");void toast.offsetWidth;toast.classList.add("shone");
  }
  g.boxAlert=()=>{
-   announce(say("وحش بوكس البونص · أمسكه قبل هروبه!","Bonus Box Monster · Catch it!"),3);
+   announce(say("وحش الصندوق · أمسكه قبل هروبه!","Bonus Box Monster · Catch it!"),3);
    for(const [i,f] of [520,780,1040].entries())sound(.18,f,f*1.08,"triangle",.1,i*.1);
  };
  g.syncBoxes=()=>{
@@ -91,7 +91,7 @@ export function bindChests(g,sound,unlock){
    const s=g.account.refresh(),v=vault(s),b=bag(s,job);
    by("chest-title").replaceChildren(chip("coins",s.coins),chip("gems",s.gems),chip("bag",b.items.length+"/120",hero(job)));
    const nav=by("guarantee");nav.replaceChildren();
-   for(const [key,label,picture] of [["market",say("السوق","Market"),chestArt("epic")],["vault",say("صناديقي","My boxes"),chestArt("mythic")],["classic",say("المفاتيح","Keys"),keyArt(1)]]){
+   for(const [key,label,picture] of [["market",say("السوق","Shop"),chestArt("epic")],["vault",say("صناديقي","My boxes"),chestArt("mythic")],["classic",say("المفاتيح","Keys"),keyArt(1)]]){
      const btn=button(nav,"",()=>{tab=key;paint()},false,tab===key?"primary":"");btn.id="tab-"+key;
      btn.innerHTML=picture;node(btn,"span",label);
      const waiting=key==="vault"?b.boxes.length:key==="classic"?v.keys[0]+v.keys[1]+v.keys[2]:0;
@@ -128,7 +128,7 @@ export function bindChests(g,sound,unlock){
    if(tab==="vault"){
      if(!b.boxes.length){
        const tips=node(area,"div","","chips");
-       tips.append(chip("box","10",say("راوندات = صندوق مضمون","rounds = a sure box")),chip("skull","+1",say("من وحش البوكس","from the box monster")));
+       tips.append(chip("box","10",say("جولات = صندوق مضمون","rounds = a sure box")),chip("skull","+1",say("من وحش الصندوق","from the box monster")));
        return;
      }
      node(area,"div","","chips").append(chip("ward","✓",say("محفوظة حتى لو خسرت","Safe even if you lose"),"gain"));
@@ -146,7 +146,7 @@ export function bindChests(g,sound,unlock){
      for(const x of b.boxes){
        const el=node(row,"article","");el.style.setProperty("--glow",colors[x.rank]);
        icon(el,x.rank);node(el,"strong",ranks[x.rank]);
-       el.append(chip(x.source==="hunter"?"skull":"flag",x.wave,say("راوند","Round")));
+       el.append(chip(x.source==="hunter"?"skull":"flag",x.wave,say("الجولة","Round")));
      }
      return;
    }

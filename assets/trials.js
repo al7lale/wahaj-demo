@@ -4,7 +4,7 @@ import {returnRound} from "./party.js";
 const say=(ar,eng)=>en?eng:ar;
 export const cards={
  // [picture, number, Arabic, English, full sentence in Arabic and English]
- heal:["mend","+8%","لكل وحش تهزمه","Per foe beaten","ينبوع · +٨٪ صحة مع كل قتل","Spring · heal 8% per kill"],
+ heal:["mend","+8%","لكل وحش تهزمه","Per foe beaten","ينبوع · +٨٪ صحة مع كل وحش تهزمه","Spring · heal 8% per foe beaten"],
  tempo:["tempo","+25%","ضربات أسرع","Faster hits","إيقاع · كومبو أسرع ٢٥٪","Tempo · 25% faster combo"],
  chain:["chain","×2","برق يقفز لوحش آخر","Lightning jumps","موصل · برق يصيب جار الهدف","Conduit · chain lightning"],
  mine:["trail","","تفادَ ثم بوم!","Dodge, then boom!","أثر · انفجار بعد المراوغة","Trail · dodge leaves a mine"],
@@ -74,7 +74,7 @@ export function finishWave(g){
  for(const a of g.telegraphs)if(a)a.done=true;
  for(const p of g.projectiles)p.life=0;
  for(const u of g.enemies){u.alive=false;u.dying=1.1;g.cancelThreats(u.uid)}
- if(t.power&&g.wave%10)g.banner("✦",say("راوند ","Round ")+g.wave+" ✓",t.paid?"+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" :coin:":"",.95,"done");
+ if(t.power&&g.wave%10)g.banner("✦",say("الجولة ","Round ")+g.wave+" ✓",t.paid?"+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" :coin:":"",.95,"done");
  else if(t.power)g.banner("✦",say("أنهيت ","You cleared ")+tierLabel(t.tier,en)+"!","",1.05,"cup");
  if(t.id==="survival"){
   if(!g.account.survived(g.wave))g.feedback(g.active(),"تعذّر الحفظ",155);

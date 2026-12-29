@@ -209,3 +209,39 @@ Known gaps:
 - Do not merge without Abdulrahman's explicit green light.
 
 Ask: review. Do not merge.
+
+## Translation sweep, stage 2, report for Muse (30 December 2026)
+
+Task: Full Arabic and English wording and layout sweep
+Branch: feature/wahj-translation-sweep (local, not pushed), created from feature/wahj-prerelease-integration at 1abd918. Stack: hero and boss identities (PR #8 to #12), PR #5, the S24 fixes and PR #7, then this branch. It holds this item only.
+
+What changed:
+- One name for a round: الجولة in Arabic, Round in English. Before, الدائرة, راوند and الجولة were mixed.
+- Plain Arabic instead of slang or transliteration: الزعيم, المكافأة, الصندوق, جرعات, حاسمة, خرافي, أصدقائك.
+- Friendlier counts and results: وحوش / Monsters instead of قتل / Kills. Healing is "per foe". Skill lines no longer address one gender.
+- One English name for each place: Shop (was Market and Wahj Market), Power Rounds (was Power challenge), skip card (was ticket), Create room (was Host peer room).
+- Mixed text fixed: XP, MAX and UTC in Arabic screens now read خبرة, مكتمل and التوقيت العالمي. The names of paired allies and the round boss title now have English forms. While a boss lends its spirit, the plate shows its name in the chosen language.
+- Counts read 0/7 in Arabic. With spaces they could show reversed.
+- Layout at 100% and 130% text: menu bar, Guardian Book tabs, pause buttons, shop tabs, stat boxes, wallet, skill tree, hero and team pickers, hero plate, and names whose Arabic dots were cut.
+- Character and boss names, 3D looks, lighting and the S24 performance code are unchanged.
+- sw.js cache suffix 1412 became 1413, with the two tests that check it.
+
+Visible size changes to look at: the hero plate is wider (188 to 208 px, and 150 to 198 px on small landscape phones, where the name is 12.5 px), and hero names in the portrait pickers are about 8% smaller at a 390 px width.
+
+New tests:
+- tests/translation.mjs, 6 checks, part of npm test: banned words, one name per place, and an English form for fixed texts passed to the translator, banners, popups and notices.
+- tests/translation-browser.cjs, part of test:browser: 22 menu screens at 667x375, 844x390, 915x412 and 390x844, in both languages, at 100% and 130% text, plus three fight screens. 376 screens. It fails on text of the other language, text outside its button or the screen, and a word cut across two lines. WORDS_LANG and WORDS_PART run one share alone.
+
+Tests:
+- Node: 551 of 551 passed, plus ranks. Run on the final code as four parallel groups; npm test itself also passed 551 of 551 before the last style fixes.
+- Browser: all 25 suites of test:browser passed, plus home, bonus, power, gear, legends and finery. 31 suites in total.
+- Reruns: language, mobile, kids, market, v13, v14-batch4 and t75 failed when three suites ran at once on this laptop. All passed with a lighter load and no code change. v14-batch2 failed its memory count once (92 then 97), then passed twice alone. The same drift is noted in earlier reports.
+
+Known gaps:
+- Shop preview: if the phone is rotated from portrait to landscape while the shop is open, the hero looks squashed. Opening the shop in landscape is correct. The preview sizing code is not touched here. Not fixed, and not checked on a real phone.
+- 130% text was imitated in Chrome. Not checked on the S24 Ultra, iPad or WebKit.
+- Not run: tests/podium-browser.cjs (needs a portable single-file build), the online party suites, the Android build and the 30 minute soak. The online invite wording changed as text only.
+- The voice recordings were not changed.
+- Do not merge without Abdulrahman's explicit green light.
+
+Ask: review. Do not merge.

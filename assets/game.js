@@ -2613,7 +2613,7 @@ const Xc = ["gold", "snow", "volcano", "forest", "desert"],
   Yc = {
     none: "",
     swift: "موجة سريعة",
-    potions: "بوشنات وفيرة",
+    potions: "جرعات وفيرة",
     crits: "حاسمة مضاعفة",
     assault: "هجوم مضاعف",
     eclipse: "كسوف!",
@@ -2815,7 +2815,7 @@ export class Wx {
   hud = {
     mode: "title",
     wave: 1,
-    waveLabel: "الدائرة 1",
+    waveLabel: "الجولة 1",
     heroName: "راشد",
     heroHp: 120,
     heroMax: 120,
@@ -3128,7 +3128,7 @@ export class Wx {
       (this.freshTower=false),
       this.applyRound(this.wave),
       (this.tower||this.trial?.id==="rush")?this.beginBoss():!this.dawn&&this.fillMobs(),
-      this.trial||this.tower||this.banner("الدائرة 1", this.biomeLabel(1), `${e.name} · ${Tr[this.roundWave]}`, 2),
+      this.trial||this.tower||this.banner("الجولة 1", this.biomeLabel(1), `${e.name} · ${Tr[this.roundWave]}`, 2),
       (this.booted = !0));
     if (!training && !this.resuming) this.book?.play(this.discipline);
     this.announceChapter();
@@ -4536,7 +4536,7 @@ export class Wx {
     if(this.party||this.authoritative||this.training||this.mode!=="playing")return;
     const job=this.discipline;
     if(this.account.mastery(job).rank>=5)return;
-    if(this.account.grantXP(job,amount))this.vfx.popup(vt(this.active().pos,amount===40?2.8:1.9),"+"+amount+" XP");
+    if(this.account.grantXP(job,amount))this.vfx.popup(vt(this.active().pos,amount===40?2.8:1.9),"+"+amount+(english?" XP":" خبرة"));
     else if(this.account.blocked)this.notify(english?"XP not saved":"تعذّر حفظ الخبرة");
   }
   kill(e, source, hand = this.handOf(source)) {
@@ -4679,7 +4679,7 @@ export class Wx {
       (i.anim = "dead"),
       (i.swing = null),
       i.vel.set(0, 0, 0),
-      this.banner("روح البوس", n.name, "أكمل هذه الدائرة", 1.3));
+      this.banner("روح الزعيم", n.name, "أكمل هذه الجولة", 1.3));
   }
   // `reason` is a short sentence in the player's language. The end screen repeats it.
   defeatHero(reason = "") {
@@ -4694,7 +4694,7 @@ export class Wx {
       this.saveRecord(),
       (this.mode = "defeat"),
       (this.endDelay = 0.7),
-      this.banner("سقوط", "انتهت الدائرة", reason, reason ? 2.6 : 1.2),
+      this.banner("سقوط", "انتهت الجولة", reason, reason ? 2.6 : 1.2),
       Ye.lose());
   }
   // The fight is torn down while a spirit is borrowed or being chosen. No reward and no quarter of health.
@@ -5810,7 +5810,7 @@ export class Wx {
     if (n) this.watchBoss(n);
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.trial?.power?(english?"Round ":"راوند ")+this.wave:this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Chapter ":"الفصل ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الدائرة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?.power?(english?"Round ":"الجولة ")+this.wave:this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Chapter ":"الفصل ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الجولة ${this.wave}`),
       (this.hud.heroName = c === this ? e.name : classes[e.job].name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -5848,7 +5848,7 @@ export class Wx {
       (this.hud.skillCd = e.cd),
       (this.hud.skillCdMax = e.cdMax),
       (this.hud.boss = n
-        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name:n.prize?"⏱ "+Math.max(0,Math.ceil(this.trial.encounter.end-this.trial.time))+" · "+n.name:n.name, prize:n.prize, enraged:!!n.enraged, title:n.broken>0?(english?"Guard broken":"كسر التوازن"):n.shields>0?(english?"Crystals ":"بلورات ")+n.shields:n.prize?(english?"Skip +3":"تخطي +٣"):n.title || "زعيم الدائرة", hp: Math.max(0, n.hp), max: n.maxHp }
+        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name:n.prize?"⏱ "+Math.max(0,Math.ceil(this.trial.encounter.end-this.trial.time))+" · "+n.name:n.name, prize:n.prize, enraged:!!n.enraged, title:n.broken>0?(english?"Guard broken":"كسر التوازن"):n.shields>0?(english?"Crystals ":"بلورات ")+n.shields:n.prize?(english?"Skip +3":"تخطي +٣"):n.title || "زعيم الجولة", hp: Math.max(0, n.hp), max: n.maxHp }
         : null),
       (this.hud.banner =
         this.bannerT > 0 ? { kicker: this.bannerK, big: this.bannerB, sub: this.bannerS, icon: this.bannerI, ...(this.bannerR ? { reward: this.bannerR } : {}) } : null),
@@ -5859,7 +5859,7 @@ export class Wx {
       (this.hud.win = this.mode==="victory"),
       (this.hud.time = this.fightTime),
       (this.hud.endTitle = this.trial&&this.hud.win?"✦ "+this.trial.grade:this.hud.win&&this.dawn?(english?"Balance restored":"عاد التوازن"):this.hud.win&&this.tower?(english?"Tower conquered":"بطل البرج"):this.hud.win?(english?"The forge is free":"تحرّر المسبك"):"هزيمة"),
-      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?(english?"Loot save failed":"تعذّر حفظ بعض الغنائم"):(english?"Key · ":"مفتاح · ")+[2,4,8,14][this.trial.tier]+(english?" shards · ":" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?this.wave+" · "+seconds(this.trial.time)+" · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?(english?"Save failed":"تعذّر الحفظ"):this.ending==="share"?(english?"Every home carries a spark.":"في كل بيت شعلة، وفي ظلها ذكرى."):(english?"Two wardens watch over the night.":"صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?(english?"30 / 30 · Madar unlocked":"٣٠ / ٣٠ · انفتح مدار"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الدائرة ${this.wave}`));
+      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?(english?"Loot save failed":"تعذّر حفظ بعض الغنائم"):(english?"Key · ":"مفتاح · ")+[2,4,8,14][this.trial.tier]+(english?" shards · ":" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?this.wave+" · "+seconds(this.trial.time)+" · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?(english?"Save failed":"تعذّر الحفظ"):this.ending==="share"?(english?"Every home carries a spark.":"في كل بيت شعلة، وفي ظلها ذكرى."):(english?"Two wardens watch over the night.":"صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?(english?"30 / 30 · Madar unlocked":"٣٠ / ٣٠ · انفتح مدار"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الجولة ${this.wave}`));
     if (this.mode === "defeat" && this.defeatReason) this.hud.endSub = this.defeatReason + " · " + this.hud.endSub;
   }
   // The local player's own hero while the camera looks through its eyes. Teammates, bots and other players never.
@@ -6307,7 +6307,7 @@ export class Wx {
     const i = this.squadPlan&&this.wave%5===1?this.squadPlan.title[0]:partial?(english?"+20% health":"\u2066+20%\u2069 صحة"):this.modName(this.wave) || (restored ? "عافية كاملة" :
       "شفاء الفريق بعد الجولة " + Math.ceil(this.wave/5)*5);
     if (
-      (this.banner(`الدائرة ${this.wave}`, i, `${this.biomeLabel(this.wave)} · ${Tr[this.roundWave]}`, 1.5, partial?"mend":restored?"feast":""),
+      (this.banner(`الجولة ${this.wave}`, i, `${this.biomeLabel(this.wave)} · ${Tr[this.roundWave]}`, 1.5, partial?"mend":restored?"feast":""),
       !this.dawn && !this.party && t >= 2 && t % 2 === 0)
     ) {
       const r = this.rollUlt();
@@ -6561,7 +6561,7 @@ export class Wx {
     try {
       localStorage.setItem("wahaj-journey-v1", JSON.stringify(save));
     } catch {
-      this.notify("تعذّر حفظ الدائرة على الجهاز");
+      this.notify("تعذّر حفظ الجولة على الجهاز");
     }
   }
   resumeRun() {
@@ -6610,7 +6610,7 @@ export class Wx {
     this.blessDue = v.blessDue === v.wave - 1 && dueAfter(v.blessDue) ? v.blessDue : 0;
     if (!this.offerId) this.fillMobs();
     this.hintT = 0;
-    this.banner("متابعة الرحلة", "الدائرة " + this.wave, this.biomeLabel(this.wave), 1.6);
+    this.banner("متابعة الرحلة", "الجولة " + this.wave, this.biomeLabel(this.wave), 1.6);
     if (!this.offerId) offerBlessing(this);
     return true;
   }
@@ -8617,7 +8617,7 @@ export class Qx {
     const label = this.spawnText(e, t, `dmg ${n}`, n === "crit" ? 1.05 : 0.85);
     if (n !== "crit") return;
     label.heavy = true;
-    label.el.dataset.tag = english ? "CRIT" : "حرجة";
+    label.el.dataset.tag = english ? "CRIT" : "حاسمة";
   }
   popup(e, t) {
     this.spawnText(e, tr(t), "dmg pop", 1.15);
@@ -9765,7 +9765,7 @@ function teamBoard(game) {
         ? team.players[team.slot].rescued ? "" : english ? "Go to + to revive your hero" : "اقترب من + لإنعاش بطلك"
       : !game.active().alive
         ? team.players[team.slot].rescued
-          ? english ? "You return next round" : "تعود في الدائرة التالية"
+          ? english ? "You return next round" : "تعود في الجولة التالية"
           : english ? "Waiting for a rescue" : "بانتظار الإنقاذ"
         : pending.length
           ? english ? "Go to + to revive" : "اقترب من + للإنعاش"
@@ -9796,7 +9796,7 @@ function teamBoard(game) {
       board.append(cell);
     }
   }
-  row(tr("ترتيب المباراة"), tr("قتل"), tr("إنعاش"));
+  row(tr("ترتيب المباراة"), tr("وحوش"), tr("إنعاش"));
   for (const p of rows)
     row(
       p.hero.name +
@@ -9868,7 +9868,8 @@ function nv(s, e) {
       ge("#earned").replaceChildren(chip("ember","+"+s.earned,english?"Embers":"جمرة"));
     }
   (hudText(ge("#wave"),tr(t.waveLabel)),
-    hudText(ge("#heroName"),heroLabel(t.heroName,s.guest?.typed)),
+    // A boss that lends its spirit is a built-in name, whatever the player typed as their own.
+    hudText(ge("#heroName"),s.possessed?.alive?tr(t.heroName):heroLabel(t.heroName,s.guest?.typed)),
     hudText(ge("#ward"),s.pilot()?.sunWard>0&&s.simClock<s.pilot().sunUntil?Math.ceil(s.pilot().sunWard):""),
     setHidden(ge("#ward"),!ge("#ward").textContent),
     hudText(ge("#hp-text"),Math.ceil(t.heroHp)+" / "+Math.round(t.heroMax)),
@@ -9884,7 +9885,7 @@ function nv(s, e) {
     setFill("quota",t.boss?1:t.kills/Math.max(1,t.killGoal)),
     hudText(ge("#quota"),t.boss
       ? challengeLabel(s) || tr("الزعيم في الحلبة")
-      : s.shard?.road?s.shard.label:challengeLabel(s) || `${english?"Enemies":"الوحوش"}: ${Math.min(t.kills, t.killGoal)} / ${t.killGoal}`),
+      : s.shard?.road?s.shard.label:challengeLabel(s) || `${english?"Enemies":"الوحوش"}: ${Math.min(t.kills, t.killGoal)}/${t.killGoal}`),
     ge("#boss").classList.toggle("prize",!!t.boss?.prize),
     ge("#boss").classList.toggle("on", !!t.boss && t.mode === "playing"),
     ge("#boss").classList.toggle("enraged", !!t.boss?.enraged),
@@ -10053,8 +10054,8 @@ function Zh() {
   } catch {}
   const e = document.querySelector("#best-line");
   e &&
-    (e.textContent = english ? (s.round ? `Best round ${s.round} · Most kills ${s.kills}` : "Defeat bosses to recruit them") : s.round
-      ? `أعلى دائرة ${s.round} · أكثر الوحوش هزيمةً ${s.kills}`
+    (e.textContent = english ? (s.round ? `Best round ${s.round} · Most monsters ${s.kills}` : "Defeat bosses to recruit them") : s.round
+      ? `أعلى جولة ${s.round} · أكثر الوحوش هزيمةً ${s.kills}`
       : "اهزم الزعماء وضمّهم إلى صفوفك");
   const t = document.querySelector("#stBestRound"),
     n = document.querySelector("#stBestKills");

@@ -66,7 +66,7 @@ export function setupRooms(game, api, startUi, unlock) {
     list(team);
     get("begin-room").hidden = team.length < 2;
     status.textContent =
-      team.length === 1 ? tr("شارك الرمز مع ثلاثة أصدقاء كحد أقصى") : tr("الفريق جاهز") + " · " + team.length + " / 4";
+      team.length === 1 ? tr("شارك الرمز مع ثلاثة أصدقاء كحد أقصى") : tr("الفريق جاهز") + " · " + team.length + "/4";
     for (const conn of s.links) conn.send({ type: "lobby", team });
   }
   function identity() {
@@ -185,7 +185,7 @@ export function setupRooms(game, api, startUi, unlock) {
   const showRoom = () => {
     const offline=document.documentElement.classList.contains("lightapp");
     const friends=local?.content==="playtest";
-    show(friends?(en?"Share a code with friends or play offline with bots.":"شارك رمز غرفة مع ربعك أو العب مع بوتات."):offline?(en?"Choose 1 to 3 bots. Online rooms are unavailable in this edition.":"اختر من رفيق واحد إلى ٣ رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):tr("اختر إنشاء غرفة أو أدخل رمز صديقك"));
+    show(friends?(en?"Share a code with friends or play offline with bots.":"شارك رمز الغرفة مع أصدقائك أو العب مع بوتات."):offline?(en?"Choose 1 to 3 bots. Online rooms are unavailable in this edition.":"اختر من رفيق واحد إلى ٣ رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):tr("اختر إنشاء غرفة أو أدخل رمز صديقك"));
     get("room-role").textContent=(en?"Your hero · ":"بطلك · ")+classes[game.discipline].name;
     get("room-title").textContent=en?"Team play":"لعب جماعي";
     get("bots").textContent=en?"Choose bots (1–3)":"اختر البوتات (١–٣)";

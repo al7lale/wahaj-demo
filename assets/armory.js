@@ -244,7 +244,7 @@ export function bindArmory(g,sound=()=>{}){
    if(done)picture(button(row,say("تراجع","Undo"),undo),"replay").id="kit-undo";
    else if(!worn)picture(button(row,say("البسها","Wear"),()=>wear(p),false,"primary"),"power").id="kit-wear";
    else picture(button(row,say("اخلعها","Take off"),()=>act("remove",p.id)),"back").id="kit-remove";
-   const up=picture(button(row,p.level===10?"MAX":say("طوّر · ","Upgrade · ")+cost(p),()=>{swap=null;act("upgrade",p.id)},p.level===10||cost(p)>v.dust,"upgrade"),"shards");
+   const up=picture(button(row,p.level===10?say("مكتمل","MAX"):say("طوّر · ","Upgrade · ")+cost(p),()=>{swap=null;act("upgrade",p.id)},p.level===10||cost(p)>v.dust,"upgrade"),"shards");
    up.id="kit-upgrade";
    if(manage){
      picture(button(row,p.locked?say("افتح القفل","Unlock"):say("اقفلها","Lock"),()=>act("lock",p.id)),"lock").id="kit-lock";

@@ -22,12 +22,12 @@
 
 #topbar #leftmeta #heroplate{
   display:grid;grid-template:auto auto/40px minmax(0,1fr) auto auto;align-items:center;column-gap:7px;row-gap:3px;
-  box-sizing:border-box;width:188px;min-width:0;max-width:none;height:48px;padding:3px 9px 4px 4px;border-radius:12px;direction:ltr
+  box-sizing:border-box;width:208px;min-width:0;max-width:none;height:48px;padding:3px 9px 4px 4px;border-radius:12px;direction:ltr
 }
 html[lang=ar] #topbar #leftmeta #heroplate{direction:rtl;padding:3px 4px 4px 9px}
 #hero-face{grid-row:1/3;width:40px;height:40px;box-sizing:border-box;border-radius:9px;border:1.5px solid #ffcf80;background:#111b30 url(./guild-portraits.webp) 0 0/500% 200% no-repeat;box-shadow:0 0 0 1px var(--ink),inset 0 0 6px #000a}
 #hero-face.starter{background-image:url(./champions.webp);background-size:300% 200%}
-#heroplate #heroName,body.coop #heroplate #heroName{min-width:0;max-width:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;line-height:1.35;color:#fff6e2;text-align:start}
+#heroplate #heroName,body.coop #heroplate #heroName{min-width:0;max-width:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;line-height:1.35;padding-block:.3em;margin-block:-.3em;color:#fff6e2;text-align:start}
 #hp-text{font:800 12px/1.3 Cairo,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#dff9e6;white-space:nowrap}
 #ward{font:800 12px/1.3 Cairo,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#241300;background:#ffcf5c;border-radius:5px 5px 8px 8px;padding:0 6px}
 #hp-text,#team-percent{grid-row:1;grid-column:3/5;justify-self:end}
@@ -71,6 +71,7 @@ html[lang=en] #topbar :is(#wave,#quota,#combo,#rage,#legend){direction:ltr}
 html[lang=ar] #topbar #boss{padding:5px 52px 7px 12px;direction:rtl}
 .boss-crest{position:absolute;inset-inline-start:7px;top:50%;width:40px;height:40px;transform:translateY(-50%)}
 #topbar #boss .nm{display:flex;justify-content:flex-start;align-items:baseline;gap:8px;font-size:15px;line-height:1.35;white-space:nowrap}
+#bossName,#topbar #boss #bossTitle{padding-block:.3em;margin-block:-.3em}
 #bossName{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;unicode-bidi:isolate;color:#fff3e2}
 #topbar #boss #bossTitle{min-width:0;flex:0 6 auto;unicode-bidi:isolate;overflow:hidden;text-overflow:ellipsis;color:#ffb99a;font-size:12px}
 #bossTitle:empty{display:none}
@@ -189,7 +190,7 @@ html[lang=en] #ultpick .card{direction:ltr}
   #banner{top:96px}
 }
 @media(orientation:landscape) and (max-width:700px){
-  #topbar #leftmeta #heroplate{width:150px}#hp-text{font-size:11px}
+  #topbar #leftmeta #heroplate{width:198px}#hp-text{font-size:11px}#heroplate #heroName{font-size:12.5px}
   .boss-crest{width:30px;height:30px;inset-inline-start:5px}
   #topbar #boss,html[lang=ar] #topbar #boss{padding:4px 9px 6px;padding-inline-start:40px}
 }

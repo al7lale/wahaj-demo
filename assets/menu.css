@@ -5,7 +5,7 @@
 .menu-pic{display:block;flex:0 1 74px;min-height:0;width:100%}
 .menu-pic .boost{display:block;width:100%;height:100%}
 .menu-tile b{font-weight:900;text-shadow:0 2px 0 #0009;max-width:100%;overflow-wrap:anywhere}
-.menu-tile small{font-weight:800;font-size:11px;color:#fff3c9;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-tile small{font-weight:800;font-size:11px;color:#fff3c9;line-height:1.1;padding-block:.3em;margin-block:-.3em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #title .menu-tile:active{transform:translateY(2px)}
 #title .menu-tile:focus-visible,#unlock-card button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* A present is waiting: the tile glows and carries a red dot. */

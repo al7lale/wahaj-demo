@@ -44,12 +44,12 @@ export function summon(g,make,sound,voice){
  b.pos.copy(g.spawnPoint(h,h.yaw+1.2,5.4,b.radius));g.clampPos(b.pos,b.radius);
  b.yaw=Math.atan2(h.pos.x-b.pos.x,h.pos.z-b.pos.z);
  g.scene.add(b.root);g.enemies.push(b);
- arm(g,b,1);b.name=en?"Bonus boss":"البوس البونص";b.title=en?"Solar hunter":"صيّاد الكسوف";
+ arm(g,b,1);b.name=en?"Bonus boss":"زعيم المكافأة";b.title=en?"Solar hunter":"صيّاد الكسوف";
  b.hue.copy(gold);b.accent.copy(gold);crown(b);
  q.end=t.time+seconds;
  g.flash=.44;g.vfx.burst(b.pos,gold,18,5);g.vfx.ring(b.pos,gold,.1,4,.73);
  for(const [i,hz] of [220,330,554,880].entries())sound(.46,hz*.7,hz,"triangle",.16,.11*i);
- g.banner("✦",en?"Bonus boss appeared!":"ظهر البوس البونص!",en?"28s · Earn a +3 skip card":"٢٨ ثانية · اربح بطاقة تخطي ٣ راوندات",1.85,"boss");
+ g.banner("✦",en?"Bonus boss appeared!":"ظهر زعيم المكافأة!",en?"28s · Earn a +3 skip card":"٢٨ ثانية · اربح بطاقة تخطي ٣ جولات",1.85,"boss");
 }
 export function resolve(g,b,sound,voice){
  const t=g.trial,q=t.encounter;
@@ -75,7 +75,7 @@ export function resolve(g,b,sound,voice){
    }
  }else{
    b.remove=true;
-   g.banner("◷",en?"Bonus escaped":"هرب البوس البونص",en?"Continue the round":"أكمل الراوند",1.35);
+   g.banner("◷",en?"Bonus escaped":"هرب زعيم المكافأة",en?"Continue the round":"أكمل الجولة",1.35);
  }
  if(g.kills>=g.killGoal)g.beginBoss();
 }

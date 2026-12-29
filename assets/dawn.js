@@ -65,7 +65,7 @@ export function dawnTick(g,dt){
  if(s.road&&!s.found&&h.pos.distanceTo(s.v)<1.4){
    s.found=true;
    const ok=g.account.memory(g.wave);
-   g.banner(ok?"+10 :gem:":say("تعذر الحفظ","Save failed"),say("راوي المنارات","Keeper"),memories[g.wave-1],3);
+   g.banner(ok?"+10 :gem:":say("تعذّر الحفظ","Save failed"),say("راوي المنارات","Keeper"),memories[g.wave-1],3);
  }
  if(s.road)walk(g,s,h,dt);
  else if(g.phase==="boss")arenaTick(g,dt);
@@ -120,7 +120,7 @@ function tellEnding(g,skipScene){
    if(g.wave===4){
      g.ending=decision;g.phase="complete";g.mode="victory";g.endDelay=0;g.syncHud();
    }else{
-     g.banner(ok?say("شظية جديدة","Shard found"):say("تعذر الحفظ","Save failed"),
+     g.banner(ok?say("شظية جديدة","Shard found"):say("تعذّر الحفظ","Save failed"),
        [say("عاد صوت ابنتي!","I hear her voice!"),say("انفتح طريق الرماد","The ash road opens"),say("نجا أهل المدينة","The city is safe")][g.wave-1],
        memories[g.wave-1],2.8);g.celebrateT=.45;
    }

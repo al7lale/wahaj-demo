@@ -53,6 +53,7 @@ dialog #language .pick{min-height:46px;font-weight:800}
 #branches button.boost-card{--pic:54px;padding:6px 4px 8px;font-size:15px;display:grid!important;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;text-align:start}
 #branches .boost-card .boost{grid-row:1/4;margin-inline-start:4px}
 #branches .boost-card>b{grid-column:2;font-size:22px;justify-self:start}
+#branches .boost-card>:is(span,small,em){min-width:0;overflow-wrap:anywhere}
 #branches .boost-card>span{grid-column:2;color:#ffe3ae;font-size:14px}
 #branches .boost-card>small{grid-column:2;font-size:12px}
 #branches button.boost-card:disabled{color:#e9eefb}
@@ -63,9 +64,10 @@ dialog #language .pick{min-height:46px;font-weight:800}
 #branches .pips .on{background:#ffd24a;box-shadow:0 0 6px #ffb02e}
 #branches em{grid-column:2;font-style:normal;display:flex;align-items:center;gap:4px;font-weight:800;font-size:13px;color:#ffd9a0}
 #branches em .boost{--pic:20px;margin:0;grid-row:auto}
+@media(max-width:560px){#branches button.boost-card{--pic:42px;column-gap:5px}#branches .boost-card .boost{margin-inline-start:2px}#branches .pips{gap:3px}#branches em{gap:3px}#branches em .boost{--pic:16px;flex:none;margin:0}}
 #mastery{position:relative;font-size:14px}
 #mastery>.boost{position:absolute;inset-inline-start:10px;top:8px;width:42px;height:42px}
-#mastery .mastery-name{font-size:16px;font-weight:900}
+#mastery .mastery-name{display:block;padding-inline:48px;font-size:16px;line-height:1.35;font-weight:900}
 #mastery progress{width:calc(100% - 120px)}
 #mastery .chips{margin-top:4px}
 

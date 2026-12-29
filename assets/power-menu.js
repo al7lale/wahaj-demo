@@ -23,14 +23,14 @@ export function bindPower(g,launch){
    chips(panel,[
      [power>=target(n)?"power":"bolt",power,say("قوتك","Your power"),power>=target(n)?"gain":"loss"],
      ["skull",target(n),say("المطلوب","Needed")],
-     ["cup",b.highest||1,say("أفضل راوند","Best round")]
+     ["cup",b.highest||1,say("أفضل جولة","Best round")]
    ]).classList.add("round-info");
  }
  function select(){
    hub.replaceChildren();
    const b=load(),open=b.checkpoint||1;
    const head=node(hub,"header"),title=node(head,"strong","");title.innerHTML=boost("power");
-   node(title,"span",say("طور القوة والتحدي","Power challenge"));
+   node(title,"span",say("القوة والتحدي","Power Rounds"));
    button(head,"×",()=>hub.close()).setAttribute("aria-label",say("إغلاق","Close"));
    const set=waiting(b);
    if(set){
@@ -62,7 +62,7 @@ export function bindPower(g,launch){
    if(g.openRaid)way("route-online","flag",say("أصدقاء","Friends"),say("برمز · أصعب","Room code · harder"),()=>{hub.close();g.openRaid(start)});
    const foot=node(hub,"footer");
    mark(button(foot,say("العتاد","Gear"),gear),"bag");
-   const boxes=button(foot,b.boxes.length?say("صناديقي · ","My boxes · ")+b.boxes.length:say("سوق الصناديق","Chest market"),()=>g.showBoxes(g.discipline,b.boxes.length?"vault":"market"),false,b.boxes.length?"boxes-ready":"");
+   const boxes=button(foot,b.boxes.length?say("صناديقي · ","My boxes · ")+b.boxes.length:say("سوق الصناديق","Chest shop"),()=>g.showBoxes(g.discipline,b.boxes.length?"vault":"market"),false,b.boxes.length?"boxes-ready":"");
    boxes.id="route-chests";mark(boxes,"box");
    const short=button(foot,say("تحدٍّ سريع","Quick hunt"),()=>{hub.close();quick()});
    short.id="route-quick";mark(short,"rush");
@@ -116,11 +116,11 @@ export function bindPower(g,launch){
    brief.replaceChildren();
    const t=g.trial,b=load(),n=g.wave+Number(!!go);
    const title=node(node(brief,"header"),"strong","");title.innerHTML=boost("bag");
-   node(title,"span",go?tierLabel(t.tier,en)+" ✓":say("الراوند ","Round ")+g.wave);
+   node(title,"span",go?tierLabel(t.tier,en)+" ✓":say("الجولة ","Round ")+g.wave);
    const list=node(brief,"div","","drops chips");
    if(go&&t.saved!==false)list.append(chip("coins","+"+roundGold(g.wave)*(t.mod==="double"?2:1),say("ذهب","Gold")),chip("shards","+"+(1+t.tier),say("شظايا","Shards")));
    const tally=kind=>t.found.filter(p=>p.kind===kind).length,bosses=tally("boss"),hunted=tally("hunter");
-   if(hunted)list.append(chip("box","+"+hunted,say("بوكس بونص","Bonus box")));
+   if(hunted)list.append(chip("box","+"+hunted,say("صندوق مكافأة","Bonus box")));
    if(bosses+hunted)list.append(chip("key","+"+(bosses+hunted),say("مفتاح","Key")));
    if(b.boxes.length){
      const tint=colors[b.boxes.at(-1).rank];
@@ -128,7 +128,7 @@ export function bindPower(g,launch){
      show.insertAdjacentHTML("afterbegin",boost("box",tint));show.style.setProperty("--tint",tint);show.id="route-boxes";
    }
    const left=10-(g.wave-1)%10;
-   if(!go)list.append(chip("chest","×"+pickCount(t.tier),say("بعد "+left+" راوند","in "+left+" rounds"),"later"));
+   if(!go)list.append(chip("chest","×"+pickCount(t.tier),say(left===1?"بعد جولة":left===2?"بعد جولتين":"بعد "+left+" جولات",left===1?"in 1 round":"in "+left+" rounds"),"later"));
    info(brief,b,n);
    if(t.saved===false)node(brief,"div",say("تعذّر حفظ بعض التقدّم","Save error"),"loss");
    const row=node(brief,"div","","play-route");
@@ -149,7 +149,7 @@ export function bindPower(g,launch){
    if(g.authoritative)node(brief,"b","","gain").id="raid-team";
    const foot=node(brief,"footer");
    button(foot,say("القائمة الرئيسية","Home"),()=>{go=null;brief.close();by("retitle").click()});
-   button(foot,go?say("جاهز للراوند ","Ready for round ")+n:say("رجوع","Back"),()=>{
+   button(foot,go?say("جاهز للجولة ","Ready for round ")+n:say("رجوع","Back"),()=>{
      if(go){go();return}
      brief.close();
    },false,"primary").id="route-next";
@@ -216,6 +216,6 @@ export function bindPower(g,launch){
    track.setAttribute("aria-label",step+1+"/10");track.setAttribute("role","img");
    skip.setAttribute("aria-pressed",String(!!t.skip&&!held));skip.setAttribute("aria-disabled",String(!!held));
    skip.title=held?heldText(held):"";
-   skip.setAttribute("aria-label",held?heldText(held):say("تخطَّ ٣ راوندات بعد هذا","Skip 3 rounds after this one"));
+   skip.setAttribute("aria-label",held?heldText(held):say("تخطَّ ٣ جولات بعد هذه","Skip 3 rounds after this one"));
  };
 }

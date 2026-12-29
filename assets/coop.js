@@ -112,7 +112,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   open.onclick = () => {raidStart=0;showRoom()};
   function showRoom(){
     byId("room").close();
-    byId("coop-title").textContent = raidStart?t("⚔ القوة والتحدي · أونلاين","⚔ Power challenge · Online"):open.textContent;
+    byId("coop-title").textContent = raidStart?t("⚔ القوة والتحدي · أونلاين","⚔ Power Rounds · Online"):open.textContent;
     byId("coop-key").placeholder = t("رمز الغرفة", "Invite code");
     byId("coop-key").setAttribute("aria-label", byId("coop-key").placeholder);
     byId("coop-create").textContent = t("إنشاء غرفة خاصة", "Create private room");
@@ -126,7 +126,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     if(validInvite.test(byId("coop-key").value)){
       status.textContent=t("وصلتك دعوة · اضغط انضمام","Invitation ready · tap Join");
       if(new URLSearchParams(location.search).get("power")==="1")
-        status.textContent=t("دعوة للقوة والتحدي · اضغط انضمام","Power Challenge invite · tap Join");
+        status.textContent=t("دعوة للقوة والتحدي · اضغط انضمام","Power Rounds invite · tap Join");
     }
     panel.showModal();
   };
@@ -256,7 +256,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       const alone=friends&&msg.roster.length<2;
       if(alone)status.textContent=t("بانتظار صديق · اضغط الرمز لنسخه أو شارك الدعوة","Waiting for a friend · tap code to copy or share invite");
       if(msg.power){
-        byId("coop-title").textContent=t("⚔ القوة والتحدي · راوند ","⚔ Power challenge · Round ")+msg.start;
+        byId("coop-title").textContent=t("⚔ القوة والتحدي · الجولة ","⚔ Power Rounds · Round ")+msg.start;
         if(!alone)status.textContent=t("كل لاعب يحصل على غنائمه · الجاهزية تبدأ القتال","Personal loot · ready up to start");
       }
       ready.disabled = me.ready||alone;

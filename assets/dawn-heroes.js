@@ -10,7 +10,7 @@ export const dawn={
  crest:"lancer",range:5.25,lean:.23,twist:.64},
  mirror:{name:"ناسج المرايا",weapon:"katana",hp:99,speed:7.7,cd:6.2,ult:"dark",color:"#ef9fff",skill:"خدعة الزجاج",line:"نسخة تكرر حتى ٣ ضربات ثم تتبادل معك المكان بانفجار",icon:"M12 1L21 12L12 23L3 12ZM12 1V23M7 12L12 6L17 12L12 18Z",
  crest:"ninja",range:2.55,lean:.15,twist:-.53},
- tayf:{name:"طيف",weapon:"sword",hp:88,speed:8.35,cd:4.3,ult:"dark",color:"#cd90ff",skill:"شقّ الستار",line:"قاطعة الطريق • اعبري خلف العدو لطعنة خنجر مضاعفة",icon:"M19 3Q4 6 14 16Q17 19 22 15Q10 28 3 15Q0 3 19 3Z",
+ tayf:{name:"طيف",weapon:"sword",hp:88,speed:8.35,cd:4.3,ult:"dark",color:"#cd90ff",skill:"شقّ الستار",line:"قاطعة الطريق • اعبر خلف العدو لطعنة خنجر مضاعفة",icon:"M19 3Q4 6 14 16Q17 19 22 15Q10 28 3 15Q0 3 19 3Z",
  crest:"ninja",range:1.9,lean:.28,twist:-.48},
  wameed:{name:"وميض",weapon:"bow",hp:91,speed:7.3,cd:4.6,ult:"bolt",color:"#80afff",skill:"خطّ البرق",line:"مدفع نبضي • أصب من مسافة ٤ فأكثر ثم أطلق شعاع المهارة عند اكتمال الجواهر",icon:"M5 4H19V18H5ZM12 1V8M12 14V22M1 11H8M16 11H23",
  crest:"lancer",range:14,lean:-.08,twist:.51},
