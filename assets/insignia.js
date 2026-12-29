@@ -1246,6 +1246,8 @@ export function clearIdentitySpares(keep=0){
   const spares=identitySpares();
   for(const key of spares.slice(0,Math.max(0,spares.length-keep))){lent.get(key).item?.dispose();lent.delete(key)}
 }
+// The cached shapes outlive the hero who wore them. Lets go of the lost surface's buffers and keeps the arrays to draw from again.
+export function releaseShapes(){for(const shape of shapes.values())shape.dispose()}
 export const identityLoans=()=>[...lent].filter(([,{users}])=>users).map(([key,{users}])=>[key,users]);
 function dressIdentity(unit){
   const spec=IDENTITY[unit.job],head=unit.rig.getObjectByName("head"),chest=unit.rig.getObjectByName("chest"),hair=head?.getObjectByName("guild-locks");

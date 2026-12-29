@@ -18,6 +18,7 @@ import {edgeLight} from "../assets/radiance.js";
 import {ringColors,ringShapes} from "../assets/rings.js";
 import {mantle} from "../assets/realms.js";
 import {crown} from "../assets/duels.js";
+import {releaseShapes} from "../assets/insignia.js";
 import {M0 as Scene,We as Standard,De as Basic,Qe as Group,ne as Mesh,Tn as Sphere,ie as Color} from "../assets/three-runtime.js";
 
 const beat=(g,wave=g.wave)=>{g.wave=wave;g.applyRound(wave);g.phase="hunt";g.beginBoss();const b=g.enemies.find(u=>u.enemyKind==="boss"&&u.alive);b.shields=0;g.kill(b,g.active());return b};
@@ -304,6 +305,26 @@ test("a lost surface asks for the shared eyes once, worn or not, as often as it 
  const lose=()=>{const all=graphicsResources(g.scene,null);for(const r of all)r.dispose();return all.size};
  assert.ok(b.shadowEyes.parent);const first=lose();assert.equal(lose(),first);assert.deepEqual([...n.values()],[...n.keys()].map(()=>2));
  unshroud(b);assert.equal(b.rig.getObjectByName("shadow-eyes"),undefined);lose();assert.deepEqual([...n.values()],[...n.keys()].map(()=>3),"detached pieces are asked too");
+});
+test("a renewed surface leaves no listener on the cached head and collar of a closed preview",async()=>{
+ // A page without a 2D canvas is enough to cut the painted heroes' real shapes.
+ const was=globalThis.document;globalThis.document={};
+ try{
+  saved.clear();const g=run(),api=partyAPI(g),shapes=new Map();
+  for(const job of ["warrior","ninja","samurai","mage","lancer","heavy"]){
+   const h=api.hero(job,false);for(const name of ["guild-locks","guild-collar"]){const {geometry}=h.rig.getObjectByName(name);assert.ok(geometry.attributes.position.count>0,job+" "+name);shapes.set(geometry,geometry.attributes.position.array)}
+   api.dispose(h);
+  }
+  assert.equal(shapes.size,12);
+  // Each surface registers once per shape it draws and steps back when the shape is disposed, as the renderer does.
+  let held=0;const draw=()=>{for(const shape of shapes.keys()){const free=()=>{shape.removeEventListener("dispose",free);held--};shape.addEventListener("dispose",free);held++}};
+  for(let i=0;i<4;i++){draw();assert.equal(held,12,"surface "+i);releaseShapes();assert.equal(held,0,"surface "+i)}
+  const again=api.hero("lancer",false),{geometry}=again.rig.getObjectByName("guild-locks");
+  assert.ok(shapes.has(geometry),"the same shape is worn again");for(const [shape,array] of shapes)assert.equal(shape.attributes.position.array,array);
+  api.dispose(again);
+ }finally{if(was===undefined)delete globalThis.document;else globalThis.document=was}
+ // Both ways a surface goes, lost or replaced, pass through the same release.
+ const code=await readFile(new URL("../assets/game.js",import.meta.url),"utf8"),body=code.match(/function releaseGraphics\(\)\{[\s\S]*?\r?\n  \}/)[0];assert.match(body,/releaseShapes\(\);/);
 });
 test("the look of three guardians and their smoke creates no objects per frame",()=>{
  // How many plain numbers the engine boxes depends on everything that ran before, so this measures in a process of its own.

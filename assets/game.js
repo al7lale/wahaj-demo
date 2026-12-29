@@ -36,7 +36,7 @@ import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
 import { potionBelt } from "./belt.js";
 import { tuningDefaults, setupTuning, secondKey, qualityGovernor, renderRatio, smoothEdges } from "./tuning.js";
-import { clearIdentitySpares, costumeBerth, crownTop, enemyMark, equipInsignia, harness, hasIdentity, identityDye, identityFrame, identityPose, identityWear, trimWeapon, undressIdentity } from "./insignia.js";
+import { clearIdentitySpares, costumeBerth, crownTop, enemyMark, equipInsignia, harness, hasIdentity, identityDye, identityFrame, identityPose, identityWear, releaseShapes, trimWeapon, undressIdentity } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { rigFor, carvedRelief, carvedFloor, carvedKerb, ambientMotes } from "./atmosphere.js";
@@ -9316,6 +9316,7 @@ async function ev(s) {
     if(t.environment)resources.add(t.environment);
     for(const resource of resources)resource.dispose();
     clearIdentitySpares();
+    releaseShapes();
   }
   function watchSurface(canvas){
     canvas.addEventListener("webglcontextlost", event=>{
