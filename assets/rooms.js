@@ -5,6 +5,7 @@ import { ledger, alias, flag } from "./season.js";
 import { classes } from "./embers.js";
 import { boost } from "./boost-art.js";
 import { heroFace } from "./portraits.js";
+import { firstHint } from "./picker.js";
 import { unlockPlan } from "./menu.js";
 import { Party, controls, validRoster } from "./party.js";
 
@@ -196,7 +197,6 @@ export function setupRooms(game, api, startUi, unlock) {
   };
   const picker = get("bot-picker");
   let chosen = [];
-  const selectionKey = () => (selectedRoute?"wahaj-power-bots-v1:":"wahaj-bots-v1:") + game.discipline;
   function partyLabel() {
     return en ? chosen.length + (chosen.length === 1 ? " bot" : " bots") :
       ["", "رفيق واحد", "رفيقان", "٣ رفاق"][chosen.length];
@@ -208,7 +208,8 @@ export function setupRooms(game, api, startUi, unlock) {
   const words = { lead: en ? "YOUR HERO" : "بطلك", ally: en ? "ALLY" : "حليف", bot: en ? "🔒 AI only" : "🔒 للبوت فقط" };
   const change = en ? "Change hero" : "تغيير البطل";
   // Two steps in one window: the red hero the player moves, then the green allies.
-  // `cleared`: the player took the red hero back and has not chosen the next one. The game itself keeps the last hero.
+  // The window always opens empty, whoever played last time.
+  // `cleared`: nobody is red yet, or the player took the red hero back. The game itself keeps the last hero.
   let step = "lead", cleared = false;
   const tag = (parent, cls, text) => { const e = document.createElement("small"); e.className = cls; e.textContent = text; parent.append(e); return e; };
   function goStep(next) {
@@ -231,7 +232,7 @@ export function setupRooms(game, api, startUi, unlock) {
   }
   // The hero the player moves is never an ally as well.
   function fitAllies() {
-    chosen = chosen.length || cleared ? chosen.filter(ally => ally !== game.discipline) : savedAllies();
+    chosen = chosen.filter(ally => ally !== game.discipline);
   }
   // A hero bought from this window becomes the red one at once, so the whole window is drawn again.
   game.onBought = () => {
@@ -245,14 +246,6 @@ export function setupRooms(game, api, startUi, unlock) {
     if (i >= 0) chosen.splice(i,1);
     else if (chosen.length < 3) chosen.push(job);
     drawParty();
-  }
-  function savedAllies() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(selectionKey()));
-      if (Array.isArray(saved) && saved.length>=1 && saved.length<=3 && new Set(saved).size===saved.length &&
-          saved.every(job => Object.hasOwn(classes,job) && job !== game.discipline)) return saved;
-    } catch {}
-    return [];
   }
   function drawParty() {
     const alone = chosen.length > 0 && chosen.every(locked), some = chosen.some(locked), note = get("pick-warning");
@@ -270,7 +263,13 @@ export function setupRooms(game, api, startUi, unlock) {
     get("pick-count").textContent = chosen.length + "/3";
     get("pick-count").setAttribute("aria-label", chosen.length ? partyLabel() : (en ? "1–3 bots" : "١–٣ رفاق"));
     get("pick-go").disabled = !lead || !chosen.length;
-    get("pick-next").disabled = !lead;
+    // A room sends the hero to the others, so it needs a chosen one as well.
+    get("pick-next").disabled = get("pick-friends").disabled = !lead;
+    // What is still missing, in words. Written only when it changes, so it is read out once.
+    const hint = get("pick-hint"), missing = !lead ? firstHint : !chosen.length ? (en ? "Now pick at least one ally" : "والآن اختر حليفاً واحداً على الأقل") : "";
+    picker.classList.toggle("waiting", !!missing);
+    hint.hidden = !missing;
+    if (hint.textContent !== missing) hint.textContent = missing;
     get("pick-next").hidden = !leading;
     get("pick-random").hidden = leading;
     const mine = document.createElement("button");
@@ -336,8 +335,8 @@ export function setupRooms(game, api, startUi, unlock) {
     if (session || game.party || picker.open) return;
     selectedRoute=route;
     if (locked(game.discipline)) game.chooseHero("warrior");
-    cleared = false;
-    chosen = savedAllies();
+    cleared = true;
+    chosen = [];
     picker.dir = en ? "ltr" : "rtl";
     label("pick-back","back",en?"Back":"رجوع");
     label("pick-next","play",en?"Next":"التالي");
@@ -358,7 +357,11 @@ export function setupRooms(game, api, startUi, unlock) {
   };
   get("pick-back").onclick = () => picker.close();
   get("pick-next").onclick = () => goStep("ally");
-  get("pick-friends").onclick = () => { picker.close(); showRoom(); };
+  get("pick-friends").onclick = () => {
+    if (cleared || locked(game.discipline)) return;
+    picker.close();
+    showRoom();
+  };
   get("pick-random").onclick = () => {
     const pool = Object.keys(classes).filter(job => job !== game.discipline);
     chosen = Array.from({length: chosen.length || 3}, ()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
@@ -367,7 +370,6 @@ export function setupRooms(game, api, startUi, unlock) {
   get("pick-go").onclick = () => game.beforeBattle(()=>{
     if (session || game.party || cleared || !chosen.length || chosen.length > 3 || !picker.open || locked(game.discipline)) return;
     const team = [game.discipline,...chosen];
-    try { localStorage.setItem(selectionKey(), JSON.stringify(chosen)); } catch {}
     picker.close();
     unlock();
     session = { host: true, bots: true, route:selectedRoute, links: [], size: game.arenaSize };

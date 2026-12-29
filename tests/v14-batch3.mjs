@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile,readdir,stat} from "node:fs/promises";
-import {heroes,moods,langs,manifest,clipPath,clipPlayer,levelOf,patience} from "../assets/voice-clips.js";
+import {heroes,moods,manifest,clipPath,clipsOf,clipPlayer,levelOf,patience} from "../assets/voice-clips.js";
 import {classes} from "../assets/embers.js";
 import {ducker,ducked} from "../assets/music.js";
 import {available} from "../assets/progression.js";
@@ -10,14 +10,14 @@ import {Party} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
 import {run,saved,tick,own} from "./harness.mjs";
 const source=f=>readFile(new URL("../"+f,import.meta.url),"utf8");
-const settle=async()=>{for(let i=0;i<12;i++)await Promise.resolve()};
+const settle=async()=>{for(let i=0;i<150;i++)await Promise.resolve()};
 
-test("every hero has six recorded shouts on the device",async()=>{
- assert.deepEqual([...heroes].sort(),Object.keys(classes).sort());assert.equal(manifest.length,108);assert.equal(new Set(manifest).size,108);
+test("every hero and the boss have all their recorded lines on the device",async()=>{
+ assert.deepEqual([...heroes].sort(),Object.keys(classes).sort());assert.equal(manifest.length,18*2*9+14);assert.equal(new Set(manifest).size,manifest.length);
  const sizes=await Promise.all(manifest.map(f=>stat(new URL("../"+f,import.meta.url)).then(s=>s.size)));
  assert.ok(sizes.every(n=>n>500));
  const kept=(await readdir(new URL("../assets/",import.meta.url))).filter(f=>/^vc-.*\.mp3$/.test(f));
- assert.deepEqual(kept.sort(),manifest.map(f=>f.slice(9)).sort(),"no file without a hero");
+ assert.deepEqual(kept.sort(),manifest.map(f=>f.slice(9)).sort(),"no file without a speaker");
  const sw=await source("sw.js");for(const f of [...manifest,"./assets/voice-clips.js","./assets/picker.js","./assets/picker.css"])assert.ok(sw.includes('"'+f+'"'),f);
 });
 test("mp3 files are served as sound everywhere",async()=>{
@@ -42,9 +42,9 @@ const desk=(over={})=>{
 };
 test("a shout is read once, kept decoded and lowers the music while it lasts",async()=>{
  const {log,voice,synth}=desk();voice.preload(["mage","mage"]);await settle();
- assert.deepEqual(log.reads,moods.map(m=>clipPath("mage",m,"ar")));
+ assert.deepEqual([...log.reads].sort(),clipsOf("mage","ar").sort());assert.deepEqual(log.reads.slice(0,4),moods.map(m=>clipPath("mage",m,"ar")),"one of every kind comes first");assert.equal(log.reads.length,9);assert.ok(log.reads.includes(clipPath("mage","call","ar",2)));
  voice.play("mage","ult",{delay:.1,rate:2,synth});voice.play("mage","ult",{synth});
- assert.equal(log.reads.length,3);assert.deepEqual(log.starts,[{at:.1,rate:2},{at:0,rate:1}]);assert.deepEqual(log.ducks,[[.1,.35],[0,.5]]);assert.equal(log.synth,0);
+ assert.equal(log.reads.length,9);assert.deepEqual(log.starts,[{at:.1,rate:2},{at:0,rate:1}]);assert.deepEqual(log.ducks,[[.1,.35],[0,.5]]);assert.equal(log.synth,0);
 });
 test("a missing or broken file falls back to the drawn voice",async()=>{
  for(const get of [async()=>{throw Error("gone")},async()=>"bad"]){
@@ -64,7 +64,7 @@ test("a file that failed is tried again and used once it is there",async()=>{
  ok=true;voice.play("heavy","call",{synth});assert.equal(log.synth,2,"the drawn voice covers the retry");await settle();assert.equal(reads,2);
  voice.play("heavy","call",{synth});assert.deepEqual([reads,log.synth,log.starts.length],[2,2,1]);
  // Several requests during one load still read the file once.
- const many=desk();for(let i=0;i<4;i++)many.voice.preload(["mage"]);await settle();assert.equal(many.log.reads.length,3);
+ const many=desk();for(let i=0;i<4;i++)many.voice.preload(["mage"]);await settle();assert.equal(many.log.reads.length,9);
 });
 test("leaving the fight ends what is playing and forgets what is still loading",async()=>{
  let open;const slow=desk({get:()=>new Promise(k=>{open=()=>k("ok")})});slow.voice.play("ninja","call",{synth:slow.synth});await settle();
@@ -82,7 +82,8 @@ test("the music gain comes straight back when the voices are cut",()=>{
 });
 test("the game cuts its voices on leaving, on a new fight and when the switch goes off",async()=>{
  const [game,lobby]=await Promise.all(["assets/game.js","assets/lobby.js"].map(source));
- assert.match(game,/a\.backToTitle\(\),\s*hushVoices\(\)/);assert.match(game,/function warmVoices\(game\) \{\s*hushVoices\(\);\s*fight = game;/);
+ assert.match(game,/a\.backToTitle\(\),\s*hushVoices\(\)/);// The old voices end before the new run begins, never after it: its boss may be speaking already.
+ assert.match(game,/this\.endLessons\(\);[^;]*hushVoices\(\);\s*clearLoot\(this\);/);assert.match(game,/function warmVoices\(game\) \{\s*fight = game;/);
  assert.match(game,/allowed: \(\) => mayShout\(\) && fight\?\.mode === "playing"/);assert.match(lobby,/key === "voices" && !el\.checked\) game\.hushVoices/);
 });
 test("a saved run with a closed hero cannot be continued, and practice refuses that hero too",()=>{
@@ -101,7 +102,7 @@ test("with two players online the local hero's written cheer reaches the screen"
  guest.onHype=t=>said.push(t);const send=()=>mate.receive(JSON.parse(JSON.stringify(party.snapshot())));
  send();host.beginBoss();host.kill(host.enemies.find(u=>u.enemyKind==="boss"),host.active());send();
  assert.equal(guest.hypes.length,1);assert.equal(guest.hypes[0].unit,mate.players[mate.slot].hero,"the only other player speaks");
- guest.simClock+=1;guest.tickHype();assert.equal(said.length,1);assert.ok(said[0].text&&said[0].proud);
+ guest.simClock=guest.hypes[0].at;guest.tickHype();assert.equal(said.length,1);assert.ok(said[0].text&&said[0].proud);
 });
 test("quiet recordings are lifted to the common level and never without a limit",()=>{
  const at=v=>levelOf({getChannelData:()=>new Float32Array([v])});
@@ -110,7 +111,7 @@ test("quiet recordings are lifted to the common level and never without a limit"
 test("the voices switch silences speech and keeps the bubbles",async()=>{
  const [game,vitals,lobby,html]=await Promise.all(["assets/game.js","assets/team-vitals.js","assets/lobby.js","index.html"].map(source));
  assert.match(game,/const mayShout = [^;]*preferences\.voices/);
- const tick=game.slice(game.indexOf("  tickHype() {"),game.indexOf("  cheerBoss("));
+ const tick=game.slice(game.indexOf("  speak({"),game.indexOf("  cheerBoss("));
  assert.match(tick,/this\.onHype\(/);assert.doesNotMatch(tick,/preferences\.voices|spawnText/,"words do not ask the switch");
  assert.doesNotMatch(vitals,/preferences|voices/);assert.match(html,/id="voices"/);assert.match(html,/أصوات الشخصيات/);
  assert.match(await source("assets/locale.js")+lobby+html,/Character Voices/);
@@ -118,7 +119,7 @@ test("the voices switch silences speech and keeps the bubbles",async()=>{
 test("nobody can try a hero that is still locked",async()=>{
  const files=["index.html","assets/lobby.js","assets/menu.js","assets/rooms.js","assets/picker.js","assets/locale.js","assets/game.js"];
  for(const f of files)assert.doesNotMatch(await source(f),/lock-practice|lock-try|Try (it|this|locked|the hero|before)|جرّب البطل|جرّبه/i,f);
- assert.match(await source("assets/picker.js"),/available\(game,game\.discipline\)\)game\.startSolo/);
+ assert.match(await source("assets/picker.js"),/picked===game\.discipline&&available\(game,game\.discipline\)\)game\.startSolo/);
  const rooms=await source("assets/rooms.js");assert.match(rooms,/if \(locked\(job\)\) return game\.showLock\(job\)/);
  for(const word of ["للبوت فقط — غير قابل للتحكم حتى تفتحه","AI bot only — not controllable until unlocked","بطلك","YOUR HERO","حليف","ALLY"])assert.ok(rooms.includes(word),word);
 });

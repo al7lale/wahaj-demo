@@ -1,11 +1,17 @@
-// The recorded shouts: one short file per hero, mood and language, all of them on the device.
+// The recorded shouts: short files for every hero, mood and language, and for the boss, all of them on the device.
 // No page here. game.js hands over its audio context, so the player can be tested alone.
-export const heroes=["warrior","ninja","samurai","lancer","heavy","archer","dragon","shadow","gunner","falcon","mirror","wameed","madar","mage","watar","roots","tide","tayf"];
-export const moods=["call","cheer","ult"],langs=["ar","en"];
-export const clipPath=(job,mood,lang)=>"./assets/vc-"+job+"-"+mood+"-"+lang+".mp3";
-export const manifest=heroes.flatMap(job=>moods.flatMap(mood=>langs.map(lang=>clipPath(job,mood,lang))));
+import {bossLines,takesOf} from "./hype.js";
 
-// A shout that is still loading may start this late, in seconds. After that the moment has passed.
+export const heroes=["warrior","ninja","samurai","lancer","heavy","archer","dragon","shadow","gunner","falcon","mirror","wameed","madar","mage","watar","roots","tide","tayf"];
+export const moods=["call","cheer","hype","ult"],langs=["ar","en"],bossMoods=Object.keys(bossLines);
+const speakers=[...heroes,"boss"],moodsOf=job=>job==="boss"?bossMoods:moods;
+// The first take has no number, the others end in -2, -3.
+export const clipPath=(job,mood,lang,take=0)=>"./assets/vc-"+job+"-"+mood+"-"+lang+(take?"-"+(take+1):"")+".mp3";
+// Every recording of one speaker in one language.
+export const clipsOf=(job,lang)=>moodsOf(job).flatMap(mood=>Array.from({length:takesOf(job,mood)},(_,take)=>clipPath(job,mood,lang,take)));
+export const manifest=speakers.flatMap(job=>langs.flatMap(lang=>clipsOf(job,lang)));
+
+// A shout that is still loading may start this late after its moment, in seconds. Then the moment has passed.
 export const patience=.6;
 // Every clip is brought to the same peak, so no hero is quieter than another.
 const target=1.7;
@@ -18,8 +24,8 @@ export function levelOf(buffer){
 export function clipPlayer(kit){
  // path -> {wait: Promise, busy, clip: {buffer, level} | null after a failure | undefined during the first load}
  const shelf=new Map();
- // Sources that are playing or about to, and the number of times all of them were stopped.
- const sounding=new Map();let stops=0;
+ // Sources that are playing or about to: source -> {gain, tag}. And the shouts whose file is still loading.
+ const sounding=new Map(),pending=new Set();let fights=0;
  function load(path){
   let entry=shelf.get(path);
   if(!entry)shelf.set(path,entry={clip:undefined,busy:false});
@@ -31,36 +37,66 @@ export function clipPlayer(kit){
   }
   return entry;
  }
- function start({buffer,level},at,rate){
+ function start({buffer,level},at,rate,tag){
   const source=kit.audio.createBufferSource(),gain=kit.audio.createGain();
   source.buffer=buffer;source.playbackRate.value=rate;gain.gain.value=level*kit.volume();
   source.connect(gain).connect(kit.out());
   source.onended=()=>{sounding.delete(source);gain.disconnect()};
-  sounding.set(source,gain);
+  sounding.set(source,{gain,tag,end:at+buffer.duration/rate});
   source.start(at);kit.duck(at,at+buffer.duration/rate);
  }
  return {
-  // Called when a fight begins, so the first shout is already decoded.
-  preload(jobs){for(const job of new Set(jobs))if(heroes.includes(job))for(const mood of moods)load(clipPath(job,mood,kit.lang))},
-  // `synth` is played instead when the file cannot be read or decoded.
-  play(job,mood,{delay=0,rate=1,synth=()=>{}}={}){
-   if(!heroes.includes(job)||!moods.includes(mood))return synth();
-   const entry=load(clipPath(job,mood,kit.lang)),asked=kit.audio.currentTime,round=stops;
-   if(entry.clip)return start(entry.clip,asked+delay,rate);
+  // Called when a fight begins. One line of every kind is decoded at once, so the first shout is ready.
+  // The others follow one by one, so the opening of the fight stays smooth.
+  async preload(jobs){
+   const cast=[...new Set(jobs)].filter(job=>speakers.includes(job)),mine=++fights;
+   for(const job of cast)for(const mood of moodsOf(job))load(clipPath(job,mood,kit.lang));
+   for(const job of cast)for(const path of clipsOf(job,kit.lang)){
+    await load(path).wait;
+    if(mine!==fights)return;
+   }
+  },
+  // Reads a file that will be needed soon.
+  warm(job,mood,take=0){load(clipPath(job,mood,kit.lang,take))},
+  // `late` is the patience for this one shout, counted on `clock`.
+  // `allowed` is asked again when the file arrives. `synth` is played instead when the file cannot be read or decoded. `tag` names a group that stop() can end alone.
+  // `dropped` is told when the shout was called off or came too late, so nobody heard any of it.
+  play(job,mood,{delay=0,rate=1,take=0,tag="",late=patience,clock=()=>kit.audio.currentTime,allowed=kit.allowed,synth=()=>{},dropped=()=>{}}={}){
+   if(!speakers.includes(job)||!moodsOf(job).includes(mood)||!(take<takesOf(job,mood)))return synth();
+   const entry=load(clipPath(job,mood,kit.lang,take)),asked=kit.audio.currentTime;
+   if(entry.clip)return start(entry.clip,asked+delay,rate,tag);
    if(entry.clip===null)return synth();
+   const turn={tag,clock,dropped,until:clock()+delay+late};pending.add(turn);
    entry.wait.then(clip=>{
     // The fight that asked may be over by now.
-    if(round!==stops||kit.audio.currentTime-asked>patience||!kit.allowed())return;
-    if(clip)start(clip,Math.max(kit.audio.currentTime,asked+delay),rate);else synth();
+    if(!pending.delete(turn))return;
+    if(clock()>turn.until||!allowed())return dropped();
+    if(clip)start(clip,Math.max(kit.audio.currentTime,asked+delay),rate,tag);else synth();
    });
   },
-  // Ends what is playing with a very short fade, and forgets what is still loading.
-  stop(){
-   stops++;
-   if(!sounding.size)return;
+  // Is somebody speaking, about to, or still loading with time left? A file that came late speaks past its turn.
+  // With a tag only that group is asked.
+  busy(tag){
    const now=kit.audio.currentTime;
-   for(const [source,gain] of sounding){gain.gain.setTargetAtTime(0,now,.012);source.stop(now+.05)}
-   sounding.clear();kit.unduck?.(now);
+   for(const voice of sounding.values())if((tag===undefined||voice.tag===tag)&&voice.end>now)return true;
+   return this.waiting(tag);
+  },
+  // Only those that are still loading.
+  waiting(tag){
+   for(const turn of pending)if(tag===undefined||turn.tag===tag){
+    if(turn.until>=turn.clock())return true;
+    // Its moment has passed.
+    pending.delete(turn);turn.dropped();
+   }
+   return false;
+  },
+  // Ends what is playing with a very short fade, and forgets what is still loading. With a tag only that group.
+  stop(tag){
+   const mine=x=>tag===undefined||x.tag===tag;
+   for(const turn of pending)if(mine(turn)){pending.delete(turn);turn.dropped()}
+   const now=kit.audio.currentTime;let ended=0;
+   for(const [source,voice] of sounding)if(mine(voice)){voice.gain.gain.setTargetAtTime(0,now,.012);source.stop(now+.05);sounding.delete(source);ended++}
+   if(ended&&!sounding.size)kit.unduck?.(now);
   }
  };
 }

@@ -41,9 +41,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const red=(w,h,lang)=>async()=>{
   const p=await open(w,h,lang),ar=lang==="ar",tag="team-"+w+"-"+lang;
   await p.tap("#open-room");
-  // On the first step the red card takes the hero back as well, and a second tap chooses it again.
-  const allies=(await team(p)).green;await p.tap(card("warrior"));let now=await team(p);assert.deepEqual([now.step,now.red,now.pill,now.green,now.go,now.next],["lead",[],null,allies,false,false],tag+" red card on step 1");
-  await p.tap(card("warrior"));now=await team(p);assert.deepEqual([now.step,now.red,now.pill,now.green],["ally",["warrior"],"warrior",allies],tag+" chosen again");for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
+  // Nobody is chosen when the window opens, and the start button waits for a hero and an ally.
+  const blank={step:"lead",red:[],pill:null,green:[],count:"0/3",go:false,next:false};assert.deepEqual(await team(p),blank,tag+" opens empty");
+  await p.tap(card("warrior"));assert.deepEqual(await team(p),{...blank,step:"ally",red:["warrior"],pill:"warrior",next:true},tag+" hero chosen");
   for(const job of ["mage","archer","ninja"])await p.tap(card(job));
   const full={step:"ally",red:["warrior"],pill:"warrior",green:["mage","archer","ninja"],count:"3/3",go:true,next:true};
   const none={step:"lead",red:[],pill:null,green:["mage","archer","ninja"],count:"3/3",go:false,next:false};
@@ -64,9 +64,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    }
    await p.tap(card("warrior"));assert.deepEqual(await team(p),full,tag+" back");
   }
-  // The red pill also works on the first step.
-  await p.tap("#pick-back");await p.tap("#open-room");await p.tap("#pick-slots .slot.lead");assert.equal((await team(p)).red.length,0);await p.tap(card("warrior"));
-  for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();for(const job of ["mage","archer","ninja"])await p.tap(card(job));
+  // Left and opened again: empty once more, and the empty pills only point at the first step.
+  await p.tap("#pick-back");await p.tap("#open-room");assert.deepEqual(await team(p),blank,tag+" opens empty again");await p.tap("#pick-slots .slot.lead");await p.tap("#pick-slots .slot.ally");assert.deepEqual(await team(p),blank);await p.tap(card("warrior"));
+  for(const job of ["mage","archer","ninja"])await p.tap(card(job));
   // A new hero from outside the team keeps all three. One of the allies leaves the green row.
   await p.tap("#pick-slots .slot.lead .drop");await p.tap(card("heavy"));assert.deepEqual(await team(p),{...full,red:["heavy"],pill:"heavy"});
   await p.tap("#pick-slots .slot.lead .drop");await p.tap(card("mage"));assert.deepEqual(await team(p),{...full,red:["mage"],pill:"mage",green:["archer","ninja"],count:"2/3"});
@@ -82,8 +82,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const p=await open(w,h,lang),tag="keys-"+w+"-"+lang;
   const at=()=>p.evaluate(()=>{const e=document.activeElement;return {pill:[...document.querySelectorAll("#pick-slots .slot")].indexOf(e),on:e.isConnected&&e!==document.body,ring:e.matches(":focus-visible"),empty:e.classList.contains("empty")}});
   const press=async s=>{await p.focus(s);await p.keyboard.press("Enter")};
-  await p.focus("#open-room");await p.keyboard.press("Enter");await p.waitForSelector("#bot-picker[open]");await press("#pick-next");
-  for(const on of await p.$$('#pick-grid [aria-pressed="true"]')){await on.focus();await p.keyboard.press("Enter")}
+  await p.focus("#open-room");await p.keyboard.press("Enter");await p.waitForSelector("#bot-picker[open]");assert.equal((await team(p)).pill,null);await press(card("warrior"));
   for(const job of ["mage","ninja"])await press(card(job));
   await press("#pick-slots .slot.lead");assert.equal((await team(p)).pill,null);assert.deepEqual(await at(),{pill:0,on:true,ring:true,empty:true},tag+" hero");
   await p.keyboard.press("Tab");assert.equal((await at()).pill,1,tag+" Tab goes on from there");
@@ -108,6 +107,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  };
  const solo=(w,h,lang)=>async()=>{
   const p=await open(w,h,lang),tag="solo-"+w+"-"+lang;await p.tap("#start");
+  assert.deepEqual(await p.evaluate(()=>[document.getElementById("hero-go").disabled,document.querySelectorAll('#classes [aria-pressed="true"]').length]),[true,0],tag+" opens empty");
   const seen=await cards(p,"#classes");assert.deepEqual(seen.bad,[],tag);if(w>h&&w>=844)assert.equal(seen.atOnce,18,tag);
   for(const job of ["mage","warrior","heavy","ninja","samurai"]){
    await p.tap('#classes [data-key="'+job+'"]');

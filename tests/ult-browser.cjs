@@ -3,6 +3,7 @@
 const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
 (async()=>{
+ const {calls,cheers,talk}=await import("../assets/hype.js"),said=(list,lang)=>list.map(x=>x[lang==="ar"?0:1]);
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
  const url="http://127.0.0.1:"+server.address().port+"/",errors=[];
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--use-angle=d3d11"]});
@@ -14,8 +15,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  };
  const solo=async p=>{await home.tap(p,"#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing")};
  const bots=async p=>{
-  await home.tap(p,"#open-room");await p.tap("#pick-next");
-  // A fixed team: these three have different cheers, and two different callouts.
+  await home.tap(p,"#open-room");await home.lead(p);
+  // A fixed team.
   for(const job of ["mage","archer","ninja"])await p.tap('#pick-grid [data-hero="'+job+'"]');await p.tap("#pick-go");
   if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForSelector("body.coop #btn-light");await p.waitForFunction(()=>window.inspectRun&&inspectRun().party);
  };
@@ -69,10 +70,12 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  };
  const team=(w,h,lang)=>async()=>{
   const p=await open(w,h,lang),at="hype-"+w+"-"+lang;await bots(p);await calm(p);
-  // Only the second bot may fire here, so no other chip can take its place.
-  await p.evaluate(()=>{const g=inspectRun();for(const i of [1,3])g.party.players[i].controller.tryUlt=()=>{};g.stormT=0;g.ultCharge[0]=100;g.nextHype=0;g.hypeRandom=()=>.3;g.tryUlt(0)});
-  await p.waitForFunction(()=>document.querySelectorAll(".team-say:not([hidden])").length===2);await shot(p,at);
-  assert.ok((await p.locator(".team-say:not([hidden])").allTextContents()).every(t=>(lang==="ar"?["كفو!","يلا!","أشعلها!","رائع!"]:["NICE!","LET'S GO!","ON FIRE!","AWESOME!"]).includes(t)));
+  // Only the second bot may fire here, so no other chip can take its place. No boss may arrive: teammates give up their callouts for it.
+  await p.evaluate(()=>{const g=inspectRun();for(const i of [1,3])g.party.players[i].controller.tryUlt=()=>{};g.fillMobs=()=>{};g.killGoal=1e9;g.stormT=0;g.ultCharge[0]=100;g.nextHype=0;g.hypeRandom=()=>.3;const say=g.onHype;window.answered=[];g.onHype=x=>{answered.push([x.text,g.simClock,x.unit.job]);say(x)};window.castAt=g.simClock;g.tryUlt(0)});
+  // Two answers with different words, one after the other, and both after the player's own shout.
+  await p.waitForFunction(()=>answered.length===2);await p.waitForSelector(".team-say:not([hidden])");await shot(p,at);
+  const got=await p.evaluate(()=>({answered,castAt}));assert.ok(got.answered.every(x=>said(calls,lang).includes(x[0])));assert.equal(new Set(got.answered.map(x=>x[0])).size,2);assert.equal(new Set(got.answered.map(x=>x[2])).size,2);
+  assert.ok(got.answered[0][1]>=got.castAt+talk.ult&&got.answered[1][1]>=got.answered[0][1]+talk.call,JSON.stringify(got));
   // Measured without callouts: the chip steps aside for those, and v14-batch3-browser.cjs checks that meeting.
   await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
   // A bot's ultimate while the strip is up waits for it, then shows only a chip.
@@ -98,10 +101,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    for(let i=0;i<40&&boss.hp>0&&g.phase!=="celebrate";i++)who.controller.damage(boss,99999,who.hero.pos,0,0,3,0,who.hero.accent,null,true,true);
    return g.bossKill;
   },slot);
-  assert.deepEqual(await beat(2),{index:2,human:false});await p.waitForTimeout(1300);assert.deepEqual(await p.evaluate(()=>seenCheers),[]);assert.equal(await p.locator(".team-say.win:visible").count(),0);
+  assert.deepEqual(await beat(2),{index:2,human:false});await p.waitForTimeout(3600);assert.deepEqual(await p.evaluate(()=>seenCheers),[]);assert.equal(await p.locator(".team-say.win:visible").count(),0);
   await p.waitForFunction(()=>inspectRun().phase!=="celebrate"&&inspectRun().mode==="playing",null,{timeout:20000}).catch(()=>{});await p.evaluate(()=>{const g=inspectRun();g.phase==="celebrate"&&(g.phase="hunt")});await calm(p);
   assert.deepEqual(await beat(0),{index:0,human:true});await p.waitForFunction(()=>seenCheers.length===3);await shot(p,"cheer-"+w+"-"+lang);
-  const seen=await p.evaluate(()=>seenCheers),lines=lang==="ar"?["وحش!","بطل!","كفو عليك!","زعيم!"]:["BEAST!","CHAMPION!","LEGEND!","BOSS!"];
+  const seen=await p.evaluate(()=>seenCheers),lines=said(cheers,lang);
   assert.deepEqual(seen.map(x=>x[1]).sort(),[1,2,3]);assert.equal(new Set(seen.map(x=>x[0])).size,3);assert.ok(seen.every(x=>lines.includes(x[0])),JSON.stringify(seen));
   await p.context().close();
  };
@@ -116,7 +119,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const jobs=[strip(844,390,"ar","solo"),strip(844,390,"en","team"),strip(640,360,"ar","team"),strip(390,844,"ar","team"),strip(390,844,"en","solo"),strip(1180,820,"en","team"),strip(1180,820,"ar","solo"),strip(360,740,"en","team"),
    names(640,360,"ar"),names(640,360,"en"),names(390,844,"en"),team(844,390,"ar"),team(390,844,"en"),cheer(844,390,"ar"),cheer(390,844,"en"),still];
   const [part,parts]=(process.argv[2]||"1/1").split("/").map(Number),todo=jobs.filter((_,i)=>i%parts===part-1),failed=[];assert.ok(todo.length);
-  while(todo.length)await Promise.all(todo.splice(0,2).map(f=>f().catch(e=>failed.push(e.message.slice(0,1500)))));
+  while(todo.length)await Promise.all(todo.splice(0,2).map(f=>f().catch(e=>failed.push((e.stack||e.message).slice(0,1500)))));
   assert.deepEqual(failed,[]);assert.deepEqual(errors,[]);console.log("Ultimate strip, chip, callouts and cheer PASS");
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

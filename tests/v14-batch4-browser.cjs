@@ -25,7 +25,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
     return connect.call(this,to,...more);
    };
   });
-  await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=await s.text(),out=t.replace("  requestAnimationFrame(de);\n  if(wantsGuide","  window.inspectRun=()=>a;\n  requestAnimationFrame(de);\n  if(wantsGuide");assert.notEqual(out,t);await r.fulfill({response:s,body:out})});
+  await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=(await s.text()).replace(/\r\n/g,"\n"),out=t.replace("  requestAnimationFrame(de);\n  if(wantsGuide","  window.inspectRun=()=>a;\n  requestAnimationFrame(de);\n  if(wantsGuide");assert.notEqual(out,t);await r.fulfill({response:s,body:out})});
   await p.goto(url+"?"+query+"&lang="+lang);await p.waitForSelector("#start:enabled",{state:"attached"});await p.waitForFunction(()=>window.inspectRun);return p;
  };
  const fits=(p,box)=>p.evaluate(box=>{const r=document.querySelector(box).getBoundingClientRect();if(!r.width||r.top<0||r.left<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)return "offscreen "+JSON.stringify(r);return [...document.querySelectorAll(box+" button")].filter(e=>e.offsetParent&&(e.scrollWidth>e.clientWidth+2||e.getBoundingClientRect().height<43.5)).map(e=>e.id+":"+e.textContent).join()||"ok"},box);
@@ -135,7 +135,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const peak=(ms,make)=>p.evaluate(async([ms,make])=>{const g=inspectRun();if(make==="boss")for(let i=0;i<4;i++)setTimeout(()=>{g.cue=null;g.bossCue({originBoss:0},"rage")},i*60);if(make==="menu")g.tone(.3,600,600,"sine",.2);return loudest(ms)},[ms,make]);
   assert.ok(await p.evaluate(()=>inspectRun().viewHalf)>0);
   const loud=await peak(300,"boss");assert.ok(loud>.002,"heard: "+loud);
-  await p.evaluate(()=>{const g=inspectRun();g.cue=null;g.bossCue({originBoss:0},"rage");g.cue=null;g.bossCue({originBoss:0},"area");g.paused=true});await p.waitForTimeout(160);
+  await p.evaluate(()=>{const g=inspectRun();g.cue=null;g.bossCue({originBoss:0},"rage");g.cue=null;g.bossCue({originBoss:0},"area");g.paused=true});
+  // The silence begins with the first frame that sees the pause. On a slow machine that frame may be late, so wait for the card.
+  await p.waitForSelector("#pause.on");await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));await p.waitForTimeout(300);
   const held=await peak(400,"boss");assert.ok(held<loud*.02,"quiet while paused: "+held);
   const click=await peak(300,"menu");assert.ok(click>.002,"the menu answers: "+click);
   await p.waitForTimeout(400);await p.evaluate(()=>{inspectRun().active().iFrame=30;inspectRun().paused=false});await p.waitForTimeout(100);assert.ok(await peak(300,"boss")>.002,"and the fight comes back");
@@ -160,7 +162,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    for(let i=0;i<4&&await p.evaluate(()=>!!document.querySelector("dialog[open]")||!document.getElementById("title").classList.contains("on"));i++){await p.evaluate(()=>{if(!document.querySelector("dialog[open]")&&document.body.classList.contains("playing"))document.getElementById("retitle").click();else window.wahjBack()});await p.waitForTimeout(60)}
   }
   await p.tap("#open-book");await p.tap('#book-tabs [data-page="heroes"]');await read("heroes");await p.tap("#guardian-book .sheet-close");
-  await p.tap("#open-room");await p.waitForSelector("#bot-picker[open]");await read("team");await p.tap("#pick-friends");await p.waitForTimeout(150);await read("room");for(let i=0;i<3;i++)await p.evaluate(()=>document.querySelector("dialog[open]")&&window.wahjBack());
+  await p.tap("#open-room");await p.waitForSelector("#bot-picker[open]");await read("team");await home.lead(p);await read("allies");await p.tap("#pick-friends");await p.waitForTimeout(150);await read("room");for(let i=0;i<3;i++)await p.evaluate(()=>document.querySelector("dialog[open]")&&window.wahjBack());
   await home.tap(p,"#start");await p.waitForSelector("body.playing");await p.evaluate(()=>inspectRun().coach.start());await p.waitForTimeout(150);await read("lesson");
   for(let wave=1;wave<=7;wave++){
    await p.evaluate(()=>{const g=inspectRun();g.active().hp=g.active().maxHp;g.active().iFrame=30;if(g.phase==="hunt")g.beginBoss()});await p.waitForTimeout(150);await read("boss "+wave);

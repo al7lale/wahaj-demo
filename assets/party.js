@@ -726,8 +726,7 @@ export class Party {
     g.assisted = !!frame.assisted;
     g.champion = frame.champion;
     g.mode = frame.mode === "defeat" ? "defeat" : "playing";
-    if (g.phase !== frame.phase && (frame.phase==="boss"||frame.phase==="celebrate"&&(!frame.power||g.phase==="boss")))
-      this.api.bossVoice?.(frame.phase === "celebrate", frame.wave);
+    const bossTurn = g.phase !== frame.phase && (frame.phase==="boss"||frame.phase==="celebrate"&&(!frame.power||g.phase==="boss"));
     if (!frame.power && g.phase !== frame.phase && frame.phase === "celebrate") g.unlockSuit(frame.wave);
     g.phase = frame.phase;
     g.wave = frame.wave;
@@ -739,6 +738,8 @@ export class Party {
     g.recruited = frame.recruited;
     g.endDelay = frame.end ? 0 : 1;
     this.frozen = frame.paused;
+    // The host may go on with this very frame. What it says must not be sent into the closed way out.
+    this.api.hearing?.();
     for (const { hero, index } of this.players) {
       const view = frame.players[index];
       Object.assign(this.players[index], {
@@ -767,12 +768,6 @@ export class Party {
       this.players[index].storm = storm;
       applyUnit(hero, view);
     }
-    // The host says who beat a boss, and only when it was a person. The first frame just sets the count.
-    const [count, star] = Array.isArray(frame.cheer) ? frame.cheer : [];
-    if (Number.isSafeInteger(count)) {
-      if (this.cheers !== undefined && count > this.cheers && this.players[star]) g.cheerFor(star);
-      this.cheers = count;
-    }
     for (const [, body, master] of this.news("fallen", frame.fallen)) g.book?.beat({ originBoss: body, master });
     for (const [, kind, body] of this.news("cues", frame.cues))
       if (typeof kind === "string" && Object.hasOwn(cues, kind) && Number.isInteger(body) && body >= 0 && body < 8) g.bossCue({ originBoss: body }, kind);
@@ -786,6 +781,16 @@ export class Party {
     if (!g.stormT && me.storm > 0) {
       this.api.sound(g.activeUlt);
       g.announceUlt(this.slot, g.activeUlt);
+    }
+    // The voices of this frame, in the order things happened: the ultimates above, a bonus boss, the boss of the round.
+    // One frame may hold the end of the first and the arrival of the second. The cheers come after every scream.
+    for (const [type] of frame.events) if (type === "laugh" || type === "cry") this.api.bossVoice?.(type === "cry", frame.wave);
+    if (bossTurn) this.api.bossVoice?.(frame.phase === "celebrate", frame.wave);
+    // The host says who beat a boss, and only when it was a person. The first frame just sets the count.
+    const [count, star] = Array.isArray(frame.cheer) ? frame.cheer : [];
+    if (Number.isSafeInteger(count)) {
+      if (this.cheers !== undefined && count > this.cheers && this.players[star]) g.cheerFor(star);
+      this.cheers = count;
     }
     g.stormT = me.storm;
     g.activeSlot = me.storm > 0 ? 0 : -1;
@@ -880,8 +885,7 @@ export class Party {
     }
     for (const [type, origin, detail, yaw, step, arc, range, roll] of frame.events) {
       const at = pos(origin);
-      if(type==="laugh"||type==="cry")this.api.bossVoice?.(type==="cry",frame.wave);
-      else if (Object.hasOwn(palette, type)) g.vfx.element(type, at, pos(detail));
+      if (Object.hasOwn(palette, type)) g.vfx.element(type, at, pos(detail));
       else if (type === "slash") g.vfx.slash(at, yaw, new Color(detail), arc, range, step, number(roll));
       else if(type==="chord")g.stringBeam(at,pos(detail));
       else if(type==="beam")g.beam(at,pos(detail));
@@ -894,6 +898,7 @@ export class Party {
     const g = this.game;
     if (this.frozen) dt = 0;
     g.simClock += dt;
+    g.tickLines(dt);
     g.hintT = Math.max(0, g.hintT - dt);
     g.cutT = Math.max(0, g.cutT - dt);
     g.enrageT = Math.max(0, g.enrageT - dt);
