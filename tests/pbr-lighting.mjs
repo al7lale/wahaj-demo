@@ -179,7 +179,7 @@ test("a lost drawing surface frees the portrait studio and its reflections",asyn
  }
  const game=await read("assets/game.js"),from=game.indexOf("function releaseGraphics(){"),body=game.slice(from,game.indexOf("function watchSurface(",from));
  assert.match(body,/studio\?\.dispose\(\);\s*studio=undefined;/);
- assert.equal(game.match(/portraitStudio\(\)/g).length-1,game.match(/studio ?\?\?= ?portraitStudio\(\)/g).length,"always built on demand");
+ assert.equal(game.match(/portraitStudio\(/g).length-1,game.match(/studio ?\?\?= ?portraitStudio\(drawCharacters\.still\)/g).length,"always built on demand");
 });
 test("equipment in the previews takes the hero's rim colour",async()=>{
  saved.clear();const g=run(),hero=partyAPI(g).hero("warrior",g.lib);
@@ -190,7 +190,7 @@ test("equipment in the previews takes the hero's rim colour",async()=>{
  // Each preview binds the colour after the last piece is on and before the first picture.
  const game=await read("assets/game.js");
  for(const [start,last,bind,first] of [
-  ["a.previewOutfit=(","boons.dressWares(unit","rimLight(unit)","portraitStudio()"],
+  ["a.previewOutfit=(","boons.dressWares(unit","rimLight(unit)","portraitStudio("],
   ["a.gearStudio=(","attach(h,parts)","rimLight(h)","return {"],
   ["function renderPreview(dt){","applyGear(a,standIn)","rimLight(standIn)","view.render("],
  ]){

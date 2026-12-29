@@ -2854,10 +2854,13 @@ function grimLight(material,job,part=""){
       #include <opaque_fragment>`);
   };
   patch.edge=true;patch.aim=()=>{};
-  material.onBeforeCompile=patch;material.customProgramCacheKey=()=>"wahaj-grim-7";material.roughnessMap=null;material.needsUpdate=true;
+  material.onBeforeCompile=patch;material.customProgramCacheKey=()=>"wahaj-grim-7";material.roughnessMap=null;relight(material);
 }
+// The renderer remembers each program a material was drawn with and the values that went with it. Back on a known one it
+// would show the last hero's shade and grain, so the material lets go of all of them and is read afresh. The programs stay.
+function relight(material){material.dispose();material.needsUpdate=true}
 // The cape and the body outlive a change of hero on the same rig, so theirs is taken off again.
-const plainLight=material=>{delete material.onBeforeCompile;delete material.customProgramCacheKey;finish(material,material.userData.surface);material.needsUpdate=true};
+const plainLight=material=>{delete material.onBeforeCompile;delete material.customProgramCacheKey;finish(material,material.userData.surface);relight(material)};
 // The contour already draws the silhouette. The edge light on top of it would bleach these soft dark surfaces.
 const plainPatch=()=>{};plainPatch.edge=true;plainPatch.aim=()=>{};
 // These pieces keep their painted, matte finish, so the surface picture and its program go as well: only the lamps change.
@@ -3069,7 +3072,7 @@ export function undressIdentity(unit){
   own.head.scale.setScalar(1);if(own.guardian)return;if(own.skull)own.skull.visible=true;
   const listed=unit.mats.indexOf(own.face.material);if(listed>=0)unit.mats.splice(listed,1);
   for(const part of [own.face,own.halo,own.contour])if(part){part.removeFromParent();part.material.dispose()}
-  for(const m of own.cloths)plainLight(m);
+  if(!unit.disposed)for(const m of own.cloths)plainLight(m);   // one that leaves for good has no next hero
   for(const key of [own.plate,own.halo&&"halo-"+unit.job,own.paint,own.key])if(key)giveBack(key);
 }
 

@@ -688,7 +688,8 @@ function inspectShot(hero, aspect, distance, aim) {
   return (hero.inspectShot = { ...shot, aspect, suit, hat, helm, hair, collar, crown });
 }
 // Reuse the game renderer and the live skeleton in a small, separately lit portrait scene.
-export function portraitStudio() {
+// `bake` prepares the bodies on devices whose graphics driver cannot bend them.
+export function portraitStudio(bake) {
   const studio = new M0(),
     exposure = rigFor("gold").exposure,
     back = document.createElement("canvas");
@@ -748,6 +749,7 @@ export function portraitStudio() {
     const outside = renderer.toneMappingExposure;
     renderer.toneMappingExposure = exposure * chosenExposure();
     try {
+      bake?.(studio);
       renderer.render(studio, camera);
     } finally {
       renderer.toneMappingExposure = outside;
@@ -8749,6 +8751,11 @@ function characterRenderer(renderer) {
   }
   const draw = (scene, hero) => {
     if (!fallback && hero.alive && hero.root.visible) probe(hero);
+    draw.still(scene);
+  };
+  // The previews only take part in the drawing. A close portrait may leave the body out of the picture, which would
+  // be counted against the driver, so nothing is probed there.
+  draw.still = (scene) => {
     if (!fallback) return;
     if (renderer.domElement.dataset.characters !== "cpu") renderer.domElement.dataset.characters = "cpu";
     renderer.shadowMap.enabled = false;
@@ -9111,7 +9118,7 @@ async function ev(s) {
       const shot=hatShot(unit,own?own.aim*unit.scale-.04:height,own?own.distance*unit.scale*.92:z*slant,.35,stretch,0,portrait),far=shot.radius/slant*stretch;
       cam.position.set(far*.30,shot.height+.35,front?far:-far);
       cam.lookAt(0,shot.height,0);cam.updateProjectionMatrix();
-      (studio??=portraitStudio())(e,cam,unit,0);
+      (studio??=portraitStudio(drawCharacters.still))(e,cam,unit,0);
       const ctx=canvas.getContext("2d");ctx.imageSmoothingQuality="high";
       ctx.drawImage(s,(s.width-size)/2,(s.height-size)/2,size,size,0,0,canvas.width,canvas.height);
     }finally{wr(unit)}
@@ -9146,7 +9153,7 @@ async function ev(s) {
         const far=(calm.radius+(peak.radius-calm.radius)*swell)*stretch,aim=calm.height+(peak.height-calm.height)*swell;
         cam.position.set(Math.sin(angle)*far,aim+.28,Math.cos(angle)*far);
         cam.lookAt(0,aim,0);
-        (studio??=portraitStudio())(e,cam,h,0);
+        (studio??=portraitStudio(drawCharacters.still))(e,cam,h,0);
         ctx.drawImage(s,(s.width-size)/2,(s.height-size)/2,size,size,0,0,canvas.width,canvas.height);
       },
       dispose(){wr(h)}
@@ -9322,6 +9329,7 @@ async function ev(s) {
     previewTime+=dt;
     br(standIn,dt);Sr(standIn,previewTime);At(standIn);boons.tendWares(standIn,previewTime,!preferences.motion);
     i.update(previewTime,"hunt");
+    drawCharacters.still(t);
     view.render(dt,t,standIn);
   }
   controlLayout(u,preferences);
@@ -9480,7 +9488,7 @@ async function ev(s) {
         contact(a,!e.shadowMap.enabled),
         a.prepareBoss(e,n),
         drawCharacters(t, a.active()),
-        a.inspecting ? inspectHero(a,n,e,studio ??= portraitStudio()) : view.render(X, t),
+        a.inspecting ? inspectHero(a,n,e,studio ??= portraitStudio(drawCharacters.still)) : view.render(X, t),
         iv(a, n, r, K, Q));
       if (Z - lastUI >= 32) {
         coach.tick();
