@@ -5,6 +5,7 @@ import {
   Et as Geometry, yt as Attribute, We as Standard, ie as Color,
   at as DoubleSide, Ot as BackSide, $t as Additive, De as Basic, ne as Mesh, hi as CanvasTexture, gt as SRGB, R as Vec
 } from "./three-runtime.js";
+import {ownShadow} from "./steady.js";
 import {lit as surfaced} from "./radiance.js";
 import {finish} from "./surfaces.js";
 
@@ -3025,7 +3026,7 @@ export function dressGuardian(unit,id,tone=null){
   if(body){
     // The copy shares the live skeleton, like the contour of a hero.
     const limbs=body.clone(false),armour=forgeOn("Guardian_Limbs",keepShape("limbs-"+id,()=>limbShape(body,id)));
-    limbs.name=armour.name;limbs.geometry=armour.geometry;limbs.material=armour.material;limbs.castShadow=limbs.receiveShadow=true;body.parent.add(limbs);own.push(limbs);
+    limbs.name=armour.name;limbs.geometry=armour.geometry;limbs.material=armour.material;limbs.castShadow=limbs.receiveShadow=true;ownShadow(limbs);body.parent.add(limbs);own.push(limbs);
   }
   const back=gone.map(part=>[part,part.parent,unit.mats.includes(part.material)]);
   for(const part of gone){part.removeFromParent();const at=unit.mats.indexOf(part.material);if(at>=0)unit.mats.splice(at,1);part.material.dispose()}

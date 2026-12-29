@@ -3,6 +3,7 @@
 import {boost} from "./boost-art.js";
 import {R as Vec} from "./three-runtime.js";
 import {en} from "./locale.js";
+import {pageHeight,pageWidth,setHidden} from "./steady.js";
 
 const by=id=>document.getElementById(id);
 const make=(parent,id,html)=>{const e=document.createElement("div");e.id=id;e.innerHTML=html;e.hidden=true;parent.append(e);return e};
@@ -20,7 +21,7 @@ export function bindQuest(g,camera,preferences){
   g.calmRoad=!preferences.motion;
   hud.classList.toggle("questing",!!s?.road&&g.mode==="playing");hud.classList.toggle("arena-quest",on&&arena);
   hud.classList.toggle("first-step",!!step&&g.wave===1&&s.index===0);
-  card.hidden=!on||arena&&!step;pin.hidden=!step;
+  setHidden(card,!on||arena&&!step);setHidden(pin,!step);
   if(!on){shown="";return}
   const key=g.wave+":"+(arena?"arena:"+(step?.icon||""):s.index+(step?.icon||""));
   if(shown!==key){
@@ -43,7 +44,7 @@ export function bindQuest(g,camera,preferences){
   at.project(camera);
   if(look.z>0){at.x=-at.x;at.y=-1.4}
   // Keep the pin clear of the top bar and the touch controls.
-  const w=innerWidth,h=innerHeight,tall=h>w,top=tall?200:112,low=h-(tall?290:150),side=tall?34:150;
+  const w=pageWidth(),h=pageHeight(),tall=h>w,top=tall?200:112,low=h-(tall?290:150),side=tall?34:150;
   const x=(at.x*.5+.5)*w,y=(.5-at.y*.5)*h,px=Math.max(side,Math.min(w-side,x)),py=Math.max(top,Math.min(low,y));
   const away=Math.hypot(px-x,py-y)>26;
   pin.classList.toggle("away",away);

@@ -72,6 +72,7 @@ import {inSight,lookAngle,onScreen,sight} from "./aim.js";
 import {playCue,pitchOf} from "./boss-cues.js";
 import {cleanOptions} from "./guest-save.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
+import {framePacer,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,setHidden} from "./steady.js";
 const preferences = {
   ...tuningDefaults,
   quality: "auto",
@@ -688,6 +689,7 @@ function inspectShot(hero, aspect, distance, aim) {
   return (hero.inspectShot = { ...shot, aspect, suit, hat, helm, hair, collar, crown });
 }
 // Reuse the game renderer and the live skeleton in a small, separately lit portrait scene.
+const keepPrograms = programKeeper();
 // `bake` prepares the bodies on devices whose graphics driver cannot bend them.
 export function portraitStudio(bake) {
   const studio = new M0(),
@@ -751,6 +753,7 @@ export function portraitStudio(bake) {
     try {
       bake?.(studio);
       renderer.render(studio, camera);
+      keepPrograms(renderer);
     } finally {
       renderer.toneMappingExposure = outside;
       parent.add(hero.root);
@@ -842,11 +845,11 @@ function v_(s, stone) {
   const le = new Qe(),
     Ae = new ne(
       new _n(2.15, 2.19, 64),
-      new De({ color: "#ffd56a", side: at, transparent: !0, opacity: 0.9, toneMapped: !1 }),
+      onePass(new De({ color: "#ffd56a", side: at, transparent: !0, opacity: 0.9, toneMapped: !1 })),
     ),
     Ie = new ne(
       new _n(2.55, 2.58, 64),
-      new De({ color: "#5cefff", side: at, transparent: !0, opacity: 0.75, toneMapped: !1 }),
+      onePass(new De({ color: "#5cefff", side: at, transparent: !0, opacity: 0.75, toneMapped: !1 })),
     );
   ((Ae.rotation.x = -Math.PI / 2),
     (Ie.rotation.x = -Math.PI / 2),
@@ -1194,7 +1197,7 @@ function rx(s) {
         })),
         r.bind(r.skeleton, r.bindMatrix));
     }),
-    n
+    ownShadow(n)
   );
 }
 function Yh(s, e, t) {
@@ -1707,13 +1710,13 @@ function ol(s, e, t) {
   ((c.rotation.x = -Math.PI / 2), (c.position.y = 0.03), a.add(c));
   const h = new ne(
     ringShapes.enemy,
-    new De({ color: "#ff3b3b", vertexColors: !0, side: at, transparent: !0, opacity: 0.95, toneMapped: !1, depthWrite: !1 }),
+    onePass(new De({ color: "#ff3b3b", vertexColors: !0, side: at, transparent: !0, opacity: 0.95, toneMapped: !1, depthWrite: !1 })),
   );
   h.renderOrder = 3;
   ((h.rotation.x = -Math.PI / 2), (h.position.y = 0.045));
   const u = new ne(
     ringShapes.fangs,
-    new De({ color: "#ff242c", vertexColors: !0, side: at, transparent: !0, opacity: 0.95, toneMapped: !1, depthWrite: !1 }),
+    onePass(new De({ color: "#ff242c", vertexColors: !0, side: at, transparent: !0, opacity: 0.95, toneMapped: !1, depthWrite: !1 })),
   );
   u.renderOrder = 3;
   ((u.name = "boss-ring"), (u.visible = !1), h.add(u), a.add(h));
@@ -2472,6 +2475,7 @@ function guardianMarks(s, e, t, own) {
   o.name = "boss-kit";
   const a = new Qe();
   a.name = "boss-orbit";
+  s.orbit = a;
   const l = new ne(Kt.ring, Mn(Ls(e.ring, t), 0.88));
   l.name = "kit-ring";
   if ((Yt(o, l, 0, 0.05, 0, [-Math.PI / 2, 0, 0]), !own && (e.kit === "pauldrons" || (t >= 1 && e.kit === "halo"))))
@@ -5565,8 +5569,7 @@ export class Wx {
     this.tickHype();
     ringTime=(ringTime+e)%3600;
     const t = (n) => {
-      const i = n.root.getObjectByName("boss-orbit");
-      i && (i.rotation.y += e * 1.35);
+      n.orbit && (n.orbit.rotation.y += e * 1.35);
     };
     for (const n of this.allies) {
       if(n.joinLeft)n.joinLeft=Math.max(0,n.joinLeft-e);
@@ -6664,7 +6667,7 @@ export class Wx {
       }),
       a = new We({ color: i, emissive: i, emissiveIntensity: 0.85, roughness: 0.35 }),
       l = new We({ color: "#d8a15a", roughness: 0.8 }),
-      c = new De({ color: i, transparent: !0, opacity: 0.85, side: at, depthWrite: !1, toneMapped: !1 });
+      c = onePass(new De({ color: i, transparent: !0, opacity: 0.85, side: at, depthWrite: !1, toneMapped: !1 }));
     for (const _ of [o, a, l, c]) _.userData.owned = !0;
     const h = new ne(Ox, o);
     h.position.y = 0.62;
@@ -6943,7 +6946,7 @@ export class Wx {
       }),
       c = new ne(Fx, l);
     c.position.y = 1.15;
-    const h = new De({ color: r, transparent: !0, opacity: 0.85, side: at, depthWrite: !1, toneMapped: !1 }),
+    const h = onePass(new De({ color: r, transparent: !0, opacity: 0.85, side: at, depthWrite: !1, toneMapped: !1 })),
       u = new ne(kx, h);
     ((u.rotation.x = -Math.PI / 2), (u.position.y = 0.08), o.add(a, c, u));
     const d = e.clone();
@@ -8095,8 +8098,8 @@ export class Qx {
         pair(this.aura.column.geometry, this.aura.column.material), pair(this.aura.seal.geometry, this.aura.seal.material),
         new Qa(this.sparks.points.geometry, this.sparks.points.material),
         pair(this.scorch.geometry, this.scorch.mesh.material), new Qa(this.smoke.geometry, this.smoke.points.material), pair(this.blades.geometry, this.blades.mesh.material),
-        pair(this.bands[0] ?? (this.bands[0] = bandGeometry()), new De({ transparent: true, depthWrite: false, side: at, blending: $t, toneMapped: false, vertexColors: true })),
-        pair(this.orbGeo, new We()), pair(this.orbGeo, new We({ side: at })));
+        pair(this.bands[0] ?? (this.bands[0] = bandGeometry()), onePass(new De({ transparent: true, depthWrite: false, side: at, blending: $t, toneMapped: false, vertexColors: true }))),
+        pair(this.orbGeo, new We()), pair(this.orbGeo, new We({ side: at })), pair(this.orbGeo, new We({ transparent: true })));
     }
     renderer.compile(this.warm, this.camera, this.scene);
   }
@@ -8130,8 +8133,8 @@ export class Qx {
       (l.tick(Math.min(1, c), e), l.life <= 0 && (l.dispose(), this.items.splice(a, 1)));
     }
     const i = new R(),
-      r = window.innerWidth,
-      o = window.innerHeight;
+      r = pageWidth(),
+      o = pageHeight();
     for (let a = this.nums.length - 1; a >= 0; a--) {
       const l = this.nums[a];
       l.t += e;
@@ -8403,7 +8406,7 @@ export class Qx {
   }
   windup(center,radius){
     // Thin amber countdown inside the fixed outer danger boundary.
-    const mat=new De({color:0xffe797,transparent:true,depthWrite:false,side:at,toneMapped:false});
+    const mat=onePass(new De({color:0xffe797,transparent:true,depthWrite:false,side:at,toneMapped:false}));
     const cue=new ne(this.ringGeo,mat);
     cue.rotation.x=-Math.PI/2;
     cue.position.set(center.x,.13,center.z);
@@ -8419,15 +8422,15 @@ export class Qx {
   }
   circleTelegraph(e, t, owner) {
     let cue;
-    const n = new De({
+    const n = onePass(new De({
         color: "#ff2418",
         transparent: !0,
         depthWrite: !1,
         opacity: 0.42,
         side: at,
         toneMapped: !1,
-      }),
-      i = new De({
+      })),
+      i = onePass(new De({
         color: edgeColor(owner),
         transparent: !0,
         depthWrite: !1,
@@ -8435,7 +8438,7 @@ export class Qx {
         side: at,
         blending: $t,
         toneMapped: !1,
-      }),
+      })),
       r = new ne(this.circleGeo, n),
       o = new ne(this.ringGeo, i);
     for (const a of [r, o])
@@ -8483,7 +8486,7 @@ export class Qx {
       _ = null,
       m = null;
     if (r > 0) {
-      ((_ = new De({
+      ((_ = onePass(new De({
         color: "#ff4a28",
         transparent: !0,
         depthWrite: !1,
@@ -8491,15 +8494,15 @@ export class Qx {
         side: at,
         blending: $t,
         toneMapped: !1,
-      })),
-        (m = new De({
+      }))),
+        (m = onePass(new De({
           color: "#ff2414",
           transparent: !0,
           depthWrite: !1,
           opacity: 0.45,
           side: at,
           toneMapped: !1,
-        })),
+        }))),
         (p = new ne(this.ringGeo, _)),
         (g = new ne(this.circleGeo, m)));
       const f = e.x + t.x * n,
@@ -8536,7 +8539,7 @@ export class Qx {
     };
   }
   ringTelegraph(e, t) {
-    const n = new De({
+    const n = onePass(new De({
         color: "#ff3a22",
         transparent: !0,
         depthWrite: !1,
@@ -8545,7 +8548,7 @@ export class Qx {
         blending: $t,
         toneMapped: !1,
         vertexColors: !0,
-      }),
+      })),
       band = this.bands.pop() ?? bandGeometry(),
       i = new ne(band, n);
     let live = true;
@@ -8969,7 +8972,7 @@ async function ev(s) {
       pool.geo.setDrawRange(0,pool.capacity);
       for(let j=pool.capacity;j<pool.parts.length;j++) pool.parts[j].life=0;
     }
-    if(warmedShadows!==e.shadowMap.enabled){warmedShadows=e.shadowMap.enabled;o.prime(e)}
+    if(warmedShadows!==e.shadowMap.enabled){warmedShadows=e.shadowMap.enabled;o.prime(e);keepPrograms(e)}
     sampleStart = frames = 0;
     governor.reset();
   }
@@ -9360,6 +9363,7 @@ async function ev(s) {
   let viewportDirty=false, cssWidth=0, cssHeight=0;
   const ae = () => {
     viewportDirty=false;
+    measurePage();
     if (a.paused) redrawZoom = true;
     const Z = window.innerWidth,
       Re = Math.max(1, window.innerHeight);
@@ -9374,7 +9378,8 @@ async function ev(s) {
   };
   window.addEventListener("resize",()=>{viewportDirty=true});
   ae();Vo();
-  let lastUI = -100,nextFrame=0;
+  let lastUI = -100;
+  const due=framePacer();
   let contextLost=false;
   function releaseGraphics(){
     // Detach r170 disposal listeners while their original context is lost or about to go.
@@ -9441,8 +9446,7 @@ async function ev(s) {
     const wanted=smoothEdges(preferences,Na.get("safe")==="1");
     if(wanted!==smooth)renewSurface(wanted);
     const cap = preferences.thermal ? 30 : preferences.cap;
-    if(cap && Z<nextFrame-.75)return;
-    if(cap)nextFrame=nextFrame && Z-nextFrame<1000/cap ? nextFrame+1000/cap : Z+1000/cap;
+    if(!due(Z,cap))return;
     const Re = Math.min(0.1, (Z - H) / 1e3);
     if (((H = Z), !document.hidden)) {
       if(viewportDirty)ae();
@@ -9489,6 +9493,7 @@ async function ev(s) {
         a.prepareBoss(e,n),
         drawCharacters(t, a.active()),
         a.inspecting ? inspectHero(a,n,e,studio ??= portraitStudio(drawCharacters.still)) : view.render(X, t),
+        keepPrograms(e),
         iv(a, n, r, K, Q));
       if (Z - lastUI >= 32) {
         coach.tick();
@@ -9583,18 +9588,18 @@ function aidMarkers(game, camera, point) {
   while (layer.children.length < team.players.length) layer.append(document.createElement("b"));
   for (const [index, pin] of Array.from(layer.children).entries()) {
     const p = team.players[index];
-    pin.hidden =
+    setHidden(pin,
       !p ||
       p.hero.alive ||
       p.rescued ||
       team.waits(p) ||
       team.survival > 0 ||
       game.phase === "celebrate" ||
-      game.mode !== "playing";
+      game.mode !== "playing");
     if (pin.hidden) continue;
     point.copy(p.hero.pos).setY(0.95).project(camera);
-    const x = Math.max(20, Math.min(innerWidth - 20, ((point.x + 1) * innerWidth) / 2)),
-      y = Math.max(30, Math.min(innerHeight - 24, ((1 - point.y) * innerHeight) / 2));
+    const x = Math.max(20, Math.min(pageWidth() - 20, ((point.x + 1) * pageWidth()) / 2)),
+      y = Math.max(30, Math.min(pageHeight() - 24, ((1 - point.y) * pageHeight()) / 2));
     pin.style.transform = "translate(" + x + "px," + y + "px)";
     pin.style.setProperty("--fill", Math.min(100, p.aid * 50) + "%");
     pin.textContent = p.aid ? Math.ceil(2 - p.aid) : "+";
@@ -9628,7 +9633,7 @@ function nv(s, e) {
       .filter(Boolean)
       .join(" · ");
   if (t.showEnd) showContinue(s);
-  else ge("#rally").hidden = true;
+  else setHidden(ge("#rally"), true);
   if (t.showEnd)
     if(s.party?.slot)ge("#earned").textContent=english?"The host saves party embers":"يُحفظ جمر الفريق لدى المضيف";
     else if(ge("#earned").dataset.sum!==String(s.earned)||!ge("#earned").firstElementChild){
@@ -9638,7 +9643,7 @@ function nv(s, e) {
   (hudText(ge("#wave"),tr(t.waveLabel)),
     hudText(ge("#heroName"),heroLabel(t.heroName,s.guest?.typed)),
     hudText(ge("#ward"),s.pilot()?.sunWard>0&&s.simClock<s.pilot().sunUntil?Math.ceil(s.pilot().sunWard):""),
-    (ge("#ward").hidden=!ge("#ward").textContent),
+    setHidden(ge("#ward"),!ge("#ward").textContent),
     hudText(ge("#hp-text"),Math.ceil(t.heroHp)+" / "+Math.round(t.heroMax)),
     ge("#combo").classList.toggle("on", t.combo >= 2),
     hudText(ge("#comboN"),`×${t.combo}`),
@@ -9783,6 +9788,7 @@ function nv(s, e) {
     ge("#banner").classList.toggle("round-title",!!s.trial?.power&&!t.boss),
     ge("#banner").classList.toggle("chapter",!!s.story && !t.boss),
     ge("#end").classList.toggle("forge-win",!!t.win),
+    document.body.classList.toggle("forge-won",!!t.win&&!!t.showEnd),
     ge("#banner").classList.toggle("boss-arrival", !!t.boss),
     t.banner &&
       (rich(ge("#bnK"),tr(t.banner.kicker)),
@@ -9832,14 +9838,14 @@ function iv(s, e, t, n, i) {
   aidMarkers(s, e, i);
   const hero = s.pilot(),
     pin = ge("#hero-pin");
-  pin.hidden = s.viewFirst || s.inspecting || !hero.alive || s.mode !== "playing";
+  setHidden(pin, s.viewFirst || s.inspecting || !hero.alive || s.mode !== "playing");
   if (!pin.hidden) {
     i.copy(hero.root.position);
     // A hat on a painted hero's larger head reaches higher. Otherwise the pin sits where every hero has it, or just over tall headwear.
     i.y += hero.scale * (hasIdentity(hero.job) && wornHat(hero) ? 2.95 : Math.max(2.18, hero.identity?.top ?? 0));
     i.project(e);
     pin.style.transform =
-      "translate3d(" + ((i.x + 1) * innerWidth) / 2 + "px," + ((1 - i.y) * innerHeight) / 2 + "px,0)";
+      "translate3d(" + ((i.x + 1) * pageWidth()) / 2 + "px," + ((1 - i.y) * pageHeight()) / 2 + "px,0)";
   }
   if(s.authoritative&&s.trial?.power)for(const u of s.enemies)if(u.hunter)rounds.moveBox(u,performance.now()/1000);
   const r = s.enemyViews();
@@ -9871,8 +9877,8 @@ function iv(s, e, t, n, i) {
     }
     a.style.display = "block";
 
-    const c = (i.x * 0.5 + 0.5) * window.innerWidth,
-      h = (-i.y * 0.5 + 0.5) * window.innerHeight;
+    const c = (i.x * 0.5 + 0.5) * pageWidth(),
+      h = (-i.y * 0.5 + 0.5) * pageHeight();
     a.style.transform = `translate(${c}px, ${h}px) translate(-50%, -120%)`;
     const u = a.querySelector("i");
     if (u) {
@@ -9901,7 +9907,7 @@ function rv(s) {
     t = s.soulT > 0 && e.length > 0;
   (ge("#soul").classList.toggle("on", t),
     document.body.classList.toggle("soul", t),
-    (ge("#soul-time").textContent = String(Math.max(0, Math.ceil(s.soulT)))));
+    hudText(ge("#soul-time"), Math.max(0, Math.ceil(s.soulT))));
   const n = ge("#soul-row"),
     i = e.map((r) => r.uid).join(",");
   if (n.dataset.sig !== i) {

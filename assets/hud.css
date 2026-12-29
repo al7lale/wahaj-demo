@@ -211,6 +211,8 @@ html[lang=en] #ultpick .card{direction:ltr}
 @media(prefers-reduced-motion:reduce){#enrage,#enrage.on{transition:none}}
 /* The fallen-hero cue sits under the team panel on an upright screen. */
 @media(orientation:portrait) and (max-width:700px){body.coop #banner.hero-down{top:222px!important}}
+/* The small health bars move on every frame. On a layer each, moving them repaints nothing. */
+.whp{will-change:transform}
 /* The name of the boss keeps clear of the line above it, also where the system enlarges the text. */
 #boss-percent{flex:none}
 #banner.boss-arrival .kicker{line-height:1.7}

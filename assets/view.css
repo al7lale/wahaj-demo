@@ -107,7 +107,8 @@ body.playing #banner.chapter .sub{display:block;font-size:13px}
 #end.forge-win #endTitle{font-size:26px}
 #end.forge-win #endSub{color:#ffe19f}
 
-body:has(#end.forge-win.on) #gift-toast{display:none!important}
+/* A class on the page, not a rule that looks inside it: with that, every number that pops up re-matched the style rules of the whole page. */
+body.forge-won #gift-toast{display:none!important}
 body.playing #banner.chapter.on{top:auto!important;bottom:6%!important;transform:translateX(-50%)!important;text-align:center}
 
 #chronicle{width:min(88vw,510px);max-height:86dvh;overflow:auto;background:radial-gradient(ellipse at top,#264256,#101629 76%);color:#f6ebd3;border:1px solid #dcb57b;border-radius:18px;padding:20px;text-align:center;font-family:inherit;font-size:16px;touch-action:pan-y}
