@@ -36,11 +36,11 @@ export function setHidden(element,on){on=!!on;if(element.hidden!==on)element.hid
 // middle of the fight. One extra user each keeps them. The renderer drops them all with its drawing surface.
 // Hand-written shaders are left alone: the renderer numbers each new one afresh, so a kept one would never be found again.
 export function programKeeper(){
-  const kept=new WeakSet();let list=null,count=0;
+  const kept=new WeakSet();
   return renderer=>{
     const programs=renderer.info?.programs;
-    if(!programs||programs===list&&programs.length===count)return;
-    list=programs;count=programs.length;
+    if(!programs)return;
+    // Every one is looked at: when one goes as another comes, the list is as long as before.
     for(const program of programs)if(!kept.has(program)){kept.add(program);if(program.type!=="ShaderMaterial")program.usedTimes++}
   };
 }
@@ -54,4 +54,6 @@ function lend(renderer,object,camera,shadowCamera,geometry,depth){
   delete object.onBeforeShadow;
   object.customDepthMaterial=skinned??=depth.clone();
 }
+// It outlives every body and every drawing surface, so whoever retires a surface has to release it there.
+export const sharedShadows=()=>skinned?[skinned]:[];
 export function ownShadow(root){root.traverse(part=>{if(part.isSkinnedMesh&&!part.customDepthMaterial)part.onBeforeShadow=lend});return root}

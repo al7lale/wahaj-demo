@@ -30,6 +30,8 @@ const gem = new Gem(1, 0),
   corona = new Cylinder(0.13, 0.38, 6.6, 12, 1, true),
   halo = new Ring(0.86, 1, 36),
   arc = new Ring(0.89, 1, 30, 1, 0, Math.PI * 1.23);
+// Shared by every effect and kept for good, so a retired drawing surface has to release them by name.
+export const artShapes = () => [gem, spike, box, shaft, orb, funnel, corona, halo, arc, hollow, star, head, crescent];
 function surface(vertices) {
   const mesh = new Geometry();
   mesh.setAttribute("position", new Attribute(new Float32Array(vertices), 3));

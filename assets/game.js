@@ -50,7 +50,7 @@ import { boost, boosts, boostTint, chip } from "./boost-art.js";
 import { rich } from "./chest-art.js";
 import { setupRooms } from "./rooms.js";
 import {profile,available,award} from "./progression.js";
-import { dyeScythe, emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
+import { artShapes, dyeScythe, emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
 import {setupPanels} from "./player-panel.js";
 import {guestProfile,cleanName} from "./guest-save.js";
 import {bindHomeBoard,noteRun} from "./home-board.js";
@@ -72,7 +72,7 @@ import {inSight,lookAngle,onScreen,sight} from "./aim.js";
 import {playCue,pitchOf} from "./boss-cues.js";
 import {cleanOptions} from "./guest-save.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
-import {framePacer,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,setHidden} from "./steady.js";
+import {framePacer,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,setHidden,sharedShadows} from "./steady.js";
 const preferences = {
   ...tuningDefaults,
   quality: "auto",
@@ -2260,6 +2260,7 @@ export function graphicsResources(...roots) {
   for (const root of roots) root?.traverse(node => {
     if(node.geometry) resources.add(node.geometry);
     if(node.skeleton?.boneTexture)resources.add(node.skeleton.boneTexture);
+    if(node.customDepthMaterial)resources.add(node.customDepthMaterial);
     if(node.shadow?.map) {resources.add(node.shadow.map);node.shadow.map=null}
     if(!node.material)return;
     for(const material of [node.material].flat()) {
@@ -8103,6 +8104,11 @@ export class Qx {
     }
     renderer.compile(this.warm, this.camera, this.scene);
   }
+  // Shared shapes and pooled materials that no scene holds between two uses.
+  resting() {
+    return [...Object.values(energy), ...Object.values(Kt), ...artShapes(), this.circleGeo, this.ringGeo, this.bladeGeo, ...this.bands,
+      ...[...this.ribbons.spare, ...this.shocks.spare].map(mesh => mesh.material)];
+  }
   time = 0;
   update(e) {
     this.time += e;
@@ -8753,8 +8759,12 @@ function characterRenderer(renderer) {
     positions.needsUpdate = true;
   }
   const draw = (scene, hero) => {
-    if (!fallback && hero.alive && hero.root.visible) probe(hero);
+    draw.watch(hero);
     draw.still(scene);
+  };
+  // For a frame that draws the hero in the studio only: the studio prepares its own scene, this one is not shown.
+  draw.watch = (hero) => {
+    if (!fallback && hero.alive && hero.root.visible) probe(hero);
   };
   // The previews only take part in the drawing. A close portrait may leave the body out of the picture, which would
   // be counted against the driver, so nothing is probed there.
@@ -9385,7 +9395,9 @@ async function ev(s) {
     // Detach r170 disposal listeners while their original context is lost or about to go.
     // Three recreates GPU buffers from the same CPU arrays when drawing resumes.
     // The boss prepared for the next fight has been compiled but stands in no scene yet.
-    const resources=graphicsResources(t,a.prepared?.root);
+    // Neither do the pieces that only link the programs early, the shared shadow material and effects between two uses.
+    const resources=graphicsResources(t,a.prepared?.root,o.warm);
+    for(const resource of [...sharedShadows(),...o.resting()])resources.add(resource);
     if(t.environment)resources.add(t.environment);
     for(const resource of resources)resource.dispose();
     clearIdentitySpares();
@@ -9491,7 +9503,7 @@ async function ev(s) {
         i.illuminate(o.arts, o.limit),
         contact(a,!e.shadowMap.enabled),
         a.prepareBoss(e,n),
-        drawCharacters(t, a.active()),
+        a.inspecting ? drawCharacters.watch(a.active()) : drawCharacters(t, a.active()),
         a.inspecting ? inspectHero(a,n,e,studio ??= portraitStudio(drawCharacters.still)) : view.render(X, t),
         keepPrograms(e),
         iv(a, n, r, K, Q));
