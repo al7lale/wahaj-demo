@@ -2,6 +2,7 @@ import {forge,plateSeat} from "./insignia.js";
 import {colors,loadout,bag,plateGuard} from "./gear.js";
 import {weaponSeat} from "./seats.js";
 import {We as Standard,ne as Mesh,at as DoubleSide,on as Torus,De as Basic} from "./three-runtime.js";
+import {lit} from "./radiance.js";
 const library=new Map(),aura=new Torus(.59,.019,5,24);
 // `slim` is what a headpiece becomes under a cosmetic hat: a jewel at each temple in its rarity
 // colour. The hat then sits on the head instead of on top of a second hat.
@@ -76,8 +77,8 @@ export function attach(unit,parts){
    for(const bone of mounts[p.slot]){
      const parent=p.slot===4?weaponSeat(unit,bone):unit.rig.getObjectByName(bone);
      if(p.slot===4&&!parent)continue;
-     const mat=new Standard({vertexColors:true,side:DoubleSide,roughness:.5-p.rank*.07,
-       metalness:.32+p.rank*.1,emissive:colors[p.rank],emissiveIntensity:.07+p.rank*.082+(p.level>=7?.25:0)});
+     const mat=lit(new Standard({vertexColors:true,side:DoubleSide,emissive:colors[p.rank],emissiveIntensity:.07+p.rank*.082+(p.level>=7?.25:0)}),
+       "metal",{roughness:.38-p.rank*.032,metalness:.78+p.rank*.024});
      place(new Mesh(shape(p,p.slot===0&&!!unit.hatted),mat),parent,p.slot,p.set===2);
    }
  }

@@ -138,8 +138,11 @@ body.touch #actions .act kbd{display:none}
 #actions .ult-btn b:empty{display:none}
 #actions .ult-btn.ready{animation:none;box-shadow:0 0 0 2px var(--ink),0 6px 14px #000a}
 
-/* Ready: one shockwave and a pop. A full ultimate keeps breathing until used. */
-#actions :is(.act,.ult-btn)::after{content:"";position:absolute;inset:-3px;border-radius:50%;opacity:0;pointer-events:none;box-shadow:0 0 0 3px var(--ring),0 0 20px 6px var(--ring),inset 0 0 14px 2px #fff}
+/* Ready: one shockwave and a pop. A full ultimate keeps breathing until used.
+   The white inner glow is a gradient of three stops. A blurred inset shadow, or a gradient of more stops, makes
+   the browser build a new drawing program the first time a button lights up, and the fight stands still for it. */
+#actions :is(.act,.ult-btn)::after{content:"";position:absolute;inset:-3px;border-radius:50%;opacity:0;pointer-events:none;box-shadow:0 0 0 3px var(--ring),0 0 20px 6px var(--ring);
+  background:radial-gradient(closest-side,#fff0 calc(100% - 16px),#ffffff38 calc(100% - 7px),#ffffff9d)}
 #actions .ready-pop::after{animation:ready-wave .62s ease-out}
 #actions .ready-pop span{animation:ready-bounce .42s cubic-bezier(.2,1.6,.4,1)}
 #actions .ult-btn.ready::after{animation:ready-wave .62s ease-out,ult-breathe .85s .62s ease-in-out infinite alternate}

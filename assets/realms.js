@@ -1,4 +1,5 @@
 import { Et as Geometry,yt as Attribute,ne as Mesh,We as Metal,at as DoubleSide,ie as Color } from "./three-runtime.js";
+import {lit} from "./radiance.js";
 
 export const kingdoms = {
   sky:["مملكة السماء","حارس الريح","#ffd378","#faffff","#609bdc","electric"],
@@ -59,11 +60,13 @@ function regalia(id) {
   return g;
 }
 const shapes=new Map();
+// Feathers and torn drapes, wet fins, cut crystal and star metal.
+const robes={sky:"cloth",castle:"cloth",ocean:"leather",cavern:"metal",cosmic:"metal"};
 export function mantle(unit,id) {
   if (!Object.hasOwn(kingdoms,id))return;
   if (!shapes.has(id))shapes.set(id,regalia(id));
   const [title,name,light]=kingdoms[id];
-  const m=new Metal({vertexColors:true,side:DoubleSide,roughness:.48,emissive:light,emissiveIntensity:.21});
+  const m=lit(new Metal({vertexColors:true,side:DoubleSide,emissive:light,emissiveIntensity:.21}),robes[id]);
   m.userData.owned=true;
   const detail=new Mesh(shapes.get(id),m);
   detail.name="realm-"+id;

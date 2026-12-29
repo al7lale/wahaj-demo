@@ -1,4 +1,5 @@
 import {hi as Texture,gt as SRGB,ne as Mesh,Et as Geometry,yt as Attr,De as Basic,ie as Color} from "./three-runtime.js";
+import {finish,grainOf,grainVertex,grainFragment,grainHead} from "./surfaces.js";
 
 // One shared switch. Materials created on later waves pick up the current value.
 const strength={value:1}, backdrop={value:new Color("#8fdcff")}, neutral={value:new Color("#ffe3bd")};
@@ -8,13 +9,15 @@ export function edgeTone(color){backdrop.value.set(color)}
 export const still={value:0};
 const plain={amount:still,body:{value:new Color(0)},accent:{value:new Color(0)},core:{value:new Color(0)}};
 // One stable key: every lit character material shares a single program, whichever unit it belongs to.
-const edgeKey=()=>"wahaj-edge-shadow-1";
+const edgeKey=()=>"wahaj-edge-surface-2";
 // A material keeps the first unit it was lit for. `rebind` hands it to another one: the uniforms are pointed at
 // the new holders, the program stays the same and nothing is compiled again.
 export function edgeLight(material,role=neutral,shadow=plain,rebind=false){
   if(!material?.isMeshStandardMaterial)return;
-  if(material.onBeforeCompile?.edge){
-    if(rebind)material.onBeforeCompile.aim(role,shadow);
+  const known=material.onBeforeCompile;
+  if(known?.edge){
+    // A piece made by `lit` has no owner yet: the first unit that wears it takes it.
+    if(rebind||known.loose){known.loose=false;known.aim(role,shadow)}
     return;
   }
   let uniforms=null;
@@ -30,8 +33,10 @@ export function edgeLight(material,role=neutral,shadow=plain,rebind=false){
     uniforms=shader.uniforms;
     uniforms.wahajEdge=strength;
     uniforms.wahajSky=backdrop;
+    uniforms.wahajGrain={value:grainOf(material)};
     point();
-    shader.fragmentShader="uniform float wahajEdge, shadowAmount;\nuniform vec3 wahajSky, wahajRole, shadowBody, shadowAccent, shadowCore;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
+    if(shader.vertexShader)shader.vertexShader=grainVertex(shader.vertexShader);
+    shader.fragmentShader=grainHead+"uniform float wahajEdge, shadowAmount;\nuniform vec3 wahajSky, wahajRole, shadowBody, shadowAccent, shadowCore;\n"+grainFragment(shader.fragmentShader).replace("#include <opaque_fragment>",`
       float edge = 1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
       // A soft wrap plus a tight outline, both strongest on upward-facing edges.
       float lift = smoothstep(-.75,.6,normal.y+normal.x*.3);
@@ -39,7 +44,7 @@ export function edgeLight(material,role=neutral,shadow=plain,rebind=false){
       vec3 rim = mix(wahajSky,wahajRole,smoothstep(-.5,.5,normal.x));
       // What the lamps alone gave this pixel. The cloak is lit by it, never by the comparison button's edge.
       vec3 bare = outgoingLight;
-      outgoingLight += wahajEdge * rim * (outline*(.3+1.05*lift) + smoothstep(.72,.95,edge)*lift*.42);
+      outgoingLight += wahajEdge * rim * (outline*(.4+1.5*lift) + smoothstep(.7,.95,edge)*lift*.65);
       // A recruited guardian: folds of dark smoke and a coloured edge. It replaces the light instead of adding
       // to it, and it does not listen to the light comparison button, so allegiance always reads the same.
       if (shadowAmount > 0.0) {
@@ -57,6 +62,13 @@ export function edgeLight(material,role=neutral,shadow=plain,rebind=false){
   material.onBeforeCompile=patch;
   material.customProgramCacheKey=edgeKey;
   material.needsUpdate=true;
+}
+// A piece of equipment: its surface and the edge light together. Whoever wears it first lends it their colour.
+export function lit(material,kind,tweak){
+  const fresh=!material.onBeforeCompile?.edge;
+  finish(material,kind,tweak);edgeLight(material);
+  if(fresh&&material.onBeforeCompile?.edge)material.onBeforeCompile.loose=true;
+  return material;
 }
 
 // A tiny painted studio around the arena: sky, horizon and three soft lamps in the colours of the realm.
@@ -286,24 +298,35 @@ export function radiance(floor,stone,world,sun,rim,warm,english,pose){
   update();
 }
 
-// All contact shadows use one texture, one dynamic mesh and a bounded vertex buffer.
-export function shadowPool(scene,height){
-  const stamp=document.createElement("canvas");
-  stamp.width=stamp.height=64;
-  const ctx=stamp.getContext("2d"),r=ctx.createRadialGradient(32,32,0,32,32,32);
-  r.addColorStop(0,"#120a20e0");r.addColorStop(.38,"#150c26a8");r.addColorStop(.7,"#190e2c3c");r.addColorStop(1,"#1c132800");
+// The one soft stamp every contact shadow is printed with: a dark core under the feet that melts into nothing.
+let stamp=null;
+export function contactStamp(){
+  if(stamp)return stamp;
+  const c=document.createElement("canvas");
+  c.width=c.height=64;
+  const ctx=c.getContext("2d"),r=ctx.createRadialGradient(32,32,0,32,32,32);
+  for(const [at,color] of [[0,"#0d0718f0"],[.22,"#0f081ddc"],[.45,"#130b2496"],[.7,"#180e2b3a"],[.88,"#1b122a0d"],[1,"#1c132800"]])r.addColorStop(at,color);
   ctx.fillStyle=r;ctx.fillRect(0,0,64,64);
-  const limit=64,xyz=new Float32Array(limit*12),uv=[],idx=[];
-  for(let j=0;j<limit;j++){
-    const i=4*j;
-    uv.push(0,0,1,0,1,1,0,1);
-    idx.push(i,i+2,i+1,i+2,i,i+3);
+  stamp=new Texture(c);stamp.colorSpace=SRGB;
+  return stamp;
+}
+export const contactMaterial=()=>new Basic({map:contactStamp(),transparent:true,depthWrite:false,toneMapped:false});
+
+// All contact shadows use one texture, one dynamic mesh and a bounded vertex buffer.
+// A stamp is three points across and three along, so it bends over the ramps instead of cutting into them.
+export function shadowPool(scene,height){
+  const limit=64,xyz=new Float32Array(limit*27),uv=[],idx=[];
+  for(let j=0;j<limit;j++)for(let k=0;k<9;k++){
+    const col=k%3,row=(k-col)/3,i=9*j+k;
+    uv.push(col/2,row/2);
+    // Wound to face up. Facing down, the graphics card would throw every stamp away.
+    if(col<2&&row<2)idx.push(i,i+1,i+4,i+4,i+3,i);
   }
   const geo=new Geometry(),pos=new Attr(xyz,3);
   geo.setAttribute("position",pos);geo.setAttribute("uv",new Attr(new Float32Array(uv),2));
   geo.setIndex(idx);
-  const map=new Texture(stamp);map.colorSpace=SRGB;
-  const pool=new Mesh(geo,new Basic({map,transparent:true,depthWrite:false,toneMapped:false}));
+  const pool=new Mesh(geo,contactMaterial());
+  pool.name="Contact shadows";
   pool.frustumCulled=false;pool.renderOrder=-5;pool.visible=false;
   scene.add(pool);
   let count=0;
@@ -317,11 +340,15 @@ export function shadowPool(scene,height){
     const drawn=on && actor.alive && actor.root.visible && count<limit;
     if(actor.blob)actor.blob.visible=!drawn;
     if(!drawn)return;
-    const w=(actor.radius||.46)*(long?1.25:1.45), l=w*(long?1.9:.95), i=count++*4;
-    const lift=long?w*.85:w*.12, x=actor.pos.x+dx*lift, z=actor.pos.z+dz*lift, y=height(scene,actor.pos.x)+.026;
+    // A body in the air touches less of the floor.
+    const air=1/(1+.45*Math.max(0,(actor.hop||0)+(actor.hover||0)));
+    const w=(actor.radius||.46)*(long?1.3:1.55)*air, l=w*(long?1.9:.95), i=count++*9;
+    const lift=long?w*.85:w*.12, x=actor.pos.x+dx*lift, z=actor.pos.z+dz*lift;
     const ax=dx*l, az=dz*l, bx=-dz*w, bz=dx*w;
-    pos.setXYZ(i,x-bx-ax,y,z-bz-az);pos.setXYZ(i+1,x+bx-ax,y,z+bz-az);
-    pos.setXYZ(i+2,x+bx+ax,y,z+bz+az);pos.setXYZ(i+3,x-bx+ax,y,z-bz+az);
+    for(let k=0;k<9;k++){
+      const col=k%3-1,row=(k-k%3)/3-1,px=x+bx*col+ax*row;
+      pos.setXYZ(i+k,px,height(scene,px)+.026,z+bz*col+az*row);
+    }
   }
   return (game,stretched=false)=>{
     long=stretched;
@@ -332,7 +359,7 @@ export function shadowPool(scene,height){
     for(const ally of game.allies)shadow(ally,on);
     for(const remote of game.remoteFighters)shadow(remote.hero,on);
     pool.visible=count>0;
-    geo.setDrawRange(0,count*6);
-    pos.needsUpdate=true;
+    geo.setDrawRange(0,count*24);
+    if(count)pos.needsUpdate=true;
   };
 }
