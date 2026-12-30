@@ -64,7 +64,7 @@ const fault=f=>/^(ARABIC|LATIN|BROKEN|SPILL|CLIP|DIALOG|BUTTON|OFFSCREEN)/.test(
   await look("home");
   for(const [name,...targets] of [["modes","#open-modes"],["board","#open-board"],["bosses","#open-book"],["heroes","#open-book","#book-tabs button:last-child"],["picker","#start"],["locked",'[data-key="tayf"]'],
    ["shop","#open-market"],["relics","#open-market","#market-tabs button:nth-child(2)"],["strikes","#open-market","#market-tabs button:nth-child(4)","#fashion-tabs button:last-child"],["quests","#open-market","#closet"],
-   ["gifts","#open-gifts"],["tree","#open-tree"],["gear","#open-gear"],["chests","#open-chests"],["power","#power-mode"],["scores","#highscores"],["league","#open-league"],["options","#open-options"],["trials","#trials"],["story","#dawn"],["team","#open-room"]]){
+   ["gifts","#open-gifts"],["tree","#open-tree"],["gear","#open-gear"],["chests","#open-chests"],["power","#power-mode"],["scores","#highscores"],["league","#open-league"],["options","#open-options"],["trials","#trials"],["story","#dawn"],["feedback","#feedback-home"],["problem","#feedback-home","#report-more summary"],["team","#open-room"]]){
    await tap(name,...targets);await shut()}
   await context.close();
  };
