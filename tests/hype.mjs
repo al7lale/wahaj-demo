@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {run,tick,idle} from "./harness.mjs";
 import {Party} from "../assets/party.js";
 import {classes} from "../assets/embers.js";
-import {answers,callGap,calls,cast,cheers,impacts,lineOf,praise,voiceNotes,women} from "../assets/hype.js";
+import {answers,boastGap,callGap,calls,cast,cheers,impacts,linesOf,lineOf,praise,voiceNotes,women} from "../assets/hype.js";
 import {partyAPI} from "../assets/game.js";
 
 // Record the announcements and the bubbles here.
@@ -36,14 +36,16 @@ test("one ultimate is announced once, and never when it is refused",()=>{
 test("a waiting banner keeps its full time under the strip",()=>{
  const g=run();ready(g);g.tryUlt(0);g.banner=()=>{};g.bannerT=1;const before=g.bannerT;tick(g,30);assert.equal(g.bannerT,before);tick(g,40);assert.ok(g.bannerT<before);
 });
-test("teammates answer the player once per gap, over their own heads, and a bot's ultimate is only a chip",()=>{
+test("teammates answer the player once per gap, over their own heads, and a bot's ultimate moves neither the strip nor the callouts",()=>{
  const {g,party,shown,texts}=team();
+ // No boss may arrive in between: teammates make way for it.
+ g.fillMobs=()=>{};for(const e of g.enemies){e.alive=false;e.remove=true}g.kills=0;g.killGoal=1e9;
  ready(g);g.tryUlt(0);assert.equal(hype(texts).length,0,"answers are staggered");
- g.hypeRandom=()=>0;tick(g,90);const first=hype(texts).length;assert.ok(first>=1&&first<=2);
+ g.hypeRandom=()=>0;g.nextBoast=1e9;tick(g,400);const first=hype(texts).length;assert.ok(first>=1&&first<=2);
  for(const t of hype(texts)){assert.ok(t.unit!==g.active()&&party.players.some(p=>p.hero===t.unit));assert.ok(calls.some(c=>c.includes(t.text)))}
  const own=()=>shown.filter(u=>u.own).length;assert.equal(own(),1);
  g.nextHype=g.simClock+5;ready(g);g.tryUlt(0);tick(g,90);assert.equal(hype(texts).length,first,"quiet inside the gap");assert.equal(own(),2);
- g.nextHype=0;const n=shown.length,bot=party.players[2].controller,cut=g.cutT;
+ g.nextHype=g.nextBoast=0;g.floor=g.simClock;const n=shown.length,bot=party.players[2].controller,cut=g.cutT;
  bot.stormT=0;bot.ultCharge[0]=100;bot.tryUlt(0);
  assert.equal(shown.length,n+1);assert.deepEqual([shown[n].own,shown[n].index,shown[n].job],[false,2,"archer"]);assert.equal(g.cutT,cut);assert.equal(g.hypes.length,0);
  for(const p of party.players.slice(1))p.hero.alive=false;
@@ -62,8 +64,8 @@ const finish=(g,by,source)=>beaten(g,boss=>{for(let i=0;i<40&&boss.hp>0&&g.phase
 test("teammates cheer a boss beaten by the player, each with the line they were recorded with",()=>{
  const {g,party,texts}=team();
  finish(g,g,g.active());assert.deepEqual(g.bossKill,{index:0,human:true});
- assert.equal(wins(texts).length,0,"the cheers are staggered");assert.equal(g.hypes.length,3);tick(g,60);
- const seen=wins(texts);assert.equal(seen.length,3);for(const t of seen)assert.ok(lineOf(t.unit.job,"cheer").includes(t.text));assert.equal(new Set(seen.map(t=>t.unit)).size,3);
+ assert.equal(wins(texts).length,0,"the cheers are staggered");assert.equal(g.hypes.length,3);assert.ok(g.hypes.every(h=>h.at>=g.floor));tick(g,480);
+ const seen=wins(texts);assert.equal(seen.length,3);for(const t of seen)assert.ok(linesOf(t.unit.job,"cheer").flat().includes(t.text));assert.equal(new Set(seen.map(t=>t.text)).size,3,"three different words");assert.equal(new Set(seen.map(t=>t.unit)).size,3);
  for(const t of seen){assert.ok(t.unit!==g.active()&&party.players.some(p=>p.hero===t.unit),"never the player's own hero");assert.ok(cheers.some(c=>c.includes(t.text)))}
 });
 test("only the living cheer",()=>{
@@ -73,17 +75,17 @@ test("only the living cheer",()=>{
 test("nobody cheers when a bot, a spirit or the arena finishes the boss",()=>{
  for(const who of [1,2,3]){
   const {g,party,texts}=team(),{hero,controller}=party.players[who];
-  finish(g,controller,hero);assert.deepEqual(g.bossKill,{index:who,human:false});assert.equal(g.hypes.length,0);tick(g,90);assert.equal(wins(texts).length,0);
+  finish(g,controller,hero);assert.deepEqual(g.bossKill,{index:who,human:false});assert.equal(g.hypes.length,0);tick(g,190);assert.equal(wins(texts).length,0);
  }
- const {g,texts}=team();g.beginBoss();g.kill(g.enemies.find(u=>u.enemyKind==="boss"),null);tick(g,90);assert.equal(wins(texts).length,0);assert.equal(g.bossKill.human,false);
+ const {g,texts}=team();g.beginBoss();g.kill(g.enemies.find(u=>u.enemyKind==="boss"),null);tick(g,190);assert.equal(wins(texts).length,0);assert.equal(g.bossKill.human,false);
 });
 test("a boss beaten by the bot the player is steering counts as the player's",()=>{
  const {g,party,texts}=team();g.active().alive=false;party.players[0].rescued=true;assert.ok(party.take(2));
  finish(g,party.lead.controller,party.lead.hero);assert.deepEqual(g.bossKill,{index:2,human:true});
- assert.ok(g.hypes.length>=2&&g.hypes.every(h=>h.unit!==party.players[2].hero));tick(g,60);assert.ok(wins(texts).length>=2);
+ assert.ok(g.hypes.length>=2&&g.hypes.every(h=>h.unit!==party.players[2].hero));tick(g,480);assert.ok(wins(texts).length>=2);
 });
 test("alone there is no team to cheer, and a joined screen hears the host's cheer once",()=>{
- const g=run(),{texts}=watch(g);g.beginBoss();g.kill(g.enemies.find(u=>u.enemyKind==="boss"),g.active());tick(g,60);assert.equal(wins(texts).length,0);
+ const g=run(),{texts}=watch(g);g.beginBoss();g.kill(g.enemies.find(u=>u.enemyKind==="boss"),g.active());tick(g,190);assert.equal(wins(texts).length,0);
  const host=team(),guest=run("mage"),mate=new Party(guest,partyAPI(guest),["warrior","mage","archer","ninja"],1);
  const send=()=>mate.receive(JSON.parse(JSON.stringify(host.party.snapshot())));
  send();host.g.beginBoss();host.g.kill(host.g.enemies.find(u=>u.enemyKind==="boss"),host.g.active());send();
@@ -93,7 +95,7 @@ test("every hero has a voice of their own in every mood, inside the range of a s
  const seen=new Set();
  for(const job of Object.keys(classes)){
   assert.ok(cast[job],job);seen.add(JSON.stringify(cast[job]));
-  for(const mood of ["ult","call","cheer"])for(const girl of [false,true]){
+  for(const mood of ["ult","call","cheer","hype"])for(const girl of [false,true]){
    const notes=voiceNotes(job,mood,girl);assert.ok(notes.length);
    for(const n of notes){assert.ok(n.from>=80&&n.peak<1000&&n.to>60&&n.level<=.73&&n.time>.05&&n.over>1&&n.shine>0,job);assert.ok(n.mouth.every(f=>f>200&&f<4000),job)}
    assert.ok(notes.at(-1).at+notes.at(-1).time<1.5,job+" "+mood);
@@ -111,14 +113,14 @@ test("heroines and heroes never sound alike, and no two of either share a pitch"
  for(const [a,x] of jobs.entries())for(const y of jobs.slice(a+1)){let off=0;[1,2,3,8,9].forEach(k=>{if(cast[x][k]!==cast[y][k])off++});assert.ok(off>=2,x+" and "+y)}
  for(const j of men)assert.ok(voiceNotes(j,"call",true)[0].from>200,j+" played as the girl");
 });
-test("the exact callouts, in both languages",()=>{
- assert.deepEqual(calls,[["كفو!","NICE!"],["يلا!","LET'S GO!"],["أشعلها!","ON FIRE!"],["رائع!","AWESOME!"]]);
- assert.deepEqual(cheers,[["وحش!","BEAST!"],["بطل!","CHAMPION!"],["كفو عليك!","LEGEND!"],["زعيم!","BOSS!"]]);
+test("the oldest callouts keep their places, in both languages",()=>{
+ assert.deepEqual(calls.slice(0,4),[["كفو!","NICE!"],["يلا!","LET'S GO!"],["أشعلها!","ON FIRE!"],["رائع!","AWESOME!"]]);
+ assert.deepEqual(cheers.slice(0,4),[["وحش!","BEAST!"],["بطل!","CHAMPION!"],["كفو عليك!","LEGEND!"],["زعيم!","BOSS!"]]);
  for(const n of [0,1,2,3])assert.deepEqual(praise(n).map(x=>x[0]),[0,1,2].slice(0,n));
 });
 test("one or two different answers, both languages for every line",()=>{
  assert.deepEqual(answers([]),[]);const jobs=Object.keys(classes);
- for(let i=0;i<900;i++){const team=[0,1,2].slice(0,1+i%3).map(k=>jobs[(i+k*7)%18]),a=answers(team);assert.ok(a.length>=1&&a.length<=Math.min(2,team.length));if(a[1]){assert.notEqual(lineOf(team[a[0][0]],"call"),lineOf(team[a[1][0]],"call"));assert.ok(a[1][1]>a[0][1])}}
+ for(let i=0;i<900;i++){const team=[0,1,2].slice(0,1+i%3).map(k=>jobs[(i+k*7)%18]),a=answers(team);assert.ok(a.length>=1&&a.length<=Math.min(2,team.length));if(a[1]){assert.notEqual(lineOf(team[a[0][0]],"call",a[0][2]),lineOf(team[a[1][0]],"call",a[1][2]));assert.ok(a[1][1]>a[0][1])}}
  for(const [ar,en] of [...calls,...cheers,...Object.values(impacts)]){assert.match(ar,/[\u0600-\u06ff]/);assert.match(en,/^[A-Z' ]+!$/)}
- for(const c of Object.values(classes))assert.ok(impacts[c.ult]);assert.ok(callGap>=4);
+ for(const c of Object.values(classes))assert.ok(impacts[c.ult]);assert.ok(callGap>=4&&boastGap>=callGap);
 });

@@ -24,12 +24,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  });
  await home.tap(p,"#power-mode");await snap("checkpoints");
  await p.tap("#power-hub footer button");await p.selectOption("#kit-hero","mage");await p.waitForTimeout(510);await snap("mage-kit");
- await p.tap("#kit-close");await p.tap("#route-team");
+ await p.tap("#kit-close");await p.tap("#route-team");await home.lead(p);
  for(const job of ["ninja","mage","heavy"])await p.tap('#pick-grid [data-hero="'+job+'"]');
  await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForSelector("body.coop #btn-light");
  await p.evaluate(()=>{gameTest.active().iFrame=50});
  await p.tap("#btn-light");await p.waitForTimeout(700);await snap("squad");
  console.log(await p.evaluate(()=>gameTest.party.players.map(v=>[v.hero.job,v.hero.gearMeshes.length])));
+ assert.deepEqual(await p.evaluate(()=>gameTest.party.players.map(v=>v.hero.job)),["warrior","ninja","mage","heavy"],"the player and three allies");
  assert.ok(await p.evaluate(()=>gameTest.party.players.every(v=>v.hero.gearMeshes.length===7)));
  // Companions are quick; hold their hits so the test alone decides when a round ends.
  await p.evaluate(()=>{gameTest.damage=()=>0});
@@ -67,7 +68,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.tap("#btn-pause");await p.tap("#retitle");
  await p.waitForSelector('#open-batch');await p.tap('#chest-close');
  await p.setViewportSize({width:1024,height:768});
- await home.tap(p,"#power-mode");await p.tap("#route-team");await p.tap("#pick-next");await p.tap("#pick-go");
+ await home.tap(p,"#power-mode");await p.tap("#route-team");await home.lead(p);await p.tap("#pick-random");await p.tap("#pick-go");
  await p.waitForSelector("body.coop #btn-light");
  await p.evaluate(()=>{gameTest.active().iFrame=45});
  await p.tap("#btn-skill");await p.waitForTimeout(750);await snap("tablet-party");

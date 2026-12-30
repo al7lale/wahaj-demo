@@ -2,8 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {manifest,heroes} from "../assets/voice-clips.js";
-import {answers,calls,cheers,lineOf,lines,praise,women} from "../assets/hype.js";
+import {manifest,heroes,clipPath,langs} from "../assets/voice-clips.js";
+import {answers,boasts,bossLines,calls,cheers,lineOf,lines,linesOf,praise,talk,women} from "../assets/hype.js";
 import {aliasIn,guestProfile,newName} from "../assets/guest-save.js";
 import {run} from "./harness.mjs";
 import {Party} from "../assets/party.js";
@@ -12,11 +12,17 @@ import {seals} from "../assets/marks.js";
 const source=f=>readFile(new URL("../"+f,import.meta.url),"utf8");
 const marksOf=/[\u064b-\u0652]/g;
 
-// One line of CAST in the generator: hero, two voices, three pairs of texts.
+// CAST in the generator: hero, two voices, the shared lines of three moods, and the ultimate.
 const cast=async()=>{
  const py=await source("tools/generate-voices.py"),shared=Object.fromEntries([...py.matchAll(/^([A-Z]+) = \("([^"]+)", "([^"]+)"\)$/gm)].map(([,k,ar,en])=>[k,[ar,en]]));
- return [...py.matchAll(/^ {4}"(\w+)": \(\("([\w-]+)", "([+-]\d+Hz)"\), \("([\w-]+)", "([+-]\d+Hz)"\), ([A-Z]+), ([A-Z]+), \("([^"]+)", "([^"]+)"\)\),$/gm)]
-  .map(([,job,ar,,en,,call,cheer,...ult])=>({job,ar,en,call:shared[call],cheer:shared[cheer],ult}));
+ const words=list=>list.split(", ").map(k=>shared[k]);
+ return [...py.matchAll(/^ {4}"(\w+)": \(\("([\w-]+)", "([+-]\d+Hz)"\), \("([\w-]+)", "([+-]\d+Hz)"\),\n {8}\(([A-Z, ]+)\), \(([A-Z, ]+)\), \(([A-Z, ]+)\),\n {8}\("([^"]+)", "([^"]+)"\)\),$/gm)]
+  .map(([,job,ar,,en,,call,cheer,hype,...ult])=>({job,ar,en,call:words(call),cheer:words(cheer),hype:words(hype),ult}));
+};
+// BOSS_LINES in the generator, by moment.
+const bossCast=async()=>{
+ const py=await source("tools/generate-voices.py"),part=py.slice(py.indexOf("BOSS_LINES = {"),py.indexOf("def name_of("));
+ return Object.fromEntries([...part.matchAll(/^ {4}"(\w+)": \(\n((?: {8}\(.*\),\n)+) {4}\),$/gm)].map(([,mood,rows])=>[mood,[...rows.matchAll(/\("([^"]+)", "([^"]+)"\)/g)].map(m=>[m[1],m[2]])]));
 };
 // Letters without a vowel mark of their own. Long vowels and the silent ل of a sun article are written by the letter itself.
 function bare(text){
@@ -30,20 +36,26 @@ function bare(text){
 test("every Arabic line the generator reads is fully voweled",async()=>{
  assert.ok(bare("ولعها").length&&bare("وَلعْهَا").length,"the check notices a missing mark");
  const all=await cast();assert.deepEqual(all.map(c=>c.job),heroes);
- for(const c of all)for(const [ar,en] of [c.call,c.cheer,c.ult]){
+ for(const c of all)for(const [ar,en] of [...c.call,...c.cheer,...c.hype,c.ult]){
   assert.deepEqual(bare(ar),[],c.job+" "+ar);assert.match(ar,/!$/);assert.ok(ar.split(" ").length<=3);
   assert.match(en,/^[A-Z][a-z' ]+!$/,en+" is written as words, never as capitals to spell out");assert.ok(en.split(" ").length<=3);
  }
+ const boss=Object.values(await bossCast()).flat();assert.equal(boss.length,7);for(const [ar,en] of boss){assert.deepEqual(bare(ar),[],ar);assert.match(en,/^[A-Z][a-z']*( [A-Za-z']+)*!( [A-Z][a-z']*( [A-Za-z']+)*!)?$/)}
 });
-test("each hero's recording and bubble are the same line, in both moods and languages",async()=>{
+test("each recording and its bubble are the same line, for every hero, mood, take and language",async()=>{
  // The generator writes a final ة as ه, or the voices would say a ت.
- const plain=s=>s.replace(marksOf,"").replace("!","").replace(/ة$/,"ه").trim(),same=(a,b)=>assert.deepEqual([plain(a[0]),a[1].toLowerCase()],[plain(b[0]),b[1].toLowerCase()]);
+ const plain=s=>s.replace(marksOf,"").replaceAll("!","").replace(/ة$/,"ه").trim(),same=(a,b)=>assert.deepEqual([plain(a[0]),a[1].toLowerCase()],[plain(b[0]),b[1].toLowerCase()]);
  assert.deepEqual(Object.keys(lines),heroes);
  for(const c of await cast()){
-  same(lineOf(c.job,"call"),c.call);same(lineOf(c.job,"cheer"),c.cheer);assert.ok(calls.includes(lineOf(c.job,"call"))&&cheers.includes(lineOf(c.job,"cheer")));
-  for(const [ar] of [c.call,c.cheer,c.ult])assert.doesNotMatch(ar,/ة[\u064b-\u0652]*!/,c.job+" would end in an audible ت");
+  for(const [mood,pool] of [["call",calls],["cheer",cheers],["hype",boasts]]){
+   const said=linesOf(c.job,mood);assert.equal(said.length,c[mood].length,c.job+" "+mood);assert.equal(new Set(said).size,said.length);
+   said.forEach((line,take)=>{same(line,c[mood][take]);assert.equal(line,lineOf(c.job,mood,take));assert.ok(pool.includes(line));for(const lang of langs)assert.ok(manifest.includes(clipPath(c.job,mood,lang,take)))});
+  }
+  for(const [ar] of [...c.call,...c.cheer,...c.hype,c.ult])assert.doesNotMatch(ar,/ة[\u064b-\u0652]*!/,c.job+" would end in an audible ت");
   assert.deepEqual([plain(c.ult[0]),plain(c.ult[1])],[plain(seals[c.job][0]),seals[c.job][1]],c.job);
  }
+ const boss=await bossCast();assert.deepEqual(Object.keys(boss),Object.keys(bossLines));
+ for(const [mood,rows] of Object.entries(bossLines)){assert.equal(rows.length,boss[mood].length);rows.forEach((line,i)=>same(line,boss[mood][i]))}
  assert.ok(!calls.flat().some(t=>t.includes("ولّع")));
 });
 test("in a fight, every bubble is the line its speaker was recorded with",()=>{
@@ -51,12 +63,14 @@ test("in a fight, every bubble is the line its speaker was recorded with",()=>{
   const team=[0,1,2,3].map(k=>heroes[(i+k*5)%18]),g=run(team[0]),party=new Party(g,partyAPI(g),team,0,true);
   for(const p of party.players)p.hero.hp=p.hero.maxHp=99999;
   g.hypeRandom=()=>0;g.nextHype=0;g.ultCharge[0]=100;g.stormT=0;g.tryUlt(0);
-  assert.ok(g.hypes.length>=1);for(const h of g.hypes){assert.equal(h.mood,"call");assert.equal(h.text,lineOf(h.unit.job,"call"),h.unit.job)}
-  g.cheerFor(0);assert.equal(g.hypes.length,3);for(const h of g.hypes){assert.equal(h.mood,"cheer");assert.equal(h.text,lineOf(h.unit.job,"cheer"),h.unit.job)}
+  assert.ok(g.hypes.length>=1);for(const h of g.hypes){assert.equal(h.mood,"call");assert.equal(h.text,lineOf(h.unit.job,"call",h.take),h.unit.job)}
+  g.cheerFor(0);assert.equal(g.hypes.length,3);for(const h of g.hypes){assert.equal(h.mood,"cheer");assert.equal(h.text,lineOf(h.unit.job,"cheer",h.take),h.unit.job)}
   party.close();
  }
- // Two heroes with one line never answer together; the next one with another line does.
- assert.deepEqual(answers(["warrior","heavy","mage"],()=>0),[[0,.35],[2,.78]]);assert.deepEqual(answers(["warrior","heavy","tide"],()=>0),[[0,.35]]);
+ // Two heroes never answer with the same words. Whoever has nothing else left stays quiet, and the next one speaks.
+ assert.deepEqual(answers(["warrior","heavy","mage"],()=>0),[[0,.35,0],[1,.78,1]]);
+ const only=(job,mood,said)=>said.includes(lineOf(job,mood))?-1:0;
+ assert.deepEqual(answers(["warrior","heavy","mage"],()=>0,only),[[0,.35,0],[2,.78,0]]);assert.deepEqual(answers(["warrior","heavy","tide"],()=>0,only),[[0,.35,0]]);
  assert.deepEqual(praise(3).map(x=>x[0]),[0,1,2]);
 });
 test("a drawn guest name follows the language, a typed one never changes",()=>{
@@ -74,15 +88,17 @@ test("every hero has a voice of its own, and the heroines have women's voices",a
  const all=await cast(),female=/Fatima|Noura|Zariyah|Laila|Amal|Aria|Jenny|Hollie|Natasha|Michelle/;
  for(const lang of ["ar","en"]){assert.equal(new Set(all.map(c=>c[lang])).size,18);for(const c of all){assert.ok(c[lang].startsWith(lang+"-"));assert.equal(female.test(c[lang]),women.includes(c.job),c.job)}}
 });
-test("all 108 recordings are whole MP3 files and small together",async()=>{
- let total=0;assert.equal(manifest.length,108);
+test("all 338 recordings are whole MP3 files, short, and small together",async()=>{
+ let total=0;assert.equal(manifest.length,338);
  for(const f of manifest){
   const data=await readFile(new URL("../"+f,import.meta.url));total+=data.length;
   // 24 kHz, 48 kbit/s, one channel: 144 bytes and 24 ms in each frame.
   assert.equal(data.length%144,0,f);const n=data.length/144;for(let i=0;i<n;i++)assert.equal(data.readUInt16BE(i*144),0xfff3,f+" frame "+i);
-  assert.ok(n*.024>.25&&n*.024<2,f+" "+n*.024+" s");
+  assert.ok(n*.024>.25&&n*.024<(f.includes("-boss-")?2.4:2.1),f+" "+n*.024+" s");
+  // Nobody else starts to speak inside this time, so the whole file fits into it. Played for a girl it is only shorter.
+  assert.ok(n*.024<=talk[f.split("-")[2]]+1e-9,f+" is longer than its turn");
  }
- assert.ok(total<720*1024,"total "+total);
+ assert.ok(total<2300*1024,"total "+total);
 });
 test("no recording needs sound from before its first frame",async()=>{
  for(const f of manifest){

@@ -67,6 +67,7 @@
     <dialog id="bot-picker" aria-labelledby="pick-title">
       <header><b id="pick-step" aria-hidden="true"></b><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span></header>
       <div id="pick-slots"></div>
+      <p id="pick-hint" class="pick-hint" role="status" hidden></p>
       <p id="pick-warning" role="status" aria-live="polite" hidden></p>
       <div id="pick-grid"></div>
       <footer><button id="pick-back">رجوع</button><button id="pick-friends"></button><button id="pick-next"></button><button id="pick-random">اختيار عشوائي</button><button id="pick-go" disabled>ابدأ المغامرة</button></footer>
@@ -305,6 +306,7 @@
         <header><strong id="hero-heading"></strong></header>
         <div id="classes"></div>
         <aside id="hero-stage">
+          <p id="hero-hint" class="pick-hint" role="status"></p>
           <span id="hero-now"></span>
           <div id="details" aria-live="polite">
             <b id="hero-title"></b>

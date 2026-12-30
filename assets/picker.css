@@ -145,8 +145,21 @@ html[dir=rtl] #details #second-name{padding:1px 3px 1px 9px}
 #hero-picker footer button,#bot-picker footer button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-width:0;min-height:52px;margin:0;padding:4px 8px;border-radius:16px;border:2px solid #8ba8dc;background:#223a6b;color:#fff;font:900 clamp(14px,1.9vw,19px)/1.1 Cairo,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 #hero-picker footer .boost,#bot-picker footer .boost{width:30px;height:30px;flex:none}
 #hero-picker #hero-go,#bot-picker #pick-go{flex:2.4;color:#3a1c04;border-color:#fff1b0;background:linear-gradient(#ffeaa0,#ffc13d 55%,#f0942a);font-size:clamp(17px,2.5vw,24px)}
-#bot-picker footer button:disabled{filter:saturate(.25);opacity:.6;cursor:default}
+#hero-picker footer button:disabled,#bot-picker footer button:disabled{filter:saturate(.25);opacity:.6;cursor:default}
 #bot-picker footer [hidden]{display:none}
+/* Nothing is chosen yet: the words and the place to choose from glow softly, the start button rests. */
+.pick-hint{--glow:#ffd45e;flex:none;margin:0;padding:3px 14px;border-radius:13px;border:2px solid var(--glow);background:#4a3208;color:#fff0b8;font:900 clamp(14px,2vw,20px)/1.35 Cairo,system-ui,sans-serif;text-align:center;animation:pick-pulse 1.5s ease-in-out infinite alternate}
+.pick-hint[hidden]{display:none}
+#hero-picker.waiting :is(#hero-now,#details){display:none}
+#hero-picker.waiting #hero-stage{justify-content:center;border-style:dashed}
+#hero-hint{padding:10px 12px;font-size:clamp(17px,2.4vw,25px)}
+#hero-hint::before{content:"＋";display:block;font-size:1.9em;line-height:1.1}
+.waiting :is(#classes button:not(.locked),#pick-grid button:not(.shut,.lead,.ally)){border-color:#ffd45e}
+#bot-picker[data-step=ally].waiting #pick-grid button:not(.lead,.ally){border-color:var(--ally)}
+#bot-picker[data-step=ally] .pick-hint{--glow:var(--ally);background:#0d4022;color:#d5ffe1}
+@keyframes pick-pulse{from{transform:scale(.97);box-shadow:0 0 0 #0000}to{transform:scale(1);box-shadow:0 0 16px var(--glow)}}
+body.calm .pick-hint{animation:none}
+@media(prefers-reduced-motion:reduce){.pick-hint{animation:none}}
 @media(orientation:landscape) and (max-height:470px){
  #hero-picker[open],#bot-picker[open]{gap:5px 10px;padding:7px 10px}
  #hero-picker>header{font-size:19px;line-height:1.15}
@@ -159,6 +172,7 @@ html[dir=rtl] #details #second-name{padding:1px 3px 1px 9px}
 }
 @media(orientation:portrait),(max-width:560px){
  #hero-picker[open]{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);height:96dvh}
+ #hero-hint{padding:4px 18px}#hero-hint::before{display:inline;font-size:1.2em;margin-inline-end:8px}
  #hero-stage{order:1;flex-direction:row;justify-content:center;gap:12px;overflow:hidden}
  #hero-now .hero-face{width:clamp(76px,24vw,150px)}
  #hero-stage #details{flex:0 1 auto;min-width:0}#details p{justify-content:flex-start}
@@ -211,17 +225,17 @@ html[dir=rtl] #details #second-name{padding:1px 3px 1px 9px}
  #pick-slots .slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-auto-rows:max-content;align-content:center;gap:0 5px;min-height:46px;padding:1px 5px;font-size:12px;line-height:1.1}
  #pick-slots .slot.empty{display:flex;font-size:20px}
  #pick-slots .hero-face{grid-area:1/1/3/2;width:32px;height:32px}#pick-slots .role{justify-self:center;font-size:10.5px}#pick-slots .drop{grid-area:1/3/3/4}
- #pick-warning{font-size:12.5px;padding:2px 9px}
+ #pick-warning{font-size:12.5px;padding:2px 9px}#pick-hint{font-size:14px;padding:1px 14px}
  #pick-grid{gap:5px;padding-bottom:8px;scroll-padding:5px 0 8px}
  #pick-grid button{padding:3px 3px 2px;gap:1px}
  #pick-grid .hero-face{width:min(100%,clamp(36px,11vh,48px))}
 }
 /* On a wide phone the title and the team share one row, so two whole rows of heroes stand above the buttons. */
 @media(orientation:landscape) and (max-height:470px) and (min-width:700px){
- #bot-picker[open]{display:grid;grid-template:auto auto minmax(0,1fr) auto/auto minmax(0,1fr)}
+ #bot-picker[open]{display:grid;grid-template:auto auto auto minmax(0,1fr) auto/auto minmax(0,1fr)}
  #bot-picker>header{grid-area:1/1;gap:6px;font-size:16px}
  #pick-slots{grid-area:1/2;gap:6px;padding:2px}
- #pick-warning{grid-area:2/1/3/-1}#pick-grid{grid-area:3/1/4/-1}#bot-picker>footer{grid-area:4/1/5/-1}
+ #pick-hint{grid-area:2/1/3/-1;justify-self:center}#pick-warning{grid-area:3/1/4/-1}#pick-grid{grid-area:4/1/5/-1}#bot-picker>footer{grid-area:5/1/6/-1}
 }
 @media(orientation:portrait),(max-width:560px){
  #pick-grid{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 auto}

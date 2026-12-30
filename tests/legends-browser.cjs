@@ -36,13 +36,17 @@ const dir="android/build/gear-check";
   await p.setViewportSize({width:390,height:780});
   const snap=async id=>{await p.waitForTimeout(310);await p.screenshot({path:dir+"/trio-"+id+".png"})};
   await home.tap(p,'[data-key="watar"]');await snap("title");
-  await home.tap(p,"#open-room");await p.tap("#pick-next");
+  await home.tap(p,"#open-room");await home.lead(p);
   await p.waitForSelector("#pick-grid button");
-  assert.ok(await p.locator("#pick-grid [data-hero=watar].lead").isDisabled());
+  // The lead stays enabled, so a tap takes the choice back and another one makes it again.
+  const lead=p.locator("#pick-grid [data-hero=watar].lead");
+  assert.equal(await lead.count(),1);assert.ok(await lead.isEnabled());assert.equal(await lead.getAttribute("aria-current"),"true");
+  await lead.tap();assert.equal(await p.locator("#pick-grid .lead").count(),0,"taken back");assert.ok(await p.locator("#pick-go").isDisabled());
+  await home.lead(p);assert.equal(await lead.count(),1);
   assert.equal(await p.locator("#pick-grid button").count(),18);
   await snap("watar");
   await p.reload();await p.waitForFunction(()=>window.gameTest?.previewOutfit);
-  await home.tap(p,'[data-key="warrior"]');await home.tap(p,"#open-room");await p.tap("#pick-next");
+  await home.tap(p,'[data-key="warrior"]');await home.tap(p,"#open-room");await home.lead(p);
   for(const [i,job] of names.entries()){
    const faces=await p.evaluate(job=>[
     document.querySelector('[data-key="'+job+'"] .portrait'),

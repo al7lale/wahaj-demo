@@ -13,7 +13,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.goto(url+"?debug=1&seed=5&lang="+lang);await p.waitForSelector("#start:enabled",{state:"attached"});return p;
  };
  const bots=async p=>{
-  await home.tap(p,"#open-room");await p.tap("#pick-next");// Heroes a new player owns: only those can be taken over.
+  await home.tap(p,"#open-room");await home.lead(p);// Heroes a new player owns: only those can be taken over.
   for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
   for(const job of ["ninja","mage","heavy"])await p.tap('#pick-grid [data-hero="'+job+'"]');
   await p.tap("#pick-go");

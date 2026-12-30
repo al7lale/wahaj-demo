@@ -39,7 +39,7 @@ const key="wahaj-expedition-v1";
   console.log("PASS gold purchase, before and after stats, celebration, deal refresh");
 
   await p.reload();await p.waitForSelector("#start:enabled");
-  await p.evaluate(()=>{document.getElementById("start").click();document.getElementById("hero-go").click()});
+  await p.evaluate(()=>{document.getElementById("start").click();document.querySelector('#classes [data-key="warrior"]').click();document.getElementById("hero-go").click()});
   await p.waitForFunction(()=>inspectRun().mode==="playing"&&inspectRun().simClock>.4);
   const rig=await p.evaluate(()=>{const names=[];inspectRun().active().root.traverse(o=>names.push(o.name));return names});
   assert.ok(rig.includes("ware-weapon")&&rig.includes("ware-aura"));

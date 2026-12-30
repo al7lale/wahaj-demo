@@ -1,23 +1,35 @@
+// Bots, camera and the team plate. "node tests/team-camera.cjs" serves the working tree itself;
+// "node tests/team-camera.cjs <index.html>" opens the offline Android page instead. Set SHOT_DIR to keep the pictures.
 const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 (async()=>{
+ const file=process.argv[2],server=file?null:require("../lan.cjs")();
+ if(server)await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=d3d11']});
  try{
  const p=await b.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
  p.setDefaultTimeout(11000);
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,122))});
- const snap=id=>p.screenshot({path:'android/build/team-'+id+'.png'});
- await p.goto(require('url').pathToFileURL(process.argv[2]).href);
+ const snap=id=>process.env.SHOT_DIR?p.screenshot({path:process.env.SHOT_DIR+'/team-'+id+'.png'}):null;
+ await p.goto(file?require('url').pathToFileURL(file).href:'http://127.0.0.1:'+server.address().port+'/');
  assert.ok(await p.isChecked('#language-hide'));await p.tap('[data-language="ar"]');
  const ready=()=>p.waitForSelector('#title.on #start:not([disabled])');
  await ready();await snap('menu');
- await home.friends(p);await snap('room');
- assert.equal(await p.isVisible('#join-form'),false);
- await p.tap('#pick-next');
- assert.equal(await p.locator('#pick-grid button').count(),17);
+ const heroes=await p.locator('#classes [data-key]').count();assert.ok(heroes>=18);
+ // The offline page has no rooms and hides the way there. In the browser the room closes the picker, and "Choose bots" opens it again, empty.
+ if(file){await home.tap(p,'#open-room');assert.equal(await p.isVisible('#pick-friends'),false)}
+ else{
+   await home.friends(p);await snap('room');assert.equal(await p.isVisible('#bot-picker'),false);assert(await p.isVisible('#join-form'));
+   await p.tap('#bots');
+ }
+ await p.waitForSelector('#bot-picker[open]');assert.equal(await p.locator('#pick-slots .slot.empty').count(),4);assert(await p.isDisabled('#pick-go'));
+ await home.lead(p);
+ assert.equal(await p.locator('#pick-grid button').count(),heroes);
  assert(await p.isDisabled('#pick-go'));
- await p.tap('#pick-random');assert.equal(await p.locator('#pick-grid :enabled').count(),3);
- while(await p.locator('#pick-slots :enabled').count()) await p.locator('#pick-slots :enabled').first().tap();
+ // A full team: only the red hero and the three allies can still be tapped.
+ await p.tap('#pick-random');assert.equal(await p.locator('#pick-grid :enabled').count(),4);assert(await p.isEnabled('#pick-go'));
+ while(await p.locator('#pick-slots .ally:not(.empty)').count()) await p.locator('#pick-slots .ally:not(.empty)').first().tap();
+ assert.equal(await p.locator('#pick-slots .slot.lead:not(.empty)').count(),1);
  assert(await p.isDisabled('#pick-go'));
  const names=[];
  for(const id of ['mage','archer','falcon']){
@@ -25,11 +37,11 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    names.push(await card.evaluate(n=>n.childNodes[1].textContent));await card.tap();assert(await p.isEnabled("#pick-go"));
  }
  const cards=await p.locator('#pick-grid button').evaluateAll(nodes=>nodes.map(n=>{
-   const {top,bottom}=n.getBoundingClientRect();return {top,bottom,overflow:n.scrollHeight-n.clientHeight}
+   const {left,right,top,bottom}=n.getBoundingClientRect();return {left,right,top,bottom,overflow:n.scrollHeight-n.clientHeight}
  }));
  for(const [i,card] of cards.entries()){
    assert.ok(card.overflow<=1,"clipped companion "+i);
-   if(i>=8)assert.ok(card.top>cards[i-8].bottom,"companion cards overlap");
+   for(const other of cards.slice(0,i))assert.ok(card.left>=other.right-.5||card.right<=other.left+.5||card.top>=other.bottom-.5||card.bottom<=other.top+.5,"companion cards overlap");
  }
  await snap('picker');await p.tap('#pick-go');await snap('guide');
  await p.tap('#welcome-back');assert(await p.isVisible('#pick-go'));
@@ -59,13 +71,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  }
  await p.tap('#btn-pause');await p.waitForSelector('#pause-board span');
  for(const name of names) assert((await p.textContent('#pause-board')).includes(name),name);
- await p.reload();await ready();await home.tap(p,'#open-room');await p.tap('#pick-next');
- for(const name of names) assert((await p.textContent('#pick-slots')).includes(name));
+ await p.reload();await ready();await home.tap(p,'#open-room');await home.lead(p);
  for(const n of [2,1]){
-   await p.locator('#pick-slots :enabled').last().tap();
+   // The window starts empty after a reload, whoever played before.
+   assert.equal(await p.locator('#pick-slots .ally:not(.empty)').count(),0);
+   for(const id of ['mage','archer','falcon'].slice(0,n))await p.tap('#pick-grid [data-hero="'+id+'"]');
    await p.tap('#pick-random');
-   assert.equal(await p.locator('#pick-slots :enabled').count(),n);
-   const selected=await p.locator('#pick-grid [aria-pressed=true]').allTextContents();
+   assert.equal(await p.locator('#pick-slots .ally:not(.empty)').count(),n);
+   const selected=await p.locator('#pick-grid [aria-pressed=true]').evaluateAll(cards=>cards.map(card=>card.childNodes[1].textContent));
    await snap('picker'+n);
    await p.tap('#pick-go');await p.tap('#welcome-go');
    await p.waitForSelector('body.coop #btn-light');await p.waitForTimeout(1900);
@@ -74,15 +87,13 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    await snap('vitals'+n);
    await p.tap('#btn-pause');await p.waitForSelector('#pause-board span');
    assert.equal(await p.locator('#pause-board span').count(),3*(n+2));
-   for(const name of selected) assert((await p.textContent('#pause-board')).includes(name));
-   await p.reload();await ready();await home.tap(p,'#open-room');await p.tap('#pick-next');
-   assert.equal(await p.locator('#pick-slots :enabled').count(),n);
-   for(const name of selected) assert((await p.textContent('#pick-slots')).includes(name));
+   for(const name of selected) assert((await p.textContent('#pause-board')).includes(name),name);
+   await p.reload();await ready();await home.tap(p,'#open-room');await home.lead(p);
    console.log('PASS bot count', n);
  }
  await p.reload();await ready();await home.tap(p,'#start');await p.tap('#welcome-hide');await p.tap('#welcome-go');
  await p.waitForSelector('#btn-light');await p.reload();await ready();await home.tap(p,'#start');
  await p.waitForSelector('#btn-light');assert(!await p.isVisible('#view-welcome'));assert(!await p.isVisible('#coop-hud'));assert.deepEqual(errors,[]);
  console.log('PASS bots, camera, solo, persisted opt-out');
- }finally{await b.close()}
+ }finally{await b.close();server?.close()}
 })().catch(e=>{console.error(e.message.slice(0,280));process.exitCode=1})

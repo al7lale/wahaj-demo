@@ -87,27 +87,28 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const picker=(w,h,lang)=>async()=>{
   const p=await open(w,h,lang),ar=lang==="ar",badge=ar?/🔒 للبوت فقط/:/🔒 AI only/;await p.waitForFunction(()=>window.inspectRun);
   const pick=async jobs=>{for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();for(const j of jobs)await p.tap('#pick-grid [data-hero="'+j+'"]')},note=()=>p.locator("#pick-warning").textContent();
-  await home.tap(p,"#open-room");await p.tap("#pick-next");
+  await home.tap(p,"#open-room");await home.lead(p);
   assert.match(await p.locator('#pick-grid [data-hero="archer"]').textContent(),badge);assert.match(await p.getAttribute('#pick-grid [data-hero="archer"]',"aria-label"),ar?/غير قابل للتحكم حتى تفتحه/:/not controllable until unlocked/);assert.doesNotMatch(await p.locator('#pick-grid [data-hero="mage"]').textContent(),badge);
   await pick(["mage"]);assert.equal(await p.isVisible("#pick-warning"),false);
   await p.tap('#pick-grid [data-hero="archer"]');assert.match(await note(),ar?/للبوت فقط/:/AI bot only/);assert.match(await p.locator("#pick-slots .bot-only").textContent(),/🔒/);
   await pick(["archer","tide"]);assert.match(await note(),ar?/ما عندك بديل/:/No backup you can control/);assert.ok(await p.isVisible("#pick-warning.alone"));
   const fits=await p.evaluate(()=>{const b=document.getElementById("bot-picker").getBoundingClientRect(),go=document.getElementById("pick-go").getBoundingClientRect(),grid=document.getElementById("pick-grid").getBoundingClientRect(),wide=[...document.querySelectorAll(".bot-lock")].filter(e=>{const r=e.getBoundingClientRect(),c=e.parentElement.getBoundingClientRect();return r.left<c.left-1||r.right>c.right+1}).length,cut=[...document.querySelectorAll("#pick-grid button")].filter(e=>e.scrollHeight-e.clientHeight>1).length;return {go:go.bottom<=innerHeight&&go.top>=grid.bottom-1,grid:grid.height,wide,cut,b:b.top>=0&&b.bottom<=innerHeight+1}});
   assert.ok(fits.go&&fits.b&&fits.wide===0&&fits.cut===0&&fits.grid>90,JSON.stringify(fits));await shot(p,"picker-"+w+"-"+lang);
-  // Random and restored teams get the same words.
+  // Random teams get the same words.
   await p.evaluate(()=>{window.keep=Math.random;const cards=[...document.querySelectorAll("#pick-grid button")],i=cards.findIndex(c=>c.classList.contains("bot-only"));Math.random=()=>(i+.5)/cards.length});await p.tap("#pick-random");await p.evaluate(()=>{Math.random=keep});
   assert.ok(await p.locator("#pick-slots .bot-only").count()>=1);assert.ok((await note()).length>5);
-  await p.tap("#pick-back");await p.evaluate(()=>{const g=inspectRun();for(const k of ["wahaj-bots-v1:","wahaj-power-bots-v1:"])localStorage[k+g.discipline]='["archer","tide"]';g.pickBots()});await p.tap("#pick-next");
+  await p.tap("#pick-back");await p.evaluate(()=>{const g=inspectRun();for(const k of ["wahaj-bots-v1:","wahaj-power-bots-v1:"])localStorage[k+g.discipline]='["archer","tide"]';g.pickBots()});
+  assert.equal(await p.locator("#pick-slots .slot.empty").count(),4,"a team kept by an older version is not brought back");await home.lead(p);await pick(["archer","tide"]);
   assert.equal(await p.locator("#pick-slots .bot-only").count(),2);assert.ok(await p.isVisible("#pick-warning.alone"));
   // The challenge offers the same heroes, with the same words.
-  await p.tap("#pick-back");await p.evaluate(()=>inspectRun().pickBots("power1"));await p.tap("#pick-next");assert.equal(await p.locator("#pick-slots .bot-only").count(),2);assert.match(await p.locator('#pick-grid [data-hero="archer"]').textContent(),badge);
+  await p.tap("#pick-back");await p.evaluate(()=>inspectRun().pickBots("power1"));assert.equal(await p.locator("#pick-slots .slot.empty").count(),4);await home.lead(p);await pick(["archer","tide"]);assert.equal(await p.locator("#pick-slots .bot-only").count(),2);assert.match(await p.locator('#pick-grid [data-hero="archer"]').textContent(),badge);
   await p.context().close();
  };
  // An armed skip card in the challenge: with the hero down it is held back, explained, and not spent.
  const skip=lang=>async()=>{
   const p=await open(844,390,lang);await p.waitForFunction(()=>window.inspectRun);
   await p.evaluate(()=>{const g=inspectRun(),gear=g.account.gear.bind(g.account);gear(g.discipline,{type:"round",wave:1,cleared:true,squad:true});});
-  await p.evaluate(()=>inspectRun().pickBots("power1"));await p.tap("#pick-next");for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();for(const j of ["mage","heavy"])await p.tap('#pick-grid [data-hero="'+j+'"]');
+  await p.evaluate(()=>inspectRun().pickBots("power1"));await home.lead(p);for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();for(const j of ["mage","heavy"])await p.tap('#pick-grid [data-hero="'+j+'"]');
   await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>inspectRun().party&&inspectRun().trial?.power);
   await p.evaluate(()=>{const g=inspectRun();g.fillMobs=()=>{};for(const e of g.enemies){e.alive=false;e.remove=true}setInterval(()=>{for(const x of g.party.players)if(x.hero.alive)x.hero.hp=x.hero.maxHp=9999},40);const v=g.account.state.gear;v.hunts=(v.spent||0)+1;g.wave=2;g.syncRoute(true)});
   await p.waitForSelector("#route-skip:visible");assert.equal(await p.getAttribute("#route-skip","aria-disabled"),"false");
@@ -122,7 +123,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   console.log("frame ms",r.mid.toFixed(1),"p95",r.p95.toFixed(1));assert.ok(r.smoke>200);assert.ok(r.mid<18.5,"median "+r.mid);assert.ok(r.p95<34,"p95 "+r.p95);await p.context().close();
  };
  const milestone=(w,h,lang)=>async()=>{
-  const p=await open(w,h,lang),tag=w+"-"+lang;await home.tap(p,"#open-room");await p.tap("#pick-next");
+  const p=await open(w,h,lang),tag=w+"-"+lang;await home.tap(p,"#open-room");await home.lead(p);
   for(const on of await p.$$('#pick-grid [aria-pressed="true"]'))await on.tap();
   for(const job of ["ninja","mage","heavy"])await p.tap('#pick-grid [data-hero="'+job+'"]');
   await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>window.inspectRun&&inspectRun().party);

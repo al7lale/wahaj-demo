@@ -118,7 +118,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const sample=()=>p.evaluate(()=>{const g=inspectRun(),roll=g.compositionRoll,wave=g.wave;g.wave=20;g.squadPlan=null;g.compositionRoll=()=>.99;const u=g.spawnEnemy("brute",2,2),out=[u.maxHp,g.threat(100),g.goalFor(20)];u.alive=false;u.remove=true;g.compositionRoll=roll;g.wave=wave;return out});
   assert.deepEqual(await sample(),[SOLO20.brute,SOLO20.hit,SOLO20.goal],"solo is untouched");
   await p.evaluate(()=>document.getElementById("retitle").click());await p.waitForSelector("#title.on");
-  await home.tap(p,"#open-room");await p.tap("#pick-next");await p.tap("#pick-random");await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForSelector("body.coop #btn-light");await p.waitForFunction(()=>inspectRun().party?.bots);
+  await home.tap(p,"#open-room");await home.lead(p);await p.tap("#pick-random");await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForSelector("body.coop #btn-light");await p.waitForFunction(()=>inspectRun().party?.bots);
   const [hp,hit]=await p.evaluate(()=>{const g=inspectRun(),t=g.party;g.wave=20;const f=t.pressure();const u={enemyKind:"boss",speed:1,hp:1000,maxHp:1000};t.scaleEnemy(u);const online=t.bots;t.bots=false;const v={enemyKind:"boss",speed:1,hp:1000,maxHp:1000};t.scaleEnemy(v);const low=g.threat(100);t.bots=online;return [u.maxHp/v.maxHp,g.threat(100)/low,f]});
   assert.ok(hp>1.35&&hit>1.15,hp+" "+hit);await p.context().close();
  };

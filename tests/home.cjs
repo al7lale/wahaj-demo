@@ -7,6 +7,10 @@ async function clear(p,keep,how){
  if(keep!=="hero-picker"&&await isOpen(p,"hero-picker"))await p[how]("#hero-back");
  for(const id of ["modes-sheet","board-sheet","guardian-book"])if(id!==keep&&await isOpen(p,id))await p[how]("#"+id+" .sheet-close");
 }
+// The hero the home screen uses.
+const current=p=>p.evaluate(()=>{let job;try{job=JSON.parse(localStorage["wahaj-ii-options"]).job}catch{}const card=document.querySelector('#classes [data-key="'+job+'"]');return card&&!card.classList.contains("locked")?job:"warrior"});
+// The open team window starts empty: make that same hero the red one, which leads on to the allies.
+async function lead(p,how="tap"){await p[how]('#pick-grid [data-hero="'+await current(p)+'"]')}
 // how: "tap" on touch screens, "click" where the page has no touch.
 async function tap(p,target,how="tap"){
  const id=target.replace(/^#/,""),sheet=modes.includes(id)?"modes":board.includes(id)?"board":"";
@@ -23,10 +27,11 @@ async function tap(p,target,how="tap"){
   return;
  }
  await p[how](target);
- if(id==="start")await p[how]("#hero-go");
+ // The picker opens empty, so the hero of the home screen is chosen again.
+ if(id==="start"){await p[how]('#classes [data-key="'+await current(p)+'"]');await p[how]("#hero-go")}
 }
-// Friends' rooms are one step further than the team picker.
-async function friends(p,how="tap"){await clear(p,"",how);await p[how]("#open-room");await p[how]("#pick-friends")}
+// Friends' rooms are one step further than the team picker, and only for a player who has chosen a hero.
+async function friends(p,how="tap"){await clear(p,"",how);await p[how]("#open-room");await lead(p,how);await p[how]("#pick-friends")}
 // Opens heroes in the saved journey, then loads the page again.
 async function unlock(p,...jobs){
  await p.evaluate(jobs=>{const k="wahaj-expedition-v1",s={version:1,coins:0,gems:0,daily:{},chapter:1,floor:1,cleared:0,memories:0,peak:0,...JSON.parse(localStorage[k]||"{}")};s.unlocks={...s.unlocks};for(const j of jobs)s.unlocks[j]=true;localStorage[k]=JSON.stringify(s);if(jobs.includes("gunner"))localStorage["wahaj-forge-v1"]="won"},jobs);
@@ -88,7 +93,7 @@ function assertLook(v,tag){
  assert.ok(v.boxes.some(b=>b.id==="home-rank"),tag+": the leaderboard panel is measured");
  assert.deepEqual([v.touching,v.outside,v.hidden,v.small],[[],[],[],[]],tag);assert.ok(v.clear>.5,tag+" clear "+v.clear);
 }
-module.exports={unlock,tap,clear,friends,look,art,assertArt,assertLook};
+module.exports={lead,unlock,tap,clear,friends,look,art,assertArt,assertLook};
 
 // node tests/home.cjs: the home screen alone, in both languages, at the usual sizes and around every breakpoint.
 if(require.main===module)(async()=>{
