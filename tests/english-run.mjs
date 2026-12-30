@@ -57,12 +57,12 @@ for(const [,,,eng] of Object.values(blessings))look(eng,"blessing",eng);
 for(const l of lessons)look(l.en,"lesson",l.en);
 // Never on the screen: frame names of the models, pieces that are joined before they are shown (the joined
 // text is checked above), and the ultimate descriptions, which localize() replaces as a whole.
-const internal=/^(طارق|ليان|صدمة الأرض|مطرقة العاصفة|سرب|ضخم|ناقِش|الأعتى|الملكي|الأسطوري|نادر|سلسلة|مجاني اليوم|صواعق سماوية.*|ألسنة لهب.*|شظايا صقيع.*|عواصف زمردية.*|نبضات بنفسجية.*|موجات صخرية.*|نيازك حمم.*|دوامة تسحب.*)$/;
-// Words written in the code itself, away from any English twin, must be known to tr().
+const internal=/^(شفاء الفريق بعد الجولة|طارق|ليان|صدمة الأرض|مطرقة العاصفة|سرب|ضخم|ناقِش|الأعتى|الملكي|الأسطوري|نادر|سلسلة|مجاني اليوم|صواعق سماوية.*|ألسنة لهب.*|شظايا صقيع.*|عواصف زمردية.*|نبضات بنفسجية.*|موجات صخرية.*|نيازك حمم.*|دوامة تسحب.*)$/;
+// Words written in the code itself, away from any English twin, must be known to tr(). What is handed to tr() itself is checked in translation.mjs.
 for(const f of ["game","party","rooms","voice","season","realms","spire","bonus"]){
  const lines=(await readFile(new URL("../assets/"+f+".js",import.meta.url),"utf8")).split("\n");
  lines.forEach((line,i)=>{
-  const code=line.replace(/\/\/.*$/,""),near=lines.slice(Math.max(0,i-2),i+2).join(" ");
+  const code=line.replace(/\/\/.*$/,"").replace(/\btr\("[^"]*"(,"[^"]*")?\)/g,"tr()"),near=lines.slice(Math.max(0,i-2),i+2).join(" ");
   if(/say\(|\ben\s*\?|english\s*[?)]|\ben\s*&&|startsWith\(|"راشد"|"نورة"/.test(near)||/"[^"]*[ء-ي][^"]*"\s*,\s*"[A-Za-z]/.test(code))return;
   for(const m of code.matchAll(/(["`])([^"`]*[\u0600-\u06ff][^"`]*)\1/g)){
    const text=m[2].replace(/\$\{[^}]*\}/g,"1").replace(/^ · | · $/g,"").trim();

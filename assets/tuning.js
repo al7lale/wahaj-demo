@@ -1,3 +1,4 @@
+import {tr} from "./locale.js";
 // Local display, audio and input options. Never included in Party frames.
 export const secondKey=p=>p.attackKey==="KeyF"?"KeyJ":"KeyF";
 // What a key is called on the screen: "KeyJ" reads J.
@@ -80,7 +81,7 @@ export function setupTuning(p,applyQuality,volume){
   const node=document.getElementById("tuning");
   const english=document.documentElement.lang==="en";
   const textLabel=document.createElement("label"),scale=document.createElement("input"),percent=document.createElement("output");
-  textLabel.textContent=english?"Text size":"حجم النص";
+  textLabel.textContent=tr("حجم النص");
   Object.assign(scale,{type:"range",min:100,max:125,step:5,id:"text-scale"});
   scale.value=p.textScale;
   textLabel.append(scale,percent);
@@ -127,7 +128,7 @@ export function setupTuning(p,applyQuality,volume){
   controls.forEach(([k,ar,en,min,max],i)=>{
     if([0,8,12].includes(i)){
       const section=document.createElement("summary"),folder=document.createElement("details");
-      section.textContent=({0:english?"Graphics":"الرسوم",8:english?"Audio":"الصوت",12:english?"Controls":"التحكم"})[i];
+      section.textContent=({0:tr("الرسوم"),8:tr("الصوت","audio"),12:tr("التحكم")})[i];
       folder.append(section);node.append(folder);
     }
     const label=document.createElement("label"),out=document.createElement("output");
@@ -152,14 +153,14 @@ export function setupTuning(p,applyQuality,volume){
     sync();refresh.push(sync);
   });
   const brightness=document.createElement("label"),level=document.createElement("input"),value=document.createElement("output");
-  brightness.textContent=english?"Arena brightness":"سطوع الحلبة";
+  brightness.textContent=tr("سطوع الحلبة");
   Object.assign(level,{id:"opt-exposure",type:"range",min:75,max:160,step:5,value:p.exposure});
   brightness.append(level,value);
   node.querySelector("details summary").after(brightness);
   value.value=level.value+"%";
   level.oninput=()=>{p.exposure=Number(level.value);value.value=level.value+"%";commit(0)};
   const reset=document.createElement("button");
-  reset.type="button";reset.textContent=english?"Reset controls":"إعادة ضبط التحكم";
+  reset.type="button";reset.textContent=tr("إعادة ضبط التحكم");
   reset.onclick=()=>{
     for(const [k] of controls.slice(12))p[k]=tuningDefaults[k];
     refresh.forEach(fn=>fn());commit(12);

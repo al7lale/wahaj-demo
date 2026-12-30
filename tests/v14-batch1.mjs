@@ -129,7 +129,7 @@ test("a struck body is pressed, springs back to exactly its size and flashes whi
  for(let i=0;i<60;i++)g.poseAll(1/60);assert.equal(f.squash,0);assert.ok(Math.abs(f.pose.scale.y-1)<1e-6);
 });
 test("the alert speaks both languages and nothing new is fetched",async()=>{
- const [page,locale,css,light]=await Promise.all(["index.html","assets/locale.js","assets/hud.css","assets/radiance.js"].map(read));
+ const [page,locale,css,light]=await Promise.all(["index.html","assets/words.js","assets/hud.css","assets/radiance.js"].map(read));
  assert.match(page,/id="enrage"[^>]*>غضب الزعيم!</);assert.match(locale,/"غضب الزعيم!":"BOSS ENRAGED!"/);assert.match(css,/#enrage\{[^}]*pointer-events:none/);assert.doesNotMatch(light,/fetch\(|https?:/);
 });
 

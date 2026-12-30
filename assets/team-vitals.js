@@ -1,6 +1,7 @@
 import { classes } from "./embers.js";
 import { roundsToHeal } from "./party.js";
 import { sayBox } from "./cutin.js";
+import {tr} from "./locale.js";
 
 const arrows = "→↘↓↙←↖↑↗";
 const setText = (el, value) => {
@@ -81,7 +82,7 @@ export function teamVitals(game) {
     if (hud.hidden) return;
     const r = rows?.find(r => r.player.hero === unit);
     if (r) speak(r,{text,proud});
-    else if (rows && unit === current.players[current.slot].hero) speak(mine,{text:(en ? "You: " : "أنت: ")+text,proud});
+    else if (rows && unit === current.players[current.slot].hero) speak(mine,{text:tr("أنت: ")+text,proud});
     game.notices?.reseat();
   };
   if (game.notices) game.notices.onStrip = () => {
@@ -109,7 +110,7 @@ export function teamVitals(game) {
       lastHealth = 1;
       lastWave = 0;
       lastWaiting = false;
-      hud.setAttribute("aria-label",en ? "Team health" : "صحة الفريق");
+      hud.setAttribute("aria-label",tr("صحة الفريق"));
       speakers().forEach(hush);
       rows = team.players.filter(p => p.index !== team.slot).map(p => makeRow(p,en));
       list.replaceChildren(...rows.map(r => r.row));
@@ -126,7 +127,7 @@ export function teamVitals(game) {
       const left = roundsToHeal(lastWave);
       hud.dataset.remaining = left;
       setText(title, waiting ? game.returnCue(true) : left === 1
-        ? (en ? "Heal after this round" : "الشفاء بنهاية الجولة")
+        ? tr("الشفاء بنهاية الجولة")
         : en ? "Heal in "+left+" rounds" : left === 2 ? "الشفاء بعد جولتين" : "الشفاء بعد "+left+" جولات");
     }
     const me = game.pilot();
@@ -150,7 +151,7 @@ export function teamVitals(game) {
       setText(r.arrow,offline ? "×" : arrows[Math.round(angle*4/Math.PI)&7]);
       setText(r.zone,team.zoneLabels?.[index] || "");
       setText(r.value,hero.alive ? (state==="critical" ? "! " : "")+pct+"%"
-        : survival ? "✚ "+Math.ceil(6-team.survival)+(en?"s":" ث") : rescued ? "—" : "✚ "+pct+"%");
+        : survival ? "✚ "+Math.ceil(6-team.survival)+tr(" ث") : rescued ? "—" : "✚ "+pct+"%");
       const steered = index === team.steer;
       if (r.row.classList.contains("steered") !== steered) r.row.classList.toggle("steered",steered);
       if (r.row.dataset.state !== state) r.row.dataset.state = state;

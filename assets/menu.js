@@ -4,7 +4,7 @@ import {boost,boostTint} from "./boost-art.js";
 import {rich} from "./chest-art.js";
 import {available,prices} from "./progression.js";
 import {claimedDays} from "./journey.js";
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 import {heroFace} from "./portraits.js";
 import {bindSun} from "./sun.js";
 
@@ -54,11 +54,11 @@ export function dressMenu(){
   // The longest single word may break in the middle when the phone's own text size is large.
   const word=make(make(btn,"span"),"bdi","",say(ar,eng));if(word.textContent==="Leaderboard")word.replaceChildren("Leader",document.createElement("wbr"),"board");
  }
- by("story").title=say("أكمل ثلاثة فصول لفتح رامي البازوكا","Finish three chapters to unlock the Gunner");
+ by("story").title=tr("أكمل ثلاثة فصول لفتح رامي البازوكا");
  make(by("open-tree"),"small").id="points";
  for(const [sheet,open,ar,eng] of [["modes","open-modes","كل الأطوار","All Modes"],["board","open-board","لوحة الصدارة","Leaderboard"]]){
   const box=by(sheet+"-sheet"),close=box.querySelector(".sheet-close");
-  by(sheet+"-heading").textContent=say(ar,eng);close.setAttribute("aria-label",say("إغلاق","Close"));
+  by(sheet+"-heading").textContent=say(ar,eng);close.setAttribute("aria-label",tr("إغلاق"));
   close.onclick=()=>box.close();by(open).onclick=()=>{if(!box.open)box.showModal()};
  }
 }
@@ -108,11 +108,11 @@ export function bindHome(game,classes){
   btn.replaceChildren(heroFace(next.key));btn.dataset.job=next.key;btn.dataset.target=next.target;
   const words=make(btn,"span","next-words");
   make(words,"b","",name);
-  const goal=make(words,"span","next-goal");make(goal,"small","",say("البطل القادم","Next hero"));goal.append(next.text);
+  const goal=make(words,"span","next-goal");make(goal,"small","",tr("البطل القادم"));goal.append(next.text);
   const line=make(words,"span","next-line"),meter=make(line,"span","next-meter");
   make(meter,"i").style.width=100*next.have/next.goal+"%";make(line,"strong","",next.have+"/"+next.goal).dir="ltr";
   btn.insertAdjacentHTML("beforeend",boost(next.icon));
-  btn.setAttribute("aria-label",say("البطل القادم: ","Next hero: ")+name+" · "+next.text+" · "+next.have+"/"+next.goal);
+  btn.setAttribute("aria-label",tr("البطل القادم: ")+name+" · "+next.text+" · "+next.have+"/"+next.goal);
   btn.onclick=()=>by(next.target).click();
  };
 }
@@ -124,7 +124,7 @@ export function bindUnlock(game,{classes,sigil,face,bought}){
  const row=make(card,"div","unlock-actions");row.append(go,buy);
  by("lock-info").hidden=true;
  card.prepend(close,portrait,by("lock-name"),goal,icons,row);
- close.textContent="×";close.setAttribute("aria-label",say("إغلاق","Close"));close.onclick=()=>card.close();
+ close.textContent="×";close.setAttribute("aria-label",tr("إغلاق"));close.onclick=()=>card.close();
  return key=>{
   const plan=unlockPlan(game,key),coins=game.account.state.coins;
   by("lock-name").textContent=classes[key].name;
@@ -139,14 +139,14 @@ export function bindUnlock(game,{classes,sigil,face,bought}){
   if(plan.goal<=7)for(let i=0;i<plan.goal;i++)make(meter,"i",i<plan.have?"on":"");
   else{meter.classList.add("long");make(meter,"i").style.width=100*plan.have/plan.goal+"%"}
   make(goal,"b","unlock-count",plan.have+"/"+plan.goal).dir="ltr";
-  go.innerHTML=boost("play");make(go,"span","",say("اذهب","Go"));go.dataset.target=plan.target;
-  go.setAttribute("aria-label",say("اذهب إلى ","Go to ")+plan.mode);
+  go.innerHTML=boost("play");make(go,"span","",tr("اذهب"));go.dataset.target=plan.target;
+  go.setAttribute("aria-label",tr("اذهب إلى ")+plan.mode);
   go.onclick=()=>{
    closeSheets();if(by("bot-picker").open)by("bot-picker").close();
    by(plan.target).click();
   };
   buy.hidden=!plan.price;
-  if(plan.price){rich(buy,plan.price+" :coin:");buy.disabled=coins<plan.price;buy.setAttribute("aria-label",say("اشترِ بـ ","Buy for ")+plan.price);
+  if(plan.price){rich(buy,plan.price+" :coin:");buy.disabled=coins<plan.price;buy.setAttribute("aria-label",tr("اشترِ بـ ")+plan.price);
    buy.onclick=()=>{if(game.account.buy(key,plan.price)&&available(game,key)){card.close();bought(key)}}}
   card.showModal();
  };

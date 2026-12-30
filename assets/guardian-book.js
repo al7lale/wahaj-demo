@@ -113,10 +113,10 @@ export function bindBook(g,{classes,bosses,storage}){
  }),()=>g.guest?.current!==false);
  const btn=document.getElementById("open-book"),box=document.getElementById("guardian-book");
  btn.innerHTML='<i aria-hidden="true">'+boost("book")+"</i>";
- make(btn,"b","",say("سجل الحُرّاس","Guardian Book"));
+ make(btn,"b","",tr("سجل الحُرّاس"));
  const pips=make(btn,"span","week-pips");pips.setAttribute("aria-hidden","true");
- const head=make(box,"header"),title=make(head,"h2","",say("سجل الحُرّاس","Guardian Book")),close=make(head,"button","sheet-close","×");
- title.id="book-heading";close.type="button";close.setAttribute("aria-label",say("إغلاق","Close"));close.onclick=()=>box.close();
+ const head=make(box,"header"),title=make(head,"h2","",tr("سجل الحُرّاس")),close=make(head,"button","sheet-close","×");
+ title.id="book-heading";close.type="button";close.setAttribute("aria-label",tr("إغلاق"));close.onclick=()=>box.close();
  const week=make(box,"button");week.type="button";week.id="book-week";
  const tabs=make(box,"nav"),list=make(box,"div");tabs.id="book-tabs";list.id="book-list";
  let page="bosses";
@@ -130,16 +130,16 @@ export function bindBook(g,{classes,bosses,storage}){
   const card=make(list,"div","book-card boss"),beat=book.count("beat",id),met=book.count("met",id),name=bossTitle(id,bosses);
   card.dataset.id=id;card.classList.add(beat?"beat":met?"met":"new");
   card.insertAdjacentHTML("beforeend",bossFace(id,bosses));
-  make(card,"b","book-name",met?name:en?"?":"؟");
+  make(card,"b","book-name",met?name:tr("؟"));
   if(beat)mark(card,"done","×"+beat);else if(met)mark(card,"eye","");else mark(card,"lock","");
-  card.setAttribute("role","img");card.setAttribute("aria-label",(met?name:say("زعيم لم تلتقِ به","A boss you have not met"))+(beat?say(" · هزمته ×"," · Beaten ×")+beat:met?say(" · التقيت به"," · Met"):""));
+  card.setAttribute("role","img");card.setAttribute("aria-label",(met?name:tr("زعيم لم تلتقِ به"))+(beat?tr(" · هزمته ×")+beat:met?tr(" · التقيت به"):""));
  }
  function heroCard(job){
   const open=available(g,job),card=make(list,open?"div":"button","book-card hero "+(open?"open":"shut")),name=classes[job].name,n=book.count("played",job);
   card.dataset.id=job;card.append(heroFace(job));make(card,"b","book-name",name);
-  if(open){mark(card,n?"play":"done",n?"×"+n:"");card.setAttribute("role","img");card.setAttribute("aria-label",name+(n?say(" · لعبت به ×"," · Played ×")+n:say(" · مفتوح"," · Unlocked")));return}
+  if(open){mark(card,n?"play":"done",n?"×"+n:"");card.setAttribute("role","img");card.setAttribute("aria-label",name+(n?tr(" · لعبت به ×")+n:tr(" · مفتوح")));return}
   const plan=unlockPlan(g,job);card.type="button";mark(card,plan.icon,plan.have+"/"+plan.goal);
-  card.setAttribute("aria-label",name+say(" · مقفل · "," · Locked · ")+plan.text+" · "+plan.have+"/"+plan.goal);
+  card.setAttribute("aria-label",name+tr(" · مقفل · ")+plan.text+" · "+plan.have+"/"+plan.goal);
   card.onclick=()=>g.showLock?.(job);
  }
  function dots(parent){parent.replaceChildren(...weekDots(g.progress).map(cls=>{const i=document.createElement("i");i.className=cls;return i}))}
@@ -147,12 +147,12 @@ export function bindBook(g,{classes,bosses,storage}){
  function paint(){
   dots(pips);
   const {claimed}=daily(g.progress),kept=claimedDays(g.progress),shown=kept?(kept-1)%7+1:0;
-  btn.setAttribute("aria-label",say("سجل الحُرّاس · أيام الهدايا ","Guardian Book · Gift days ")+shown+"/7");
+  btn.setAttribute("aria-label",tr("سجل الحُرّاس · أيام الهدايا ")+shown+"/7");
   week.replaceChildren();
   const row=make(week,"span","week-suns");
   weekDots(g.progress).forEach((cls,i)=>{const day=make(row,"span",cls);day.innerHTML=boost(cls==="got"?"done":i===6?"gems":cls==="today"?"gift":"sun");make(day,"b","",String(i+1))});
   week.classList.toggle("ready",!claimed);
-  week.setAttribute("aria-label",say("هدايا الأسبوع · ","Week of gifts · ")+shown+"/7");
+  week.setAttribute("aria-label",tr("هدايا الأسبوع · ")+shown+"/7");
  }
  function draw(){
   const t=book.totals(job=>available(g,job));

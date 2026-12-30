@@ -1,5 +1,5 @@
 import {tiers,tierLabel,bag} from "./gear.js";
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 
 // Potions remain physical. Equipment is issued only by unsealing a box.
 export function clearLoot(g){
@@ -12,7 +12,7 @@ export function drop(g,enemy,boss,sound){
  const kind=boss?"boss":"hunter";
  if(g.personalDrop)g.personalDrop(enemy,kind);
  else if(!g.account.gear(g.discipline,{type:"reward",kind,tier:t.tier,wave:g.wave})){
-   t.saved=false;g.banner("!",en?"Save failed":"تعذّر الحفظ","",2);return;
+   t.saved=false;g.banner("!",tr("تعذّر الحفظ"),"",2);return;
  }
  if(t.power)t.found.push({kind,key:true});
  if(enemy.hunter){
@@ -28,14 +28,14 @@ export function chime(rank,sound){
 }
 export function bindFarm(g,launch){
  const btn=document.getElementById("power-mode");
- const title=en?"Power Rounds":"القوة والتحدي";
+ const title=tr("القوة والتحدي");
  btn.onclick=()=>{
    const b=bag(g.account.refresh(),g.discipline);
    const metals=["#d98a4a","#c9dcf2","#ffce43","#ff5a3c"];
    const list=tiers.map((_,i)=>[tierLabel(i,en),()=>launch("farm"+i),i>b.tier
      ?{icon:"lock",number:"",tint:metals[i],disabled:true,note:en?"Beat "+tierLabel(i-1,en):"اهزم الـ"+tierLabel(i-1,en)}
-     :{icon:"boss",number:"+"+20*(i+1)+" :coin:",tint:metals[i],note:en?"+ key and shards":"+ مفتاح وشظايا"}]);
-   g.narrate(title,"",[["skull","×2",en?"Waves":"موجات"],["boss","×1",en?"Boss":"زعيم"],["key","+1",en?"Box key":"مفتاح صندوق"]],
-     [...list,[en?"Back":"رجوع",()=>{},{icon:"back",small:true}]]);
+     :{icon:"boss",number:"+"+20*(i+1)+" :coin:",tint:metals[i],note:tr("+ مفتاح وشظايا")}]);
+   g.narrate(title,"",[["skull","×2",tr("موجات")],["boss","×1",tr("زعيم")],["key","+1",tr("مفتاح صندوق")]],
+     [...list,[tr("رجوع"),()=>{},{icon:"back",small:true}]]);
  };
 }

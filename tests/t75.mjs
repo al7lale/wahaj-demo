@@ -256,11 +256,11 @@ test("a room of friends needs a chosen hero",async()=>{
 });
 
 test("neither picker reads a saved choice, and both start buttons wait for one",async()=>{
- const [picker,rooms,html]=await Promise.all(["assets/picker.js","assets/rooms.js","index.html"].map(source));
+ const [picker,rooms,html,words]=await Promise.all(["assets/picker.js","assets/rooms.js","index.html","assets/words.js"].map(source));
  assert.doesNotMatch(picker+rooms,/localStorage[^;\n]*bots|wahaj-(power-)?bots|savedAllies/);
  assert.match(picker,/go\.disabled=!picked/);assert.match(picker,/picked=null;draw\(\);\s*box\.showModal\(\)/);
  const open=rooms.slice(rooms.indexOf("game.pickBots="),rooms.indexOf("picker.showModal()"));assert.match(open,/cleared = true;\s*chosen = \[\];/);
- for(const word of ["اختر بطلك أولاً","Pick your hero first"])assert.ok(picker.includes(word));for(const word of ["والآن اختر حليفاً واحداً على الأقل","Now pick at least one ally"])assert.ok(rooms.includes(word));
+ for(const [file,ar,eng] of [[picker,"اختر بطلك أولاً","Pick your hero first"],[rooms,"والآن اختر حليفاً واحداً على الأقل","Now pick at least one ally"]])assert.ok(file.includes('tr("'+ar+'")')&&words.includes(JSON.stringify(ar)+":"+JSON.stringify(eng)),ar);
  assert.match(html,/id="hero-hint"/);assert.match(html,/id="pick-hint"/);
  const css=await source("assets/picker.css");assert.match(css,/prefers-reduced-motion:reduce\)\{\.pick-hint\{animation:none\}\}/);assert.match(css,/body\.calm \.pick-hint\{animation:none\}/);
 });

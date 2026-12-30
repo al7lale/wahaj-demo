@@ -1,4 +1,4 @@
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 import {classes} from "./embers.js";
 import {name,node,button} from "./armory.js";
 import {guaranteed,productCatalog,nextOdds,quote} from "./store-service.js";
@@ -7,7 +7,6 @@ import {gearIcon,slotMark} from "./gear-art.js";
 import {boost,chip} from "./boost-art.js";
 import {chestArt,chestKind,tierChest,keyArt,keyTint,money} from "./chest-art.js";
 import {chime} from "./loot.js";
-const say=(ar,eng)=>en?eng:ar;
 const ranks=en?["Common","Rare","Epic","Unique","Legendary","Mythic"]:quality;
 const titles=en?["Knight","Elite","Royal eclipse"]:["الفارس","النخبة","الكسوف الملكي"];
 // Which chest each key opens, and the boss that drops it.
@@ -46,7 +45,7 @@ export function bindChests(g,sound,unlock){
    toast.classList.remove("shone");void toast.offsetWidth;toast.classList.add("shone");
  }
  g.boxAlert=()=>{
-   announce(say("وحش الصندوق · أمسكه قبل هروبه!","Bonus Box Monster · Catch it!"),3);
+   announce(tr("وحش الصندوق · أمسكه قبل هروبه!"),3);
    for(const [i,f] of [520,780,1040].entries())sound(.18,f,f*1.08,"triangle",.1,i*.1);
  };
  g.syncBoxes=()=>{
@@ -63,9 +62,9 @@ export function bindChests(g,sound,unlock){
      emblem.style.setProperty("--glow",colors[rank]);
      if(emblem.dataset.rank!==String(rank)){emblem.dataset.rank=rank;emblem.innerHTML=chestArt(chestKind(rank))}
      count.textContent=String(n);
-     hud.title=say("الصناديق السوداء المحفوظة","Saved black boxes");
+     hud.title=tr("الصناديق السوداء المحفوظة");
      if(prior===t&&n>amount){
-       announce(say("حُفظ صندوق أسود · ","Black box saved · ")+ranks[rank]+"  ×"+n,rank);
+       announce(tr("حُفظ صندوق أسود · ")+ranks[rank]+"  ×"+n,rank);
        chime(rank,sound);
      }
      amount=n;prior=t;
@@ -82,7 +81,7 @@ export function bindChests(g,sound,unlock){
  };
  by("open-chests").onclick=()=>g.showBoxes(g.discipline);
  by("chest-close").onclick=()=>box.close();
- by("chest-equip").innerHTML=boost("bag")+"<span></span>";by("chest-equip").lastChild.textContent=say("العتاد","Gear");
+ by("chest-equip").innerHTML=boost("bag")+"<span></span>";by("chest-equip").lastChild.textContent=tr("العتاد");
  by("chest-equip").onclick=()=>{
    box.close();
    if(!by("armory").open)g.openKit(job);
@@ -91,14 +90,14 @@ export function bindChests(g,sound,unlock){
    const s=g.account.refresh(),v=vault(s),b=bag(s,job);
    by("chest-title").replaceChildren(chip("coins",s.coins),chip("gems",s.gems),chip("bag",b.items.length+"/120",hero(job)));
    const nav=by("guarantee");nav.replaceChildren();
-   for(const [key,label,picture] of [["market",say("السوق","Shop"),chestArt("epic")],["vault",say("صناديقي","My boxes"),chestArt("mythic")],["classic",say("المفاتيح","Keys"),keyArt(1)]]){
+   for(const [key,label,picture] of [["market",tr("السوق"),chestArt("epic")],["vault",tr("صناديقي"),chestArt("mythic")],["classic",tr("المفاتيح"),keyArt(1)]]){
      const btn=button(nav,"",()=>{tab=key;paint()},false,tab===key?"primary":"");btn.id="tab-"+key;
      btn.innerHTML=picture;node(btn,"span",label);
      const waiting=key==="vault"?b.boxes.length:key==="classic"?v.keys[0]+v.keys[1]+v.keys[2]:0;
      if(waiting)node(btn,"b",String(waiting),"count");
    }
    area.replaceChildren();area.scrollTop=0;
-   if(error)node(area,"p",say("تعذّر الفتح. تحقق من الرصيد والحفظ وسعة الحقيبة.","Check balance, storage and bag space."),"loss");
+   if(error)node(area,"p",tr("تعذّر الفتح. تحقق من الرصيد والحفظ وسعة الحقيبة."),"loss");
    if(prizes.length){
      const reveal=node(area,"div","","treasure");
      const rank=Math.max(...prizes.map(p=>p.rank));
@@ -114,13 +113,13 @@ export function bindChests(g,sound,unlock){
        node(card,"b",name(p).replace(" +0",""));
        wears.push(button(card,"",()=>{
          const ok=g.account.gear(job,{type:"equip",id:p.id});
-         status.hidden=ok;status.textContent=ok?"":say("تعذّر الحفظ","Save failed");
+         status.hidden=ok;status.textContent=ok?"":tr("تعذّر الحفظ");
          compare();if(ok)chime(p.rank,sound);
        }));
      }
      const compare=()=>batchState(bag(g.account.state,job),prizes).forEach(({owned,worn,gain},i)=>{
        wears[i].disabled=worn||!owned;wears[i].classList.toggle("primary",gain>0);
-       wears[i].textContent=worn?say("✓ لبستها","✓ Worn"):(gain>0?"▲"+gain+" · ":"")+say("البسها","Wear");
+       wears[i].textContent=worn?tr("✓ لبستها"):(gain>0?"▲"+gain+" · ":"")+tr("البسها");
      });
      compare();
      chime(rank,sound);
@@ -128,10 +127,10 @@ export function bindChests(g,sound,unlock){
    if(tab==="vault"){
      if(!b.boxes.length){
        const tips=node(area,"div","","chips");
-       tips.append(chip("box","10",say("جولات = صندوق مضمون","rounds = a sure box")),chip("skull","+1",say("من وحش الصندوق","from the box monster")));
+       tips.append(chip("box","10",tr("جولات = صندوق مضمون")),chip("skull","+1",tr("من وحش الصندوق")));
        return;
      }
-     node(area,"div","","chips").append(chip("ward","✓",say("محفوظة حتى لو خسرت","Safe even if you lose"),"gain"));
+     node(area,"div","","chips").append(chip("ward","✓",tr("محفوظة حتى لو خسرت"),"gain"));
      const amount=Math.min(b.boxes.length,120-b.items.length);
      const open=node(area,"div","","box-actions");
      const reveal=n=>{
@@ -139,14 +138,14 @@ export function bindChests(g,sound,unlock){
        const ok=g.account.gear(job,{type:"unseal",ids:b.boxes.slice(0,n).map(x=>x.id)});
        paint(ok?bag(g.account.state,job).items.slice(-n):[],!ok);
      };
-     button(open,say("افتح ١","Open 1"),()=>reveal(1),!amount).id="open-first";
-     button(open,say("افتح الكل · ","Open all · ")+amount,()=>reveal(amount),!amount,"primary").id="open-batch";
-     if(amount<b.boxes.length)node(area,"p",say("فرّغ مساحة من العتاد لفتح البقية. الصناديق محفوظة.","Make room for the rest. Your boxes stay saved."),"loss");
+     button(open,tr("افتح ١"),()=>reveal(1),!amount).id="open-first";
+     button(open,tr("افتح الكل · ")+amount,()=>reveal(amount),!amount,"primary").id="open-batch";
+     if(amount<b.boxes.length)node(area,"p",tr("فرّغ مساحة من العتاد لفتح البقية. الصناديق محفوظة."),"loss");
      const row=node(area,"div","","chest-row black-list");
      for(const x of b.boxes){
        const el=node(row,"article","");el.style.setProperty("--glow",colors[x.rank]);
        icon(el,x.rank);node(el,"strong",ranks[x.rank]);
-       el.append(chip(x.source==="hunter"?"skull":"flag",x.wave,say("الجولة","Round")));
+       el.append(chip(x.source==="hunter"?"skull":"flag",x.wave,tr("الجولة")));
      }
      return;
    }
@@ -165,11 +164,11 @@ export function bindChests(g,sound,unlock){
          paint(ok?[bag(g.account.state,job).items.at(-1)]:[],!ok);
        },s.coins<p.price||b.items.length>=120,s.coins>=p.price?"primary":"");
        buy.id=p.productId;money(buy,"coins",p.price);
-       buy.setAttribute("aria-label",say("افتح صندوق ","Open ")+ranks[p.rank]+" · "+p.price+say(" ذهب"," gold"));
+       buy.setAttribute("aria-label",tr("افتح صندوق ")+ranks[p.rank]+" · "+p.price+tr(" ذهب"));
      }
      // One sure piece out of five possible places on the hero.
      const inside=node(area,"div","","chest-inside");
-     node(inside,"b","100%","gain").dir="ltr";node(inside,"span",say("قطعة مضمونة لـ","One sure piece for ")+hero(job));
+     node(inside,"b","100%","gain").dir="ltr";node(inside,"span",tr("قطعة مضمونة لـ")+hero(job));
      const marks=node(inside,"span","","slot-row");marks.innerHTML=[0,1,2,3,4].map(slotMark).join("");marks.setAttribute("aria-hidden","true");
      return;
    }
@@ -181,7 +180,7 @@ export function bindChests(g,sound,unlock){
      icon(line,rank);
      const side=node(line,"div","","pity-side");
      const top=node(side,"div","","pity-top");
-     node(top,"strong",ranks[rank]+(rank===2?"+":""));node(top,"b",ready?say("القادم مضمون!","Next is sure!"):done+"/"+goal).dir="auto";
+     node(top,"strong",ranks[rank]+(rank===2?"+":""));node(top,"b",ready?tr("القادم مضمون!"):done+"/"+goal).dir="auto";
      const track=node(side,"div","","pity-track");track.setAttribute("role","progressbar");
      track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax",String(goal));track.setAttribute("aria-valuenow",String(done));
      track.setAttribute("aria-label",ranks[rank]);
@@ -210,10 +209,10 @@ export function bindChests(g,sound,unlock){
          if(useKey){btn.classList.add("money");btn.innerHTML=keyArt(p.key)+"<b dir=\"ltr\">"+count+"</b>"}
          else money(btn,q.field,q.unit*count);
          if(count>1)node(btn,"small","×"+count).dir="ltr";
-         btn.setAttribute("aria-label",say("افتح ","Open ")+count+" · "+q.unit*count+" "+(useKey?say("مفتاح","key"):q.field==="coins"?say("ذهب","gold"):say("جوهرة","gems")));
+         btn.setAttribute("aria-label",tr("افتح ")+count+" · "+q.unit*count+" "+(useKey?tr("مفتاح","key"):q.field==="coins"?tr("ذهب","gold"):tr("جوهرة")));
        }
      }
    }
-   node(area,"div","","chips").append(chip("boss","+1",say("الزعماء يعطونك المفاتيح","Bosses drop keys")));
+   node(area,"div","","chips").append(chip("boss","+1",tr("الزعماء يعطونك المفاتيح")));
  }
 }

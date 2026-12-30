@@ -10,7 +10,7 @@ import { cues } from "./boss-cues.js";
 import { bonds, shroud, validSlot } from "./shadow.js";
 import { evolveLook } from "./insignia.js";
 import { freeMaterials } from "./steady.js";
-import { en } from "./locale.js";
+import {tr} from "./locale.js";
 import { swingFor } from "./combos.js";
 import { strokeOf } from "./strokes.js";
 const idle = () => ({ x: 0, y: 0, ult: -1 });
@@ -228,7 +228,7 @@ export class Party {
     for (const [index, job] of roster.entries()) {
       const hero = index === slot ? game.active() : api.hero(job, profiles[index]?.girl);
       hero.pos.set([0, 1.9, -1.9, 0][index], 0, index === 3 ? 2.15 : 0);
-      hero.name = (bots && index ? (en ? "Bot " : "بوت ") : "") + (index + 1) + " · " + classes[job].name;
+      hero.name = (bots && index ? tr("بوت ") : "") + (index + 1) + " · " + classes[job].name;
       hero.teammate = index !== slot;
       if(bots&&hero.teammate&&game.trial?.power){game.fitBotGear(hero);hero.hp=hero.maxHp}
       const controller = index === slot ? game : slot || replica ? null : fighter(game, hero);
@@ -336,7 +336,7 @@ export class Party {
       p.helper = undefined;
     }
     this.letGo();
-    this.game.defeatHero(!locked ? "" : en ? "No unlocked hero left to control" : "لم يبقَ بطل مفتوح تتحكم به");
+    this.game.defeatHero(!locked ? "" : tr("لم يبقَ بطل مفتوح تتحكم به"));
   }
   // The milestone round is won. Called right after its boss falls, or its last foe where it has no boss.
   milestone() {
@@ -352,7 +352,7 @@ export class Party {
     }
     g.snapCam = true;
     g.vfx.ring(player.hero.pos, player.hero.accent, 0.2, 2.6, 0.5);
-    g.vfx.spawnText(player.hero.pos, en ? "Your hero is back!" : "عاد بطلك!", "dmg ally-join", 1.6, player.hero);
+    g.vfx.spawnText(player.hero.pos, tr("عاد بطلك!"), "dmg ally-join", 1.6, player.hero);
     g.syncHud();
     return true;
   }

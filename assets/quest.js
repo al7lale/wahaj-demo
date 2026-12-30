@@ -2,14 +2,14 @@
 // points at the next stop, even when it is out of view.
 import {boost} from "./boost-art.js";
 import {R as Vec} from "./three-runtime.js";
-import {en} from "./locale.js";
+import {tr} from "./locale.js";
 import {pageHeight,pageWidth,setHidden} from "./steady.js";
 
 const by=id=>document.getElementById(id);
 const make=(parent,id,html)=>{const e=document.createElement("div");e.id=id;e.innerHTML=html;e.hidden=true;parent.append(e);return e};
 export function bindQuest(g,camera,preferences){
  const hud=by("hud"),card=make(hud,"quest",'<span class="quest-pic"></span><b></b><span class="quest-steps" aria-hidden="true"></span><i class="quest-saved" hidden></i>');
- const flag=card.querySelector(".quest-saved");flag.innerHTML=boost("flag");flag.title=en?"Progress saved":"حُفظ التقدّم";
+ const flag=card.querySelector(".quest-saved");flag.innerHTML=boost("flag");flag.title=tr("حُفظ التقدّم");
  const pin=make(hud,"quest-pin",'<i class="quest-arrow"></i><span></span>');
  pin.setAttribute("aria-hidden","true");card.setAttribute("role","status");
  const at=new Vec(),look=new Vec();
@@ -33,7 +33,7 @@ export function bindQuest(g,camera,preferences){
    if(step)pin.querySelector("span").innerHTML=boost(icon);
   }
   // Counters inside the goal change without replaying the card.
-  const words=step?step.name:en?"Well done!":"أحسنت!",title=card.querySelector("b");
+  const words=step?step.name:tr("أحسنت!"),title=card.querySelector("b");
   if(title.textContent!==words)title.textContent=words;
   // A small flag drops onto the card when a milestone is kept.
   const kept=s.kept?s.kept.n+":"+s.kept.ok:"";

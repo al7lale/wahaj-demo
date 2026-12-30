@@ -183,9 +183,9 @@ test("Revival Stars look and read differently from Shop Gems and old balances st
  assert.match(b.textContent,/نجمة إنقاذ/);assert.doesNotMatch(b.textContent,/جوهرة/);
  assert.equal(b.querySelector("svg").dataset.money??b.querySelector("svg").getAttribute("data-money"),"star");
  g.mode="defeat";assert.ok(continueGame(g));assert.equal(ledger().gems,1);
- const [season,market]=await Promise.all([source("assets/season.js"),source("assets/market.js")]);
- assert.doesNotMatch(season,/:gem:|جوهرة/);assert.match(season,/Revival Stars/);assert.match(season,/نجوم الإنقاذ/);
- assert.match(market,/جواهر المتجر/);assert.match(market,/Shop Gems/);assert.doesNotMatch(market,/:star:/);
+ const [season,market,words]=await Promise.all([source("assets/season.js"),source("assets/market.js"),source("assets/words.js")]);
+ assert.doesNotMatch(season,/:gem:|جوهرة/);assert.match(words,/Revival Stars/);assert.match(season,/نجوم الإنقاذ/);
+ assert.match(market,/جواهر المتجر/);assert.match(words,/Shop Gems/);assert.doesNotMatch(market,/:star:/);
 });
 test("the store holds earned currencies only",async()=>{
  assert.deepEqual([...new Set(productCatalog.map(p=>p.currencyType))].sort(),["gems","soft"]);

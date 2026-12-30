@@ -3,11 +3,11 @@
 import {wares,ware} from "./wares.js";
 import {wareIcon} from "./ware-art.js";
 import {drink,brewLeft,solo,sipWait} from "./boons.js";
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 export function potionBelt(g){
   const belt=document.createElement("div"),slots=new Map();
   belt.id="potion-belt";belt.hidden=true;
-  belt.setAttribute("role","group");belt.setAttribute("aria-label",en?"Potions":"الجرعات");
+  belt.setAttribute("role","group");belt.setAttribute("aria-label",tr("الجرعات"));
   const sip=id=>{
     const reason=drink(g,id);
     if(reason&&reason!=="unavailable"){

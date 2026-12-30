@@ -1,6 +1,6 @@
 // The first minute inside a real fight: move, attack, dodge, ultimate. The player does each one, nothing stops
 // the fight, and one tap skips it all. Settings can start it again in the practice arena.
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 import {boost} from "./boost-art.js";
 import {sigil} from "./sigils.js";
 import {stick} from "./guide.js";
@@ -71,7 +71,7 @@ export function bindCoach(g,cheer=()=>{},keys=tuningDefaults){
  box.id="coach";box.hidden=true;box.dir=en?"ltr":"rtl";box.setAttribute("role","status");
  pic.setAttribute("aria-hidden","true");key.dir="ltr";dots.className="coach-dots";dots.setAttribute("aria-hidden","true");
  dots.append(...lessons.map(()=>document.createElement("i")));
- skip.type="button";skip.id="coach-skip";skip.textContent=say("تخطّي","Skip");
+ skip.type="button";skip.id="coach-skip";skip.textContent=tr("تخطّي");
  box.append(pic,word,key,dots,skip);document.getElementById("hud").append(box);
  // The same pictures the buttons carry.
  const art=id=>id==="move"?stick:sigil(g.pilot().job,id==="ult"?2:id);
@@ -91,7 +91,7 @@ export function bindCoach(g,cheer=()=>{},keys=tuningDefaults){
   }
   point(null);
   if(event!=="done"){box.hidden=true;return}
-  pic.innerHTML=boost("done");word.textContent=say("أحسنت!","Well done!");
+  pic.innerHTML=boost("done");word.textContent=tr("أحسنت!");
   [...dots.children].forEach(d=>d.classList.add("on"));cheer(true);
   hide=setTimeout(()=>{box.hidden=true},1800);
  });

@@ -1,7 +1,7 @@
 import {ne as Mesh,on as Ring,De as Basic,cs as Gem,ie as Color} from "./three-runtime.js";
 import {arm} from "./duels.js";
 import {chime} from "./loot.js";
-import {en} from "./locale.js";
+import {tr} from "./locale.js";
 
 const gold=new Color("#ffbf37"),halo=new Ring(.78,.034,5,36),shard=new Gem(.125,0);
 const light=new Basic({color:"#fff08a",toneMapped:false});
@@ -44,12 +44,12 @@ export function summon(g,make,sound,voice){
  b.pos.copy(g.spawnPoint(h,h.yaw+1.2,5.4,b.radius));g.clampPos(b.pos,b.radius);
  b.yaw=Math.atan2(h.pos.x-b.pos.x,h.pos.z-b.pos.z);
  g.scene.add(b.root);g.enemies.push(b);
- arm(g,b,1);b.name=en?"Bonus boss":"زعيم المكافأة";b.title=en?"Solar hunter":"صيّاد الكسوف";
+ arm(g,b,1);b.name=tr("زعيم المكافأة");b.title=tr("صيّاد الكسوف");
  b.hue.copy(gold);b.accent.copy(gold);crown(b);
  q.end=t.time+seconds;
  g.flash=.44;g.vfx.burst(b.pos,gold,18,5);g.vfx.ring(b.pos,gold,.1,4,.73);
  for(const [i,hz] of [220,330,554,880].entries())sound(.46,hz*.7,hz,"triangle",.16,.11*i);
- g.banner("✦",en?"Bonus boss appeared!":"ظهر زعيم المكافأة!",en?"28s · Earn a +3 skip card":"٢٨ ثانية · اربح بطاقة تخطي ٣ جولات",1.85,"boss");
+ g.banner("✦",tr("ظهر زعيم المكافأة!"),tr("٢٨ ثانية · اربح بطاقة تخطي ٣ جولات"),1.85,"boss");
 }
 export function resolve(g,b,sound,voice){
  const t=g.trial,q=t.encounter;
@@ -68,14 +68,14 @@ export function resolve(g,b,sound,voice){
      if(ok){
        q.won=true;chime(3,sound);
        g.vfx.popup(b.pos.clone().setY(2.3),"+3  ·  +"+(8+t.tier*4)+" :gem:");
-       g.banner("✦",en?"Skip card +3":"ربحت بطاقة تخطي +٣","+"+(8+t.tier*4)+" :gem:",2,"ticket");
+       g.banner("✦",tr("ربحت بطاقة تخطي +٣"),"+"+(8+t.tier*4)+" :gem:",2,"ticket");
      }else{
-       t.saved=false;g.banner("!",en?"Could not save":"تعذّر حفظ المكافأة","",2);
+       t.saved=false;g.banner("!",tr("تعذّر حفظ المكافأة"),"",2);
      }
    }
  }else{
    b.remove=true;
-   g.banner("◷",en?"Bonus escaped":"هرب زعيم المكافأة",en?"Continue the round":"أكمل الجولة",1.35);
+   g.banner("◷",tr("هرب زعيم المكافأة"),tr("أكمل الجولة"),1.35);
  }
  if(g.kills>=g.killGoal)g.beginBoss();
 }

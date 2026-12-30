@@ -6,12 +6,12 @@ import { setStage } from "./arena.js";
 import { Party, controls } from "./party.js";
 import { classes } from "./embers.js";
 import { ne as Mesh, De as Basic, _n as Ring, cs as Gem } from "./three-runtime.js";
+import {tr} from "./locale.js";
 
 const byId = id => document.getElementById(id);
 const cacheKey = "wahaj-dedicated";
 const validInvite = /^[A-HJ-NP-Z2-9]{8}$/;
 const isEnglish = () => document.documentElement.lang === "en";
-const t = (ar, en) => isEnglish() ? en : ar;
 function restore() {
   try { return JSON.parse(sessionStorage.getItem(cacheKey)); } catch { return null; }
 }
@@ -95,8 +95,8 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
   const invite=byId("coop-invite"),share=byId("coop-share"),note=byId("coop-note");
   const invited=new URLSearchParams(location.search).get("room")?.toUpperCase();
   if(validInvite.test(invited))byId("coop-key").value=invited;
-  share.textContent=t("مشاركة الدعوة","Share invite");
-  code.setAttribute("aria-label",t("نسخ رمز الغرفة","Copy room code"));
+  share.textContent=tr("مشاركة الدعوة");
+  code.setAttribute("aria-label",tr("نسخ رمز الغرفة"));
   let session;
   function actions(show) {
     byId("coop-actions").hidden = !show;
@@ -105,28 +105,27 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     byId("coop-resume").hidden = !restore()?.token;
   }
   byId("open-room").addEventListener("click", () => {
-    open.textContent = friends?t("أونلاين · غرفة برمز (٢–٤)","Online · private room (2–4)"):t("مغامرة الخادم · ١–٤", "Server adventure · 1–4");
+    open.textContent = friends?tr("أونلاين · غرفة برمز (٢–٤)"):tr("مغامرة الخادم · ١–٤");
   });
   let raidStart=0;
   game.openRaid=n=>{raidStart=n;showRoom()};
   open.onclick = () => {raidStart=0;showRoom()};
   function showRoom(){
     byId("room").close();
-    byId("coop-title").textContent = raidStart?t("⚔ القوة والتحدي · أونلاين","⚔ Power Rounds · Online"):open.textContent;
-    byId("coop-key").placeholder = t("رمز الغرفة", "Invite code");
+    byId("coop-title").textContent = raidStart?tr("⚔ القوة والتحدي · أونلاين"):open.textContent;
+    byId("coop-key").placeholder = tr("رمز الغرفة","invite-code");
     byId("coop-key").setAttribute("aria-label", byId("coop-key").placeholder);
-    byId("coop-create").textContent = t("إنشاء غرفة خاصة", "Create private room");
-    byId("coop-join").textContent = t("انضمام", "Join");
-    byId("coop-close").textContent = t("رجوع", "Back");
-    byId("coop-resume").textContent = t("استعادة الاتصال", "Reconnect");
-    status.textContent = t("التقدّم مشترك في هذه الجلسة · لا يتوقف القتال عند الإيقاف المؤقت",
-      "Shared session progress · Combat continues while paused");
-    if(raidStart)status.textContent=t("أنشئ غرفة وشارك الرمز. نبدأ من نقطة حفظ مشتركة ولكل لاعب عتاده وغنائمه.","Share the code. Start at a common checkpoint with individual gear and drops.");
+    byId("coop-create").textContent = tr("إنشاء غرفة خاصة");
+    byId("coop-join").textContent = tr("انضمام");
+    byId("coop-close").textContent = tr("رجوع");
+    byId("coop-resume").textContent = tr("استعادة الاتصال");
+    status.textContent = tr("التقدّم مشترك في هذه الجلسة · لا يتوقف القتال عند الإيقاف المؤقت");
+    if(raidStart)status.textContent=tr("أنشئ غرفة وشارك الرمز. نبدأ من نقطة حفظ مشتركة ولكل لاعب عتاده وغنائمه.");
     actions(true);
     if(validInvite.test(byId("coop-key").value)){
-      status.textContent=t("وصلتك دعوة · اضغط انضمام","Invitation ready · tap Join");
+      status.textContent=tr("وصلتك دعوة · اضغط انضمام");
       if(new URLSearchParams(location.search).get("power")==="1")
-        status.textContent=t("دعوة للقوة والتحدي · اضغط انضمام","Power Rounds invite · tap Join");
+        status.textContent=tr("دعوة للقوة والتحدي · اضغط انضمام");
     }
     panel.showModal();
   };
@@ -170,7 +169,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     else close();
     if (s.token) remember(null);
     open.click();
-    status.textContent = t("تعذّر الاتصال أو انتهت الغرفة", "Room unavailable or closed");
+    status.textContent = tr("تعذّر الاتصال أو انتهت الغرفة");
   }
   function updateHud(frame) {
     const { stage, players, connected } = frame;
@@ -211,30 +210,30 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       if (zone.open) return " ✓";
       return zone.goal ? (zone.goal.kind==="path"?" ◎":" ●")+zone.goal.count+"/2" : " ⚔"+zone.left;
     });
-    if(localZone && !goal && !localZone.open) rows.push(t("منطقتك","Your zone")+team.zoneLabels[team.slot]);
-    if (stage.zones.length) rows.unshift(t("التقاء", "Rally") + " · " + Math.ceil(stage.remaining));
+    if(localZone && !goal && !localZone.open) rows.push(tr("منطقتك")+team.zoneLabels[team.slot]);
+    if (stage.zones.length) rows.unshift(tr("التقاء") + " · " + Math.ceil(stage.remaining));
     if(goal){
       const inside=Math.hypot(goal.x-me.p[0],goal.z-me.p[1])<=goal.radius;
-      const hint=goal.kind==="path"?t("اعبر الحلقة","Cross ring"):
-        inside?t("هاجم هنا","Attack here"):t("بلورة الجزيرة","Island crystal");
+      const hint=goal.kind==="path"?tr("اعبر الحلقة"):
+        inside?tr("هاجم هنا"):tr("بلورة الجزيرة");
       rows.unshift((inside?"●":direction(goal.x,goal.z))+" "+hint+" · "+goal.count+"/2");
     }
-    if(localZone?.open)rows.unshift(t("الطريق مفتوح · ساعد فريقك","Open · assist allies"));
+    if(localZone?.open)rows.unshift(tr("الطريق مفتوح · ساعد فريقك"));
     if(stage.seal){
       const {x,z,radius,ticks,required}=stage.seal;
       const helping=stage.zones[1].slots.includes(game.party.slot);
       const inside=Math.hypot(x-me.p[0],z-me.p[1])<=radius;
-      const hint=helping ? (inside ? t("اثبت","Hold") :
-        direction(x,z)+" "+t("الختم البنفسجي","Violet seal")) : t("اصمد","Hold out");
+      const hint=helping ? (inside ? tr("اثبت") :
+        direction(x,z)+" "+tr("الختم البنفسجي")) : tr("اصمد");
       rows.unshift(hint+" · "+Math.floor(100*ticks/required)+"%");
     }
-    if (stage.shelter) rows.unshift(t("الأمان","Shelter")+" · "+Math.ceil(stage.shelter.warning));
-    if (stage.variant==="survival" && !stage.joined) rows.unshift(t("صمود","Survive")+" · "+Math.ceil(stage.remaining));
-    if(frame.survival>0)rows.unshift(t("اصمد","Survive")+" · "+Math.ceil(6-frame.survival));
+    if (stage.shelter) rows.unshift(tr("الأمان")+" · "+Math.ceil(stage.shelter.warning));
+    if (stage.variant==="survival" && !stage.joined) rows.unshift(tr("صمود")+" · "+Math.ceil(stage.remaining));
+    if(frame.survival>0)rows.unshift(tr("اصمد","survive")+" · "+Math.ceil(6-frame.survival));
     else if(players.some(p=>!p.alive&&!p.rescued))
-      rows.unshift(t("✚ اقترب لثانيتين","✚ Stay close 2s"));
+      rows.unshift(tr("✚ اقترب لثانيتين"));
     if(session?.raid?.notice)rows.unshift(session.raid.notice);
-    if(frame.preparing)rows.unshift(t("تجهيز الفريق…","Preparing party…"));
+    if(frame.preparing)rows.unshift(tr("تجهيز الفريق…"));
     hud.dataset.preparing=String(!!frame.preparing);
     const notices = rows.join("\n");
     if (hint.textContent !== notices) hint.textContent = notices;
@@ -251,16 +250,15 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       code.textContent = msg.code;
       const me = msg.roster[msg.slot];
       s.raidLobby=!!msg.power;
-      status.textContent = t("شارك الرمز قبل الجاهزية · تبدأ الجولة عند جاهزية الجميع",
-        "Share the code first. Starts when everyone is ready.");
+      status.textContent = tr("شارك الرمز قبل الجاهزية · تبدأ الجولة عند جاهزية الجميع");
       const alone=friends&&msg.roster.length<2;
-      if(alone)status.textContent=t("بانتظار صديق · اضغط الرمز لنسخه أو شارك الدعوة","Waiting for a friend · tap code to copy or share invite");
+      if(alone)status.textContent=tr("بانتظار صديق · اضغط الرمز لنسخه أو شارك الدعوة");
       if(msg.power){
-        byId("coop-title").textContent=t("⚔ القوة والتحدي · الجولة ","⚔ Power Rounds · Round ")+msg.start;
-        if(!alone)status.textContent=t("كل لاعب يحصل على غنائمه · الجاهزية تبدأ القتال","Personal loot · ready up to start");
+        byId("coop-title").textContent=tr("⚔ القوة والتحدي · الجولة ")+msg.start;
+        if(!alone)status.textContent=tr("كل لاعب يحصل على غنائمه · الجاهزية تبدأ القتال");
       }
       ready.disabled = me.ready||alone;
-      ready.textContent = me.ready ? t("بانتظار الفريق", "Waiting") : t("جاهز", "Ready");
+      ready.textContent = me.ready ? tr("بانتظار الفريق") : tr("جاهز");
       byId("coop-list").replaceChildren(...msg.roster.map(p=>{
         const row=document.createElement("span");
         row.textContent=(p.ready ? "✓ " : "◇ ")+p.nick+" · "+(isEnglish()?p.job:classes[p.job].name);
@@ -314,7 +312,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     ws.onclose = () => {
       if (session !== s || ws !== s.socket) return;
       if (!s.playing || ++s.attempt > 25) return fail(s);
-      hint.textContent = t("إعادة الاتصال…", "Reconnecting…");
+      hint.textContent = tr("إعادة الاتصال…");
       s.timer = setTimeout(() => connect(s), Math.min(2000, s.attempt * 450));
     };
   }
@@ -322,7 +320,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     if (session || game.party) return;
     unlock();
     actions(false);
-    status.textContent = t("جارٍ الاتصال…", "Connecting…");
+    status.textContent = tr("جارٍ الاتصال…");
     session = { ...info, attempt:0, seq:0, sent:-100, job:game.discipline, size:game.arenaSize, avatar:game.avatarIndex };
     connect(session);
   }
@@ -339,13 +337,13 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     e.preventDefault();
     const key = byId("coop-key").value.trim().toUpperCase();
     if (validInvite.test(key)) join({code:key});
-    else status.textContent = t("الرمز ثمانية أحرف وأرقام", "Enter the eight-character code");
+    else status.textContent = tr("الرمز ثمانية أحرف وأرقام");
   };
   ready.onclick = () => transmit(session, { type:"ready" });
   async function copy(value){
     try{
       await navigator.clipboard.writeText(value);
-      note.textContent=t("تم النسخ ✓","Copied ✓");
+      note.textContent=tr("تم النسخ ✓");
     }catch{
       note.textContent=value;note.style.userSelect="text";
     }
@@ -357,7 +355,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     url.hash="";
     url.searchParams.set("room",code.textContent);
     if(session?.raidLobby)url.searchParams.set("power","1");
-    const text=t("وهج · رمز الغرفة ","Wahj · Room ")+code.textContent;
+    const text=tr("وهج · رمز الغرفة ")+code.textContent;
     if(navigator.share){
       try{await navigator.share({title:"Wahj",text,url:url.href});return}
       catch(err){if(err.name==="AbortError")return}

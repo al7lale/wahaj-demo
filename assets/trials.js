@@ -1,5 +1,5 @@
 import {tierLabel,skipCount,roundGold} from "./gear.js";
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 import {returnRound} from "./party.js";
 const say=(ar,eng)=>en?eng:ar;
 export const cards={
@@ -74,11 +74,11 @@ export function finishWave(g){
  for(const a of g.telegraphs)if(a)a.done=true;
  for(const p of g.projectiles)p.life=0;
  for(const u of g.enemies){u.alive=false;u.dying=1.1;g.cancelThreats(u.uid)}
- if(t.power&&g.wave%10)g.banner("✦",say("الجولة ","Round ")+g.wave+" ✓",t.paid?"+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" :coin:":"",.95,"done");
- else if(t.power)g.banner("✦",say("أنهيت ","You cleared ")+tierLabel(t.tier,en)+"!","",1.05,"cup");
+ if(t.power&&g.wave%10)g.banner("✦",tr("الجولة ")+g.wave+" ✓",t.paid?"+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" :coin:":"",.95,"done");
+ else if(t.power)g.banner("✦",tr("أنهيت ")+tierLabel(t.tier,en)+"!","",1.05,"cup");
  if(t.id==="survival"){
   if(!g.account.survived(g.wave))g.feedback(g.active(),"تعذّر الحفظ",155);
-  g.banner("✦",say("نجوت!","Survived!"),String(g.wave),.84,"survive");
+  g.banner("✦",tr("نجوت!"),String(g.wave),.84,"survive");
  }else if(t.id==="rush"&&g.wave===4){
   t.grade=grade(t.time,t.damage);g.mode="victory";g.endDelay=.6;
   t.saved=g.account.rushWin(t.grade);
@@ -129,14 +129,14 @@ export function choose(g){
      return finishTier(g);
    }
    if(g.wave<3)return next(g);
-   t.grade=tierLabel(t.tier,en)+" · "+say("مفتاح","Key");
+   t.grade=tierLabel(t.tier,en)+" · "+tr("مفتاح");
    g.mode="victory";g.endDelay=.5;return;
  }
  if(t.id==="rush")return next(g);
  if(t.choices)return;
  t.choices=draw(t);g.reading=true;
  const fallback=t.choices[0];
- g.narrate?.(say("اختر هديتك!","Pick your gift!"),"",[["survive",g.wave+1,say("الموجة","Wave")]],
+ g.narrate?.(tr("اختر هديتك!","pick-your-gift"),"",[["survive",g.wave+1,tr("الموجة")]],
   t.choices.map(k=>{
     const [icon,number,ar,eng]=cards[k];
     return [say(ar,eng),()=>claim(g,k),{icon,number}];
@@ -144,31 +144,31 @@ export function choose(g){
 }
 export function bindTrials(g,launch){
  const btn=document.getElementById("trials");
- const title=say("تحديات اليوم","Daily trials");
+ const title=tr("تحديات اليوم");
  btn.onclick=()=>{
   const s=g.account.refresh();
   // Today's three tasks: picture, progress, short name. Each one pays gems and a blade colour.
   const task=(icon,key,goal,name)=>{const n=Math.min(goal,s.daily[key]||0);return [icon,n+"/"+goal,name,n>=goal?"done":""]};
   g.narrate(title,"",[
-    task("dodge","dodge",5,say("تفادٍ مثالي","Perfect dodge")),
-    task("breaker","break",3,say("كسر درع","Guard break")),
-    task("medal","rank",1,say("تقييم A","Rank A")),
-    ["gems","+10",say("لكل مهمة","Per task"),"prize"]],[
-    [say("اصمد أمام الموجات","Survive the waves"),()=>launch("survival"),{icon:"survive",number:s.survival?"★ "+s.survival:"",note:say("هدية بعد كل موجة","A gift after each wave")}],
-    [say("سباق الزعماء","Boss race"),()=>launch("rush"),{icon:"rush",number:"×4",note:s.badge||s.bestRank?say("أفضل تقييم ","Best rank ")+(s.badge?"S":s.bestRank):say("اهزمهم بسرعة","Beat them fast")}],
-    [say("لون سلاحك","Blade colour"),()=>tints(g,s),{icon:"brush",number:Object.keys(s.tints||{}).length+"/4"}],
-    [say("رجوع","Back"),()=>{},{icon:"back",small:true}]]);
+    task("dodge","dodge",5,tr("تفادٍ مثالي")),
+    task("breaker","break",3,tr("كسر درع")),
+    task("medal","rank",1,tr("تقييم A")),
+    ["gems","+10",tr("لكل مهمة"),"prize"]],[
+    [tr("اصمد أمام الموجات"),()=>launch("survival"),{icon:"survive",number:s.survival?"★ "+s.survival:"",note:tr("هدية بعد كل موجة")}],
+    [tr("سباق الزعماء"),()=>launch("rush"),{icon:"rush",number:"×4",note:s.badge||s.bestRank?tr("أفضل تقييم ")+(s.badge?"S":s.bestRank):tr("اهزمهم بسرعة")}],
+    [tr("لون سلاحك"),()=>tints(g,s),{icon:"brush",number:Object.keys(s.tints||{}).length+"/4"}],
+    [tr("رجوع"),()=>{},{icon:"back",small:true}]]);
  };
 }
 export const colors={dodge:"#7effd8",break:"#ff5884",rank:"#af8aff",champion:"#ffeb72"};
 function tints(g,s){
  const list=[["","لون الزي","Outfit"],["dodge","زمرد","Emerald"],["break","ياقوت","Ruby"],["rank","جمشت","Amethyst"],["champion","ذهبي","Gold"]];
  const how={dodge:["dodge","5"],break:["breaker","3"],rank:["medal","A"],champion:["medal","S"]};
- g.narrate(say("لون سلاحك","Blade colour"),"","",
+ g.narrate(tr("لون سلاحك"),"","",
  list.map(([k,ar,eng])=>{
    const open=!k||!!s.tints?.[k],on=(s.tint||"")===k;
    // A closed colour shows what earns it.
    return open?[say(ar,eng),()=>g.account.tint(k),{icon:"brush",tint:colors[k]||"#ffc56b",number:on?"✓":""}]
-     :[say(ar,eng),()=>{},{icon:how[k][0],number:how[k][1],note:say("🔒 حقق المهمة","🔒 Finish the task"),disabled:true}];
+     :[say(ar,eng),()=>{},{icon:how[k][0],number:how[k][1],note:tr("🔒 حقق المهمة"),disabled:true}];
  }));
 }

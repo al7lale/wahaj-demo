@@ -2,16 +2,16 @@
 // The rest of the game keeps the last hero (home, gear, training), only this window starts over.
 import {available} from "./progression.js";
 import {boost} from "./boost-art.js";
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 
-const say=(ar,eng)=>en?eng:ar,by=id=>document.getElementById(id);
+const by=id=>document.getElementById(id);
 const fill=(btn,icon,text)=>{btn.innerHTML=boost(icon);const word=document.createElement("span");word.textContent=text;btn.append(word)};
-export const firstHint=say("اختر بطلك أولاً","Pick your hero first");
+export const firstHint=tr("اختر بطلك أولاً");
 export function bindSoloPicker(game){
  const box=by("hero-picker"),go=by("hero-go"),back=by("hero-back"),hint=by("hero-hint");let picked=null;
  box.dir=en?"ltr":"rtl";
- by("hero-heading").textContent=say("اختر بطلك","Choose Your Hero");
- fill(go,"swords",say("ابدأ المعركة","Start Battle"));fill(back,"back",say("رجوع","Back"));
+ by("hero-heading").textContent=tr("اختر بطلك","choose-your-hero");
+ fill(go,"swords",tr("ابدأ المعركة"));fill(back,"back",tr("رجوع"));
  const draw=()=>{
   go.disabled=!picked;box.classList.toggle("waiting",!picked);
   // Emptied and filled again, so a screen reader says it every time.

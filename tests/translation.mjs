@@ -27,7 +27,7 @@ test("every fixed text handed to the translator, a banner, a popup or a notice h
  for(const file of modules.filter(f=>f!=="assets/locale.js"))for(const call of shipped[file].matchAll(/(?<![\w$])(tr|banner|popup|feedback|notify)\(/g)){
   // Only literals that stand alone as an argument: the others have their English beside them or are joined first.
   const from=call.index+call[0].length,part=shipped[file].slice(from,from+260).split(/;|\n\s*\n/)[0];
-  for(const m of part.matchAll(/(^|,)\s*"([^"]*[\u0600-\u06ff][^"]*)"\s*(?=[,)])/g))texts.add(m[2]);
+  for(const m of part.matchAll(/(^|,)\s*"([^"]*[\u0600-\u06ff][^"]*)"\s*(?=[,)])/g))if(call[1]!=="tr"||!m.index)texts.add(JSON.parse('"'+m[2]+'"'));
  }
  assert.ok(texts.size>60,"found "+texts.size);
  const left=await english('const {tr}=await import("./assets/locale.js");console.log(JSON.stringify(JSON.parse(process.argv[1]).filter(t=>/[\\u0600-\\u06ff]/.test(tr(t)))))',JSON.stringify([...texts]));
@@ -66,4 +66,23 @@ test("a count reads from the first number in Arabic too",()=>{
 test("English uses one name for each place",()=>{
  for(const [file,text] of Object.entries(shipped))assert.doesNotMatch(text,/"Wahj Market"|"Market"|Power [Cc]hallenge|skip ticket|Host peer room|Most kills/,file);
  assert.ok(arabic.test(shipped["manifest.webmanifest"]));
+});
+test("every plain text of the interface stands once, in one table",async()=>{
+ const {words}=await import("../assets/words.js"),used=[];
+ for(const [file,text] of Object.entries(shipped)){
+  if(file==="assets/words.js"||file==="assets/guest-save.js")continue; // the page loads guest-save.js before a language is known
+  // The English beside the Arabic in the code would be a second place to keep right.
+  assert.doesNotMatch(text,/\b(?:en|english) ?\? ?(?:"[^"\n]*"|'[^'\n]*'|`[^`$\n]*`) ?: ?["'`][^"'`$\n]*[\u0600-\u06ff]/,file);
+  assert.doesNotMatch(text,/\b(?:say|label|txt)\("[^"\n]*[\u0600-\u06ff][^"\n]*", ?"[^"\n]*"\)/,file);
+  for(const m of text.matchAll(/(?<![\w$.])tr\(("(?:[^"\\\n]|\\.)*")(?:, ?"([^"\n]*)")?\)/g))used.push([JSON.parse(m[1]),m[2],file]);
+ }
+ assert.ok(used.length>600,String(used.length));
+ const known=text=>!arabic.test(text)||Object.hasOwn(words,text);
+ for(const [text,form,file] of used)assert.ok(form?Object.hasOwn(words,text+"#"+form):known(text)||text.split(" · ").every(known),file+": "+text+" "+(form||""));
+ for(const [key,value] of Object.entries(words)){assert.ok(value||!key.trim(),key);assert.doesNotMatch(value,arabic,key);if(key.includes("#"))assert.ok(Object.hasOwn(words,key.slice(0,key.lastIndexOf("#"))),key)}
+ const text=await read("assets/words.js"),keys=[...text.slice(0,text.indexOf("\n};")).matchAll(/^("(?:[^"\\]|\\.)*"):/gm)].map(m=>m[1]);assert.equal(new Set(keys).size,keys.length,"no text twice");
+});
+test("a rapid wave has one English name, alone and online",async()=>{
+ for(const [file,text] of Object.entries(shipped))assert.doesNotMatch(text,/(?:fast|quick|swift) wave/i,file);
+ assert.deepEqual(await english('const {tr}=await import("./assets/locale.js");console.log(JSON.stringify(["موجة سريعة","زعيم رئيسي · موجة سريعة"].map(t=>tr(t))))'),["Rapid wave","Boss · Rapid wave"]);
 });

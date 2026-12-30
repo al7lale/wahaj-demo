@@ -1,4 +1,4 @@
-import { en } from "./locale.js";
+import {tr} from "./locale.js";
 
 // Store center positions as fractions of the playable viewport. Each orientation
 // and handedness has its own layout. Never move the stick or change button size here.
@@ -81,7 +81,7 @@ export function controlLayout(input,preferences) {
     draft={...layouts[slot()]};
     enabled=true;bar.hidden=false;
     document.body.classList.add("placing");
-    $("layout-note").textContent=en?"Drag the buttons":"اسحب الأزرار";
+    $("layout-note").textContent=tr("اسحب الأزرار");
     // Reuse the in-game controls at their actual scale, without starting a round.
     // The original modal remains underneath and gets its focus back on close.
     if(preview){
@@ -92,9 +92,9 @@ export function controlLayout(input,preferences) {
     redraw();
   }
   if(document.body.classList.contains("touch")){
-    $("welcome-heading").textContent=en?"Before battle":"قبل القتال";
-    $("welcome-tip").textContent=en?"Set your view and move your combat buttons.":"اضبط زاوية الكاميرا ورتّب أزرار القتال.";
-    $("welcome-adjust").textContent=en?"Camera preview":"معاينة الكاميرا";
+    $("welcome-heading").textContent=tr("قبل القتال");
+    $("welcome-tip").textContent=tr("اضبط زاوية الكاميرا ورتّب أزرار القتال.");
+    $("welcome-adjust").textContent=tr("معاينة الكاميرا");
   }
   $("layout-open").onclick=()=>begin(false);
   for(const id of ["welcome-layout","options-layout"]) $(id).onclick=()=>begin(true);
@@ -113,8 +113,8 @@ export function controlLayout(input,preferences) {
     if(e.type==="pointerup"&&valid()){
       const rect=drag.el.getBoundingClientRect();
       draft[drag.el.id]=[(rect.left+rect.width/2)/innerWidth,(rect.top+rect.height/2)/innerHeight];
-      $("layout-note").textContent=en?"Position set":"تحدد الموضع";
-    }else $("layout-note").textContent=en?"Keep buttons apart":"اترك مسافة بين الأزرار";
+      $("layout-note").textContent=tr("تحدد الموضع");
+    }else $("layout-note").textContent=tr("اترك مسافة بين الأزرار");
     drag=null;
     redraw();
   }

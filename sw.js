@@ -33,6 +33,7 @@ const PRECACHE = [
   "./assets/insignia.js",
   "./assets/realms.js",
   "./assets/locale.js",
+  "./assets/words.js",
   "./assets/control-layout.js",
   "./assets/horizon.js",
   "./assets/coop.js",

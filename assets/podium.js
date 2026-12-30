@@ -1,13 +1,12 @@
 import {alias} from "./season.js";
 import {button,node} from "./armory.js";
 import {classes} from "./embers.js";
-import {en,heroLabel} from "./locale.js";
+import {heroLabel,tr} from "./locale.js";
 import {boost} from "./boost-art.js";
 import {heroFace} from "./portraits.js";
 
-const say=(ar,eng)=>en?eng:ar;
 const storageKey="wahaj-friendly-podium-1";
-export const boardTitle=say("لوحة الصدارة","Leaderboard");
+export const boardTitle=tr("لوحة الصدارة");
 // A squad is a squad: runs with bots and runs with friends share the team lane.
 export const records=gear=>({solo:gear?.soloBest||0,team:Math.max(gear?.teamBest||0,gear?.onlineBest||0)});
 // Without a shared board the player's own heroes compete for the top places.
@@ -25,14 +24,14 @@ export function bindPodium(g){
  const tab=document.getElementById("highscores"),panel=document.getElementById("podium");
  const shared=document.querySelector('meta[name="wahaj-lan"]')?.content==="playtest";
  let rows=null,lane="solo",revision=0;
- const player=()=>alias(heroLabel(g.heroName||"",g.guest?.typed))||say("بطل","Hero");
+ const player=()=>alias(heroLabel(g.heroName||"",g.guest?.typed))||tr("بطل");
  const best=()=>records(g.account.state.gear);
  const head=node(panel,"header");
  const title=node(head,"strong","");title.id="podium-heading";
  title.innerHTML=boost("cup");node(title,"span",boardTitle);
- button(head,"×",()=>panel.close()).setAttribute("aria-label",say("إغلاق","Close"));
+ button(head,"×",()=>panel.close()).setAttribute("aria-label",tr("إغلاق"));
  const nav=node(panel,"div","","lanes"),buttons={};
- for(const [mode,icon,label] of [["solo","attack",say("فردي","Solo")],["team","ally",say("جماعي","Team")]]){
+ for(const [mode,icon,label] of [["solo","attack",tr("فردي")],["team","ally",tr("جماعي")]]){
    const btn=buttons[mode]=button(nav,"",()=>{lane=mode;paint()});
    btn.dataset.lane=mode;btn.innerHTML=boost(icon);node(btn,"span",label);node(btn,"b","").dir="ltr";
  }
@@ -47,7 +46,7 @@ export function bindPodium(g){
    const board=rows?rows[lane]||[]:heroBoard(g.account.state.gear,lane,player());
    if(!board.length){
      const empty=node(list,"div","","podium-empty");empty.innerHTML=boost("cup")+boost("lock");
-     button(empty,say("العب الآن","Play now"),()=>{panel.close();document.getElementById("power-mode").click()},false,"primary");
+     button(empty,tr("العب الآن"),()=>{panel.close();document.getElementById("power-mode").click()},false,"primary");
    }
    const mine=player();
    // Names and scores repeat between players. Only the server knows which row belongs to this browser.
@@ -59,7 +58,7 @@ export function bindPodium(g){
      const who=node(row,"span","","who");node(who,"bdi",name);
      if(!rows&&job)node(who,"small",mine);
      const score=node(row,"strong","");score.innerHTML=boost("flag");node(score,"b",String(wave)).dir="ltr";
-     score.setAttribute("aria-label",say("الجولة ","Round ")+wave);
+     score.setAttribute("aria-label",tr("الجولة ")+wave);
    });
  }
  // The shared test link still needs one private token per browser; the name is the hero's own.
@@ -84,7 +83,7 @@ export function bindPodium(g){
      if(rev!==revision)return;
      rows=data;status.textContent="";paint();
    }catch{
-     if(rev===revision){rows=null;paint();status.textContent=say("بلا اتصال · نتائجك أنت","Offline · your own scores")}
+     if(rev===revision){rows=null;paint();status.textContent=tr("بلا اتصال · نتائجك أنت")}
    }
  }
  tab.onclick=()=>{panel.showModal();update()};

@@ -84,7 +84,7 @@ test("the game cuts its voices on leaving, on a new fight and when the switch go
  const [game,lobby]=await Promise.all(["assets/game.js","assets/lobby.js"].map(source));
  assert.match(game,/a\.backToTitle\(\),\s*hushVoices\(\)/);// The old voices end before the new run begins, never after it: its boss may be speaking already.
  assert.match(game,/this\.endLessons\(\);[^;]*hushVoices\(\);\s*clearLoot\(this\);/);assert.match(game,/function warmVoices\(game\) \{\s*fight = game;/);
- assert.match(game,/allowed: \(\) => mayShout\(\) && fight\?\.mode === "playing"/);assert.match(lobby,/key === "voices" && !el\.checked\) game\.hushVoices/);
+ assert.match(game,/const inFight = \(\) => mayShout\(\) && fight\?\.mode === "playing";/);assert.match(game,/allowed: inFight,/);assert.match(lobby,/key === "voices" && !el\.checked\) game\.hushVoices/);
 });
 test("a saved run with a closed hero cannot be continued, and practice refuses that hero too",()=>{
  saved.clear();const g=run("warrior");g.wave=3;g.applyRound(3);g.saveCheckpoint();const key="wahaj-journey-v1",save=JSON.parse(saved.get(key));
@@ -114,14 +114,14 @@ test("the voices switch silences speech and keeps the bubbles",async()=>{
  const tick=game.slice(game.indexOf("  speak({"),game.indexOf("  cheerBoss("));
  assert.match(tick,/this\.onHype\(/);assert.doesNotMatch(tick,/preferences\.voices|spawnText/,"words do not ask the switch");
  assert.doesNotMatch(vitals,/preferences|voices/);assert.match(html,/id="voices"/);assert.match(html,/أصوات الشخصيات/);
- assert.match(await source("assets/locale.js")+lobby+html,/Character Voices/);
+ assert.match(await source("assets/words.js")+lobby+html,/Character Voices/);
 });
 test("nobody can try a hero that is still locked",async()=>{
- const files=["index.html","assets/lobby.js","assets/menu.js","assets/rooms.js","assets/picker.js","assets/locale.js","assets/game.js"];
+ const files=["index.html","assets/lobby.js","assets/menu.js","assets/rooms.js","assets/picker.js","assets/locale.js","assets/words.js","assets/game.js"];
  for(const f of files)assert.doesNotMatch(await source(f),/lock-practice|lock-try|Try (it|this|locked|the hero|before)|جرّب البطل|جرّبه/i,f);
  assert.match(await source("assets/picker.js"),/picked===game\.discipline&&available\(game,game\.discipline\)\)game\.startSolo/);
- const rooms=await source("assets/rooms.js");assert.match(rooms,/if \(locked\(job\)\) return game\.showLock\(job\)/);
- for(const word of ["للبوت فقط — غير قابل للتحكم حتى تفتحه","AI bot only — not controllable until unlocked","بطلك","YOUR HERO","حليف","ALLY"])assert.ok(rooms.includes(word),word);
+ const rooms=await source("assets/rooms.js"),texts=rooms+await source("assets/words.js");assert.match(rooms,/if \(locked\(job\)\) return game\.showLock\(job\)/);
+ for(const word of ["للبوت فقط — غير قابل للتحكم حتى تفتحه","AI bot only — not controllable until unlocked","بطلك","YOUR HERO","حليف","ALLY"])assert.ok(texts.includes(word),word);
 });
 test("home keeps two big ways to play, a slim bar and the version",async()=>{
  const html=await source("index.html"),home=html.slice(html.indexOf('<section class="home"'),html.indexOf("</section>",html.indexOf('<section class="home"')));

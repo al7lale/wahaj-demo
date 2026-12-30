@@ -64,7 +64,7 @@ test("old settings are kept without the retired one",()=>{
  for(const odd of [null,undefined,[1],"x",3])assert.deepEqual(cleanOptions(odd),{});
 });
 test("the blood option is gone from the page, the code and both languages",async()=>{
- const files=["index.html","assets/game.js","assets/lobby.js","assets/locale.js","assets/tuning.js"];
+ const files=["index.html","assets/game.js","assets/lobby.js","assets/locale.js","assets/words.js","assets/tuning.js"];
  for(const f of files)assert.doesNotMatch(await source(f),/splatter|droplets|رذاذ دم|[Ss]tylized blood/,f);
  const html=await source("index.html");for(const id of ["music","motion","spirit","voices","fps-toggle","quality"])assert.ok(html.includes('id="'+id+'"'),id);
 });

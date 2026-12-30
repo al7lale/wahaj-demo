@@ -1,5 +1,5 @@
 import {ie as Color} from "./three-runtime.js";
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 import {buildWorld} from "./trail-world.js";
 import {point,openTasks,closeTasks,startStep,stepDone,work,rain,drawTasks,restoreStep,mark} from "./tasks.js";
 
@@ -96,6 +96,6 @@ function arrive(g,s,h,duel=false){
  for(const ally of g.allies)ally.pos.copy(h.pos);
  if(g.wave===3&&!duel){
   g.challenge=s.original;
-  g.banner(text("الملجأ","Shelter"),text("احمِ البلورة","Guard the crystal"),text("١٤ ثانية","14 seconds"),2,"defense");
+  g.banner(tr("الملجأ"),tr("احمِ البلورة"),tr("١٤ ثانية"),2,"defense");
  }else g.beginBoss();
 }

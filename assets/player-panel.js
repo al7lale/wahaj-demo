@@ -1,10 +1,10 @@
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 import {latestError} from "./errlog.js";
 import {boost} from "./boost-art.js";
 import {accountAdapter,resetGuest,version} from "./guest-save.js";
 const label=(ar,eng)=>en?eng:ar;
 const get=id=>document.getElementById(id);
-const feedback=()=>label("الاقتراحات والشكاوى","Feedback & Report");
+const feedback=()=>tr("الاقتراحات والشكاوى");
 // The one address for suggestions and complaints. It is opened by the mail app or copied, never sent from here.
 export const mailbox="al7lale@gmail.com";
 export const mailLink=()=>"mailto:"+mailbox+"?subject="+encodeURIComponent("وهج Wahj v"+version);
@@ -20,37 +20,37 @@ async function copyText(text,field){
   }
 }
 function mode(g){
-  if(g.mode==="title")return label("القائمة","Menu");
-  if(g.training)return label("تجربة","Practice");
-  const type=g.trial?.power?label("القوة والتحدي","Power Rounds"):
-    g.trial?.id==="rush"?label("سباق الزعماء","Boss race"):g.trial?label("صمود","Survival"):
-    g.tower?label("البرج","Tower"):g.dawn||g.story?label("القصة","Story"):
-    label("مغامرة","Adventure");
-  return type+" · "+(g.party?label("جماعي","Co-op"):label("فردي","Solo"));
+  if(g.mode==="title")return tr("القائمة");
+  if(g.training)return tr("تجربة");
+  const type=g.trial?.power?tr("القوة والتحدي"):
+    g.trial?.id==="rush"?tr("سباق الزعماء"):g.trial?tr("صمود","survival"):
+    g.tower?tr("البرج"):g.dawn||g.story?tr("القصة"):
+    tr("مغامرة");
+  return type+" · "+(g.party?tr("جماعي","co-op"):tr("فردي"));
 }
 function panel(id,title,html){
   const box=document.createElement("dialog");
   box.id=id;box.className="player-sheet";
   box.setAttribute("aria-labelledby",id+"-heading");
-  box.innerHTML='<header><h2 id="'+id+'-heading">'+title+'</h2><button type="button" aria-label="'+label("إغلاق","Close")+'">×</button></header>'+html;
+  box.innerHTML='<header><h2 id="'+id+'-heading">'+title+'</h2><button type="button" aria-label="'+tr("إغلاق")+'">×</button></header>'+html;
   box.querySelector("header button").onclick=()=>box.close();
   document.body.append(box);return box;
 }
 export function setupPanels(game,classes,release){
   for(const badge of document.querySelectorAll(".build-badge"))badge.textContent="v"+version;
-  const saveTitle=label("الحساب والحفظ","Account & Save");
+  const saveTitle=tr("الحساب والحفظ");
   const report=panel("report",feedback(),`
     <div id="mail-row">
-      <a id="mail-us" class="primary">${boost("talk")}<span>${label("راسلنا","Email us")}</span></a>
-      <button type="button" id="copy-mail">${boost("done")}<span>${label("نسخ البريد","Copy Email")}</span></button>
+      <a id="mail-us" class="primary">${boost("talk")}<span>${tr("راسلنا")}</span></a>
+      <button type="button" id="copy-mail">${boost("done")}<span>${tr("نسخ البريد")}</span></button>
     </div>
-    <input id="mail-address" dir="ltr" readonly aria-label="${label("البريد","Email")}">
-    <details id="report-more"><summary>${label("كتابة تقرير عن مشكلة","Write a problem report")}</summary>
-    <label>${label("التصنيف","Category")}<select id="topic">${[["خلل","Bug"],["اقتراح","Suggestion"],["توازن","Balance"],["أخرى","Other"]].map(pair=>"<option>"+label(...pair)+"</option>").join("")}</select></label>
-    <label>${label("ملاحظتك","Your note")}<textarea dir="auto" id="note" rows="3" maxlength="1200" autocomplete="off" placeholder="${label("بدون بيانات شخصية","No personal details")}"></textarea></label>
+    <input id="mail-address" dir="ltr" readonly aria-label="${tr("البريد")}">
+    <details id="report-more"><summary>${tr("كتابة تقرير عن مشكلة")}</summary>
+    <label>${tr("التصنيف")}<select id="topic">${[["خلل","Bug"],["اقتراح","Suggestion"],["توازن","Balance"],["أخرى","Other"]].map(pair=>"<option>"+label(...pair)+"</option>").join("")}</select></label>
+    <label>${tr("ملاحظتك")}<textarea dir="auto" id="note" rows="3" maxlength="1200" autocomplete="off" placeholder="${tr("بدون بيانات شخصية")}"></textarea></label>
     <p id="diagnostics"></p>
-    <p id="feedback-destination">${label("بعد النسخ، الصق التقرير في رسالة إلى بريدنا أعلاه أو في صفحة وهج في قوقل بلاي (الملاحظات)","After copying, paste the report into an email to the address above, or on the Wahj page on Google Play (feedback)")}</p>
-    <button id="copy-report" class="primary" disabled>${label("نسخ التقرير للمشاركة","Copy report to share")}</button>
+    <p id="feedback-destination">${tr("بعد النسخ، الصق التقرير في رسالة إلى بريدنا أعلاه أو في صفحة وهج في قوقل بلاي (الملاحظات)")}</p>
+    <button id="copy-report" class="primary" disabled>${tr("نسخ التقرير للمشاركة")}</button>
     <output role="status"></output>
     <textarea readonly hidden id="manual-copy" aria-label="${feedback()}" rows="4"></textarea></details>
     <output id="mail-toast" role="status" hidden></output>`);
@@ -61,7 +61,7 @@ export function setupPanels(game,classes,release){
   const toast=get("mail-toast");let toastTimer;
   get("copy-mail").onclick=async()=>{
     const copied=await copyText(mailbox,get("mail-address"));
-    toast.textContent=copied?label("✓ تم نسخ البريد","✓ Email copied"):label("انسخ البريد المحدد","Copy the selected email");
+    toast.textContent=copied?tr("✓ تم نسخ البريد"):tr("انسخ البريد المحدد");
     toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,2600);
   };
   copy.onclick=async()=>{
@@ -69,7 +69,7 @@ export function setupPanels(game,classes,release){
     copy.disabled=true;
     const copied=await copyText(text,manual);
     manual.hidden=copied;
-    status.textContent=copied?label("تم النسخ ✓ الصق التقرير لمشاركته","Copied ✓ Paste to share"):label("انسخ النص المحدد يدوياً","Copy the selected text manually");
+    status.textContent=copied?tr("تم النسخ ✓ الصق التقرير لمشاركته"):tr("انسخ النص المحدد يدوياً");
     copy.disabled=!note.value.trim();
   };
   let resume=false;
@@ -83,14 +83,14 @@ export function setupPanels(game,classes,release){
       if(resume)game.paused=true;
       if(id==="feedback-menu"&&get("leftmeta").classList.contains("expanded"))get("hud-more").click();
       const rate=get("fps").dataset.rate;
-      const round=game.mode==="playing"?game.wave:label("لا يوجد","none");
-      get("diagnostics").textContent=[(en?"Wahj":"وهج")+" v"+version,mode(game),classes[game.discipline].name,label("الجولة ","Round ")+round,"FPS "+(rate||label("غير متاح","n/a")),navigator.userAgent,innerWidth+"x"+innerHeight+" @"+(window.devicePixelRatio||1)+"x",label("آخر خطأ: ","Last error: ")+(latestError()||label("لا يوجد","none"))].join(" · ");
+      const round=game.mode==="playing"?game.wave:tr("لا يوجد");
+      get("diagnostics").textContent=[tr("وهج")+" v"+version,mode(game),classes[game.discipline].name,tr("الجولة ")+round,"FPS "+(rate||tr("غير متاح")),navigator.userAgent,innerWidth+"x"+innerHeight+" @"+(window.devicePixelRatio||1)+"x",tr("آخر خطأ: ")+(latestError()||tr("لا يوجد"))].join(" · ");
       invalidate();toast.hidden=true;
       get("report-more").open=id!=="feedback-home";report.showModal();report.scrollTop=0;
     };
   }
   report.onclose=()=>{if(resume)game.paused=false;resume=false;release();manual.value=""};
-  const privacy=panel("privacy",label("الخصوصية للأهل","Privacy for parents"),'<ul>'+[
+  const privacy=panel("privacy",tr("الخصوصية للأهل"),'<ul>'+[
     ["تطبيق وهج لأجهزة Android يعمل على الجهاز دون إنترنت ودون حساب.","The Wahj Android app runs on the device, with no internet and no account."],
     ["لا يجمع التطبيق أي بيانات ولا يرسلها إلينا أو إلى غيرنا.","The app collects no data and sends none to us or anyone else."],
     ["لا إعلانات ولا تتبّع ولا إحصاءات استخدام.","No ads, no tracking and no usage analytics."],
@@ -98,22 +98,22 @@ export function setupPanels(game,classes,release){
     ["التقدّم والإعدادات واسم البطل وآخر الأخطاء التقنية تُحفظ على الجهاز فقط. يمكن اللعب بالاسم الافتراضي.","Progress, settings, the hero name and recent technical errors stay on this device. The default name works fine."],
     ["تقرير الملاحظات يُنسخ فقط عندما تضغط زر النسخ، وأنت تختار أين ترسله. زر المراسلة يفتح تطبيق البريد لديك.","A feedback report is copied only when you press the copy button, and you choose where to send it. The email button opens your own mail app."],
     ["لحذف التقدّم: الإعدادات ← الحساب والحفظ ← مسح بيانات الحفظ. ولحذف كل شيء: أزل اللعبة.","To erase progress: Settings → Account & Save → Reset Save Data. To erase everything, uninstall the game."]
-  ].map(row=>"<li>"+label(...row)+"</li>").join("")+'</ul><button type="button" class="primary" id="privacy-done">'+label("تم","Done")+"</button>");
-  get("privacy-settings").textContent=label("الخصوصية · للأهل","Privacy · For parents");
+  ].map(row=>"<li>"+label(...row)+"</li>").join("")+'</ul><button type="button" class="primary" id="privacy-done">'+tr("تم")+"</button>");
+  get("privacy-settings").textContent=tr("الخصوصية · للأهل");
   get("privacy-settings").onclick=()=>{privacy.showModal();privacy.scrollTop=0};
   get("privacy-done").onclick=()=>privacy.close();
-  const word=label("حذف","DELETE");
+  const word=tr("حذف");
   const guest=panel("account",saveTitle,`
     <p id="save-state"></p>
-    <button id="guest" class="primary">${label("المتابعة كضيف","Continue as Guest")}</button>
-    <p>${label("ربط Google أو معرّف اللاعب والحفظ السحابي غير متاح حالياً.","Google sign-in, Player ID linking and cloud sync are unavailable.")}</p>
-    <button disabled>${label("حذف الحساب · لا يوجد حساب مرتبط","Delete Account · No linked account")}</button>
-    <button id="reset-save" class="danger">${label("مسح بيانات الحفظ","Reset Save Data")}</button>
+    <button id="guest" class="primary">${tr("المتابعة كضيف")}</button>
+    <p>${tr("ربط Google أو معرّف اللاعب والحفظ السحابي غير متاح حالياً.")}</p>
+    <button disabled>${tr("حذف الحساب · لا يوجد حساب مرتبط")}</button>
+    <button id="reset-save" class="danger">${tr("مسح بيانات الحفظ")}</button>
     <section hidden>
-      <label>${label("سيُمسح التقدّم والعتاد والعملات والملف المحلي نهائياً. اكتب حذف للتأكيد.","All local progress, gear, currency and profile data will be erased. Type DELETE to confirm.")}
+      <label>${tr("سيُمسح التقدّم والعتاد والعملات والملف المحلي نهائياً. اكتب حذف للتأكيد.")}
       <input id="reset-word" autocomplete="off"></label>
-      <button class="danger" id="erase" disabled>${label("مسح نهائي","Erase permanently")}</button>
-      <button id="keep">${label("إلغاء","Cancel")}</button>
+      <button class="danger" id="erase" disabled>${tr("مسح نهائي")}</button>
+      <button id="keep">${tr("إلغاء")}</button>
     </section><output role="status"></output>`);
   const prompt=guest.querySelector("section"),field=get("reset-word"),erase=get("erase");
   const cancel=()=>{field.value="";erase.disabled=true;prompt.hidden=true;get("reset-save").hidden=false;guest.querySelector("output").textContent=""};
@@ -123,7 +123,7 @@ export function setupPanels(game,classes,release){
     if(game.mode!=="title")return;
     let ok=false;
     try{accountAdapter(localStorage).snapshot();ok=!game.account.blocked}catch{}
-    get("save-state").textContent=ok?label("ضيف · الحفظ على هذا الجهاز فقط","Guest · Saved on this device only"):label("تعذّر الوصول للحفظ المحلي","Local save unavailable");
+    get("save-state").textContent=ok?tr("ضيف · الحفظ على هذا الجهاز فقط"):tr("تعذّر الوصول للحفظ المحلي");
     cancel();guest.showModal();guest.scrollTop=0;
   };
   get("reset-save").onclick=()=>{prompt.hidden=false;get("reset-save").hidden=true;field.focus()};
@@ -132,6 +132,6 @@ export function setupPanels(game,classes,release){
   erase.onclick=()=>{
     if(game.mode!=="title"||prompt.hidden||field.value.trim()!==word)return;
     try{resetGuest(localStorage);location.reload()}
-    catch{guest.querySelector("output").textContent=label("تعذّر المسح","Reset failed")}
+    catch{guest.querySelector("output").textContent=tr("تعذّر المسح")}
   };
 }

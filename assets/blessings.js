@@ -1,5 +1,5 @@
 // Between two rounds of a solo adventure the light offers three gifts. One tap takes one for the rest of the run.
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 import {boost,dressCard,chip} from "./boost-art.js";
 const say=(ar,eng)=>en?eng:ar;
 // Picture, number and name of every blessing.
@@ -53,7 +53,7 @@ export function blessingChips(g){
 export function bindBlessings(g,{ask=true,release=()=>{},chosen=()=>{}}={}){
  const box=document.createElement("dialog"),title=document.createElement("h2"),row=document.createElement("div");
  box.id="blessing";box.dir=en?"ltr":"rtl";title.id="blessing-title";box.setAttribute("aria-labelledby",title.id);
- title.innerHTML=boost("gift");title.append(say("اختر هديتك!","Pick a gift!"));row.id="blessing-cards";
+ title.innerHTML=boost("gift");title.append(tr("اختر هديتك!"));row.id="blessing-cards";
  box.append(title,row);document.body.append(box);
  let list=[],ready=0;
  function settle(id){
