@@ -53,6 +53,7 @@ body.calm #title::after{animation:none}
  #title .bar-button{width:70px;height:58px;font-size:10.5px;border-radius:13px;padding-top:2px}
  .bar-button i{width:28px;height:28px}
 }
+@media(orientation:landscape) and (max-height:380px){#title .play-options #continue{min-height:46px;padding-block:2px}#continue .hero-face{width:38px;height:38px}#continue b{font-size:16px}#continue .resume-words small:not(.resume-round){display:none}}
 @media(orientation:landscape) and (max-width:660px){#title .bar-button{width:62px}.home-bar{gap:5px}}
 @media(orientation:landscape) and (max-height:350px){.home h1{font-size:28px}.home .epithet{font-size:16px}.play-options{gap:5px;bottom:calc(var(--foot) + 63px)}#title .play-options button{min-height:46px}#title .bar-button{height:54px}}
 @media(orientation:portrait){
@@ -283,6 +284,7 @@ body.calm #pick-slots .here{animation:none}
  #bot-picker[data-step=lead] #pick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  #bot-picker>header{flex-wrap:wrap;gap:3px 9px}#bot-picker>footer{flex-wrap:wrap}#bot-picker #pick-go{flex:1 0 100%;order:-1}
  #bot-picker footer button{font-size:clamp(12px,3.3vw,19px);padding-inline:3px;gap:4px}#bot-picker footer .boost{width:22px}
+ #bot-picker footer button:not(#pick-go){flex-direction:column;gap:0;min-height:56px;padding-block:3px}#bot-picker footer button:not(#pick-go) .boost{height:22px}
  .bot-lock{font-size:clamp(9px,2.45vw,14px);padding:1px 3px}
 }
 
@@ -337,3 +339,64 @@ body.calm #pick-slots .here{animation:none}
 #fit-hero .hero-face{flex:none;width:36px;height:36px;margin:0;border:0;border-radius:9px}
 #fit-hero .boost{width:20px;height:20px}
 #bazaar.tuning #fit-hero{display:none}
+
+/* ---- Fingers: nothing a player taps is smaller than 44 pixels ---- */
+#hero-picker #second-name{min-height:44px}
+#market #market-close,#armory #kit-close,#chests #chest-close,#podium header button{min-width:46px;min-height:46px}
+#market :is(#closet,#claim-gems,.price,.act-buy),#market #fashion-tabs button,#market #shelves button{min-height:44px;min-width:44px}
+#gifts :is(#claim,#suits button,.accept){min-height:48px}
+#armory :is(#kit-hero,#kit-filters button,.primary),#chests :is(#chest-equip,#chest-tabs button,button){min-height:44px}
+#armory button:not(.equipment,#kit-actions *){min-width:44px}#armory #kit-tabs button{min-height:44px}
+#options :is(button,select),#options .setting,#options #hero-name{min-height:48px}
+#options .setting input[type=checkbox],#tuning input[type=checkbox],#view-fields input[type=checkbox]{width:28px;height:28px}
+#tuning select{min-height:44px;font-size:16px}
+#tuning summary{min-height:48px;line-height:48px}
+#tuning button{display:block;width:100%;min-height:48px;margin:10px 0 4px;padding:6px 14px;border-radius:12px;border:1px solid #7f93c4;background:#24365f;color:#fff;font:800 15px/1.3 Cairo,system-ui,sans-serif}
+#camera-settings :is(button,select){min-height:46px;min-width:46px}
+#view-fields input[type=range]{height:44px}
+#topbar #leftmeta :is(#mute,#helpmini,#compare-light){min-width:44px;width:44px;min-height:44px}
+#practice :is(select,button){min-width:44px;min-height:44px}
+@media(orientation:landscape) and (max-height:470px){#home-board #guest-edit{width:44px;height:44px;padding:10px}#home-board header{min-height:44px}#home-board #guest-edit::before{inset:0}}
+
+/* ---- My scores: the way out stays on the screen, and a phone on its side shows two columns ---- */
+#league[open]{box-sizing:border-box;max-height:94dvh;padding-bottom:0}
+#league>.accept{position:sticky;bottom:0;z-index:2;display:block;width:100%;min-height:52px;margin:8px 0 0;box-shadow:0 0 0 12px #101a2c}
+/* Everything a player can press comes before the small print. */
+#league[open]{display:flex;flex-direction:column}#league>*{flex:none}
+#league>p:has(~.rank-line #publish-score):not(:has(#pin),#season-label,#rank-status),#league>.rank-line:has(#publish-score)+p{order:1}#league>.accept{order:2}#league::after{order:3}
+#league #rank-list{max-height:17dvh}
+#league::after{content:"";display:block;height:12px}
+#league button:not(.accept),#league :is(input,select){min-height:46px}
+@media(orientation:landscape) and (max-height:500px){
+ #league[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;align-content:start;gap:6px 16px;width:min(96vw,800px);padding:8px 16px 0}
+ #league>*{grid-column:1/-1;margin:0}
+ #league h2{grid-column:1;font-size:21px;line-height:1.35}#league #season-label{grid-column:2;align-self:center}
+ #league p{line-height:1.4;font-size:13px}
+ #league .rank-line{margin:0}#league button:not(.accept),#league :is(input,select){min-height:44px}
+ #league #rank-me{padding:4px 8px;line-height:1.4}
+ #league>.accept{margin-top:2px;min-height:48px}
+ /* With the public list: the player at one side, the list and its small print beside them. */
+ #league:has(#rank-scope:not([hidden])){row-gap:4px}
+ #league:has(#rank-scope:not([hidden]))>:is(.rank-line,p:has(#pin),#rank-me){grid-column:1}
+ #league:has(#rank-scope:not([hidden]))>#rank-status{grid-column:2;grid-row:2}
+ #league:has(#rank-scope:not([hidden]))>#rank-list{grid-column:2;grid-row:3/span 3;max-height:none;height:0;min-height:100%}
+ #league:has(#rank-scope:not([hidden]))>.rank-line:has(#friend)+p{grid-column:2;grid-row:6/span 2;font-size:12px}
+}
+
+/* ---- Pause on a phone that lies on its side: the big buttons at one side, everything else beside them ---- */
+@media(orientation:landscape) and (max-height:500px){
+ :is(body,.coop) #pause .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;grid-auto-rows:max-content;align-content:start;align-items:center;gap:6px 14px;width:min(96vw,800px);max-height:96dvh;padding:8px 14px}
+ :is(body,.coop) #pause .card>*{grid-column:2;grid-row:auto;margin:0;min-width:0;width:auto}
+ :is(body,.coop) #pause .card>h3{display:block;grid-column:1;grid-row:1;font-size:20px;line-height:1.3}
+ :is(body,.coop) #pause .card>#run-info{grid-column:2;grid-row:1}
+ :is(body,.coop) #pause .card>#pause-blessings{grid-column:1/-1}
+ :is(body,.coop) #pause .card>.pause-main{grid-column:1;grid-row:2/span 4;align-self:start}
+ :is(body,.coop) #pause .card:has(>#pause-blessings:not(:empty))>.pause-main{grid-row:3/span 4}
+ :is(body,.coop) #pause .card>#pause-board:not(:empty){grid-column:1}
+ #pause .card>button{min-height:46px}
+ #pause .zoom-panel{padding:4px 10px;gap:2px}
+ :is(body,.coop) #pause.adjusting .card{display:block;width:min(94vw,420px)}
+}
+@media(orientation:portrait) and (max-width:520px){#topbar #leftmeta #heroplate #heroName{font-size:12.5px}#topbar #leftmeta #hp-text{font-size:11px}#topbar #leftmeta #heroplate{column-gap:5px}}
+/* Six bag tabs of a finger's width in one row, also on a narrow phone. */
+@media(orientation:landscape) and (max-width:760px){#armory #kit-body{grid-template-columns:minmax(0,1fr) 296px minmax(0,1fr)}}

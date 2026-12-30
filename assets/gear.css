@@ -152,7 +152,7 @@
 @media(max-height:470px){
  #armory[open]{gap:5px;padding:7px}
  #kit-items{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
- #kit-tabs button{min-height:36px}
+ #kit-tabs button{min-height:44px}
  .set-list{gap:3px}
  /* Little room: the picture and number stay, the word is left to screen readers. */
  #kit-info .diff small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

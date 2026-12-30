@@ -43,7 +43,8 @@
 #fit{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
 #fit h3{margin:0;text-align:center;font-size:16px;line-height:1.45;color:#ffe9bd;text-wrap:balance}
 #fit-stage{position:relative;flex:1 1 0;min-height:96px;border-radius:14px;overflow:hidden;background:radial-gradient(#3a4866,#0a1120);border:1px solid var(--brass-line);box-shadow:inset 0 0 26px #000a}
-#fitting{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* The whole square picture is always shown, whatever shape the stage has: a crest or a helmet is never cut. */
+#fitting{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #market #turn-fit{position:absolute;bottom:6px;inset-inline-end:6px;width:42px;height:42px;min-height:0;padding:8px;border-radius:50%;background:#0b1328d9;border-color:var(--brass-line)}
 #fit-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0;flex:none}
 #fit-stats div{display:grid;grid-template-columns:17px minmax(0,1fr);align-items:center;column-gap:5px;padding:3px 7px;border-radius:9px;background:#070c1cb8;border:1px solid #33415f;color:#b8c6de}
@@ -169,7 +170,6 @@
   #fit h3{grid-column:1/-1}
   #fit-stats{align-content:center}
   #fit:has(#fit-stats[hidden]){grid-template-columns:minmax(0,1fr)}
-  #fit:has(#fit-stats[hidden]) #fitting{object-fit:contain}
 }
 @media(max-width:560px){
   #market header{flex-wrap:wrap;gap:6px}
@@ -209,11 +209,12 @@
 #bazaar.tuning #stall,#bazaar.tuning #fit-stats{display:none}
 #bazaar.tuning #fit{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:6px 12px;height:auto}
 #bazaar.tuning #fit h3{grid-column:1/-1}
-#bazaar.tuning #fitting{object-fit:contain}
 /* A square picture in any stage shape, its edges melting into the stage. */
-@supports (width:1cqw) and (mask-composite:intersect){
-  #bazaar.tuning #fit-stage{container-type:size}
-  #bazaar.tuning #fitting{inset:0;margin:auto;width:min(100cqw,100cqh);height:min(100cqw,100cqh);mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 9%,#000 91%,#0000);mask-composite:intersect}
+@supports (width:1cqw){
+  #fit-stage{container:fit-stage/size}
+  #fitting{inset:0;margin:auto;width:min(100cqw,100cqh);height:min(100cqw,100cqh)}
+  @container fit-stage (aspect-ratio>1.02){#fitting{-webkit-mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}}
+  @container fit-stage (aspect-ratio<.98){#fitting{-webkit-mask:linear-gradient(#0000,#000 5%,#000 91%,#0000);mask:linear-gradient(#0000,#000 5%,#000 91%,#0000)}}
 }
 .fit-row{display:grid;grid-template-columns:minmax(0,1fr) 56px 66px 56px;align-items:center;gap:8px;padding:3px 4px 3px 12px;border-radius:14px;background:#0b1224b8;border:1px solid #33415f}
 [dir=rtl] .fit-row{padding:3px 12px 3px 4px}

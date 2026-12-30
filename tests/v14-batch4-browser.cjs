@@ -44,7 +44,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  // A new player: pictures, then four lessons inside the real fight.
  const lessons=(w,h,lang)=>async()=>{
   const p=await open(w,h,lang,{person:true,query:"seed=5"}),ar=lang==="ar",tag="learn-"+w+"-"+lang;
-  await p.waitForSelector("#quick-guide[open]");for(let i=0;i<3;i++)await p.tap("#guide-next");
+  await p.waitForSelector("#quick-guide[open]");for(let i=0;i<3;i++)await p.tap("#guide-next");await home.hero(p);
   await p.waitForSelector("body.playing #coach:visible");assert.equal(await p.textContent("#coach b"),ar?"حرّك العصا":"Move");await p.waitForTimeout(600);assert.equal(await fits(p,"#coach"),"ok",tag);await shot(p,tag+"-move");
   // The card never lies over a control the lesson needs.
   assert.deepEqual(await p.evaluate(()=>{const c=document.getElementById("coach").getBoundingClientRect();return ["btn-light","btn-dodge","btn-pause","ult-slots","stick"].filter(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.left<c.right&&r.right>c.left&&r.top<c.bottom&&r.bottom>c.top})}),[]);
@@ -58,7 +58,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   assert.equal(await p.locator("#quick-guide[open]").count(),0,"never twice");assert.equal(await p.locator("#coach:visible").count(),0);await p.context().close();
  };
  const skipping=async()=>{
-  const p=await open(844,390,"en",{person:true,query:"seed=5"});await p.waitForSelector("#quick-guide[open]");for(let i=0;i<3;i++)await p.tap("#guide-next");
+  const p=await open(844,390,"en",{person:true,query:"seed=5"});await p.waitForSelector("#quick-guide[open]");for(let i=0;i<3;i++)await p.tap("#guide-next");await home.hero(p);
   await p.waitForSelector("#coach:visible");await p.tap("#coach-skip");assert.ok(!await p.isVisible("#coach"));assert.equal(await p.evaluate(()=>inspectRun().coaching),false);
   await p.tap("#btn-pause");await p.tap("#retitle");await home.tap(p,"#start");await p.waitForSelector("body.playing");await p.waitForTimeout(300);assert.ok(!await p.isVisible("#coach"));
   // Settings can bring the lessons back, in the practice arena.

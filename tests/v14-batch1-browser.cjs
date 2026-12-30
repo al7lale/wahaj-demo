@@ -21,7 +21,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const apart=(a,b)=>a.x+a.width<=b.x+1||b.x+b.width<=a.x+1||a.y+a.height<=b.y+1||b.y+b.height<=a.y+1;
  // The hero is kept alive and the boss is found again after a restart.
  const calm=p=>p.evaluate(()=>{window.foe=()=>inspectRun().enemies.find(e=>e.enemyKind==="boss"&&e.team!=="ally");setInterval(()=>{const h=inspectRun().pilot();if(h.alive&&!window.fragile)h.hp=h.maxHp},30)});
- const tower=async p=>{await p.evaluate(()=>document.getElementById("tower").click());await p.waitForFunction(()=>window.inspectRun&&inspectRun().tower&&inspectRun().mode==="playing"&&inspectRun().phase==="boss");await calm(p)};
+ const tower=async p=>{await p.evaluate(()=>document.getElementById("tower").click());await home.hero(p,"click");await p.waitForFunction(()=>window.inspectRun&&inspectRun().tower&&inspectRun().mode==="playing"&&inspectRun().phase==="boss");await calm(p)};
  const view=async(p,mode)=>{await p.evaluate(m=>{const s=document.getElementById("view-mode");s.value=m;s.dispatchEvent(new Event("change"))},mode);await p.waitForFunction(m=>window.__view?.mode===m,mode)};
 
  const sultan=(w,h,lang)=>async()=>{

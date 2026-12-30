@@ -189,6 +189,7 @@ html[lang=en] #ultpick .card{direction:ltr}
   body.playing #topbar #boss,body.playing:not(.dedicated) #topbar #boss{width:40vw;max-width:400px}
   #banner{top:96px}
 }
+@media(orientation:landscape) and (min-width:800px) and (max-height:540px){#topbar #leftmeta #heroplate{width:236px}}
 @media(orientation:landscape) and (max-width:700px){
   #topbar #leftmeta #heroplate{width:198px}#hp-text{font-size:11px}#heroplate #heroName{font-size:12.5px}
   .boss-crest{width:30px;height:30px;inset-inline-start:5px}
@@ -197,7 +198,8 @@ html[lang=en] #ultpick .card{direction:ltr}
 @media(orientation:portrait){#topbar #boss{max-width:none}#topbar #leftmeta{max-width:100%}}
 @media(orientation:portrait) and (max-width:380px){#topbar #leftmeta #heroplate{width:164px}}
 @media(min-width:760px) and (min-height:700px){
-  #topbar #leftmeta #heroplate{width:232px;height:56px;grid-template-columns:48px minmax(0,1fr) auto auto}
+  #topbar #leftmeta{min-width:452px}
+  #topbar #leftmeta #heroplate{width:290px;height:56px;grid-template-columns:48px minmax(0,1fr) auto auto}
   #hero-face{width:48px;height:48px}#heroplate #heroName{font-size:16px}#hp-text{font-size:14px}
   #topbar :is(#wave,#quota,#combo,#rage,#legend){height:34px;font-size:15px}
   #topbar #boss .nm{font-size:18px}#topbar .bossbar{height:17px}
