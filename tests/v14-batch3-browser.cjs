@@ -13,7 +13,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.addInitScript(()=>{
    Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.copied=text}}});
    // Every recording that starts, by its place in memory.
-   window.spoken=0;const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&window.clips?.has(this.buffer))window.spoken++;return start.apply(this,a)};
+   window.spoken=0;window.lines=[];const {start,stop}=AudioBufferSourceNode.prototype;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&window.clips?.has(this.buffer)){window.spoken++;const at=Math.max(a[0]||0,this.context.currentTime);window.lines.push(this.line={at,end:at+this.buffer.duration/this.playbackRate.value})}return start.apply(this,a)};
+   // A line that makes way fades for a twentieth of a second.
+   AudioBufferSourceNode.prototype.stop=function(...a){if(this.line)this.line.end=Math.min(this.line.end,(a[0]||this.context.currentTime)-.05);return stop.apply(this,a)};
    window.clips=new Set();const decode=BaseAudioContext.prototype.decodeAudioData;BaseAudioContext.prototype.decodeAudioData=async function(...a){const b=await decode.apply(this,a);window.clips.add(b);return b};
   });
   await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=await s.text(),out=t.replace("window.__WAHAJ = {","window.inspectRun=()=>s;window.__WAHAJ = {");assert.notEqual(out,t);await r.fulfill({response:s,body:out})});
@@ -123,7 +125,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    // In a fight they take turns. All three at once is the hardest case for the layout.
    window.say=()=>g.party.players.slice(1).forEach((x,i)=>g.speak({unit:x.hero,text:[["كفو عليك!","CHAMPION!"],["أشعلها!","LET'S GO!"],["زعيم!","AWESOME!"]][i],mood:i?"call":"cheer",take:0}))});
   await p.waitForTimeout(500);const seen=()=>p.waitForFunction(()=>document.querySelectorAll(".team-say:not([hidden])").length===3);
-  const before=await p.evaluate(()=>window.spoken);await p.evaluate(()=>say());await seen();
+  // Three ask in one moment: all the words are shown, and the voices take turns or are left out.
+  const before=await p.evaluate(()=>(window.lines=[],window.spoken));await p.evaluate(()=>say());await seen();
   const r=await p.evaluate(()=>{
    for(const e of document.querySelectorAll(".team-say"))for(const a of e.getAnimations()){a.pause();a.currentTime=700}
    const box=e=>{const {left,top,right,bottom}=e.getBoundingClientRect();return {id:e.id||e.className,left,top,right,bottom}},hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
@@ -136,7 +139,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
     beside:rows.every(([a,s])=>{const gap=flip?a.left-s.right:s.left-a.right;return Math.abs((a.top+a.bottom)-(s.top+s.bottom))<3&&gap>0&&gap<20}),touch:getComputedStyle(document.querySelector(".team-say")).pointerEvents!=="none"&&!document.querySelector(".team-say").closest("#coop-hud")};
   });
   assert.deepEqual([r.hits,r.out,r.beside,r.side,r.covered],[[],0,true,true,[]],tag+" "+JSON.stringify(r));assert.equal(await p.locator(".dmg.hype").count(),0);await shot(p,"bubbles-"+tag);
-  await p.waitForFunction(n=>window.spoken>=n+3,before);await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
+  await p.waitForFunction(n=>window.spoken>n,before);await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
   // Teammate ultimates stay on. Every meeting of a callout and an ultimate notice, in both orders and for every row.
   await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
   for(const order of ["chip first","words first"])for(const slot of [1,2,3]){
@@ -173,7 +176,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const quiet=await p.evaluate(()=>window.spoken);await p.evaluate(()=>say());await seen();await p.waitForTimeout(500);
   assert.equal(await p.evaluate(()=>window.spoken),quiet,"no speech");
   await p.evaluate(()=>{const e=document.getElementById("voices");e.checked=true;e.dispatchEvent(new Event("change",{bubbles:true}))});await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
-  await p.evaluate(()=>say());await p.waitForFunction(n=>window.spoken>=n+3,quiet);await p.context().close();
+  await p.evaluate(()=>say());await p.waitForFunction(n=>window.spoken>n,quiet);assert.deepEqual(await p.evaluate(()=>window.lines.sort((a,b)=>a.at-b.at).filter((x,i,all)=>i&&x.at<all[i-1].end-.01)),[],"one voice at a time");await p.context().close();
  };
  const [part,parts]=(process.argv[2]||"1/1").split("/").map(Number);
  try{
