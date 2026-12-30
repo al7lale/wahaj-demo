@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {run,tick,idle,saved} from "./harness.mjs";
 import {telegraph,readWarning,dangerLevel,sweepWarnings,ringBand,ringFront,ringReach} from "../assets/danger.js";
-import {arenaSpread,buildArena} from "../assets/arena.js";
+import {arenaSpread,buildArena,reachSpread,shapes} from "../assets/arena.js";
 import {Party} from "../assets/party.js";
 import {Qx,partyAPI} from "../assets/game.js";
 import {bladeReach} from "../assets/impact.js";
@@ -78,15 +78,30 @@ test("Story guardians and every playable hero survive a changed boss",()=>{
   for(let i=0;i<3;i++){const h=g.pilot();h.cd=0;g.ultCharge[0]=100;g.tryUlt(0);fight(g,150,job,i+20);g.pilot().cd=0;g.startSkill()}
  }
 });
-test("the arena is about 23% larger and everyone starts inside it",()=>{
- assert.ok(arenaSpread**2>1.2&&arenaSpread**2<=1.25);
+test("the floor is 35-45% wider than it was, attacks reach as far as before, and everyone starts inside it at a fair distance",()=>{
+ assert.equal(reachSpread,1.11);assert.ok(arenaSpread/reachSpread>=1.35&&arenaSpread/reachSpread<=1.45);
  for(const wave of [1,2,3,4,5,6,7,8]){
-  const g=run();g.wave=wave;g.applyRound(wave);const layout=g.arenaRadius()/arenaSpread;
-  assert.ok(Math.abs(g.arenaMul()/arenaSpread*12.35-layout)<1e-6,"wave "+wave);
+  const g=run();g.wave=wave;g.applyRound(wave);const layout=g.arenaRadius()/arenaSpread*reachSpread;
+  assert.ok(Math.abs(g.reachMul()*12.35-layout)<1e-6,"wave "+wave);
   g.fillMobs();g.beginBoss();tick(g,2);
   for(const u of [g.pilot(),...g.enemies])assert.ok(g.layout.contains(u.pos,g.layout.shape==="circle"?u.radius:Math.min(u.radius,1.4)-1e-6),"wave "+wave+" "+u.enemyKind);
   let far=0;for(let a=0;a<6.28;a+=.05){const p=g.pilot().pos.clone().set(99*Math.cos(a),0,99*Math.sin(a));g.clampPos(p,.46);const d=Math.hypot(p.x,p.z);assert.ok(d<=g.arenaRadius()+.01,"wave "+wave);far=Math.max(far,d)}
   assert.ok(far>layout,"the new ground can be walked on, wave "+wave+": "+far+" of "+layout);
+ }
+});
+test("on every floor and size enemies and guardians arrive on the ground, near enough to be seen and never on top of the hero",()=>{
+ for(const [k,shape] of shapes.entries())for(const size of ["small","mid","large"]){
+  const g=run();g.arenaSize=size;g.layout=buildArena(shape,g.arenaRadius());const h=g.pilot(),r=g.arenaRadius();
+  // In the middle, and at the wall in four directions.
+  for(const [x,z] of [[0,0],[r,0],[-r,0],[0,r],[0,-r]]){
+   h.pos.set(x,0,z);g.clampPos(h.pos,h.radius);const tag=[shape,size,x|0,z|0].join(" ");
+   for(let i=0;i<6;i++){
+    g.clearCombat();g.spawnTrash();const e=g.enemies.find(u=>u.alive&&!u.node),d=g.dist(e.pos,h.pos);
+    assert.ok(g.layout.contains(e.pos,Math.min(e.radius,1.4)-1e-6),tag+" is on the floor");
+    assert.ok(d>=4&&d<=12.5*g.sizeMul(),tag+" at "+d);
+   }
+   const boss=g.spawnPoint(h,k,7.4*g.reachMul(),1.35);assert.ok(g.layout.contains(boss,1.35-1e-6)&&g.dist(boss,h.pos)>=4.5,tag+" guardian at "+g.dist(boss,h.pos));
+  }
  }
 });
 const rage=()=>{const g=tower(1),b=bossOf(g);tick(g,2);return {g,b}};
@@ -164,7 +179,7 @@ test("a wave without damage or size passes through everyone without a stagger",(
 // The real drawing code, without a page.
 const painter=()=>Object.assign(Object.create(Qx.prototype),{scene:new Scene(),bands:[]});
 test("the drawn ring covers exactly the strip that hurts, from one reused buffer",()=>{
- const v=painter(),radius=9*arenaSpread,ring=v.ringTelegraph(new Vec(1,0,2),radius),array=ring.mesh.geometry.attributes.position.array,geometry=ring.mesh.geometry;
+ const v=painter(),radius=9*reachSpread,ring=v.ringTelegraph(new Vec(1,0,2),radius),array=ring.mesh.geometry.attributes.position.array,geometry=ring.mesh.geometry;
  const h=run().pilot();
  for(const f of [0,.05,.2,.5,.8,1]){
   ring.set(f);const front=ringFront(f,radius);ring.mesh.updateMatrixWorld(true);let inner=Infinity,outer=0;const p=new Vec(),a=ring.mesh.geometry.attributes.position;

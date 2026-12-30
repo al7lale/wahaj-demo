@@ -6,7 +6,7 @@ import {R as Vec} from "./three-runtime.js";
 import {tr} from "./locale.js";
 import {batch,materials} from "./trail-world.js";
 import {strain} from "./duels.js";
-import {arenaSpread} from "./arena.js";
+import {reachSpread} from "./arena.js";
 import {chainBreak} from "./freed.js";
 
 const k=Math.SQRT1_2,tau=Math.PI*2;
@@ -228,7 +228,7 @@ export function armArena(g,boss){
  // Whoever was still on the field leaves, so the duel starts the same on the first try and on a retry.
  for(const foe of g.enemies)if(foe!==boss){g.cancelThreats(foe.uid);foe.alive=false;foe.dying=1.06}
  s.kit?.dispose();
- const kit=s.kit=makeKit(g.scene),mul=g.arenaMul(),kind=arenas[g.wave-1];
+ const kit=s.kit=makeKit(g.scene),mul=g.reachMul(),kind=arenas[g.wave-1];
  const spot=(x,z)=>{const p=new Vec(x*mul,0,z*mul);g.layout.clamp(p,1.4);return p};
  const a=s.arena={kind,boss,kit,t:0,next:5,cycle:0,now:null,flame:false,safe:0};
  boss.exposed=0;s.hp=undefined;
@@ -317,7 +317,7 @@ export function arenaTick(g,dt){
   }
   if(a.t>=a.next){
    a.next=a.t+4.6;
-   if(raiders.length<maxShades){const w=a.cycle++*2.4,p=new Vec(m.p.x+Math.sin(w)*7.5*arenaSpread,0,m.p.z+Math.cos(w)*7.5*arenaSpread);g.clampPos(p,.8);const u=g.spawnEnemy("swarmer",p.x,p.z);u.raider=a.bait;u.stagger=.8;g.vfx.ring(u.pos,u.accent,.2,1.6,.5)}
+   if(raiders.length<maxShades){const w=a.cycle++*2.4,p=new Vec(m.p.x+Math.sin(w)*7.5*reachSpread,0,m.p.z+Math.cos(w)*7.5*reachSpread);g.clampPos(p,.8);const u=g.spawnEnemy("swarmer",p.x,p.z);u.raider=a.bait;u.stagger=.8;g.vfx.ring(u.pos,u.accent,.2,1.6,.5)}
   }
   if(a.life>0){
    const biting=raiders.filter(e=>e.pos.distanceTo(m.p)<2.3).length;

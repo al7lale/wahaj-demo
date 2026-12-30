@@ -6,8 +6,8 @@ import {setHidden} from "./steady.js";
 const modes=["classic","third","first"], start=Math.PI/4;
 // 100% on the zoom slider, per view. Saved zooms are measured from it, so it never moves.
 const unit={classic:13,third:6,first:0};
-// The floor grew by an arena spread of 1.11. A lens this much wider shows the same share of it from the same
-// distance: 2*atan(1.11*tan(fov/2)) of the old 40 and 58 degrees. First person keeps the hero's own eyes.
+// The lens belongs to reachSpread in arena.js: 2*atan(1.11*tan(fov/2)) of the old 40 and 58 degrees shows what can
+// reach the hero. It does not follow the wider floor, so nobody gets smaller. First person keeps the hero's own eyes.
 const lens={classic:44,third:63,first:72}, oldLens={classic:40,third:58};
 // A fresh classic view stands further back: the hero and the ground around them fit at once.
 export const wideView=17.5;

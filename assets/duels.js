@@ -1,7 +1,7 @@
 import {R as V,ie as Color} from "./three-runtime.js";
 import {en} from "./locale.js";
 import {telegraph} from "./danger.js";
-import {arenaSpread} from "./arena.js";
+import {arenaSpread,reachSpread} from "./arena.js";
 // A cornered boss moves through its patterns this much faster. The rate is fixed when a pattern
 // starts, so every warning in it keeps its own exact, readable length.
 export const rageRate=1.12;
@@ -23,7 +23,7 @@ export function arm(g,b,id){
  if(id===2){
   for(const side of [-1,1]){
     // Keep both mouths of the narrow crossing free.
-    const p=g.layout?.shape==="bridge"?new V(side*6*arenaSpread,0,side*3.85*arenaSpread):new V(side*3*arenaSpread,0,0);
+    const p=g.layout?.shape==="bridge"?new V(side*6*arenaSpread,0,side*3.85*arenaSpread):new V(side*3*reachSpread,0,0);
     g.placeStone(p);
   }
  }
@@ -68,7 +68,7 @@ export function metamorph(g,b){
  if(b.master===2){
   b.shields=3;b.broken=0;b.stagger=0;
   for(let i=0;i<3;i++){
-   const pos=point(new V(),i*2.094,4.7*arenaSpread);
+   const pos=point(new V(),i*2.094,4.7*reachSpread);
    g.crystal(pos,b);
   }
   g.banner("","حارس الشظية","حطّم البلورات الثلاث لفكّ الدرع",2,"shards");
@@ -102,7 +102,7 @@ export function script(g,b,h){
    b.buried=true;b.rig.visible=false;disk(0,dest,2.2,17,plus?.54:.76);
    at(plus?.54:.76,()=>{b.pos.copy(dest);g.clampPos(b.pos,b.radius);b.rig.visible=true;b.buried=false;g.vfx.dust(b.pos,16,4)});
   }else if(plus){
-   const wave=9*arenaSpread;
+   const wave=9*reachSpread;
    for(const t of [0,1.35])at(t,()=>{
     g.warnArea(b,p,1,.63/rate,5);
     at(t+.63,()=>g.telegraphs.push(telegraph({kind:"ring",pos:p,dir:{x:Math.sin(a),z:Math.cos(a)},radius:wave,dur:1.55/rate,dmg:g.threat(13,b),knock:3,owner:b.uid,visual:g.vfx.ringTelegraph(p,wave)})));
@@ -132,7 +132,7 @@ export function script(g,b,h){
    for(let j=0;j<3;j++)disk(j*.44,point(dest,a+j*2.09,j?2:0),1.68,13);
   }else{
    const angle=a-.72;
-   g.warnLine(b,p,point(p,angle,11*arenaSpread),.84,.76/rate,0);
+   g.warnLine(b,p,point(p,angle,11*reachSpread),.84,.76/rate,0);
    seq.end=3.65;
    seq.laser={angle,p};
   }
@@ -163,7 +163,7 @@ export function conduct(g,b,dt){
  }
  if(s.laser&&s.elapsed>.76){
   const {angle,p}=s.laser,dir=angle+(s.elapsed-.76)*1.09;
-  let reach=11*arenaSpread;
+  let reach=11*reachSpread;
   for(const pillar of g.stones||[]){
    const dx=pillar.x-p.x,dz=pillar.z-p.z;
    const r=dx*Math.sin(dir)+dz*Math.cos(dir);

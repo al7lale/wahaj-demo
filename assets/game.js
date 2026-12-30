@@ -30,7 +30,7 @@ import {showFailure} from "./failure.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
 import { warmup } from "./warmup.js";
-import { arenaSpread, arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
+import { arenaSpread, reachSpread, arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { secondSkills, castSecond } from "./second.js";
 import { adorn, flourish, tendFinery, refit } from "./finery.js";
 import { weaponSeat, weaponShape } from "./seats.js";
@@ -1150,7 +1150,9 @@ function v_(s, stone) {
       setScale(G) {
         const se = Math.max(1, Math.min(1.75 * arenaSpread, G));
         m.scale.set(se, 1, se);
-        Object.assign(a.shadow.camera, { left: -l * se, right: l * se, top: l * se, bottom: -l * se });
+        // The sun covers the floor and a little more. A tighter fit than the scale alone keeps the shadows sharp.
+        const half = Math.min(l * se, Fr * se + 3);
+        Object.assign(a.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: Math.min(2, 24 - half * 0.85) });
         a.shadow.camera.updateProjectionMatrix();
       },
       setEclipse(G) {
@@ -5392,7 +5394,7 @@ export class Wx {
           dur: e.wind,
           pos: e.pos.clone(),
           dir: Ee.clone(),
-          radius: 7.5 * arenaSpread,
+          radius: 7.5 * reachSpread,
           length: 0,
           width: 0,
           dmg: this.threat(16, e),
@@ -5403,7 +5405,7 @@ export class Wx {
           hit: !1,
           band: 0,
           delay:.55,
-          visual: this.vfx.ringTelegraph(e.pos, 7.5 * arenaSpread),
+          visual: this.vfx.ringTelegraph(e.pos, 7.5 * reachSpread),
         })));
     (this.bossCue(e, e.attack), this.vfx.warn(vt(e.pos, 2.4)));
   }
@@ -6083,7 +6085,7 @@ export class Wx {
     const pos = this.spawnPoint(
       this.friendlies().find((unit) => unit.kind === "hero") ?? this.pilot(),
       Math.random() * Math.PI * 2,
-      (6.4 + Math.random() * 2.2) * this.arenaMul(),
+      (6.4 + Math.random() * 2.2) * this.reachMul(),
       0.82,
     );
     if(!this.party&&!this.dawn&&!this.tower&&this.wave>=2&&this.lastNode!==this.wave){
@@ -6165,7 +6167,7 @@ export class Wx {
       }
     }
     ((i.team = "foe"),
-      i.pos.copy(this.spawnPoint(e, this.trial?sn:e.yaw, (this.trial?5.85:7.4) * this.arenaMul(), i.radius)),
+      i.pos.copy(this.spawnPoint(e, this.trial?sn:e.yaw, (this.trial?5.85:7.4) * this.reachMul(), i.radius)),
       this.clampPos(i.pos, i.radius),
       (i.yaw = Math.atan2(e.pos.x - i.pos.x, e.pos.z - i.pos.z)),
       (i.ai = "intro"),
@@ -6813,7 +6815,7 @@ export class Wx {
         ((l = r.pos.x + Math.sin(_) * m), (c = r.pos.z + Math.cos(_) * m));
       } else {
         const g = ((o + 0.5) / n) * Math.PI * 2 + this.simClock * 0.18;
-        ((l = Math.sin(g) * 6.8 * this.arenaMul()), (c = Math.cos(g) * 6.8 * this.arenaMul()));
+        ((l = Math.sin(g) * 6.8 * this.reachMul()), (c = Math.cos(g) * 6.8 * this.reachMul()));
       }
       if (r && steer(this, i, r, e)) {
         i.pos.x += i.vel.x * e;
@@ -7053,7 +7055,14 @@ export class Wx {
     return this.potions.length;
   }
   arenaMul() {
-    return arenaSpread * (this.arenaSize === "large" ? 1.75 : this.arenaSize === "mid" ? 1.35 : 1);
+    return arenaSpread * this.sizeMul();
+  }
+  // For whatever is measured from a fighter instead of from the walls.
+  reachMul() {
+    return reachSpread * this.sizeMul();
+  }
+  sizeMul() {
+    return this.arenaSize === "large" ? 1.75 : this.arenaSize === "mid" ? 1.35 : 1;
   }
   arenaRadius() {
     if(this.shard?.road)return 38;
@@ -9108,7 +9117,7 @@ async function ev(s) {
   (e.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)),
     e.setSize(window.innerWidth, window.innerHeight, !1));
   const t = new M0(),
-    n = new kt(sl, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 220);
+    n = new kt(sl, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 300);
   n.position.set(zt.x, zt.y, zt.z);
   const stone = new Image();
   stone.src = "./assets/sunstone.webp";

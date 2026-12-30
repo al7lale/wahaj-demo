@@ -72,8 +72,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const got=await p.evaluate(async()=>{
    const g=inspectRun(),{arenaSpread}=await import("./assets/arena.js"),out={spread:arenaSpread,all:[]};
    for(let i=0;i<40;i++){for(const u of [g.pilot(),foe()]){out.all.push(Math.hypot(u.pos.x,u.pos.z)+u.radius-g.arenaRadius());out.whole=(out.whole??true)&&g.layout.contains(u.pos,u.radius)}await new Promise(requestAnimationFrame)}
-   out.radius=g.arenaRadius();out.base=g.arenaRadius()/arenaSpread;return out});
-  assert.ok(got.spread**2>=1.2&&got.spread**2<=1.25,"area "+got.spread**2);assert.ok(got.all.every(d=>d<=.01)&&got.whole,"whole bodies stay inside");
+   out.radius=g.arenaRadius();out.base=g.arenaRadius()/arenaSpread*1.11;return out});
+  assert.ok(got.spread/1.11>=1.35&&got.spread/1.11<=1.45,"width "+got.spread);assert.ok(got.all.every(d=>d<=.01)&&got.whole,"whole bodies stay inside");
   // Run outward in eight directions: the hero always stops on the floor, further out than the old wall.
   const far=await p.evaluate(()=>{const g=inspectRun(),h=g.pilot(),b=foe(),out=[];for(let i=0;i<8;i++)for(const u of [h,b]){u.pos.set(60*Math.sin(i*.785),0,60*Math.cos(i*.785));g.clampPos(u.pos,u.radius);if(!g.layout.contains(u.pos,u.radius))throw Error("over the edge");out.push(Math.hypot(u.pos.x,u.pos.z)+u.radius)}h.pos.set(0,0,2);b.pos.set(0,0,-4);return out});
   assert.ok(Math.max(...far)<=got.radius+.01&&Math.max(...far)>got.base,JSON.stringify([far,got.radius]));
@@ -121,14 +121,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const calls=await p.evaluate(()=>__view.calls);assert.ok(calls<420,"draw calls "+calls);assert.equal(await p.evaluate(()=>document.querySelector("canvas").getContext("webgl2").getError()),0);
   await p.context().close();
  };
- // The lens grew with the floor: the same share of the arena is in view from the same distance.
+ // The lens shows everything that can reach the hero, and did not change with the wider floor.
  const framing=(w,h,lang)=>async()=>{
-  const {arenaSpread}=await import("../assets/arena.js"),half=f=>Math.tan(f*Math.PI/360),start=async kept=>{const p=await open(w,h,lang,1,kept);await home.tap(p,"#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing"&&window.__view);await calm(p);return p};
+  const {reachSpread}=await import("../assets/arena.js"),half=f=>Math.tan(f*Math.PI/360),start=async kept=>{const p=await open(w,h,lang,1,kept);await home.tap(p,"#start");await p.waitForFunction(()=>window.inspectRun&&__WAHAJ.mode==="playing"&&window.__view);await calm(p);return p};
   let p=await start(null);
   for(const [mode,distance,fov] of [["classic",17.5,40],["third",6,58],["first",0,72]]){
    await view(p,mode);const v=await p.evaluate(()=>({...__view}));
    assert.ok(Math.abs(v.actual-v.distance)<1e-6&&v.actualFov===v.fov&&v.distance===distance,mode+JSON.stringify(v));
-   const grown=half(v.fov)/half(fov);assert.ok(Math.abs(grown/(mode==="first"?1:arenaSpread)-1)<.01,mode+" shows "+grown);await shot(p,"frame-"+mode+"-"+w+"-"+lang);
+   const grown=half(v.fov)/half(fov);assert.ok(Math.abs(grown/(mode==="first"?1:reachSpread)-1)<.01,mode+" shows "+grown);await shot(p,"frame-"+mode+"-"+w+"-"+lang);
   }
   await p.context().close();
   const saved=[["untouched",{classic:{distance:17.5,fov:40},third:{distance:6,fov:58},mode:"classic",wide:1},44,17.5,63],

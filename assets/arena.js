@@ -1,9 +1,11 @@
 import { Et as Geometry, yt as Attribute, ne as Mesh, _n as Ring, Dt as Box, cs as Gem, De as Basic, R as Vec, ie as Color, Tn as Sphere, on as Torus } from "./three-runtime.js";
 import {tr} from "./locale.js";
 
-// Fights have this much more room in every direction than the drawn unit arena (radius 12.35):
-// 11% wider, 23% more floor. The floor, walls, spawns, landmarks and wave attacks all share it.
-export const arenaSpread=1.11;
+// The floor, walls, landmarks and tasks lie this much further out than in the drawn unit arena (radius 12.35).
+export const arenaSpread=1.54;
+// Attacks, arrivals and the lens keep the measure of the earlier, smaller floor (radius 13.7): a wave reaches as far
+// as before and an enemy appears as near as before, so the 39% wider floor is all room to move.
+export const reachSpread=1.11;
 
 // Local XZ cells overlap by at least a boss diameter at every connection.
 // The floor, collision and route graph are derived from these same cells.
