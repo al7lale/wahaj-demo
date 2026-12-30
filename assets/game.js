@@ -58,7 +58,7 @@ import {bindGuide,wantsGuide} from "./guide.js";
 import {conductor,trackFor,hold,ducker,pausable} from "./music.js";
 import { setupLobby } from "./lobby.js";
 import {answers,boastGap,callGap,lineOf,lowHealth,praise,shuffler,talk,voiceNotes,women} from "./hype.js";
-import {clipPlayer} from "./voice-clips.js";
+import {clipPlayer,voiceTurns} from "./voice-clips.js";
 import {closeSheets} from "./menu.js";
 import {bindCutIn,stripTime} from "./cutin.js";
 import {bindTakeover} from "./takeover.js";
@@ -284,8 +284,8 @@ function bossVoice(moment, take, wave, clock, dropped) {
   // The first picture of a fight can take seconds on a cold start. The boss's lateness is counted on the fight's own clock,
   // which stands still meanwhile, so the opening laugh of a tower or a rush is not dropped.
   // The last blow of a run may already have won it. That scream is still heard.
-  const allowed = moment === "fall" ? () => mayShout() && !!fight && screamFits(fight) : undefined;
-  voiceClips().play("boss", moment, { take, tag: tagOf(moment), clock, allowed, dropped, late: moment === "low" ? undefined : 1.5, synth: () => bossRoar(moment, wave) });
+  const allowed = moment === "fall" ? () => mayShout() && !!fight && screamFits(fight) : inFight, tag = tagOf(moment);
+  turns.ask(tag, () => voiceClips().play("boss", moment, { take, tag, clock, allowed, dropped, late: moment === "low" ? undefined : 1.5, synth: () => bossRoar(moment, wave) }), { allowed, dropped });
 }
 // A pair of detuned vocal folds, filtered into vowel bands. Keep voices on the mute bus.
 function bossRoar(moment, wave) {
@@ -342,9 +342,13 @@ function bossRoar(moment, wave) {
 const mayShout = () => !!nn && !!Xn && !Ti && preferences.voices && nn.state === "running";
 // A scream belongs to the fight and to its victory, never to the home screen or a defeat.
 const screamFits = game => game.mode !== "title" && game.mode !== "defeat";
+const inFight = () => mayShout() && fight?.mode === "playing";
 let shouts, musicBus, duckMusic, fight, waking = null;
 // Drawn voices that are still sounding, each with its group.
 const drawn = new Map();
+const heard = tag => (tag === undefined ? drawn.size > 0 : [...drawn.values()].includes(tag)) || !!shouts?.busy(tag);
+// Every spoken line passes here, so one waits for another or takes its place.
+const turns = voiceTurns({ sounding: heard, hush: hushVoices });
 // All themes meet here, so one gain can step back while a hero speaks.
 function musicOut() {
   if (!musicBus) {
@@ -357,7 +361,7 @@ function musicOut() {
 function voiceClips() {
   return shouts ??= clipPlayer({
     audio: nn, lang: english ? "en" : "ar", out: fightOut, volume: () => preferences.effectsLevel / 100,
-    allowed: () => mayShout() && fight?.mode === "playing",
+    allowed: inFight,
     duck: (from, to) => { musicOut(); duckMusic(from, to); },
     unduck: at => duckMusic?.release(at),
     get: async path => { const file = await fetch(path); if (!file.ok) throw Error(path); return file.arrayBuffer(); },
@@ -367,12 +371,13 @@ function voiceClips() {
 // With a tag ("team", "boss", "scream") only that group makes way for somebody more important.
 function hushVoices(tag) {
   if (waking && (tag === undefined || tag === "boss")) { const { dropped } = waking; waking = null; dropped(); }
+  turns.clear(tag);
   shouts?.stop(tag);
   for (const [osc, group] of drawn) if (tag === undefined || group === tag) { osc.stop(); drawn.delete(osc); }
 }
 // Does anybody still sound? The fight's own clock plans the turns, this catches a file that was read late.
 // With a tag only that group is asked.
-const speaking = tag => mayShout() && ((tag === undefined ? drawn.size > 0 : [...drawn.values()].includes(tag)) || !!shouts?.busy(tag));
+const speaking = tag => mayShout() && (heard(tag) || turns.waiting(tag));
 // The heroes of this fight, decoded before the first shout. startRun() has ended the old voices already,
 // and a boss who opens the fight is speaking by now.
 function warmVoices(game) {
@@ -384,7 +389,7 @@ function heroVoice(hero, mood, tag = "", take = 0, dropped) {
   if (!mayShout()) return;
   // A deep voice is lifted when the hero is played as the girl.
   const rate = hero.heroId === "noura" && !women.includes(hero.job) ? 1.16 : 1;
-  voiceClips().play(hero.job, mood, { rate, take, tag, dropped, synth: () => drawnVoice(hero, mood, tag) });
+  turns.ask(tag, () => voiceClips().play(hero.job, mood, { rate, take, tag, dropped, synth: () => drawnVoice(hero, mood, tag) }), { allowed: inFight, dropped });
 }
 function drawnVoice(hero, mood, tag) {
   if (!mayShout()) return;
@@ -3703,18 +3708,18 @@ export class Wx {
   screaming() {
     return this.simClock < this.screamT || this.lines.some((x) => x.moment === "fall") || speaking("scream");
   }
-  // It has not begun yet. The results wait for that, so it never starts behind them.
-  screamDue() {
-    return mayShout() && (this.lines.some((x) => x.moment === "fall") || !!shouts?.waiting("scream"));
-  }
-  // The results, once shown, stay. A scream that could not begin until then, because the voices were off, is given up.
+  // The results open in silence: whoever still speaks is cut, and whatever was about to be said is given up.
   showResults() {
     const over = (this.mode === "defeat" || this.mode === "victory") && this.endDelay <= 0;
-    if (!over || this.hud.showEnd) return over;
-    if (this.screamDue()) return false;
-    this.lines = this.lines.filter((x) => x.moment !== "fall");
-    if (shouts?.waiting("scream")) hushVoices("scream");
-    return true;
+    if (over && !this.hud.showEnd) this.silence();
+    return over;
+  }
+  silence() {
+    this.lines = [];
+    this.faint = null;
+    this.dropBoast();
+    this.planHypes([]);
+    hushVoices();
   }
   // Words that wait their turn. Counted in real seconds, like the recording before them, and also behind a window that
   // stops the fight. A recording that was read late ends late, so its real end decides.
@@ -9766,6 +9771,7 @@ async function ev(s) {
       a.hitStop > 0 && (a.hitStop = Math.max(0, a.hitStop - X));
       const te = (a.hitStop > 0 && !a.shotHold) || a.paused,
         _e = a.hitStop > 0 || a.shotHold || a.paused ? 0 : X * a.timeScale;
+      if (!halted(a)) turns.tick(X);
       (rooms.frame(_e, X, Be, Z),
         u.endFrame(te && !a.paused && !a.party?.slot),
 

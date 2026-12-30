@@ -20,6 +20,41 @@ export function levelOf(buffer){
  for(let i=0;i<data.length;i++){const v=Math.abs(data[i]);if(v>peak)peak=v}
  return target/Math.max(.35,peak);
 }
+// Who goes before whom: the last scream of a boss, the player's own shout, the boss's other words, a teammate.
+export const voiceRank={scream:4,"":3,boss:2,team:1};
+// One door for every spoken line, recorded or drawn, so two are never heard together. A line that outranks whoever
+// speaks replaces them, any other waits its turn, and one that waited too long is given up.
+// kit: {sounding(tag) -> is anybody of this group heard or loading, hush(tag) -> ends that group}
+export function voiceTurns(kit){
+ let queue=[];
+ const loudest=()=>Object.keys(voiceRank).reduce((top,tag)=>kit.sounding(tag)?Math.max(top,voiceRank[tag]):top,0);
+ const drop=gone=>{queue=queue.filter(x=>!gone.includes(x));for(const x of gone)x.dropped()};
+ return {
+  // Returns whether the line began at once. `allowed` is asked again when a turn comes, `late` is the longest wait in seconds.
+  ask(tag,begin,{late=1.5,allowed=()=>true,dropped=()=>{}}={}){
+   const mine=voiceRank[tag];
+   if(loudest()>=mine||queue.some(x=>voiceRank[x.tag]>=mine)){
+    const at=queue.findIndex(x=>voiceRank[x.tag]<mine);
+    queue.splice(at<0?queue.length:at,0,{tag,begin,allowed,dropped,left:late});
+    return false;
+   }
+   for(const other in voiceRank)if(voiceRank[other]<mine)kit.hush(other);
+   begin();return true;
+  },
+  // Once per frame, in real seconds. The wait stands still while the fight does.
+  tick(dt){
+   if(!queue.length)return;
+   for(const x of queue)x.left-=dt;
+   drop(queue.filter(x=>x.left<0));
+   while(queue.length&&!loudest()){
+    const next=queue.shift();
+    if(next.allowed())next.begin();else next.dropped();
+   }
+  },
+  waiting:tag=>queue.some(x=>tag===undefined||x.tag===tag),
+  clear(tag){drop(queue.filter(x=>tag===undefined||x.tag===tag))}
+ };
+}
 // kit: {audio, out(), lang, volume(), allowed(), duck(from,to), unduck(at), get(path) -> Promise<ArrayBuffer>}
 export function clipPlayer(kit){
  // path -> {wait: Promise, busy, clip: {buffer, level} | null after a failure | undefined during the first load}
