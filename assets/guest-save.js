@@ -1,6 +1,6 @@
 // Persist only existing progression records. Room state, controls, names, play traces
 // and live entities never enter sync. Treat currency, purchases and XP as one ledger.
-export const version="1.4.1";
+export const version="1.4.6-playtest";
 // Settings that no longer exist are dropped from a saved record; every other choice is kept.
 const retired=["splatter"];
 export function cleanOptions(saved){
