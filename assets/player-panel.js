@@ -1,14 +1,14 @@
 import {en,tr} from "./locale.js";
 import {latestError} from "./errlog.js";
 import {boost} from "./boost-art.js";
-import {letterKinds,letterSubject} from "./letter.js";
+import {letterKinds,letterQuery,letterSubject} from "./letter.js";
 import {accountAdapter,resetGuest,version} from "./guest-save.js";
 const label=(ar,eng)=>en?eng:ar;
 const get=id=>document.getElementById(id);
 const feedback=()=>tr("الاقتراحات والشكاوى");
 // The one address for suggestions and complaints. It is opened by the mail app or copied, never sent from here.
 export const mailbox="al7lale@gmail.com";
-export const mailLink=()=>"mailto:"+mailbox+"?subject="+encodeURIComponent("وهج Wahj v"+version);
+export const mailLink=(kind,text,more)=>"mailto:"+mailbox+"?"+letterQuery(kind,text,more);
 // The clipboard may be missing or refused, for example in an older WebView. Then the text is selected in `field` and copied the old way.
 async function copyText(text,field){
   try{await navigator.clipboard.writeText(text);return true}catch{

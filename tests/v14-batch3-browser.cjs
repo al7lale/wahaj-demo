@@ -55,13 +55,21 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
 
   // Suggestions & Complaints: the player picks what it is about. No address is shown, selectable or offered to copy.
   await p.tap("#feedback-home");await p.waitForSelector("#mail-us:visible");
+  // What a mail button really opens: a subject for its kind, and a body with the game details.
+  const letter=async(id,subject,...parts)=>{
+   const [href,shown]=await p.evaluate(id=>[document.querySelector(id).href,document.querySelector(".build-badge").textContent],id),at=href.indexOf("?"),q=new URLSearchParams(href.slice(at+1)),body=q.get("body")||"";
+   assert.ok(href.startsWith("mailto:")&&at>7,id);assert.equal(q.get("subject"),ar?"[وهج] "+subject[0]:"[Wahj] "+subject[1]);
+   for(const part of [(ar?"الإصدار: ":"Version: ")+shown.replace(/^v/,""),ar?"اللغة: العربية":"Language: English",...parts])assert.ok(part&&body.includes(part),id+" "+part+" in "+body);
+   assert.ok(!/\S@\S+\.\S/.test(body),"no address in the letter itself")};
+  await letter("#mail-us",["اقتراح","Suggestion"]);
   const picked=()=>p.evaluate(()=>[...document.querySelectorAll("#mail-kind label")].map(l=>[l.textContent.trim(),l.querySelector("input").checked]));
   assert.deepEqual((await picked()).map(([t,on])=>[t.replace(/^\P{L}+/u,""),on]),ar?[["اقتراح",true],["شكوى",false]]:[["Suggestion",true],["Complaint",false]]);
   await p.locator("#mail-kind label").nth(1).tap();assert.deepEqual((await picked()).map(x=>x[1]),[false,true]);
-  assert.ok(!/\S@\S+\.\S/.test(await p.innerText("#report")));assert.equal(await p.locator("#copy-mail,#mail-address").count(),0);assert.ok(await p.getAttribute("#mail-us","href"));
+  assert.ok(!/\S@\S+\.\S/.test(await p.innerText("#report")));assert.equal(await p.locator("#copy-mail,#mail-address").count(),0);await letter("#mail-us",["شكوى","Complaint"]);
   assert.equal(await fits(p,"#report"),"ok",tag);await shot(p,"mail-"+tag);
   // The problem report can be mailed as soon as something is written.
-  await p.tap("#report-more summary");assert.equal(await p.isVisible("#mail-report"),false);await p.fill("#note","x");assert.equal(await p.isVisible("#mail-report"),true);
+  await p.tap("#report-more summary");assert.equal(await p.isVisible("#mail-report"),false);await p.fill("#note","my words");assert.equal(await p.isVisible("#mail-report"),true);
+  await letter("#mail-report",["مشكلة","Problem"],"my words",await p.inputValue("#topic"),await p.textContent("#diagnostics"));
   await p.tap("#report header button");await home.tap(p,"#train");await p.waitForFunction(()=>inspectRun().training);
   assert.equal(await p.locator("#practice-picks [data-job]:visible").count(),7,"only heroes that are open");assert.deepEqual(await noTry(p),[]);await p.context().close();
  };
