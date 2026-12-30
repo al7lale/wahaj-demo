@@ -5,6 +5,8 @@ import {readdir,readFile} from "node:fs/promises";
 import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {fileURLToPath} from "node:url";
+import "./harness.mjs";
+import server from "../coop-server.cjs";
 const root=new URL("../",import.meta.url),read=f=>readFile(new URL(f,root),"utf8"),arabic=/[\u0600-\u06ff]/;
 const modules=(await readdir(new URL("assets/",root))).filter(f=>f.endsWith(".js")&&!/^(index-|three-|peerjs|wahaj-stability)/.test(f)).map(f=>"assets/"+f);
 const shipped=Object.fromEntries(await Promise.all(["index.html","manifest.webmanifest",...modules].map(async f=>[f,await read(f)])));
@@ -30,6 +32,26 @@ test("every fixed text handed to the translator, a banner, a popup or a notice h
  assert.ok(texts.size>60,"found "+texts.size);
  const left=await english('const {tr}=await import("./assets/locale.js");console.log(JSON.stringify(JSON.parse(process.argv[1]).filter(t=>/[\\u0600-\\u06ff]/.test(tr(t)))))',JSON.stringify([...texts]));
  assert.deepEqual(left,[]);
+});
+test("an online Power Round sends no notice, boss name or title that an English screen shows in Arabic",async()=>{
+ const seen=new Set(),add=v=>{if(typeof v==="string"&&arabic.test(v))seen.add(v)};
+ for(const [n,roll] of [[1,.3],[2,.9],[3,.9],[4,.9],[6,.9],[10,.9],[16,.3],[20,.1],[21,.3],[25,.9],[30,.1],[31,.1],[40,.9]]){
+  const members=["warrior","ninja"].map(job=>({job,nick:job,start:1,kit:[null,null,null,null],socket:{readyState:1,bufferedAmount:0,send(raw){
+   const f=JSON.parse(raw);if(!f.players)return;for(const k of ["kicker","big","sub"])add(f.banner?.[k]);for(const u of f.units){add(u.name);add(u.title)}}}}));
+  const room={power:true,members,seed:887+n};await server.start(room);
+  const g=room.game,go=k=>{while(k--)server.update(room)};
+  g.compositionRoll=()=>roll;g.boxRandom=()=>n%2;g.clearCombat();g.wave=n;g.killGoal=g.goalFor(n);g.applyRound(n);g.fillMobs();
+  for(const p of g.party.players)p.hero.iFrame=999;
+  go(4);const q=g.trial.encounter;q.pending=true;go(84);assert.ok(q.foe);
+  if(n%2)g.kill(q.foe);else g.trial.time=q.end;
+  go(4);for(let i=0;i<60&&g.phase==="hunt";i++){g.fillMobs();const u=g.enemies.find(u=>u.alive&&!u.node&&!u.hunter);u?g.kill(u):go(1)}
+  go(4);const b=g.enemies.find(u=>u.alive&&u.enemyKind==="boss");if(b){b.shields=0;g.kill(b)}go(4);g.party.close();
+ }
+ // The probe really met each kind of notice.
+ for(const part of ["قفزة صعوبة","ظهر زعيم المكافأة","هرب زعيم المكافأة","ربحتم","وحش الصندوق","ذهب مضاعف","زعيم رئيسي","زعيم مصغّر","أنهيت","كسوف · 31"])assert.ok([...seen].some(t=>t.includes(part)),part);
+ const left=await english('const {tr}=await import("./assets/locale.js");console.log(JSON.stringify(JSON.parse(process.argv[1]).map(t=>[t,tr(t)])))',JSON.stringify([...seen]));
+ assert.deepEqual(left.filter(([,e])=>arabic.test(e)),[]);
+ const say=Object.fromEntries(left);assert.equal(say["أنهيت برونزي!"],"You cleared Bronze!");assert.equal(say["كسوف · 31"],"Eclipse · 31");assert.equal(say["قفزة صعوبة جديدة!"],"Difficulty jump!");
 });
 test("two allies in resonance are named in English for every pair of bosses",async()=>{
  const names=await english(`const {tr}=await import("./assets/locale.js"),{resonance}=await import("./assets/embers.js"),kits=["pauldrons","runes","wind","halo","ice","crescent","sun","wings"];

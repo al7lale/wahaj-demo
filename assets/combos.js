@@ -3,6 +3,7 @@
 // A class keeps the sustained damage and ultimate charge it had with its older, shorter chain:
 //   rate = damage per second while Attack is held, beat = the old average seconds between strikes.
 // Each strike has a weight. Its damage is worked out from rate, so timing can be tuned without changing balance.
+import {carriage,jolt} from "./strokes.js";
 const clips={slant:"1H_Melee_Attack_Slice_Diagonal",flat:"1H_Melee_Attack_Slice_Horizontal",chop:"1H_Melee_Attack_Chop",
  slam:"2H_Melee_Attack_Chop",whirl:"2H_Melee_Attack_Spin",shoot:"Spellcast_Shoot",cast:"Spellcasting"};
 export const steps=5;
@@ -149,15 +150,19 @@ export function swingFor(job,step){
  const m=moveOf(job,step);
  return {...m,kind:"light",t:0,fx:false,hit:false,gain:0,second:false};
 }
+const shared={};
 // Body language of a strike: wind back, cut through, recover. A spin finishes exactly when the next strike may start.
 export function strikePose(group,swing,job){
  const move=swing.turn?swing:moveOf(job,0),{turn,shift}=move;
  const end=Math.max(.01,swing.end),p=Math.min(1,swing.t/end),contact=Math.min(.85,swing.wind/end);
  const prep=Math.sin(Math.PI*Math.min(1,p/Math.max(.01,contact)));
- const cut=Math.sin(Math.PI*Math.max(0,(p-contact)/(1-contact)));
- const draw=cut-.68*prep,side=swing.side??1;
+ const after=Math.max(0,(p-contact)/(1-contact)),arc=Math.sin(Math.PI*after);
+ // Each weapon is carried in its own way: heavy ones gather and then fall, light ones snap.
+ // Only a normal strike: second skills borrow this pose and keep the shared one.
+ const own=swing.kind==="light"?carriage(job):shared,cut=Math.max(0,arc)**(own.snap??1)*(own.cut??1);
+ const draw=cut-.68*(own.wind??1)*prep,side=swing.side??1,back=jolt(after);
  let whirl=0;
  if(swing.spin){const q=Math.min(1,swing.t/Math.max(.01,interval(swing)));whirl=side*swing.spin*2*Math.PI*q*q*(3-2*q)}
- group.rotation.set(turn[0]*draw,side*turn[1]*draw+whirl,side*turn[2]*draw);
- group.position.set(side*shift[0]*cut,shift[1]*cut,shift[2]*draw);
+ group.rotation.set(turn[0]*draw-(own.tilt??0)*back,side*turn[1]*draw+whirl,side*(turn[2]*draw+(own.sway??0)*(arc-prep)));
+ group.position.set(side*shift[0]*cut,shift[1]*cut+(own.rise??0)*arc-(own.dip??0)*prep,shift[2]*draw+(own.lunge??0)*arc-(own.kick??0)*back);
 }

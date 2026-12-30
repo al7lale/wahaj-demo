@@ -141,12 +141,13 @@ export class SparkPool {
 
 const styleTones = Object.fromEntries(Object.entries(strikes).map(([k, v]) => [k, [new Color(v.core), v.body && new Color(v.body)]]));
 // A directional fan along the blow plus one star flash at the contact point.
-export function strikeBurst(pool, pos, angle, { kind = "blade", tint = white, heavy = false, calm = false, random = Math.random } = {}) {
+export function strikeBurst(pool, pos, angle, { kind = "blade", tint = white, heavy = false, calm = false, few = false, random = Math.random } = {}) {
   const key = strikeKind(kind), style = strikes[key], [core, own] = styleTones[key], body = own ?? tint;
   const y = pos.y + 0.95;
   pool.emit(pos.x, y, pos.z, 0, 0.2, 0, heavy ? 0.2 : 0.13, 0, 1, heavy ? 2.5 : 1.45, 1, body, random() * 0.7);
   if (calm) return;
-  const count = heavy ? 15 : 7;
+  // Beside the mark of a weapon the common fan steps back, so a blow costs about as many sparks as before.
+  const count = few ? (heavy ? 7 : 1) : heavy ? 15 : 7;
   for (let i = 0; i < count; i++) {
     const a = angle + (random() - 0.5) * (heavy ? 3.4 : 2.1), v = style.speed * (0.45 + random() * 0.75) * (heavy ? 1.25 : 1);
     const reach = style.speed < 0 ? 1.15 : 0.12;
@@ -197,7 +198,7 @@ function lanceGeometry() {
   }
   return pack(position, uv, layer, index);
 }
-function pack(position, uv, layer, index) {
+export function pack(position, uv, layer, index) {
   const geometry = new Geometry();
   geometry.setAttribute("position", new Attribute(new Float32Array(position), 3));
   geometry.setAttribute("uv", new Attribute(new Float32Array(uv), 2));
@@ -441,7 +442,7 @@ export class BladeTrails {
     scene.add(this.mesh);
   }
   // Called once per frame while a weapon is cutting. `shape` is the drawn weapon in the hand.
-  follow(owner, shape, tint, power = 1) {
+  follow(owner, shape, tint, power = 1, root = 0.42) {
     const reach = bladeReach(shape);
     if (!reach) return;
     const slot = this.slots.find(s => s.owner === owner) ?? this.slots.find(s => !s.points.length);
@@ -453,7 +454,7 @@ export class BladeTrails {
     // An impact freeze holds the blade, so the cut behind it has to stay as it is.
     if (slot.points[0] && still.set(0, reach, 0).applyMatrix4(shape.matrixWorld).distanceTo(slot.points[0].tip) < 0.004) return;
     const spare = slot.points.length >= samples ? slot.points.pop() : { base: new Vec(), tip: new Vec(), age: 0 };
-    spare.base.set(0, reach * 0.42, 0).applyMatrix4(shape.matrixWorld);
+    spare.base.set(0, reach * root, 0).applyMatrix4(shape.matrixWorld);
     spare.tip.set(0, reach, 0).applyMatrix4(shape.matrixWorld);
     spare.age = 0;
     // A blink or a new round is a jump, not a cut.

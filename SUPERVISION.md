@@ -245,3 +245,80 @@ Known gaps:
 - Do not merge without Abdulrahman's explicit green light.
 
 Ask: review. Do not merge.
+
+## Weapon attack identity, stage 3, report for Muse (30 December 2026)
+
+Task: Give each weapon type its own recognizable normal attack
+Branch: feature/wahj-weapon-attack-identity (local, not pushed), created from feature/wahj-translation-sweep at 47cd470. Stack: hero and boss identities (PR #8 to #12), PR #5, the S24 fixes and PR #7 (stage 1), the translation sweep (stage 2), then this branch. It holds this item only.
+
+What changed:
+- All 18 weapons have their own body motion, trail or launch shape, and hit mark. Before, most shared one slash ribbon, one projectile spark and one hit burst.
+- Close weapons: sword, axe, katana, spear, twin suns, dragon claws, hook dagger, scythe, orbit wheel, wave lash, mirror fan. Shooting weapons: bow, throwing stars, frost staff, bazooka, pulse cannon, living branch, lyre. The sword keeps its broad arc on purpose, as the plain reference.
+- Only normal strikes changed. Skills, second skills, ultimates and guardians keep their effects.
+- Co-op: the weapon travels with the existing slash and impact events, so joined screens draw the same shapes. The online server now also passes on the hit's element and colour, which it dropped before. An older client or server still works and shows the plain ribbon.
+- Files: assets/strokes.js (new, data and shapes), assets/combos.js, assets/game.js, assets/impact.js, assets/party.js, coop-server.cjs, sw.js (cache 1413 became 1414), package.json, tests.
+
+Balance: damage, timing, range, arc, knockback, stagger, shots, ultimate gain, health, speed and cooldowns have the same fingerprint as 47cd470. A test holds it.
+
+Frame cost, laptop, 1280x720, one hero striking five enemies without pause, 360 frames each, before then after:
+- Draw calls per frame: sword 177.3 and 177.3, axe 186.0 and 185.3, wave lash 185.1 and 175.5, scythe 174.7 and 175.0, bow 171.8 and 173.2, frost staff 177.5 and 178.0.
+- Script time per frame: 5.5 to 5.9 ms before, 5.2 to 5.8 ms after. Style passes: 1 per frame in both. Shader links while fighting: the same, one in the axe run in both, none elsewhere.
+- About 60 FPS in both. The slowest 1% of frames gave 43 to 51 FPS before and 42 to 51 after; for the wave lash alone 49 before and 42 after, one run each, so within what this laptop varies but not proven equal.
+- Buffer upload per frame: unchanged for close weapons (about 28 KB), bow 23 to 33 KB, frost staff 22 to 26 KB.
+- No new shader program: the 26 new shapes are fixed meshes for the existing ribbon program and its pool. Hit marks and projectile trails use the existing spark pool, one draw call in all.
+- The wave lash no longer builds 12 boxes and a material per strike. Its strike uses one pooled ribbon.
+- Upload per frame rises for shooters only, because trail sparks have shapes of their own.
+
+New tests: tests/strokes.mjs, 8 checks, part of npm test: a distinct look for every weapon, unchanged balance, rest pose at both ends of a strike, spark limits, trails by time instead of by frame, and skills left alone.
+
+Tests:
+- Node: 559 of 559 passed (551 before, plus 8 new), plus ranks. The files of npm test were run as four parallel groups.
+- Browser: 36 of 36 suites passed in the end: all 25 of test:browser, the five party suites, and home, bonus, power, gear, legends and finery. 33 passed the first time.
+- Reruns: ult, v14-batch1 and v13-batch3 failed while two suites shared a laptop at 80 to 90% load (page layout, automatic picture quality and hit flash, a dialog not yet open). Each passed alone with no code change.
+- First-person view was looked at for six weapons: the shapes stay small and do not cover the view.
+
+Preview: qa-polish/preview/weapon-attacks.png (not committed), in-game frames with Arabic and English labels.
+
+Known gaps:
+- Not checked on the S24 Ultra, iPad or WebKit. The frame numbers are from one laptop.
+- The sounds were not changed, so a few weapons still share a swing sound.
+- The spear's thrust shape is partly hidden by the target's white hit flash.
+- Not run: the 30 minute soak, the Android build and tests/podium-browser.cjs (needs a portable build).
+- Version stays 1.4.1 with versionCode 10. Closed Testing is untouched.
+- Do not merge without Abdulrahman's explicit green light.
+
+Ask: review of the looks and the code. Do not merge.
+
+## Audit fixes, stage 4, report for Muse (30 December 2026)
+
+Task: Read-only Codex audit of the stack from 7b952a5 through c428646, then fixes
+Branch: feature/wahj-weapon-attack-identity (local, not pushed). Fix commit: 0254bd3.
+
+Audit result: P0 0, P1 0, P2 3, P3 2. All five were real. All are fixed, except one part of the last (see known gaps).
+
+What changed:
+- P2, second skills: the weapon motion and blade light had also reached the second skills of all 18 heroes. They now have the exact pose they had at 47cd470. Finishers get the plain blade light back too.
+- P2, joined screens: a joined player saw the weapon's ribbon and hit mark, but not the body motion, wrist turn or shot trail. The host now sends the timing of a normal strike, and the weapon, speed and colour of its shot. The joined screen only draws them. Normal shots also move smoothly between two network frames there, and arrows, pulses and seeds point the way they fly.
+- P2, English online: 65 of 174 texts collected from online Power Rounds stayed Arabic on an English screen (arena names, the Eclipse tier, difficulty jump, bonus box, bonus boss, tier cleared). None do now. The translation is on the player's side, so it also works with a server that is not updated.
+- P3, shop preview: the hero is no longer squashed or stretched when the phone is turned with the shop open, in both directions. This closes the known gap of stage 2. Without turning, the picture looks the same.
+- P3, tests: the check that compared a value with itself is replaced. New tests cover the second skill poses, a real host and joined screen, older hosts, and online Power Round texts.
+- Files: assets/combos.js, assets/game.js, assets/party.js, assets/locale.js, sw.js (cache 1414 became 1415), tests.
+
+Balance, hero and boss looks and the performance fixes are not touched. The balance fingerprint test still passes.
+
+Tests:
+- Node: 562 of 562 passed (559 before, plus 3 new), plus ranks. The files of npm test were run as four parallel groups.
+- Browser: 37 suites, two at a time: all 25 of test:browser, the five party suites, and home, bonus, power, gear, legends, finery and raid. 35 passed the first time.
+- t75 failed on sound timing under full load and passed alone.
+- v14-batch2 is unstable. It failed under load, failed twice alone, and passed once alone in full. Its two reasons alone were the memory count (92 then 97) and one wait that ran out. Repeated five times each on c428646 and on the fixed code: the memory check failed once on c428646 (91 then 96) and never on the fixed code, and the other check passed every time on both. So the memory drift is not from these fixes. The wait that ran out was seen once, on the fixed code, and is not explained.
+- A live online Power Round with two English screens: strikes, shot trails and notices were right on both, no console errors.
+
+Known gaps:
+- tests/team-health.mjs, which is not part of npm test, fails one check ("downed host rejoins with one quarter, full on a fifth victory"). It fails the same way on c428646. Not fixed here.
+- The combat part of translation-browser.cjs still does not cover 130% text or online Power Rounds. The online texts are covered by the Node test instead.
+- "موجة سريعة" reads "Rapid wave" offline and "Fast wave" online. Both are English, so it was left.
+- Not checked on the S24 Ultra, iPad or WebKit. Not run: the 30 minute soak, the Android build and tests/podium-browser.cjs.
+- Version stays 1.4.1 with versionCode 10. Closed Testing is untouched.
+- Do not merge without Abdulrahman's explicit green light.
+
+Ask: review. Do not merge.

@@ -10,11 +10,14 @@ import { cues } from "./boss-cues.js";
 import { bonds, shroud, validSlot } from "./shadow.js";
 import { evolveLook } from "./insignia.js";
 import { en } from "./locale.js";
+import { swingFor } from "./combos.js";
+import { strokeOf } from "./strokes.js";
 const idle = () => ({ x: 0, y: 0, ult: -1 });
 const round = (value) => Math.round(value * 100) / 100;
 const point = (p) => [round(p.x), round(p.z)];
 const pos = ([x, z]) => new Vec(x, 0, z);
 const number = (v) => (Number.isFinite(v) ? v : 0);
+const fine = (value) => Math.round(value * 1000) / 1000;
 const jobs = new Set(Object.keys(classes));
 const orbTones = { foe: new Color("#edff69"), friend: new Color("#65dbff"), bonds: bonds.map((b) => new Color(b.accent)) };
 // Seconds a fallen player has to pick a teammate before the healthiest one is handed over.
@@ -156,6 +159,39 @@ function applyUnit(unit, view) {
     const slot = validSlot(view.shadowSlot) ? view.shadowSlot : 0;
     if (unit.shadowSlot !== slot) shroud(unit, slot);
   }
+}
+// A normal strike under way: how far it is, its side and its real timing. The step travels with the pose.
+const strikeView = ({ swing }) =>
+  swing?.kind === "light" ? { strike: [fine(swing.t), swing.side ?? 1, fine(swing.wind), fine(swing.end)] } : null;
+// The same strike on a joined screen, for the pose, the wrist and the blade only. It is marked as already struck,
+// so it can never hit, throw or push. An older host sends none and the hero keeps the plain pose.
+function applyStrike(hero, view) {
+  const s = view.strike;
+  if (view.anim !== "attack" || !Array.isArray(s) || s.length !== 4 || !s.every(Number.isFinite) || s[0] < 0 || s[2] <= 0 || s[3] < s[2] || s[3] > 3) {
+    hero.swing = null;
+    return;
+  }
+  const [t, side, wind, end] = s;
+  let swing = hero.swing;
+  if (!swing || swing.step !== view.step || t < swing.heard) {
+    swing = hero.swing = swingFor(hero.job, view.step);
+    Object.assign(swing, { fx: true, hit: true, second: true, side: side < 0 ? -1 : 1, wind, end });
+  }
+  swing.heard = t;
+  // This screen runs on between two frames. It is never pulled back within one strike.
+  swing.t = Math.max(swing.t, t);
+}
+// What a normal shot needs to shed its trail on a joined screen. An older guest reads only the first four fields.
+const shotView = (p) => [p.kind || "orb", point(p.pos), p.friendly,
+  ...(p.weapon ? [p.friendly && validSlot(p.bond) ? p.bond : null, p.weapon, point(p.vel), p.accent.getHex()]
+    : p.friendly && validSlot(p.bond) ? [p.bond] : [])];
+function applyShot(shot, weapon, vel, tint) {
+  shot.weapon = strokeOf(weapon)?.shot && Array.isArray(vel) && vel.length === 2 && vel.every((v) => Number.isFinite(v) && Math.abs(v) < 100) ? weapon : null;
+  if (!shot.weapon) return;
+  shot.pos = shot.mesh.position;
+  (shot.vel ??= new Vec()).set(vel[0], 0, vel[1]);
+  (shot.accent ??= new Color()).setHex(Number.isInteger(tint) ? tint & 0xffffff : 0xffffff);
+  shot.ahead = 0;
 }
 // Count the current round: the refill happens after winning, never on entry.
 export const roundsToHeal = wave => 5 - ((wave - 1) % 5);
@@ -616,6 +652,7 @@ export class Party {
       aid: round(aid),
       rescued,
       ...unitView(hero),
+      ...strikeView(hero),
       contribution: round(this.players.find((p) => p.hero === hero).contribution || 0),
       suit: hero.suit,
       relic:g.authoritative ? c.legend?.element : undefined,
@@ -672,7 +709,7 @@ export class Party {
           t.id,
         ]),
       // A guardian's bolt adds its colour slot. Everything else keeps the three fields an older guest knows.
-      shots: g.projectiles.map((p) => [p.kind || "orb", point(p.pos), p.friendly, ...(p.friendly && validSlot(p.bond) ? [p.bond] : [])]),
+      shots: g.projectiles.map(shotView),
       loot: [
         ...g.potions.map((p) => [p.kind, point(p.pos)]),
         ...g.drops.map((p) => ["legend", point(p.pos)]),
@@ -766,6 +803,7 @@ export class Party {
       const storm = number(view.storm);
       if (index !== this.slot && this.players[index].storm === 0 && storm > 0) g.announceUlt(index, classes[hero.job].ult);
       this.players[index].storm = storm;
+      applyStrike(hero, view);
       applyUnit(hero, view);
     }
     for (const [, body, master] of this.news("fallen", frame.fallen)) g.book?.beat({ originBoss: body, master });
@@ -859,7 +897,7 @@ export class Party {
       }
     const images = frame.shots.concat(frame.loot);
     while (g.projectiles.length > images.length) g.dropOrb(g.projectiles.pop());
-    for (const [index, [type, coords, side, slot]] of images.entries()) {
+    for (const [index, [type, coords, side, slot, weapon, vel, tint]] of images.entries()) {
       // An older host sends no slot, and a wild number means none.
       const friendly = !!side, bond = friendly && validSlot(slot) ? slot : null;
       let shot = g.projectiles[index];
@@ -882,14 +920,15 @@ export class Party {
         shot = g.projectiles[index] = { kind: type, mesh, friendly, bond };
       }
       shot.mesh.position.copy(pos(coords)).setY(type === "heal" || type === "power" ? 0.6 : 1);
+      applyShot(shot, weapon, vel, tint);
     }
-    for (const [type, origin, detail, yaw, step, arc, range, roll] of frame.events) {
+    for (const [type, origin, detail, yaw, step, arc, range, roll, weapon] of frame.events) {
       const at = pos(origin);
       if (Object.hasOwn(palette, type)) g.vfx.element(type, at, pos(detail));
-      else if (type === "slash") g.vfx.slash(at, yaw, new Color(detail), arc, range, step, number(roll));
+      else if (type === "slash") g.vfx.slash(at, yaw, new Color(detail), arc, range, step, number(roll), weapon);
       else if(type==="chord")g.stringBeam(at,pos(detail));
       else if(type==="beam")g.beam(at,pos(detail));
-      else if(type==="impact")g.vfx.impact(at,detail,yaw,step,arc);
+      else if(type==="impact")g.vfx.impact(at,detail,yaw,step,arc,range);
       else if (type === "burst") g.vfx.burst(at, new Color(detail), 7, 4);
       else if (type === "wave") g.vfx.shockwave(at, new Color(detail), yaw);
     }
@@ -910,7 +949,17 @@ export class Party {
       if (!unit.alive && unit.kind === "enemy") unit.dying += dt;
       unit.walk += dt * Math.min(9, unit.vel.length());
     }
-    for (const shot of g.projectiles) shot.mesh.rotation.y += dt * 24;
+    for (const { hero } of this.players) if (hero.swing) hero.swing.t = Math.min(hero.swing.end, hero.swing.t + dt);
+    for (const shot of g.projectiles) {
+      if (!shot.weapon) { shot.mesh.rotation.y += dt * 24; continue; }
+      // It flies on between two frames, so its trail is a line and not a row of heaps. A lost frame stops it soon.
+      const step = Math.min(dt, Math.max(0, 0.12 - shot.ahead));
+      shot.ahead += step;
+      shot.mesh.position.addScaledVector(shot.vel, step);
+      if (["arrow", "pulse", "seed"].includes(shot.kind)) shot.mesh.rotation.y = Math.atan2(shot.vel.x, shot.vel.z);
+      else shot.mesh.rotation.y += dt * 24;
+      if (step) g.vfx.wake?.(shot, step);
+    }
     const here = g.active().pos;
     g.onGlow(here.x, here.z, g.eclipseOn ? 8 : 0);
     g.poseAll(dt);
@@ -923,6 +972,7 @@ export class Party {
     this.letGo();
     g.active().teammate = false;
     g.active().goal = null;
+    if (this.guest) g.active().swing = null;
     g.vfx.relay = null;
     for (const { hero, controller } of g.remoteFighters) {
       this.api.dispose(hero);
