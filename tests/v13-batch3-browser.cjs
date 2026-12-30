@@ -18,7 +18,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const arabic=/[\u0600-\u06ff]/,right=(text,lang)=>{assert.ok(text.trim());assert.equal(arabic.test(text),lang==="ar",text)};
  // Nobody is hurt by accident, and shades leave the hero alone.
  const calm=p=>p.evaluate(()=>{const g=inspectRun();window.hit=(foe,n)=>g.damage(foe,n,g.pilot().pos,0,0,0,0,foe.accent,null,false,false);setInterval(()=>{if(window.fragile)return;const h=g.pilot();h.iFrame=9;if(h.alive)h.hp=h.maxHp},30)});
- const start=async(p,n)=>{await home.tap(p,"#dawn");await p.waitForSelector("#tales[open]");await p.tap('[data-chapter="'+n+'"]');await p.waitForFunction(()=>inspectRun().reading&&inspectRun().shard);await p.locator("#chron-actions button").first().tap();await p.waitForFunction(()=>!inspectRun().reading);await calm(p)};
+ const start=async(p,n)=>{await home.tap(p,"#dawn");await p.waitForSelector("#tales[open]");await p.tap('[data-chapter="'+n+'"]');await home.hero(p);await p.waitForFunction(()=>inspectRun().reading&&inspectRun().shard);await p.locator("#chron-actions button").first().tap();await p.waitForFunction(()=>!inspectRun().reading);await calm(p)};
  // Walk to wherever the arrow points, as a player who follows it would.
  const follow=(p,n)=>p.evaluate(async n=>{const g=inspectRun(),s=g.shard,end=performance.now()+20000;while(s.road&&s.index<n){if(performance.now()>end)throw Error("stuck at "+s.index);g.pilot().pos.copy(s.steps[s.index].p);await new Promise(requestAnimationFrame)}},n);
  const inside=async(p,sel,w,h)=>{const b=await p.locator(sel).boundingBox();assert.ok(b&&b.x>=-1&&b.y>=-1&&b.x+b.width<=w+1&&b.y+b.height<=h+1,sel+" "+JSON.stringify(b));return b};
@@ -89,8 +89,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   // Closing the app keeps the place: the chapter card carries a flag and asks.
   await home.tap(p,"#dawn");await p.waitForSelector("#tales[open]");assert.equal(await p.getAttribute('[data-chapter="1"]',"data-kept"),"3");await shot(p,"kept-"+tag);
   await p.tap('[data-chapter="1"]');await p.waitForSelector("#chronicle[open]");assert.equal(await p.locator("#chron-actions button").count(),3);await shot(p,"ask-"+tag);
-  await p.locator("#chron-actions button").first().tap();await p.waitForFunction(()=>inspectRun().shard?.index===3&&inspectRun().mode==="playing");
-  await p.evaluate(()=>document.getElementById("retitle").click());await p.waitForSelector("#title.on");await home.tap(p,"#dawn");await p.tap('[data-chapter="1"]');await p.locator("#chron-actions button").nth(1).tap();
+  await p.locator("#chron-actions button").first().tap();await home.hero(p);await p.waitForFunction(()=>inspectRun().shard?.index===3&&inspectRun().mode==="playing");
+  await p.evaluate(()=>document.getElementById("retitle").click());await p.waitForSelector("#title.on");await home.tap(p,"#dawn");await p.tap('[data-chapter="1"]');await p.locator("#chron-actions button").nth(1).tap();await home.hero(p);
   await p.waitForFunction(()=>inspectRun().shard?.index===0&&inspectRun().reading);await p.context().close();
  };
  // Replaying an old chapter leaves the milestone of a later one alone.

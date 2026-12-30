@@ -19,7 +19,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
  await p.goto("https://appassets.androidplatform.net/index.html?lightapp=1");
  await p.waitForSelector("#start:enabled");
  await snap("menu");
- await home.tap(p,'[data-key="samurai"]');await home.tap(p,'#dawn');await snap('chapters');await p.tap('[data-chapter="1"]');await snap('chapter');await p.locator('#chron-actions button').first().tap();
+ await home.tap(p,'[data-key="samurai"]');await home.tap(p,'#dawn');await snap('chapters');await p.tap('[data-chapter="1"]');await home.hero(p);await snap('chapter');await p.locator('#chron-actions button').first().tap();
  await p.waitForSelector("#btn-light");
  await p.waitForTimeout(650);await snap("story");
  await p.keyboard.down("Space");await p.waitForTimeout(2600);await snap("battle");

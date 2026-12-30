@@ -8,8 +8,8 @@ import {sheet} from "./wares.js";
 import {en,tr} from "./locale.js";
 import {boost,dressCard,chip} from "./boost-art.js";
 import {rich} from "./chest-art.js";
-import {dressMenu,tile,bindUnlock,bindHome,unlockPlan} from "./menu.js";
-import {bindSoloPicker} from "./picker.js";
+import {dressMenu,resumeCard,tile,bindUnlock,bindHome,unlockPlan} from "./menu.js";
+import {bindPickers,heroButton} from "./picker.js";
 import {heroFace} from "./portraits.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
 import { dayNumber, claimGift, settleGift, giftOwed, daily, costume, icon } from "./journey.js";
@@ -43,7 +43,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   infoPanel.id="skill-info";
   document.body.append(infoPanel);
   extra.onclick=()=>{
-    const key=game.discipline,art=secondSkills[key],choice=classes[key];
+    const key=shown,art=secondSkills[key],choice=classes[key];
     infoPanel.replaceChildren();
     const wait=n=>" · "+Number(n.toFixed(2))+tr(" ث"),mastery=game.account.mastery(key).rank,trim=1-.03*mastery;
     for(const [tag,text,slot] of [
@@ -61,28 +61,34 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     infoPanel.showModal();
     infoPanel.scrollTop=0;
   };
-  const showLock=bindUnlock(game,{classes,sigil,face:heroFace,bought:key=>{redraw();select(key);chime();game.onBought?.(key)}});
-  game.showLock=showLock;game.chooseHero=key=>select(key);
-  const select = (key) => {
-    if(!available(game,key))return;
+  const showLock=bindUnlock(game,{classes,sigil,face:heroFace,bought:key=>{redraw();chime();if(!game.onBought?.(key))game.chooseHero(key)}});
+  game.showLock=showLock;
+  // The hero whose skills the picker shows. Looking at one changes nothing outside that window.
+  let shown="warrior";
+  game.showHero = (key) => {
     const choice = classes[key];
-    game.discipline = key;
-    showPoints();
-    preferences.job = key;
-    for (const b of get("classes").children) b.setAttribute("aria-pressed", String(b.dataset.key === key));
+    shown = key;
     get("hero-now").replaceChildren(heroFace(key));
     get("hero-title").textContent = choice.name;
     get("skill-name").textContent = choice.skill;
-    dressActions(key);
     get("skill-symbol").innerHTML=sigil(key,0);
     extra.innerHTML=sigil(key,1);
     extra.append((en?secondSkills[key].en:secondSkills[key].ar)+" ⓘ");
     seal(get("ult-symbol"),key);
     get("ult-name").textContent=seals[key][en?1:0];
     get("class-line").textContent = choice.line;
-    remember();
-    game.onPick?.(key);
   };
+  const wear = (key) => { game.discipline = key; dressActions(key); showPoints(); };
+  // The hero of the home screen, kept on the device. Called when a fight begins, never while choosing.
+  game.chooseHero = (key) => {
+    if(!available(game,key))return;
+    wear(key);
+    preferences.job = key;
+    remember();
+  };
+  // A hero on loan to a room or to the shop. Nothing is kept until the fight begins.
+  game.lendHero = (key) => { if(available(game,key))wear(key) };
+  game.returnHero = () => { if(game.discipline!==preferences.job&&available(game,preferences.job))wear(preferences.job) };
   for (const [key, info] of Object.entries(classes)) {
     const card = document.createElement("button");
     card.type = "button";
@@ -112,7 +118,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     practice.add(new Option(info.name,key));
     card.onclick=()=>{
       game.account.refresh();
-      if(available(game,key))select(key);
+      if(available(game,key))game.onPick(key);
       else{
         showLock(key);
       }
@@ -120,7 +126,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     };
     get("classes").append(card);
   }
-  select(Object.hasOwn(classes, preferences.job) && available(game,preferences.job) ? preferences.job : "warrior");
+  game.chooseHero(Object.hasOwn(classes, preferences.job) && available(game,preferences.job) ? preferences.job : "warrior");
   bindHome(game,classes);
   function gifts() {
     // Embers from a gift whose second write was refused are paid as soon as the device saves again.
@@ -170,8 +176,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       get("suits").append(button);
     }
     const save = game.checkpoint();
-    get("continue").hidden = !save;
-    if (save) tile("continue",classes[save.job].name + " · " + save.wave).setAttribute("aria-label",tr("تابع ","continue") + classes[save.job].name + tr(" · الجولة ") + save.wave);
+    resumeCard(save,save && classes[save.job].name);
   }
   get("claim").onclick = () => {
     claimGift(state,game.account,saveProgress);
@@ -190,12 +195,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     const ready=game.account.mastery(game.discipline);
     if(ready.cost&&ready.xp>=ready.cost)get("points").textContent+=tr(" · خبرة ↑");
   }
-  function redraw() {
-    game.account.refresh();
-    game.paintHome?.();
-    game.paintSun();
-    game.paintBook?.();
-    game.paintNext();
+  game.paintHeroCards = () => {
     for(const card of get("classes").children){
       const id=card.dataset.key;
       const open=available(game,id),old=card.querySelector(".lock-goal");
@@ -209,12 +209,21 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       const count=document.createElement("b");count.dir="ltr";count.textContent=plan.have+"/"+plan.goal;goal.append(count);
       card.append(goal);card.setAttribute("aria-label",classes[id].name+tr(" · مقفل · ")+plan.text+" · "+plan.have+"/"+plan.goal);
     }
+  };
+  function redraw() {
+    game.account.refresh();
+    game.paintHome?.();
+    game.paintSun();
+    game.paintBook?.();
+    game.paintNext();
+    game.paintHeroCards();
     gifts();
     showPoints();
     get("wallet").replaceChildren(chip("ember",state.points,tr("جمرة")));
     get("secret").textContent = en ? (state.secret?"Perfect dodges restore your skill and boost damage.":"Hidden talent · Perfectly dodge three times in one run.") : state.secret
       ? "رجع الزمن مفتوح · التفادي المثالي يعيد المهارة ويزيد الضرر"
       : "موهبة خفية · أتقن التفادي ثلاث مرات في محاولة واحدة";
+    heroButton(get("tree-hero"),game.discipline);
     const mastery=get("mastery"),job=game.discipline,level=game.account.mastery(job);
     mastery.disabled=!level.cost||level.xp<level.cost;
     mastery.replaceChildren();
@@ -270,13 +279,16 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     };
     dialog.querySelector(".accept").onclick = () => dialog.close();
   }
+  // Each hero trains alone. Another one can be looked after here without becoming the hero of the home screen.
+  get("tree-hero").onclick=()=>game.pickHero({mode:"open-tree",label:tr("اختيار"),icon:"done",start:job=>{get("hero-picker").close();game.lendHero(job);redraw()}});
+  get("tree").addEventListener("close",()=>{if(game.mode==="title")game.returnHero()});
   get("quality").value = preferences.quality;
   get("quality").onchange = (e) => {
     preferences.quality = e.target.value;
     applyQuality();
     remember();
   };
-  for (const key of ["music", "motion", "spirit", "voices", "fps-toggle"]) {
+  for (const key of ["music", "motion", "spirit", "voices", "fps-toggle", "minimap-toggle"]) {
     const el = get(key);
     el.checked = preferences[key];
     el.onchange = () => {
@@ -295,7 +307,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   }
   setInterval(checkDate,30000);
   document.addEventListener("visibilitychange",checkDate);
-  bindSoloPicker(game);
+  bindPickers(game);
   get("voices-note").textContent=tr("عند الإيقاف يصمت الكلام فقط، وتبقى الفقاعات المكتوبة.");
   setupMarket(game,redraw);
   return redraw;

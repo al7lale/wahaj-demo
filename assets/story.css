@@ -41,6 +41,8 @@
 @media(orientation:landscape){#quest{left:min(58%,calc(50% + 90px))}}
 /* First seconds of the story: the stick shows which way to push. */
 #hud.first-step #stick::before{content:"";position:absolute;left:50%;top:-46px;width:44px;height:40px;margin-left:-22px;background:#ffd21e;clip-path:polygon(50% 0,100% 56%,68% 56%,68% 100%,32% 100%,32% 56%,0 56%);filter:drop-shadow(0 3px 0 #5a2c00);animation:stick-push .7s ease-in-out infinite alternate}
+/* A low screen has the round map just above the stick: the arrow starts inside the stick's edge. */
+@media(orientation:landscape) and (max-height:470px){#hud.first-step #stick::before{top:-20px}}
 @keyframes stick-push{to{transform:translateY(-11px)}}
 @media(orientation:portrait){
  #quest{top:calc(112px + env(safe-area-inset-top))}

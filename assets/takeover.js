@@ -23,7 +23,7 @@ export function bindTakeover(game){
  function build(){
   cards=team.players.filter(p=>p.bot).map(player=>{
    const btn=document.createElement("button"),name=classes[player.hero.job].name;
-   btn.dataset.slot=player.index;btn.setAttribute("aria-label",tr("العب بـ ")+name);
+   btn.dataset.slot=player.index;btn.setAttribute("aria-label",tr("العب بشخصية ")+name);
    btn.style.setProperty("--tint",tint(player.hero.job));
    btn.innerHTML='<span class="take-face"></span><i><b></b></i>';
    btn.firstChild.append(heroFace(player.hero.job));

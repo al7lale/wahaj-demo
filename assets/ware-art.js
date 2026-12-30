@@ -128,6 +128,15 @@ function icon(name,drawing,look){
 export {icon as framed};
 export const wareIcon=id=>icon(id,drawings[id],ware(id));
 export const forgeIcon=(id,rank)=>icon("forge-"+id,drawings["forge-"+id],{tint:id==="weapon"?"#ff9a3c":"#58c8ff",rarity:Math.min(3,Math.floor(rank*.8))});
+const cosmeticDrawings={
+ "ember-wisp":()=>g(flame,32,33,0,.9)+o(25,31,2.3,INK,0)+o(39,31,2.3,INK,0)+o(26,30,.8,W,0)+o(40,30,.8,W,0)+spark(48,14,5),
+ "star-halo":()=>'<ellipse cx="32" cy="34" rx="25" ry="13" fill="none" stroke="'+INK+'" stroke-width="8"/><ellipse cx="32" cy="34" rx="25" ry="13" fill="none" stroke="url(#PAINT_y)" stroke-width="4"/>'+spin(spark(32,14,6),8),
+ "wind-scarf":()=>p("M10 16Q32 5 54 16L49 26Q32 17 15 26Z","c",2.6)+p("M20 23Q28 32 22 58L10 53Q18 36 20 23Z","c",2.6)+p("M42 23Q36 37 47 58L57 51Q45 34 42 23Z","c",2.6)+s("M13 48L22 53M45 52L53 47","a",3),
+ "crescent-crown":()=>g(crown,32,40,0,.82)+g(crescentMoon,32,14,0,.43),
+ "glow-steps":()=>g(p("M24 5Q34 5 34 19Q34 31 26 32Q16 31 17 20Q17 5 24 5Z","a",2.4)+o(24,43,8,"a",2.4),-7,-5,-18,1)+g(p("M24 5Q34 5 34 19Q34 31 26 32Q16 31 17 20Q17 5 24 5Z","a",2.4)+o(24,43,8,"a",2.4),10,8,18,1),
+ "spark-gloves":()=>g(fist,18,32,-12,.65)+g(fist,46,32,12,.65,-1)+spark(32,12,8)+spark(32,52,6)
+};
+export const cosmeticIcon=item=>icon(item.id,cosmeticDrawings[item.id],{tint:item.trim,cloth:item.base,rarity:item.rarity});
 // Coins decide the tier of a cosmetic, so price and frame always agree.
 export const styleRarity=coins=>coins>=300?3:coins>=125?2:coins>=70?1:0;
 export const garmentIcon=(slot,item,rarity)=>slot==="suit"

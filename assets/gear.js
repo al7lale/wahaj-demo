@@ -2,6 +2,12 @@
 export const colors=["#c4cbd9","#389aff","#be69ff","#ffce43","#ff5423","#ff174d"];
 export const drops=[[66,30,4,0,0],[0,60,36,4,0],[0,14,62,24,0],[0,0,48,50,2]];
 export const tiers=["برونزي","فضي","ذهبي","كسوف"];
+// Whole sentences about a level: a name glued to a verb reads badly in Arabic. The words table holds their English.
+export const tierSays={
+ beat:["اهزم الزعيم البرونزي","اهزم الزعيم الفضي","اهزم الزعيم الذهبي"],
+ cleared:["أنهيت المستوى البرونزي!","أنهيت المستوى الفضي!","أنهيت المستوى الذهبي!","أنهيت مستوى الكسوف!"],
+ opened:["انفتح المستوى البرونزي!","انفتح المستوى الفضي!","انفتح المستوى الذهبي!","انفتح مستوى الكسوف!"]
+};
 export const tierLabel=(i,en)=>en?["Bronze","Silver","Gold","Eclipse"][i]:tiers[i];
 export const quality=["عادي","نادر","ملحمي","فريد","أسطوري","خرافي"];
 export const slots=["تاج","درع","قفازات","حذاء","سلاح"];

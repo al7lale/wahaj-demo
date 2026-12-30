@@ -114,9 +114,9 @@ test("no recording needs sound from before its first frame",async()=>{
  }
 });
 test("the pickers and the home panel are wired up",async()=>{
- const [html,rooms,board,ignore]=await Promise.all(["index.html","assets/rooms.js","assets/home-board.js",".gitignore"].map(source));
+ const [html,picker,board,ignore]=await Promise.all(["index.html","assets/picker.js","assets/home-board.js",".gitignore"].map(source));
  const home=html.slice(html.indexOf('<section class="home"'),html.indexOf("</section>",html.indexOf('<section class="home"')));
  assert.match(home,/id="home-rank"/);assert.match(board,/getElementById\("open-board"\)\.click\(\)/);
- assert.match(rooms,/disabled = !lead \|\| !chosen\.length/);assert.match(rooms,/session \|\| game\.party \|\| cleared/);
+ assert.match(picker,/go\.disabled=!flow\.ready/);assert.match(picker,/const team=flow\?\.value\(\);if\(team&&box\.open\)plan\.start\(team\)/);
  for(const line of ["graphify-out/",".graphify/"])assert.ok(ignore.split(/\r?\n/).includes(line),line);
 });

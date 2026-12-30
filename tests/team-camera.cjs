@@ -28,7 +28,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  assert(await p.isDisabled('#pick-go'));
  // A full team: only the red hero and the three allies can still be tapped.
  await p.tap('#pick-random');assert.equal(await p.locator('#pick-grid :enabled').count(),4);assert(await p.isEnabled('#pick-go'));
- while(await p.locator('#pick-slots .ally:not(.empty)').count()) await p.locator('#pick-slots .ally:not(.empty)').first().tap();
+ while(await p.locator('#pick-grid .ally').count()) await p.locator('#pick-grid .ally').first().tap();
  assert.equal(await p.locator('#pick-slots .slot.lead:not(.empty)').count(),1);
  assert(await p.isDisabled('#pick-go'));
  const names=[];

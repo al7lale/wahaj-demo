@@ -24,7 +24,6 @@ export const entries={
  "open-tree":["kit","ember",tr("التطوير")],
  "open-gifts":["gift","gift",tr("هدية اليوم","home")],
  "open-league":["fame","crown",tr("نتائجي","home")],
- continue:["resume","play",tr("تابع اللعب")]
 };
 const starts={start:["solo",tr("لعب فردي")],"open-room":["team",tr("لعب جماعي","home")]};
 // The slim bar at the foot of the home screen: picture and short name.
@@ -64,7 +63,7 @@ export function dressMenu(){
 }
 // A window left open behind a fight would block every touch, so each way into play closes them all.
 export function closeSheets(){
- for(const id of ["modes-sheet","board-sheet","guardian-book","hero-picker","unlock-card"])if(by(id).open)by(id).close();
+ for(const id of ["modes-sheet","board-sheet","guardian-book","tales","power-hub","market","tree","hero-picker","bot-picker","unlock-card"]){const box=by(id);if(box?.open)box.close()}
 }
 const digits=n=>{let c=0;for(;n;n>>=1)c+=n&1;return c};
 // What opens each closed hero: picture, home button, goal, progress, words.
@@ -81,7 +80,9 @@ export const unlocks={
  shadow:["boss","start",15,g=>g.bestRound?.()??0,tr("اهزم زعيم الجولة 15")],
  gunner:["hammer","story",3,g=>g.gunnerUnlocked?3:0,tr("أنهِ فصول المسبك الثلاثة")]
 };
-const modeName=id=>entries[id]?.[2]??starts[id][1];
+// Picture and name of a mode, also of the two big buttons.
+export const modeOf=id=>entries[id]?.slice(1,3)??starts[id]??bar[id];
+const modeName=id=>modeOf(id)[1];
 export function unlockPlan(game,key){
  const [icon,target,goal,read,text]=unlocks[key];
  // A closed hero is never shown as finished: reaching a round is not the same as winning it.
@@ -96,6 +97,16 @@ export function nextHero(game){
   if(!best||near>best.near||near===best.near&&plan.goal<best.plan.goal)best={key,plan,near};
  }
  return best&&{key:best.key,...best.plan};
+}
+// The card of a saved run, the only thing in the game called "Resume": the hero, the mode and the round it goes on
+// from. Without a saved run there is no card.
+export function resumeCard(save,name){
+ const btn=by("continue");btn.hidden=!save;btn.replaceChildren();if(!save)return;
+ const where=modeOf("start")[1]+tr(" · الجولة ")+save.wave;
+ btn.append(heroFace(save.job));
+ const words=make(btn,"span","resume-words");make(words,"b","",tr("استئناف"));make(words,"small","",name);make(words,"small","resume-round",where);
+ btn.insertAdjacentHTML("beforeend",boost("play"));
+ btn.setAttribute("aria-label",tr("استئناف")+": "+name+" · "+where);
 }
 // The sun over the Story button and the next hero to open, both redrawn with the menu.
 export function bindHome(game,classes){
@@ -117,7 +128,8 @@ export function bindHome(game,classes){
  };
 }
 export function bindUnlock(game,{classes,sigil,face,bought}){
- const card=by("unlock-card"),close=by("lock-close"),goal=by("lock-goal"),icons=by("lock-icons");
+ const card=by("unlock-card");document.body.append(card);
+ const close=by("lock-close"),goal=by("lock-goal"),icons=by("lock-icons");
  const portrait=make(card,"div","unlock-hero");
  const go=make(card,"button","unlock-go"),buy=make(card,"button","unlock-buy");
  go.id="lock-go";buy.id="lock-buy";go.type=buy.type="button";
@@ -142,11 +154,13 @@ export function bindUnlock(game,{classes,sigil,face,bought}){
   go.innerHTML=boost("play");make(go,"span","",tr("اذهب"));go.dataset.target=plan.target;
   go.setAttribute("aria-label",tr("اذهب إلى ")+plan.mode);
   go.onclick=()=>{
-   closeSheets();if(by("bot-picker").open)by("bot-picker").close();
+   closeSheets();
+   // Daily Gift lives inside the title screen, which is hidden behind results.
+   if(plan.target==="open-gifts"&&game.mode!=="title")by("home").click();
    by(plan.target).click();
   };
   buy.hidden=!plan.price;
-  if(plan.price){rich(buy,plan.price+" :coin:");buy.disabled=coins<plan.price;buy.setAttribute("aria-label",tr("اشترِ بـ ")+plan.price);
+  if(plan.price){rich(buy,plan.price+" :coin:");buy.disabled=coins<plan.price;buy.setAttribute("aria-label",tr("اشترِ مقابل ")+plan.price+tr(" ذهب"));
    buy.onclick=()=>{if(game.account.buy(key,plan.price)&&available(game,key)){card.close();bought(key)}}}
   card.showModal();
  };

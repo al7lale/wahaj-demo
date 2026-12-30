@@ -7,28 +7,40 @@ async function clear(p,keep,how){
  if(keep!=="hero-picker"&&await isOpen(p,"hero-picker"))await p[how]("#hero-back");
  for(const id of ["modes-sheet","board-sheet","guardian-book"])if(id!==keep&&await isOpen(p,id))await p[how]("#"+id+" .sheet-close");
 }
-// The hero the home screen uses.
-const current=p=>p.evaluate(()=>{let job;try{job=JSON.parse(localStorage["wahaj-ii-options"]).job}catch{}const card=document.querySelector('#classes [data-key="'+job+'"]');return card&&!card.classList.contains("locked")?job:"warrior"});
+// The hero a test asked for, or else the one the home screen uses. Choosing in a picker keeps nothing by itself.
+const wanted=new WeakMap();
+const current=async p=>wanted.get(p)??p.evaluate(()=>{let job;try{job=JSON.parse(localStorage["wahaj-ii-options"]).job}catch{}const card=document.querySelector('#classes [data-key="'+job+'"]');return card&&!card.classList.contains("locked")?job:"warrior"});
 // The open team window starts empty: make that same hero the red one, which leads on to the allies.
 async function lead(p,how="tap"){await p[how]('#pick-grid [data-hero="'+await current(p)+'"]')}
+// Every mode asks for a hero before its arena: choose that same one and confirm.
+async function hero(p,how="tap"){await p.waitForSelector("#hero-picker[open]");await p[how]('#classes [data-key="'+await current(p)+'"]');await p[how]("#hero-go")}
+// The small hero button of a window: the hero the test asked for takes that place, on loan.
+async function other(p,button,how){if(await p.getAttribute(button,"data-hero")!==wanted.get(p)){await p[how](button);await hero(p,how)}}
 // how: "tap" on touch screens, "click" where the page has no touch.
 async function tap(p,target,how="tap"){
  const id=target.replace(/^#/,""),sheet=modes.includes(id)?"modes":board.includes(id)?"board":"";
  if(sheet){
   await clear(p,sheet+"-sheet",how);
   if(!await isOpen(p,sheet+"-sheet"))await p[how]("#open-"+sheet);
-  return p[how](target);
+  await p[how](target);
+  // The tree and practice show the hero of the last fight, and have a way of their own to another one.
+  if(id==="open-tree"&&wanted.has(p))await other(p,"#tree-hero",how);
+  if(id==="train"&&wanted.has(p)){await p.waitForSelector("body.playing",{state:"attached"});await p.evaluate(job=>{const b=document.getElementById("practice-class");if(b.value!==job){b.value=job;b.dispatchEvent(new Event("change"))}},wanted.get(p))}
+  if(["power-mode","tower","story"].includes(id)&&await isOpen(p,"hero-picker"))await hero(p,how);
+  return;
  }
  await clear(p,"",how);
  if(target.startsWith("[data-key")){
-  // Choose a hero in the picker, then step back to the home screen. A closed hero shows its goal instead.
+  // The hero the next picker will be given. A closed hero shows its goal instead.
   await p[how]("#start");await p[how](target);
-  if(!await isOpen(p,"unlock-card"))await p[how]("#hero-back");
+  if(await isOpen(p,"unlock-card"))return;
+  wanted.set(p,target.match(/data-key="?(\w+)/)[1]);await p[how]("#hero-back");
   return;
  }
  await p[how](target);
  // The picker opens empty, so the hero of the home screen is chosen again.
- if(id==="start"){await p[how]('#classes [data-key="'+await current(p)+'"]');await p[how]("#hero-go")}
+ if(id==="start")await hero(p,how);
+ if(id==="open-market"&&wanted.has(p))await other(p,"#fit-hero",how);
 }
 // Friends' rooms are one step further than the team picker, and only for a player who has chosen a hero.
 async function friends(p,how="tap"){await clear(p,"",how);await p[how]("#open-room");await lead(p,how);await p[how]("#pick-friends")}
@@ -93,7 +105,7 @@ function assertLook(v,tag){
  assert.ok(v.boxes.some(b=>b.id==="home-rank"),tag+": the leaderboard panel is measured");
  assert.deepEqual([v.touching,v.outside,v.hidden,v.small],[[],[],[],[]],tag);assert.ok(v.clear>.5,tag+" clear "+v.clear);
 }
-module.exports={lead,unlock,tap,clear,friends,look,art,assertArt,assertLook};
+module.exports={hero,lead,unlock,tap,clear,friends,look,art,assertArt,assertLook};
 
 // node tests/home.cjs: the home screen alone, in both languages, at the usual sizes and around every breakpoint.
 if(require.main===module)(async()=>{

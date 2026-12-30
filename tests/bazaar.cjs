@@ -18,7 +18,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  await p.waitForTimeout(400);await snap("roots");
  await p.tap('[data-job="tide"]');await p.waitForTimeout(400);await snap("tide");
  await p.tap('#leave-practice');await p.waitForSelector("#title.on");
- assert.equal(await p.getAttribute('[data-key="warrior"]','aria-pressed'),'true');
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage["wahaj-ii-options"]).job),'warrior');
  await p.evaluate(()=>{const k="wahaj-expedition-v1",s=JSON.parse(localStorage[k]);s.coins=400;localStorage[k]=JSON.stringify(s)});
  await home.tap(p,'[data-key="ninja"]');await home.tap(p,'#open-market');
  await snap("shop");const frame=()=>p.evaluate(()=>document.querySelector("#fitting").toDataURL());

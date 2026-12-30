@@ -1,6 +1,6 @@
 // The celebration after ten rounds: tap a chest, watch it burst open, keep what flips out.
 import {node,button} from "./armory.js";
-import {bag,tierLabel,colors,quality,pickCount} from "./gear.js";
+import {bag,tierSays,colors,quality,pickCount} from "./gear.js";
 import {chestsShown,waiting} from "./prizes.js";
 import {chestArt,tierChest,chestTint,keyArt} from "./chest-art.js";
 import {boost,chip} from "./boost-art.js";
@@ -50,8 +50,8 @@ export function bindChestPick(g,sound,unlock){
  const sweep=()=>{for(const [i,f] of [330,440,660].entries())sound(.1,f,f*1.3,"triangle",.08,i*.09)};
  box.oncancel=e=>e.preventDefault();
  // after: what the buttons under the opened chests do. Reopening from the menu passes only `close`.
- g.openPicks=({next,menu})=>{
-   const job=g.discipline;finish={next,menu};
+ g.openPicks=({next,menu,job=g.discipline})=>{
+   finish={next,menu};
    const set=waiting(bag(g.account.refresh(),job));
    if(!set)return false;
    draw(job,set);
@@ -123,7 +123,7 @@ export function bindChestPick(g,sound,unlock){
      wear.id="pick-wear";wear.innerHTML=boost("bag")+"<span></span>";wear.lastChild.textContent=tr("البس الجديد");
      if(set.tier<3){
        const news=node(foot,"span","","tier-news");news.innerHTML=chestArt(tierChest(set.tier+1));
-       node(news,"b",tierLabel(set.tier+1,en)+tr(" انفتح!"));
+       node(news,"b",tr(tierSays.opened[set.tier+1]));
      }else if(finish.next){
        const deeper=button(foot,"",()=>leave("next"));deeper.id="pick-deeper";
        deeper.innerHTML=boost("skull")+"<span></span>";deeper.lastChild.textContent=tr("تعمّق · ")+(set.wave+1)+"+";

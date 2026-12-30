@@ -3087,6 +3087,8 @@ export const hasIdentity=job=>!!identityOf(job);
 export const plateSeat=job=>identityOf(job)?.seat;
 // Head bone height and size at rest, before the hero's own scale, for each of the three bodies.
 const frames={rashid:[.866,.697],tariq:[.922,.742],noura:[.703,.566]};
+// The head bone at rest in the hero's own space: [height, size].
+export const headSeat=unit=>{const frame=frames[unit.heroId];return frame?[frame[0],frame[1]*(unit.identity?.ratio??1)]:null};
 // The outline of the bare headwear, [distance from the middle axis, height] at rest, highest first.
 const outlines=new WeakMap();
 function outlineOf(unit){

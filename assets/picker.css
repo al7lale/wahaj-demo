@@ -22,9 +22,18 @@ body.calm #title::after{animation:none}
 .play-options span{white-space:nowrap}
 #title #start{color:#3a1c04;border:2px solid #fff1b0;background:linear-gradient(#ffeaa0,#ffc13d 55%,#f0942a);box-shadow:0 4px 0 #8c4a10,0 0 22px #ffb93a77}
 #title #open-room{color:#f2fff9;border:2px solid #9ff5d6;background:linear-gradient(#2fb596,#17806f 55%,#0d5a5c);box-shadow:0 4px 0 #063a3c,0 0 18px #2fd0a855}
-#title .play-options #continue{min-height:46px;flex-direction:row;font-size:15px;color:#eafff1;border:2px solid #5fe08f;background:#0d2a2be6}
-.play-options #continue .menu-pic{flex:0 0 28px;width:28px;height:28px}
-.play-options #continue small{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A saved run: its hero, its mode and its round on one card. It is there only while such a run exists. */
+#title .play-options #continue{min-height:62px;justify-content:flex-start;gap:10px;padding:4px 10px 4px 5px;text-align:start;color:#eafff1;border:2px solid #5fe08f;background:linear-gradient(#12503f,#0b2c2f);box-shadow:0 4px 0 #04201d,0 0 18px #5fe08f55}
+#continue .hero-face{flex:none;width:50px;height:50px;margin:0;border:0;border-radius:12px;box-shadow:0 0 0 2px #5fe08f}
+#continue .resume-words{flex:1;min-width:0;display:grid;line-height:1.2}
+#continue .resume-words>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#continue b{font-size:19px;font-weight:900;color:#fff}
+#continue small{font-size:13px;font-weight:800;color:#c9f5da}
+#continue>.boost{flex:none;width:34px}
+[dir=rtl] #title .play-options #continue{padding:4px 5px 4px 10px}
+@media(orientation:landscape) and (max-width:700px){#title .play-options #continue{gap:7px}#continue>.boost{display:none}#title .play-options #continue small{font-size:11.5px}}
+@media(orientation:landscape) and (max-height:350px){#chronicle.illustrated:has(.hero-face) p{margin:4px 0;line-height:1.4}}
+#chronicle .boost-card>.hero-face{width:var(--pic,74px);height:var(--pic,74px);margin:0;border:0;border-radius:14px;box-shadow:0 0 0 2px #5fe08f}
 #title button:is(#start,#open-room):active{transform:translateY(3px)}
 .home-bar{position:absolute;right:var(--side);bottom:var(--foot);display:flex;gap:7px;direction:inherit}
 #title .bar-button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;box-sizing:border-box;width:76px;height:68px;min-height:0;margin:0;padding:4px 2px 2px;border:1.5px solid #ffcf8a66;border-radius:15px;background:#0a1226d9;color:#fff5de;font-weight:800;font-size:11.5px;line-height:1.12;cursor:pointer;clip-path:none;touch-action:manipulation}
@@ -38,12 +47,13 @@ body.calm #title::after{animation:none}
 @media(orientation:landscape) and (max-height:470px){
  .play-options{bottom:calc(var(--foot) + 68px);gap:7px;width:clamp(190px,27vw,250px)}
  #title .play-options button{min-height:52px;font-size:20px;border-radius:16px}
- #title .play-options #continue{min-height:44px}
+ #title .play-options #continue{min-height:54px}#continue .hero-face{width:44px;height:44px}#continue b{font-size:17px}#continue small{font-size:12px}
  .home>header{grid-template-columns:auto auto;column-gap:10px;align-items:center}
  .home .build-badge{grid-column:1/-1}
  #title .bar-button{width:70px;height:58px;font-size:10.5px;border-radius:13px;padding-top:2px}
  .bar-button i{width:28px;height:28px}
 }
+@media(orientation:landscape) and (max-height:380px){#title .play-options #continue{min-height:46px;padding-block:2px}#continue .hero-face{width:38px;height:38px}#continue b{font-size:16px}#continue .resume-words small:not(.resume-round){display:none}}
 @media(orientation:landscape) and (max-width:660px){#title .bar-button{width:62px}.home-bar{gap:5px}}
 @media(orientation:landscape) and (max-height:350px){.home h1{font-size:28px}.home .epithet{font-size:16px}.play-options{gap:5px;bottom:calc(var(--foot) + 63px)}#title .play-options button{min-height:46px}#title .bar-button{height:54px}}
 @media(orientation:portrait){
@@ -52,7 +62,7 @@ body.calm #title::after{animation:none}
  .home h1{font-size:clamp(38px,12vw,84px)}
  .play-options{left:max(14px,4vw);right:max(14px,4vw);width:auto;bottom:calc(var(--foot) + 82px);grid-template-columns:1fr 1fr}
  #title .play-options button{font-size:clamp(17px,4.9vw,30px);min-height:clamp(60px,8.4vh,96px);padding:4px 6px;gap:6px}
- #title .play-options #continue{grid-column:1/-1;min-height:46px;font-size:15px}
+ #title .play-options #continue{grid-column:1/-1;min-height:62px}
  .home-bar{left:max(8px,2vw);right:max(8px,2vw);gap:clamp(2px,1.2vw,5px)}
  #title .bar-button{flex:1 1 0;width:auto;min-width:min-content;font-size:clamp(9.5px,2.7vw,14px)}
 }
@@ -120,20 +130,25 @@ body.calm #title::after{animation:none}
 
 /* ---- Choose Your Hero ---- */
 #hero-picker[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) clamp(190px,25vw,270px);width:min(1000px,97vw);gap:7px 12px}
-#hero-picker>header{grid-column:1/-1;font-size:clamp(20px,3.2vw,30px);line-height:1.25;color:#ffe7a5}
+#hero-picker>header{grid-column:1/-1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 12px;font-size:clamp(20px,3.2vw,30px);line-height:1.25;color:#ffe7a5}
 #classes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:max-content;gap:6px;min-height:0;align-content:start;overflow:hidden auto;padding:4px;overscroll-behavior:contain;touch-action:pan-y}
 #classes button,#pick-grid button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:5px 3px 4px;border:2.5px solid #4c6190;border-radius:14px;background:#17243f;color:#fff;font:800 clamp(11px,1.35vw,15px)/1.2 Cairo,system-ui,sans-serif;overflow-wrap:anywhere;cursor:pointer;touch-action:pan-y}
-#classes .portrait,#pick-grid .hero-face,#hero-now .hero-face{display:block;box-sizing:border-box;flex:none;width:min(100%,clamp(46px,14.5vh,104px));height:auto;aspect-ratio:1;margin:0;border:0;border-radius:11px;box-shadow:0 1px 6px #0009}
+#classes .portrait,#pick-grid .hero-face,#hero-now .hero-face{display:block;box-sizing:border-box;flex:none;width:min(100%,clamp(50px,17vh,132px));height:auto;aspect-ratio:1;margin:0;border:0;border-radius:11px;box-shadow:0 1px 6px #0009}
 #classes .portrait{background:url(./champions.webp) 0 0/300% 200% no-repeat}
 #classes .earned-class .portrait{background-image:url(./guild-portraits.webp);background-size:500% 200%}
 #classes [aria-pressed=true]{border-color:#ffd45e;background:#6a3c12;color:#ffeab0;box-shadow:0 0 14px #ffb93a99}
 #classes .locked :is(.portrait),#pick-grid .shut .hero-face{filter:grayscale(.75) brightness(.6)}
 #classes .locked{border-style:dashed;color:#c6cfe3}
+/* Where the choice leads: the picture of the mode, and its floor, chapter or round. */
+.pick-mode{display:inline-flex;align-items:center;gap:5px;padding:1px 11px 1px 7px;border-radius:13px;border:1.5px solid #8ba8dc;background:#1a2c52;color:#dbe8ff;font:800 clamp(12px,1.5vw,16px)/1.5 Cairo,system-ui,sans-serif}
+.pick-mode[hidden]{display:none}
+.pick-mode .boost{width:22px;height:22px;flex:none}
 /* What wins a closed hero, and how far the player is. */
 .lock-goal{position:absolute;top:3px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:1px 6px 1px 3px;border-radius:11px;border:1.5px solid #ffd45e;background:#1a1230ee;color:#ffe9a4;font-size:12px;line-height:1.3;white-space:nowrap}
 .lock-goal .boost{width:20px;height:20px;flex:none}
 #hero-stage{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:0;overflow:hidden auto;padding:8px;border-radius:17px;background:#0a1226b8;border:1.5px solid #ffd45e66;touch-action:pan-y}
-#hero-now .hero-face{width:clamp(72px,25vh,170px);border:3px solid #ffd45e;border-radius:20px}
+#hero-now{display:block;flex:none;width:100%}#hero-now .hero-face{margin-inline:auto!important}
+#hero-now .hero-face,#pick-stage .hero-face{box-sizing:border-box;width:min(100%,clamp(84px,34vh,230px));height:auto;aspect-ratio:1;margin:0;border:3px solid #ffd45e;border-radius:20px}
 #hero-title{display:block;font-size:clamp(18px,2.4vw,25px);line-height:1.2;color:#ffe7a5}
 #details{font-size:14px;line-height:1.35}
 #details p{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:3px 0;color:#fff}
@@ -164,18 +179,19 @@ body.calm .pick-hint{animation:none}
 @media(orientation:landscape) and (max-height:470px){
  #hero-picker[open],#bot-picker[open]{gap:5px 10px;padding:7px 10px}
  #hero-picker>header{font-size:19px;line-height:1.15}
- #hero-stage{padding:5px}#class-line{display:none}
+ #hero-stage{padding:5px;gap:3px}#class-line{display:none}#hero-now .hero-face{width:min(100%,29vh)}#details p{margin:2px 0}
  /* Three whole rows of heroes with their names. */
  #classes{gap:5px;padding-bottom:8px;scroll-padding:5px 0 8px}
  #classes button{padding:3px 3px 2px}
- #classes .portrait{width:min(100%,clamp(38px,12vh,54px))}
+ #classes .portrait{width:min(100%,clamp(38px,14.6vh,62px))}
  #hero-picker footer button,#bot-picker footer button{min-height:46px}
 }
 @media(orientation:portrait),(max-width:560px){
  #hero-picker[open]{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);height:96dvh}
  #hero-hint{padding:4px 18px}#hero-hint::before{display:inline;font-size:1.2em;margin-inline-end:8px}
  #hero-stage{order:1;flex-direction:row;justify-content:center;gap:12px;overflow:hidden}
- #hero-now .hero-face{width:clamp(76px,24vw,150px)}
+ #hero-now{width:auto}#hero-now .hero-face{width:clamp(96px,31vw,210px)}
+ #hero-picker>footer{flex-wrap:wrap}#hero-picker #hero-go{flex:1 0 100%;order:-1}
  #hero-stage #details{flex:0 1 auto;min-width:0}#details p{justify-content:flex-start}
  #details p,#class-line,#hero-title{text-align:start}
  #hero-picker[open],#bot-picker[open]{padding-inline:8px}
@@ -186,6 +202,15 @@ body.calm .pick-hint{animation:none}
 }
 
 /* ---- Squad: red is me, green is with me. ---- */
+/* On its side the first step keeps the big picture beside the heroes. */
+@media(orientation:landscape) and (min-width:561px){
+ #bot-picker[open]{display:grid;grid-template:auto auto auto auto minmax(0,1fr) auto/auto minmax(0,1fr) auto}
+ #bot-picker>header{grid-area:1/1/2/-1}#pick-slots{grid-area:2/1/3/-1}
+ #pick-hint{grid-area:3/1/4/-1;justify-self:center}#pick-warning{grid-area:4/1/5/-1}
+ #pick-grid{grid-area:5/1/6/-1}#bot-picker[data-step=lead] #pick-grid{grid-area:5/1/6/3}
+ #pick-stage{grid-area:5/3/6/4;width:clamp(150px,22vw,290px);box-sizing:border-box}
+ #bot-picker>footer{grid-area:6/1/7/-1}
+}
 #bot-picker{--me:#ff2f3f;--ally:#27d45f}
 #bot-picker>header{display:flex;align-items:center;justify-content:center;gap:9px;flex:none;font-size:clamp(18px,2.8vw,26px);line-height:1.2}
 #pick-step{width:30px;height:30px;border-radius:50%;background:var(--me);color:#fff;font:900 19px/30px system-ui}
@@ -198,8 +223,19 @@ body.calm .pick-hint{animation:none}
 #pick-slots .hero-face{flex:none;width:42px;height:42px;box-sizing:border-box;margin:0;border:0;border-radius:10px}
 #pick-slots .lead{border-color:var(--me);background:#5a0f18;box-shadow:0 0 16px #ff2f3f99}
 #pick-slots .empty{border-style:dashed;background:#0a2416;box-shadow:none;font-size:22px;color:#a9f7c0}
-#pick-slots .drop{flex:none;font:900 19px/1 system-ui}
-#pick-slots .lead .drop{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#c3101f;font-size:18px}
+/* The place the next portrait goes to. */
+#pick-slots .here{outline:3px solid #ffe27a;outline-offset:1px;animation:pick-here 1.1s ease-in-out infinite alternate}
+@keyframes pick-here{from{outline-color:#ffe27a}to{outline-color:#ffe27a55}}
+body.calm #pick-slots .here{animation:none}
+/* The big picture of the first step. */
+#pick-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:0;overflow:hidden;padding:8px;border-radius:17px;border:1.5px solid #ff6b7799;background:#0a1226b8;color:#fff;font:800 14px/1.3 Cairo,system-ui,sans-serif}
+#pick-stage[hidden]{display:none}
+#pick-stage.empty{border-style:dashed}
+#pick-stage.empty::before{content:"＋";font-size:64px;line-height:1;color:#ffc2c5}
+#pick-stage .hero-face{flex:0 1 auto;border:3px solid var(--me);border-radius:20px}
+#pick-stage b{font-size:clamp(18px,2.4vw,25px);line-height:1.2;color:#ffe7a5}
+#pick-stage span:not(.hero-face){display:flex;align-items:center;justify-content:center;gap:6px}
+#pick-stage svg{width:30px;height:30px;flex:none}
 #pick-slots .lead.empty{background:#2c0b10;color:#ffc2c5}
 #bot-picker .role{box-sizing:border-box;max-width:100%;padding:1px clamp(2px,.8vw,8px);border-radius:9px;background:var(--ally);color:#04270f;font:900 clamp(11px,1.3vw,14px)/1.4 Cairo,system-ui,sans-serif;white-space:nowrap}
 #pick-slots .role{white-space:normal;text-align:center}
@@ -208,10 +244,11 @@ body.calm .pick-hint{animation:none}
 #pick-warning.alone{background:#5a1d1d;border-color:#ff8a7a;color:#ffe1da}
 #pick-warning span{display:block}
 #pick-warning[hidden]{display:none}
+#bot-picker[data-step=lead] #pick-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 #pick-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:7px;flex:0 1 auto;min-height:0;overflow:hidden auto;padding:5px;overscroll-behavior:contain;touch-action:pan-y}
 #pick-grid button:disabled{cursor:default}
 #pick-grid button:disabled:not(.lead){opacity:.45}
-#pick-grid .hero-face{width:min(100%,clamp(44px,13vh,92px))}
+#pick-grid .hero-face{width:min(100%,clamp(46px,15vh,120px))}
 #pick-grid .lead{border-color:var(--me);background:#5a0f18;box-shadow:0 0 15px #ff2f3fb3}
 #pick-grid .ally{border-color:var(--ally);background:#0f4a28;box-shadow:0 0 13px #27d45f99}
 #pick-grid .role{position:absolute;top:2px;left:50%;transform:translateX(-50%)}
@@ -224,35 +261,38 @@ body.calm .pick-hint{animation:none}
 #practice-picks [hidden]{display:none}
 @media(orientation:landscape) and (max-height:470px){
  #bot-picker[open]{gap:4px}#pick-step{width:25px;height:25px;font-size:16px;line-height:25px}#bot-picker>header{font-size:18px}
- /* Face, then the role over the name, then the ×: a long name never pushes anything out of its pill. */
- #pick-slots .slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-auto-rows:max-content;align-content:center;gap:0 5px;min-height:46px;padding:1px 5px;font-size:12px;line-height:1.1}
+ /* Face, then the role over the name: a long name never pushes anything out of its pill. */
+ #pick-slots .slot{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:max-content;align-content:center;gap:0 5px;min-height:46px;padding:1px 5px;font-size:12px;line-height:1.1}
  #pick-slots .slot.empty{display:flex;font-size:20px}
- #pick-slots .hero-face{grid-area:1/1/3/2;width:32px;height:32px}#pick-slots .role{justify-self:center;font-size:10.5px}#pick-slots .drop{grid-area:1/3/3/4}
+ #pick-slots .hero-face{grid-area:1/1/3/2;width:32px;height:32px}#pick-slots .role{justify-self:center;font-size:10.5px}
  #pick-warning{font-size:12.5px;padding:2px 9px}#pick-hint{font-size:14px;padding:1px 14px}
  #pick-grid{gap:5px;padding-bottom:8px;scroll-padding:5px 0 8px}
  #pick-grid button{padding:3px 0 2px;gap:1px}
- #pick-grid .hero-face{width:min(100%,clamp(36px,11vh,48px))}
+ #pick-grid .hero-face{width:min(100%,clamp(38px,14.6vh,62px))}
 }
 /* On a wide phone the title and the team share one row, so two whole rows of heroes stand above the buttons. */
 @media(orientation:landscape) and (max-height:470px) and (min-width:700px){
- #bot-picker[open]{display:grid;grid-template:auto auto auto minmax(0,1fr) auto/auto minmax(0,1fr)}
- #bot-picker>header{grid-area:1/1;gap:6px;font-size:16px}
- #pick-slots{grid-area:1/2;gap:6px;padding:2px}
- #pick-hint{grid-area:2/1/3/-1;justify-self:center}#pick-warning{grid-area:3/1/4/-1}#pick-grid{grid-area:4/1/5/-1}#bot-picker>footer{grid-area:5/1/6/-1}
+ #bot-picker>header{grid-area:1/1/2/2;gap:6px;font-size:16px}
+ #pick-slots{grid-area:1/2/2/-1;gap:6px;padding:2px}
+ #bot-picker #pick-mode span{display:none}
 }
 @media(orientation:portrait),(max-width:560px){
  #pick-grid{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 auto}
  #pick-slots{gap:5px}
  #pick-slots .slot{flex-direction:column;gap:2px;font-size:clamp(11px,3vw,17px);min-height:92px}
- #pick-slots .drop{position:absolute;top:3px;inset-inline-end:5px}
- #bot-picker>footer{flex-wrap:wrap}#bot-picker #pick-go{flex:1 0 100%;order:-1}
- #bot-picker footer button{font-size:clamp(13px,3.7vw,19px)}
+ #pick-stage:not(.empty,[hidden]){flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;justify-items:start;padding:6px 10px}#pick-stage .hero-face{grid-row:1/3;width:clamp(84px,25vw,190px)}#pick-stage.empty{display:none}#pick-stage b{align-self:end}
+ #bot-picker[data-step=lead] #pick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #bot-picker>header{flex-wrap:wrap;gap:3px 9px}#bot-picker>footer{flex-wrap:wrap}#bot-picker #pick-go{flex:1 0 100%;order:-1}
+ #bot-picker footer button{font-size:clamp(12px,3.3vw,19px);padding-inline:3px;gap:4px}#bot-picker footer .boost{width:22px}
+ #bot-picker footer button:not(#pick-go){flex-direction:column;gap:0;min-height:56px;padding-block:3px}#bot-picker footer button:not(#pick-go) .boost{height:22px}
  .bot-lock{font-size:clamp(9px,2.45vw,14px);padding:1px 3px}
 }
 
 /* A small phone on its side: fewer, wider cards, so names stay whole and no badge reaches the next hero. */
 @media(orientation:landscape) and (max-height:470px) and (max-width:700px){
  #pick-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #bot-picker[data-step=lead] #pick-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #bot-picker[data-step=lead] #pick-grid .ally .role{padding-inline:2px}
  #hero-picker[open]{grid-template-columns:minmax(0,1fr) 168px}
  #classes{grid-template-columns:repeat(5,minmax(0,1fr))}
  #classes button{padding-inline:0}
@@ -277,3 +317,86 @@ body.calm .pick-hint{animation:none}
 .voice-setting>span{display:grid;text-align:start}.voice-setting small{font-size:12px;font-weight:500;line-height:1.35;color:#b9c7dc}
 /* Tablets: room for the longest hero name on one line. */
 @media(min-width:1000px) and (min-height:700px){#bot-picker[open]{width:min(1080px,94vw)}#hero-picker[open]{width:min(960px,94vw)}}
+
+/* ---- Power Rounds: whose rounds these are, and one tap to change it. ---- */
+#power-hub header .route-hero{display:flex;align-items:center;gap:7px;min-height:46px;margin-inline-start:auto;padding:2px 10px 2px 4px;border-radius:14px;border:2px solid #ff6b77;background:#4a1420;color:#fff;font:800 15px/1.15 Cairo,system-ui,sans-serif;cursor:pointer}
+[dir=rtl] #power-hub header .route-hero{padding:2px 4px 2px 10px}
+.route-hero .hero-face{flex:none;width:38px;height:38px;margin:0;border:0;border-radius:10px}
+.route-hero .boost{width:22px;height:22px;flex:none}
+/* ---- Results: the same heroes again, or others. ---- */
+#end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;width:min(94vw,680px);margin-top:4px}
+#end #end-actions button{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:1 1 auto;box-sizing:border-box;min-height:52px;margin:0;padding:5px 14px;border-radius:15px;border:2px solid #8ba8dc;background:#223a6b;color:#fff;font:900 clamp(15px,2vw,19px)/1.2 Cairo,system-ui,sans-serif;clip-path:none;cursor:pointer}
+#end #end-actions button[hidden]{display:none}
+#end #end-actions #again{flex-grow:2;color:#3a1c04;border-color:#fff1b0;background:linear-gradient(#ffeaa0,#ffc13d 55%,#f0942a)}
+#end-actions .boost{width:28px;height:28px;flex:none}
+/* ---- Shop: whose looks are on the stand. ---- */
+#market #fit-hero{position:absolute;top:6px;inset-inline-start:6px;display:flex;align-items:center;gap:5px;width:auto;min-height:46px;padding:3px 7px 3px 4px;border-radius:13px;border:2px solid #ffd45e;background:#0b1328e6;color:#ffe9bd}
+.tree-hero{display:flex;align-items:stretch;gap:8px;width:100%;margin:8px 0}
+.tree-hero #mastery{flex:1;min-width:0;width:auto;margin:0}
+#tree #tree-hero{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:64px;margin:0;padding:4px;border-radius:13px;border:2px solid #ffd45e;background:#0b1328e6}
+#tree-hero .hero-face{width:44px;height:44px;margin:0;border:0;border-radius:9px}
+#tree-hero .boost{width:20px;height:20px}
+#fit-hero .hero-face{flex:none;width:36px;height:36px;margin:0;border:0;border-radius:9px}
+#fit-hero .boost{width:20px;height:20px}
+#bazaar.tuning #fit-hero{display:none}
+
+/* ---- Fingers: nothing a player taps is smaller than 44 pixels ---- */
+#hero-picker #second-name{min-height:44px}
+#market #market-close,#armory #kit-close,#chests #chest-close,#podium header button{min-width:46px;min-height:46px}
+#market :is(#closet,#claim-gems,.price,.act-buy),#market #fashion-tabs button,#market #shelves button{min-height:44px;min-width:44px}
+#gifts :is(#claim,#suits button,.accept){min-height:48px}
+#armory :is(#kit-hero,#kit-filters button,.primary),#chests :is(#chest-equip,#chest-tabs button,button){min-height:44px}
+#armory button:not(.equipment,#kit-actions *){min-width:44px}#armory #kit-tabs button{min-height:44px}
+#options :is(button,select),#options .setting,#options #hero-name{min-height:48px}
+#options .setting input[type=checkbox],#tuning input[type=checkbox],#view-fields input[type=checkbox]{width:28px;height:28px}
+#tuning select{min-height:44px;font-size:16px}
+#tuning summary{min-height:48px;line-height:48px}
+#tuning button{display:block;width:100%;min-height:48px;margin:10px 0 4px;padding:6px 14px;border-radius:12px;border:1px solid #7f93c4;background:#24365f;color:#fff;font:800 15px/1.3 Cairo,system-ui,sans-serif}
+#camera-settings :is(button,select){min-height:46px;min-width:46px}
+#view-fields input[type=range]{height:44px}
+#topbar #leftmeta :is(#mute,#helpmini,#compare-light){min-width:44px;width:44px;min-height:44px}
+#practice :is(select,button){min-width:44px;min-height:44px}
+@media(orientation:landscape) and (max-height:470px){#home-board #guest-edit{width:44px;height:44px;padding:10px}#home-board header{min-height:44px}#home-board #guest-edit::before{inset:0}}
+
+/* ---- My scores: the way out stays on the screen, and a phone on its side shows two columns ---- */
+#league[open]{box-sizing:border-box;max-height:94dvh;padding-bottom:0}
+#league>.accept{position:sticky;bottom:0;z-index:2;display:block;width:100%;min-height:52px;margin:8px 0 0;box-shadow:0 0 0 12px #101a2c}
+/* Everything a player can press comes before the small print. */
+#league[open]{display:flex;flex-direction:column}#league>*{flex:none}
+#league>p:has(~.rank-line #publish-score):not(:has(#pin),#season-label,#rank-status),#league>.rank-line:has(#publish-score)+p{order:1}#league>.accept{order:2}#league::after{order:3}
+#league #rank-list{max-height:17dvh}
+#league::after{content:"";display:block;height:12px}
+#league button:not(.accept),#league :is(input,select){min-height:46px}
+@media(orientation:landscape) and (max-height:500px){
+ #league[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;align-content:start;gap:6px 16px;width:min(96vw,800px);padding:8px 16px 0}
+ #league>*{grid-column:1/-1;margin:0}
+ #league h2{grid-column:1;font-size:21px;line-height:1.35}#league #season-label{grid-column:2;align-self:center}
+ #league p{line-height:1.4;font-size:13px}
+ #league .rank-line{margin:0}#league button:not(.accept),#league :is(input,select){min-height:44px}
+ #league #rank-me{padding:4px 8px;line-height:1.4}
+ #league>.accept{margin-top:2px;min-height:48px}
+ /* With the public list: the player at one side, the list and its small print beside them. */
+ #league:has(#rank-scope:not([hidden])){row-gap:4px}
+ #league:has(#rank-scope:not([hidden]))>:is(.rank-line,p:has(#pin),#rank-me){grid-column:1}
+ #league:has(#rank-scope:not([hidden]))>#rank-status{grid-column:2;grid-row:2}
+ #league:has(#rank-scope:not([hidden]))>#rank-list{grid-column:2;grid-row:3/span 3;max-height:none;height:0;min-height:100%}
+ #league:has(#rank-scope:not([hidden]))>.rank-line:has(#friend)+p{grid-column:2;grid-row:6/span 2;font-size:12px}
+}
+
+/* ---- Pause on a phone that lies on its side: the big buttons at one side, everything else beside them ---- */
+@media(orientation:landscape) and (max-height:500px){
+ :is(body,.coop) #pause .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;grid-auto-rows:max-content;align-content:start;align-items:center;gap:6px 14px;width:min(96vw,800px);max-height:96dvh;padding:8px 14px}
+ :is(body,.coop) #pause .card>*{grid-column:2;grid-row:auto;margin:0;min-width:0;width:auto}
+ :is(body,.coop) #pause .card>h3{display:block;grid-column:1;grid-row:1;font-size:20px;line-height:1.3}
+ :is(body,.coop) #pause .card>#run-info{grid-column:2;grid-row:1}
+ :is(body,.coop) #pause .card>#pause-blessings{grid-column:1/-1}
+ :is(body,.coop) #pause .card>.pause-main{grid-column:1;grid-row:2/span 4;align-self:start}
+ :is(body,.coop) #pause .card:has(>#pause-blessings:not(:empty))>.pause-main{grid-row:3/span 4}
+ :is(body,.coop) #pause .card>#pause-board:not(:empty){grid-column:1}
+ #pause .card>button{min-height:46px}
+ #pause .zoom-panel{padding:4px 10px;gap:2px}
+ :is(body,.coop) #pause.adjusting .card{display:block;width:min(94vw,420px)}
+}
+@media(orientation:portrait) and (max-width:520px){#topbar #leftmeta #heroplate #heroName{font-size:12.5px}#topbar #leftmeta #hp-text{font-size:11px}#topbar #leftmeta #heroplate{column-gap:5px}}
+/* Six bag tabs of a finger's width in one row, also on a narrow phone. */
+@media(orientation:landscape) and (max-width:760px){#armory #kit-body{grid-template-columns:minmax(0,1fr) 296px minmax(0,1fr)}}

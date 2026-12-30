@@ -47,7 +47,7 @@ export function bindSun(game,{classes,title}){
  // The first drawing is simply right. After that the menu must be on screen before a piece lights up.
  game.paintSun=()=>{
   const n=cleared(game);
-  btn.setAttribute("aria-label",title+" · "+(n<4?tr("عاد من الشمس ")+n+"/4":tr("عادت الشمس كلها"))+
+  btn.setAttribute("aria-label",title+" · "+(n<4?tr("عاد نور الشمس ")+n+"/4":tr("عادت الشمس كلها"))+
    (n?" · "+tr("تحرّر: ")+guardians.slice(0,n).map(job=>classes[job].name).join(tr("، ")):""));
   if(n===shown)return;
   if(shown<0)return light(n);

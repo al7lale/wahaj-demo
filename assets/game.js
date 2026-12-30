@@ -29,9 +29,12 @@ import {en as english,tr,localize,heroLabel} from "./locale.js";
 import {showFailure} from "./failure.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
-import { arenaSpread, arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
+import { warmup } from "./warmup.js";
+import { minimap } from "./minimap.js";
+import { arenaSpread, reachSpread, arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { secondSkills, castSecond } from "./second.js";
 import { adorn, flourish, tendFinery, refit } from "./finery.js";
+import { shedCosmetics, tallCosmetics, tendCosmetics } from "./cosmetic-art.js";
 import { weaponSeat, weaponShape } from "./seats.js";
 import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
@@ -59,7 +62,7 @@ import {conductor,trackFor,hold,ducker,pausable} from "./music.js";
 import { setupLobby } from "./lobby.js";
 import {answers,boastGap,callGap,lineOf,lowHealth,praise,shuffler,talk,voiceNotes,women} from "./hype.js";
 import {clipPlayer,voiceTurns} from "./voice-clips.js";
-import {closeSheets} from "./menu.js";
+import {closeSheets,modeOf} from "./menu.js";
 import {bindCutIn,stripTime} from "./cutin.js";
 import {bindTakeover} from "./takeover.js";
 import {returnRound} from "./party.js";
@@ -73,7 +76,7 @@ import {playCue,pitchOf} from "./boss-cues.js";
 import {cleanOptions} from "./guest-save.js";
 import {ribbonOf,strokeOf,strokeShapes,strikeMark,shed} from "./strokes.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
-import {framePacer,freeMaterials,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,setHidden,sharedShadows} from "./steady.js";
+import {framePacer,freeMaterials,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,restShadows,setHidden,sharedShadows} from "./steady.js";
 const preferences = {
   ...tuningDefaults,
   quality: "auto",
@@ -82,6 +85,7 @@ const preferences = {
   spirit:true,
   motion: !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
   "fps-toggle": false,
+  "minimap-toggle": true,
 };
 let storage;
 try {
@@ -671,6 +675,7 @@ function silhouette(hero, portrait, swell = 0) {
     if (hero.identity) { trace(hero.identity.hair); trace(hero.identity.collar); }
     const helm = hero.gearMeshes?.find((part) => part.name === "gear-0");
     if (helm) trace(helm);
+    tallCosmetics(hero, (part) => trace(part));
     // The crown makes room for the hat's bounce.
     const crown = hero.crown && hero.identity && hero.crown.group,
       up = crown ? (crownTop(hero, swell) - crown.position.y) * hero.scale : 0;
@@ -795,7 +800,8 @@ export function portraitStudio(bake) {
       keepPrograms(renderer);
     } finally {
       renderer.toneMappingExposure = outside;
-      parent.add(hero.root);
+      hero.root.removeFromParent();
+      parent?.add(hero.root);
       hero.marker.visible = true;
       if (hero.blob) hero.blob.visible = grounded;
       hero.root.rotation.y = hero.yaw;
@@ -803,6 +809,12 @@ export function portraitStudio(bake) {
   };
   // The studio is a scene of its own, so nothing else frees what the drawing surface holds for it.
   // `done` holds what the arena has let go of already: the soft shadow stamp and the guardians' eyes belong to both.
+  // Links the programs of the studio for this hero without drawing.
+  draw.compile = (renderer, camera, hero) => {
+    const parent = hero.root.parent;
+    studio.add(hero.root);
+    try { renderer.compile(studio, camera); } finally { hero.root.removeFromParent(); parent?.add(hero.root); }
+  };
   draw.dispose = (done = new Set()) => {
     const resources = graphicsResources(studio);
     for (const map of [studio.environment, studio.background]) if (map) resources.add(map);
@@ -1122,6 +1134,13 @@ function v_(s, stone) {
           M.material.needsUpdate = true;
         }
       },
+      herald: () => horizon.herald(),
+      sun: a,
+      // The floor has a program of its own without the carved relief. Links it ahead of a drop in quality.
+      plainFloor(link) {
+        const bump = M.material.bumpMap;
+        for (const map of [bump ? null : reliefMap, bump]) { M.material.bumpMap = map; M.material.needsUpdate = true; link(M); }
+      },
       drawArena: ((draw)=>game=>{
         const road=!!game.shard?.road;
         m.visible=!road;_.visible=!road;if(m.visible)draw(game);
@@ -1135,7 +1154,9 @@ function v_(s, stone) {
       setScale(G) {
         const se = Math.max(1, Math.min(1.75 * arenaSpread, G));
         m.scale.set(se, 1, se);
-        Object.assign(a.shadow.camera, { left: -l * se, right: l * se, top: l * se, bottom: -l * se });
+        // The sun covers the floor and a little more. A tighter fit than the scale alone keeps the shadows sharp.
+        const half = Math.min(l * se, Fr * se + 3);
+        Object.assign(a.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: Math.min(2, 24 - half * 0.85) });
         a.shadow.camera.updateProjectionMatrix();
       },
       setEclipse(G) {
@@ -2005,7 +2026,7 @@ function br(s, e) {
   }
   (s.mixer.update(Math.max(0, e)), identityPose(s, true), Ax(s));
   if (s.squash) recoil(s, e);
-  if(s.kind==="hero"){tendFinery(s,e,!preferences.motion);identityWear(s,e)}
+  if(s.kind==="hero"){tendFinery(s,e,!preferences.motion);identityWear(s,e);tendCosmetics(s,e,!preferences.motion)}
 }
 // A struck body is pressed down and wide, then springs back to its own size. It holds through an impact
 // freeze because no time passes there, and it only touches the drawn pose, never the collision body.
@@ -2302,6 +2323,7 @@ function wr(s) {
   if (s.disposed) return;
   s.disposed = true;
   unshroud(s);
+  shedCosmetics(s);
   undressIdentity(s);
   s.mixer?.stopAllAction();
   s.root.removeFromParent();
@@ -5377,7 +5399,7 @@ export class Wx {
           dur: e.wind,
           pos: e.pos.clone(),
           dir: Ee.clone(),
-          radius: 7.5 * arenaSpread,
+          radius: 7.5 * reachSpread,
           length: 0,
           width: 0,
           dmg: this.threat(16, e),
@@ -5388,7 +5410,7 @@ export class Wx {
           hit: !1,
           band: 0,
           delay:.55,
-          visual: this.vfx.ringTelegraph(e.pos, 7.5 * arenaSpread),
+          visual: this.vfx.ringTelegraph(e.pos, 7.5 * reachSpread),
         })));
     (this.bossCue(e, e.attack), this.vfx.warn(vt(e.pos, 2.4)));
   }
@@ -5856,7 +5878,7 @@ export class Wx {
     if (n) this.watchBoss(n);
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.trial?.power?tr("الجولة ")+this.wave:this.trial?.loot?tr("القوة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):tr("صمود ")+this.wave):this.tower?tr("برج ")+this.wave+"/30":this.dawn?tr("الفصل ")+this.wave+"/4":this.story?tr("قصة ")+this.wave+"/3":`الجولة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?.power?tr("الجولة ")+this.wave:this.trial?.loot?tr("الموجة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):tr("الموجة ")+this.wave):this.tower?tr("الطابق ")+this.wave+"/30":this.dawn?tr("الفصل ")+this.wave+"/4":this.story?tr("الفصل ")+this.wave+"/3":`الجولة ${this.wave}`),
       (this.hud.heroName = c === this ? e.name : classes[e.job].name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -6068,7 +6090,7 @@ export class Wx {
     const pos = this.spawnPoint(
       this.friendlies().find((unit) => unit.kind === "hero") ?? this.pilot(),
       Math.random() * Math.PI * 2,
-      (6.4 + Math.random() * 2.2) * this.arenaMul(),
+      (6.4 + Math.random() * 2.2) * this.reachMul(),
       0.82,
     );
     if(!this.party&&!this.dawn&&!this.tower&&this.wave>=2&&this.lastNode!==this.wave){
@@ -6150,7 +6172,7 @@ export class Wx {
       }
     }
     ((i.team = "foe"),
-      i.pos.copy(this.spawnPoint(e, this.trial?sn:e.yaw, (this.trial?5.85:7.4) * this.arenaMul(), i.radius)),
+      i.pos.copy(this.spawnPoint(e, this.trial?sn:e.yaw, (this.trial?5.85:7.4) * this.reachMul(), i.radius)),
       this.clampPos(i.pos, i.radius),
       (i.yaw = Math.atan2(e.pos.x - i.pos.x, e.pos.z - i.pos.z)),
       (i.ai = "intro"),
@@ -6656,7 +6678,7 @@ export class Wx {
     this.blessDue = v.blessDue === v.wave - 1 && dueAfter(v.blessDue) ? v.blessDue : 0;
     if (!this.offerId) this.fillMobs();
     this.hintT = 0;
-    this.banner("متابعة الرحلة", "الجولة " + this.wave, this.biomeLabel(this.wave), 1.6);
+    this.banner("استئناف الجولة", "الجولة " + this.wave, this.biomeLabel(this.wave), 1.6);
     if (!this.offerId) offerBlessing(this);
     return true;
   }
@@ -6798,7 +6820,7 @@ export class Wx {
         ((l = r.pos.x + Math.sin(_) * m), (c = r.pos.z + Math.cos(_) * m));
       } else {
         const g = ((o + 0.5) / n) * Math.PI * 2 + this.simClock * 0.18;
-        ((l = Math.sin(g) * 6.8 * this.arenaMul()), (c = Math.cos(g) * 6.8 * this.arenaMul()));
+        ((l = Math.sin(g) * 6.8 * this.reachMul()), (c = Math.cos(g) * 6.8 * this.reachMul()));
       }
       if (r && steer(this, i, r, e)) {
         i.pos.x += i.vel.x * e;
@@ -7038,7 +7060,14 @@ export class Wx {
     return this.potions.length;
   }
   arenaMul() {
-    return arenaSpread * (this.arenaSize === "large" ? 1.75 : this.arenaSize === "mid" ? 1.35 : 1);
+    return arenaSpread * this.sizeMul();
+  }
+  // For whatever is measured from a fighter instead of from the walls.
+  reachMul() {
+    return reachSpread * this.sizeMul();
+  }
+  sizeMul() {
+    return this.arenaSize === "large" ? 1.75 : this.arenaSize === "mid" ? 1.35 : 1;
   }
   arenaRadius() {
     if(this.shard?.road)return 38;
@@ -9093,7 +9122,7 @@ async function ev(s) {
   (e.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)),
     e.setSize(window.innerWidth, window.innerHeight, !1));
   const t = new M0(),
-    n = new kt(sl, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 220);
+    n = new kt(sl, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 300);
   n.position.set(zt.x, zt.y, zt.z);
   const stone = new Image();
   stone.src = "./assets/sunstone.webp";
@@ -9142,6 +9171,23 @@ async function ev(s) {
         Be.addEventListener("lostpointercapture", X));
     };
   (m("#btn-light", "light"), m("#btn-dodge", "dodge"), m("#btn-skill", "skill"), m("#btn-second", "second"), m("#btn-ult", "finisher"));
+  // Both a new fight and a saved solo run can be entered from team results.
+  function leavePreviousBattle() {
+    if (a.mode === "title") return;
+    rooms.close();
+    a.backToTitle();
+    hushVoices();
+    _.classList.remove("on");
+  }
+  // The one door from a chosen hero into a fight. The choice is saved here and nowhere earlier.
+  const begin = (job, run) => a.beforeBattle(() => {
+      leavePreviousBattle();
+      a.chooseHero(job);
+      Mr();
+      a.setProfile(I, M.value, E, A);
+      run();
+      f();
+    });
   const f = () => {
       closeSheets();
       warmVoices(a);
@@ -9200,18 +9246,22 @@ async function ev(s) {
     }),
     ge("#tower").addEventListener("click",()=>{
       const floor=a.account.refresh().floor||1;
-      const climb=fresh=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.freshTower=fresh;a.startRun(false,false,true);f()});
+      // The climb is shared by all heroes, so the floor comes first and then who climbs it.
+      const climb=fresh=>a.pickHero({mode:"tower",note:(fresh?1:floor)+"/30",back:floor>1?()=>ge("#tower").click():null,
+        start:job=>begin(job,()=>{a.freshTower=fresh;a.startRun(false,false,true)})});
       if(floor===1)return climb(false);
       a.narrate(tr("برج الزعماء"),"30 · "+tr("مدار"),tr("اختر نقطة الانطلاق"),[
-        [tr("تابع ")+floor,()=>climb(false),{icon:"play",number:floor+"/30"}],[tr("من البداية","floor-one"),()=>climb(true),{icon:"replay",number:"1"}],[tr("عودة"),()=>{},{icon:"back",small:true}]]);
+        [tr("من الطابق ")+floor,()=>climb(false),{icon:"play",number:floor+"/30"}],[tr("من البداية","floor-one"),()=>climb(true),{icon:"replay",number:"1"}],[tr("عودة"),()=>{},{icon:"back",small:true}]]);
     }),
     ge("#story").addEventListener("click",()=>{
-      a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true);f()});
+      a.pickHero({mode:"story",start:job=>begin(job,()=>a.startRun(false,true))});
     }),
-    (a.startSolo = () => confirmSolo(()=>{
+    // `lesson`: the first fight of a new player, with the short lessons in it.
+    (a.startSolo = (job, lesson = false) => confirmSolo(()=>begin(job,()=>{
       if (Na.has("debug") && /^\d{1,10}$/.test(Na.get("seed"))) a.nextRunSeed=Number(Na.get("seed"))>>>0;
-      a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun();f()});
-    })),
+      if (lesson) coach.arm();
+      a.startRun();
+    }))),
     ge("#again").addEventListener("click", () => confirmSolo(()=>{
       // A lost chapter goes on from its last milestone. A won one starts over.
       a.resumeStory=a.dawn&&a.mode==="defeat";
@@ -9220,7 +9270,20 @@ async function ev(s) {
     ge("#replay-chapter").addEventListener("click", () => {
       a.resumeStory=false;
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,true,false,a.wave), f(), _.classList.remove("on"));
+    }),
+    // The same mode with other heroes. The results stay behind the picker until a new fight begins.
+    ge("#change-heroes").addEventListener("click", () => {
+      const { party, trial, tower, story, dawn, wave } = a, id = trial?.id, resume = !!dawn && a.mode === "defeat" && markOf(a, wave) > 0;
+      if (party) return a.pickBots(trial?.power ? id : null, { again: true });
+      if (trial?.power) return a.pickPower();
+      if (trial) return id.startsWith("farm") ? a.pickHero({ mode: "power-mode", label: tr("التالي"), icon: "play", start: a.quickHunt }) :
+        a.pickHero({ mode: "trials", start: (job) => launchTrial(id, job) });
+      if (tower) return a.pickHero({ mode: "tower", note: a.account.state.floor + "/30", start: (job) => begin(job, () => a.startRun(false, false, true)) });
+      if (story) return a.pickHero({ mode: dawn ? "dawn" : "story", note: dawn ? tr("الفصل ") + wave : "",
+        start: (job) => begin(job, () => { a.resumeStory = resume; a.startRun(false, true, false, dawn ? wave : 0); }) });
+      a.pickHero({ mode: "start", start: a.startSolo });
     }));
+  ge("#change-heroes").insertAdjacentHTML("afterbegin", boost("team"));
   let autoLevel = window.devicePixelRatio > 2 ? "medium" : "high";
   let lowScale = 1;
   // On dense phone screens automatic quality draws up to 1.5 pixels per unit. The first step down under
@@ -9233,7 +9296,41 @@ async function ev(s) {
   // CSS fits the surface to the window. Projection still uses the live aspect.
   const fixedSurface = /^Win/.test(navigator.platform) && navigator.vendor==="Apple Computer, Inc.";
   let fixedSide=0;
-  let warmedShadows;
+  let warmedShadows, shaded = true;
+  // What a fight, its guardians and the shop draw, one piece at a time. See warmup.js.
+  const warming=warmup({renderer:()=>e,keep:keepPrograms,steps:()=>{
+    if(Na.get("safe")==="1")return [];
+    const eye=n.clone();eye.position.set(9,11,9);eye.lookAt(0,0,0);
+    const scene=(build,...extra)=>({
+      build,
+      compile:units=>{for(const u of units){At(u);e.compile(u.root,eye,t)}for(const root of extra)e.compile(root(),eye,t)},
+      draw:units=>{
+        const roots=[...units.map(u=>u.root),...extra.map(root=>root()).filter(root=>root!==t)];
+        t.add(...roots);
+        try{drawCharacters.still(t);e.render(t,eye)}finally{for(const root of roots)root.removeFromParent()}
+      },
+      free:units=>units.forEach(wr)
+    });
+    const place=(u,k)=>{u.pos.set(2.4*Math.sin(k*2.1),0,2.4*Math.cos(k*2.1));return u};
+    let gate;
+    const herald=()=>gate??=i.herald();
+    const boss=(k,master=null)=>()=>{const u=On(1,a.lib,k);const crest=master??k%4;u.hue=new ie(hues[crest]);a.emblem(u,crest);return [place(u,0)]};
+    // The hero as chosen now, in full dress. It takes no part in the game.
+    const player=()=>{const u=partyAPI(a).hero(a.discipline,I);dress(u,a.account.equipped(a.discipline,a.progress));adorn(u,a.account.state);
+      boons.dressWares(u,wearOf(a.account.state));applyGear(a,u);rimLight(u);u.pos.set(0,0,0);br(u,.015);Sr(u,0);At(u);u.root.removeFromParent();return u};
+    return [
+      scene(()=>[player(),...["swarmer","brute","caster"].map((kind,k)=>{const u=xx(kind,a.lib);Mx(u,y_(kind),k===0);return place(u,k)})],()=>t,()=>o.warm,herald),
+      {compile:()=>i.plainFloor(floor=>e.compile(floor,eye,t))},
+      {
+        build:player,
+        compile:u=>(studio??=portraitStudio(drawCharacters.still)).compile(e,eye,u),
+        draw:u=>studio?.(e,eye,u,0),
+        free:wr
+      },
+      ...[0,1,2,3,4,5,6,7].map(k=>scene(boss(k))),
+      ...masterBodies.map((body,id)=>scene(boss(body,id)))
+    ];
+  }});
   function applyQuality() {
     expose();
     const ultra=preferences.quality==="ultra";
@@ -9249,7 +9346,10 @@ async function ev(s) {
         e.setSize(fixedSide,fixedSide,false);
       }
     } else if(e.getPixelRatio()!==dpr)e.setPixelRatio(dpr);
-    e.shadowMap.enabled = level !== "low" && preferences.shadows;
+    // The programs stay as they are. Only the shadows rest, so a slow moment never links everything again.
+    e.shadowMap.enabled = Na.get("safe") !== "1";
+    shaded = level !== "low" && preferences.shadows;
+    restShadows(e, i.sun, !shaded);
     i.setQuality(level);
     o.scorch.capacity = level === "low" || !preferences.effects ? 5 : o.scorch.count;
     o.limit = level === "low" || !preferences.effects ? 9 : ultra ? 20 : 16;
@@ -9261,7 +9361,7 @@ async function ev(s) {
       pool.geo.setDrawRange(0,pool.capacity);
       for(let j=pool.capacity;j<pool.parts.length;j++) pool.parts[j].life=0;
     }
-    if(warmedShadows!==e.shadowMap.enabled){warmedShadows=e.shadowMap.enabled;o.prime(e);keepPrograms(e)}
+    if(warmedShadows!==e.shadowMap.enabled){warmedShadows=e.shadowMap.enabled;o.prime(e);keepPrograms(e);warming.restart()}
     sampleStart = frames = 0;
     governor.reset();
   }
@@ -9302,8 +9402,8 @@ async function ev(s) {
     }
   }
   setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
-  const launchTrial=id=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,id);f()});
-  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a,pageTone);bindPower(a,launchTrial);bindChestPick(a,pageTone,Mr);bindPodium(a);bindChests(a,pageTone,Mr);
+  const launchTrial=(id,job)=>begin(job,()=>a.startRun(false,false,false,0,id));
+  bindTrials(a,id=>a.pickHero({mode:"trials",back:()=>ge("#trials").click(),start:job=>launchTrial(id,job)}));bindFarm(a,launchTrial);bindArmory(a,pageTone);bindPower(a,launchTrial);bindChestPick(a,pageTone,Mr);bindPodium(a);bindChests(a,pageTone,Mr);
   a.bestRound=()=>{try{return JSON.parse(localStorage.getItem("wahaj-best"))?.round||0}catch{return 0}};
   bindQuest(a,n,preferences);a.questSound=i=>[0,4,7].forEach((step,j)=>xt(.2,523*2**((step+i*2)/12),523*2**((step+i*2)/12),"triangle",.11,j*.07));
   a.freeSound=()=>{
@@ -9321,7 +9421,9 @@ async function ev(s) {
   };
   const coach=bindCoach(a,last=>{last?Ye.win():Ye.perfect()},preferences);
   bindBook(a,{classes,bosses:bn,storage});
-  bindDawn(a,(chapter,resume=false)=>a.beforeBattle(()=>{a.resumeStory=resume;Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
+  // Chapters are shared by all heroes: the chapter comes first and then who plays it.
+  bindDawn(a,(chapter,resume=false)=>a.pickHero({mode:"dawn",note:tr("الفصل ")+chapter,
+    start:job=>begin(job,()=>{a.resumeStory=resume;a.startRun(false,true,false,chapter)})}));
   setupPanels(a,classes,()=>u.releaseAll());
   a.tone=(...args)=>{Mr();pageTone(...args)};
   potionBelt(a);
@@ -9333,23 +9435,25 @@ async function ev(s) {
   function confirmSolo(start,solo=true){
     const save=solo&&a.checkpoint();
     if(!save)return start();
-    a.narrate(tr("جولة محفوظة"),
-      classes[save.job].name+tr(" · الجولة ")+save.wave,
-      tr("التقدّم الجديد سيستبدل هذا الحفظ من الجولة الثانية."),[
-        [tr("إكمال الجولة المحفوظة"),resumeSolo,{icon:"play"}],
-        [tr("بدء جولة جديدة"),start,{icon:"replay"}],
-        [tr("إلغاء"),()=>{},{icon:"back",small:true}]
+    // A new run writes over the saved one, so the player sees what would be lost and decides. "Back" changes nothing.
+    a.narrate(tr("انتبه! عندك جولة محفوظة"),
+      classes[save.job].name+" · "+modeOf("start")[1]+tr(" · الجولة ")+save.wave,
+      tr("إذا بدأت جولة جديدة ووصلت إلى الجولة 2، ستختفي جولتك المحفوظة."),[
+        [tr("استئناف الجولة المحفوظة"),resumeSolo,{icon:"play",hero:save.job,tint:"#5fe08f"}],
+        [tr("بدء جولة جديدة"),start,{icon:"replay",tint:"#ff9a5c"}],
+        [tr("رجوع"),()=>{},{icon:"back",small:true}]
       ]);
   }
   ge("#continue").onclick = resumeSolo;
   function resumeSolo(){
     const save = a.checkpoint();
     if (!save) return;
-    ge('#classes [data-key="' + save.job + '"]').click();
+    leavePreviousBattle();
+    a.chooseHero(save.job);
     Mr();
     u.releaseAll();
     a.setProfile(I, M.value, E, A);
-    if (a.resumeRun()){f();_.classList.remove("on")}
+    if (a.resumeRun()) f();
   }
   setupSeason(a);
   const practiceClass = ge("#practice-class"),
@@ -9415,10 +9519,10 @@ async function ev(s) {
       ctx.drawImage(s,(s.width-size)/2,(s.height-size)/2,size,size,0,0,canvas.width,canvas.height);
     }finally{wr(unit)}
   };
-  // `fit` tries on a costume or one accessory: {suit,finishing,portrait}. A portrait frames the face.
+  // `fit` tries on a costume or one accessory: {suit,finishing,cosmetic,portrait}. A portrait frames the face.
   a.gearStudio=(canvas,parts,job=a.discipline,wear=wearOf(a.account.state),fit={})=>{
     const h=partyAPI(a).hero(job,I),cam=n.clone(),ctx=canvas.getContext("2d");
-    dress(h,fit.suit??a.account.equipped(job,a.progress));adorn(h,a.account.state,fit.finishing,!!fit.finishing);boons.dressWares(h,wear);attach(h,parts);rimLight(h);
+    dress(h,fit.suit??a.account.equipped(job,a.progress));adorn(h,a.account.state,fit.finishing??(fit.cosmetic?{cosmetic:fit.cosmetic}:undefined),!!fit.finishing);boons.dressWares(h,wear);attach(h,parts);rimLight(h);
     let studioTime=0;
     h.pos.set(0,0,0);h.yaw=0;
     const tall=h.job==="heavy",eye=h.heroId==="noura"?1.33:tall?1.95:1.62;
@@ -9482,7 +9586,7 @@ async function ev(s) {
   const guide=bindGuide(a,()=>{
     // The guide replaces the longer camera window for a new player. Settings still has it.
     seenIntro=true;try{localStorage.setItem(cameraChoice,"1")}catch{}
-  },()=>{if(!Na.has("room")){coach.arm();a.startSolo()}},()=>ge("#dawn").click(),preferences);
+  },()=>{if(!Na.has("room"))a.pickHero({mode:"start",start:job=>a.startSolo(job,true)})},()=>ge("#dawn").click(),preferences);
   // The same four lessons again, in the practice arena where nothing can go wrong.
   ge("#tutorial-replay").onclick=()=>{ge("#options").close();train(a.discipline,false);coach.start()};
   const rooms = setupCoop(setupRooms(a, partyAPI(a), f, Mr), a, partyAPI(a), f, Mr);
@@ -9673,6 +9777,7 @@ async function ev(s) {
   window.addEventListener("resize",()=>{viewportDirty=true});
   ae();Vo();
   let lastUI = -100;
+  const radar = minimap(a, ge("#minimap"), preferences);
   const due=framePacer();
   let contextLost=false;
   function releaseGraphics(){
@@ -9750,6 +9855,7 @@ async function ev(s) {
       // Also on the menu and while paused, where it falls silent.
       score(a);
       fightBus.hold(halted(a));
+      if (a.mode !== "title") warming.stop();
       if (a.mode === "title") {
         sampleStart = frames = 0;
         if (!a.booted) {
@@ -9758,6 +9864,7 @@ async function ev(s) {
           if (Na.has("debug")) ov(a);
         }
         if(view.preview())renderPreview(Re);
+        else warming.tick(Z);
         u.endFrame();
         return;
       }
@@ -9787,7 +9894,7 @@ async function ev(s) {
         i.update(Z / 1e3, a.phase, a.phase==='boss' ? a.enemies.find(v=>v.alive && v.enemyKind==='boss')?.pos : null),
         o.update(te ? 0 : X),
         i.illuminate(o.arts, o.limit),
-        contact(a,!e.shadowMap.enabled),
+        contact(a,!shaded||!e.shadowMap.enabled),
         a.prepareBoss(e,n),
         a.inspecting ? drawCharacters.watch(a.active()) : drawCharacters(t, a.active()),
         a.inspecting ? inspectHero(a,n,e,studio ??= portraitStudio(drawCharacters.still)) : view.render(X, t),
@@ -9796,6 +9903,7 @@ async function ev(s) {
       if (Z - lastUI >= 32) {
         coach.tick();
         nv(a, u);
+        radar.tick(Z);
         if (Na.has("debug") || F) ov(a);
         lastUI = Z;
       }
@@ -10099,6 +10207,8 @@ function nv(s, e) {
     (ge("#slow").style.opacity = s.timeScale < 0.95 ? "1" : "0"),
     ge("#end").classList.toggle("on", t.showEnd),
     storyRetry(s, t),
+    // An online room keeps its heroes: they belong to other players too.
+    setHidden(ge("#change-heroes"), !t.showEnd || !!s.authoritative || !!s.party && !s.party.bots),
     t.showEnd &&
       ((ge("#endTitle").textContent = tr(t.endTitle)),
       rich(ge("#endSub"), tr(t.endSub)),
@@ -10125,8 +10235,8 @@ function Zh() {
   } catch {}
   const e = document.querySelector("#best-line");
   e &&
-    (e.textContent = english ? (s.round ? `Best round ${s.round} · Most monsters ${s.kills}` : "Defeat bosses to recruit them") : s.round
-      ? `أعلى جولة ${s.round} · أكثر الوحوش هزيمةً ${s.kills}`
+    (e.textContent = english ? (s.round ? `Best round: ${s.round} · Most monsters: ${s.kills}` : "Defeat bosses to recruit them") : s.round
+      ? `أعلى جولة: ${s.round} · أكثر وحوش هزمتها: ${s.kills}`
       : "اهزم الزعماء وضمّهم إلى صفوفك");
   const t = document.querySelector("#stBestRound"),
     n = document.querySelector("#stBestKills");

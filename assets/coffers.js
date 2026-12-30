@@ -168,7 +168,7 @@ export function bindChests(g,sound,unlock){
      }
      // One sure piece out of five possible places on the hero.
      const inside=node(area,"div","","chest-inside");
-     node(inside,"b","100%","gain").dir="ltr";node(inside,"span",tr("قطعة مضمونة لـ")+hero(job));
+     node(inside,"b","100%","gain").dir="ltr";node(inside,"span",tr("قطعة مضمونة لبطلك ")+hero(job));
      const marks=node(inside,"span","","slot-row");marks.innerHTML=[0,1,2,3,4].map(slotMark).join("");marks.setAttribute("aria-hidden","true");
      return;
    }

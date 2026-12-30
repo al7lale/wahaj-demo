@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),serv
  const ready=()=>p.waitForFunction(()=>window.__WAHAJ?.ready);
  const snap=id=>p.screenshot({path:(process.env.DAWN_DIR||'evidence/trail')+'/'+id+'.png'});
  const choose=i=>p.locator('#chron-actions button').nth(i).tap();
- const chapter=async n=>{await home.tap(p,'#dawn');await p.waitForSelector('#tales[open]');await snap('menu'+n);await p.tap('[data-chapter="'+n+'"]')};
+ const chapter=async n=>{await home.tap(p,'#dawn');await p.waitForSelector('#tales[open]');await snap('menu'+n);await p.tap('[data-chapter="'+n+'"]');await home.hero(p)};
  await ready();assert.equal(await p.locator('#dawn').textContent(),'طور القصّة');await chapter(1);
  for(let w=1;w<=4;w++){
    await p.waitForFunction(w=>inspectRun().wave===w&&inspectRun().reading,w);

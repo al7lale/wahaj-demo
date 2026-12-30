@@ -750,6 +750,8 @@ export function createHorizon(scene,sky,ground,arena){
       scene.fog.far=(enhanced?fog[1]:72)*arena.scale.x;
     },
     enhance(value){enhanced=value;detail.visible=value},
+    // The piece that appears with the first guardian, for whoever links the programs early.
+    herald(){return new Mesh(arrival(current),flash)},
     quality(level){
       const next=level==="low";
       if(low!==next){low=next;refresh()}

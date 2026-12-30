@@ -65,12 +65,13 @@
       <footer id="kit-actions"></footer>
     </dialog>
     <dialog id="bot-picker" aria-labelledby="pick-title">
-      <header><b id="pick-step" aria-hidden="true"></b><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span></header>
+      <header><b id="pick-step" aria-hidden="true"></b><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span><span id="pick-mode" class="pick-mode"></span></header>
       <div id="pick-slots"></div>
       <p id="pick-hint" class="pick-hint" role="status" hidden></p>
       <p id="pick-warning" role="status" aria-live="polite" hidden></p>
+      <aside id="pick-stage"></aside>
       <div id="pick-grid"></div>
-      <footer><button id="pick-back">رجوع</button><button id="pick-friends"></button><button id="pick-next"></button><button id="pick-random">اختيار عشوائي</button><button id="pick-go" disabled>ابدأ المغامرة</button></footer>
+      <footer><button type="button" id="pick-back"></button><button type="button" id="pick-friends"></button><button type="button" id="pick-clear"></button><button type="button" id="pick-random"></button><button type="button" id="pick-next"></button><button type="button" id="pick-go" disabled></button></footer>
     </dialog>
     <dialog id="view-welcome" aria-labelledby="welcome-heading">
       <h2 id="welcome-heading">اضبط زاوية اللعب</h2>
@@ -113,11 +114,12 @@
     <div id="hud">
       <div id="reticle" hidden></div><div id="danger-cue" hidden>تفادَ</div><div id="hit-bearing" hidden></div><pre id="camera-debug" dir="ltr" hidden></pre>
       <div id="practice">
-        <div id="practice-picks"></div><select id="practice-class" aria-label="الفئة"></select
+        <div id="practice-picks"></div><select id="practice-class" aria-label="البطل"></select
         ><select id="practice-art" aria-label="جرّب قاضية"></select
         ><button id="drill" aria-pressed="false">خصوم</button><button id="leave-practice">خروج</button><output id="practice-score"></output>
       </div>
       <output id="fps" hidden></output>
+      <canvas id="minimap" hidden></canvas>
       <div id="topbar">
         <div id="leftmeta">
           <div id="viewbar">
@@ -220,12 +222,12 @@
         <section class="zoom-panel">
           <label for="pause-zoom">تقريب الحلبة <output>100%</output></label>
           <div class="zoom-track" dir="ltr"><span dir="auto">تبعيد</span><input type="range" min="23" max="433" value="100" id="pause-zoom"><span dir="auto">تقريب</span></div>
-          <div class="zoom-actions"><button type="button" data-action="zoom-default">افتراضي</button><button type="button" data-action="zoom-resume" class="zoom-go">متابعة اللعب</button><button type="button" data-action="zoom-save">حفظ</button></div>
+          <div class="zoom-actions"><button type="button" data-action="zoom-default">افتراضي</button><button type="button" data-action="zoom-resume" class="zoom-go">العودة للعب</button><button type="button" data-action="zoom-save">حفظ</button></div>
         </section>
         <button type="button" id="layout-open">توزيع الأزرار</button>
         <button id="route-pause" hidden>✦ الغنائم والعتاد</button>
         <div class="pause-main">
-          <button id="resume" class="pri" type="button" data-icon="play">متابعة اللعب</button>
+          <button id="resume" class="pri" type="button" data-icon="play">العودة للعب</button>
           <button id="pause-sound" type="button"><i aria-hidden="true"></i><span></span><small></small></button>
           <button id="pause-voice" type="button"><i aria-hidden="true"></i><span></span><small></small></button>
           <button id="restart" type="button" data-icon="replay">من جديد</button>
@@ -303,7 +305,7 @@
       </dialog>
       <dialog id="guardian-book" class="home-sheet" aria-labelledby="book-heading"></dialog>
       <dialog id="hero-picker" aria-labelledby="hero-heading">
-        <header><strong id="hero-heading"></strong></header>
+        <header><strong id="hero-heading"></strong><span id="hero-mode" class="pick-mode"></span></header>
         <div id="classes"></div>
         <aside id="hero-stage">
           <p id="hero-hint" class="pick-hint" role="status"></p>
@@ -315,7 +317,7 @@
             <div id="class-line"></div>
           </div>
         </aside>
-        <footer><button type="button" id="hero-back"></button><button type="button" id="hero-go"></button></footer>
+        <footer><button type="button" id="hero-back"></button><button type="button" id="hero-random"></button><button type="button" id="hero-go"></button></footer>
       </dialog>
       <dialog id="chronicle" aria-labelledby="chron-name">
           <h2 id="chron-name"></h2><p id="chron-speech"></p><p id="chron-goal"></p><div id="chron-actions"></div>
@@ -327,6 +329,7 @@
         <nav id="market-tabs"></nav>
         <div id="bazaar">
           <aside id="fit"><h3></h3><div id="fit-stage"><canvas id="fitting" width="360" height="360"></canvas>
+            <button type="button" id="fit-hero"></button>
             <button type="button" id="fit-tune" hidden></button>
             <button type="button" id="turn-fit">تدوير</button></div>
             <div id="fit-tools" hidden></div>
@@ -373,8 +376,8 @@
           </button>
         </div>
         <p>
-          نتائج تجريبية من الجهاز. النشر يُظهر الاسم والعلم والرمز وأفضل أرقامك للجميع. استخدم لقبًا. لا تُحسب
-          البوتات أو المتابعة من الحفظ أو الاستكمال.
+          هذه نتائجك على هذا الجهاز. عند النشر يرى الجميع لقبك وعلمك ورمزك وأفضل أرقامك، فاختر لقبًا لا اسمك الحقيقي.
+          لا تُحسب الجولات مع البوتات ولا الجولات المستأنفة ولا الاستكمال بعد الخسارة.
         </p>
         <div class="rank-line">
           <button id="publish-score">نشر نتيجتي</button><button id="unpublish">حذف نتائجي العامة</button>
@@ -484,6 +487,7 @@
         <label class="setting">الموسيقى<input type="checkbox" id="music" checked /></label>
         <label class="setting">شرارة · الرفيق<input type="checkbox" id="spirit" checked /></label>
         <label class="setting">حركة المؤثرات<input type="checkbox" id="motion" checked /></label>
+        <label class="setting">الخريطة المصغرة<input type="checkbox" id="minimap-toggle" checked /></label>
         <label class="setting">عرض معدل الإطارات<input type="checkbox" id="fps-toggle" /></label>
         <button class="accept" type="button">تم</button>
       </dialog>
@@ -491,7 +495,7 @@
         <h2>شجرة الجمر</h2>
         <p>اهزم زعيمًا لتكسب جمرتين. يبقى التطوير محفوظًا على هذا المتصفح.</p>
         <b id="wallet"></b>
-        <button id="mastery" type="button"></button>
+        <div class="tree-hero"><button type="button" id="tree-hero"></button><button id="mastery" type="button"></button></div>
         <div id="branches"></div>
         <p id="secret"></p>
         <button class="accept" type="button">عودة</button>
@@ -515,7 +519,7 @@
         </tr>
         <tr class="trow">
           <td>مهارة</td>
-          <td>حسب الفئة. للساموراي، اضغط قبل تلقي الضربة مباشرة</td>
+          <td>لكل بطل مهارته. مع الساموراي، اضغط قبل أن تصيبك الضربة مباشرة</td>
         </tr>
         <tr class="trow">
           <td>تقريب / تبعيد</td>
@@ -578,9 +582,12 @@
       </ul>
       <p id="earned"></p>
       <button type="button" id="rally" hidden></button>
-      <button type="button" id="replay-chapter" hidden>ابدأ الفصل من جديد</button>
-      <button type="button" id="home">اختيار الفئة والتطوير</button>
-      <button id="again" class="pri" type="button">العب من جديد</button>
+      <div id="end-actions">
+        <button type="button" id="home">الرئيسية</button>
+        <button type="button" id="change-heroes" hidden>تغيير الأبطال</button>
+        <button type="button" id="replay-chapter" hidden>ابدأ الفصل من جديد</button>
+        <button id="again" class="pri" type="button">العب من جديد</button>
+      </div>
     </div>
 
     <div id="nowebgl">تعذر تشغيل الرسم ثلاثي الأبعاد في هذا المتصفح.</div>

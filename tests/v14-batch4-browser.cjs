@@ -44,7 +44,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  // A new player: pictures, then four lessons inside the real fight.
  const lessons=(w,h,lang)=>async()=>{
   const p=await open(w,h,lang,{person:true,query:"seed=5"}),ar=lang==="ar",tag="learn-"+w+"-"+lang;
-  await p.waitForSelector("#quick-guide[open]");for(let i=0;i<3;i++)await p.tap("#guide-next");
+  await p.waitForSelector("#quick-guide[open]");for(let i=0;i<3;i++)await p.tap("#guide-next");await home.hero(p);
   await p.waitForSelector("body.playing #coach:visible");assert.equal(await p.textContent("#coach b"),ar?"حرّك العصا":"Move");await p.waitForTimeout(600);assert.equal(await fits(p,"#coach"),"ok",tag);await shot(p,tag+"-move");
   // The card never lies over a control the lesson needs.
   assert.deepEqual(await p.evaluate(()=>{const c=document.getElementById("coach").getBoundingClientRect();return ["btn-light","btn-dodge","btn-pause","ult-slots","stick"].filter(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.left<c.right&&r.right>c.left&&r.top<c.bottom&&r.bottom>c.top})}),[]);
@@ -58,7 +58,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   assert.equal(await p.locator("#quick-guide[open]").count(),0,"never twice");assert.equal(await p.locator("#coach:visible").count(),0);await p.context().close();
  };
  const skipping=async()=>{
-  const p=await open(844,390,"en",{person:true,query:"seed=5"});await p.waitForSelector("#quick-guide[open]");for(let i=0;i<3;i++)await p.tap("#guide-next");
+  const p=await open(844,390,"en",{person:true,query:"seed=5"});await p.waitForSelector("#quick-guide[open]");for(let i=0;i<3;i++)await p.tap("#guide-next");await home.hero(p);
   await p.waitForSelector("#coach:visible");await p.tap("#coach-skip");assert.ok(!await p.isVisible("#coach"));assert.equal(await p.evaluate(()=>inspectRun().coaching),false);
   await p.tap("#btn-pause");await p.tap("#retitle");await home.tap(p,"#start");await p.waitForSelector("body.playing");await p.waitForTimeout(300);assert.ok(!await p.isVisible("#coach"));
   // Settings can bring the lessons back, in the practice arena.
@@ -72,7 +72,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    "wahaj-ii-embers":{unlocked:2,suit:0,lastDay:today-2,streak:4,points:19,secret:false,levels:{heart:1,edge:0,bond:0,forge:0,echo:0}},
    "wahaj-best":{round:9,kills:120},"wahaj-ii-options":{splatter:true,music:false,quality:"low",cap:60}};
   const p=await open(844,390,"en",{person:true,save,query:"seed=5"});await p.waitForTimeout(500);
-  assert.equal(await p.locator("#quick-guide[open]").count(),0);assert.equal(await p.textContent(".home .build-badge"),"v1.4.1");
+  assert.equal(await p.locator("#quick-guide[open]").count(),0);assert.equal(await p.textContent(".home .build-badge"),"v1.4.6-playtest");
   // One day was missed: four suns stay lit, the fifth is waiting.
   assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll("#open-book .week-pips i")].map(e=>e.className)),["got","got","got","got","today","",""]);
   await p.tap("#open-book");await p.waitForSelector("#guardian-book[open]");assert.equal(await fits(p,"#guardian-book"),"ok");
@@ -117,7 +117,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const p=await open(w,h,lang),ar=lang==="ar",tag="pause-"+w+"-"+lang;await home.tap(p,"#start");await p.waitForSelector("body.playing");await p.waitForTimeout(300);
   await p.keyboard.down("KeyD");await p.waitForTimeout(150);await p.tap("#btn-pause");await p.waitForSelector("#pause.on");await p.waitForTimeout(120);
   const still=()=>p.evaluate(()=>{const g=inspectRun();return [g.simClock,g.fightTime,g.active().pos.x,g.ultCharge[0]]}),was=await still();await p.waitForTimeout(500);assert.deepEqual(await still(),was);
-  const names=await p.evaluate(()=>[...document.querySelectorAll(".pause-main button")].map(e=>e.querySelector("span").textContent));assert.deepEqual(names,ar?["متابعة اللعب","الصوت","الأصوات","من جديد","الرئيسية"]:["Resume","Sound","Voices","Restart","Home"]);
+  const names=await p.evaluate(()=>[...document.querySelectorAll(".pause-main button")].map(e=>e.querySelector("span").textContent));assert.deepEqual(names,ar?["العودة للعب","الصوت","الأصوات","من جديد","الرئيسية"]:["Back to Game","Sound","Voices","Restart","Home"]);
   // All five are on the screen without scrolling, and thumb-sized.
   assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll(".pause-main button")].filter(e=>{const r=e.getBoundingClientRect(),at=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return r.height<48||r.width<100||r.bottom>innerHeight||r.top<0||!e.contains(at)||e.scrollWidth>e.clientWidth+1}).map(e=>e.id)),[]);await shot(p,tag);
   const state=id=>p.getAttribute(id,"aria-pressed");

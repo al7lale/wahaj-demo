@@ -38,10 +38,10 @@ const dir="android/build/gear-check";
   await home.tap(p,'[data-key="watar"]');await snap("title");
   await home.tap(p,"#open-room");await home.lead(p);
   await p.waitForSelector("#pick-grid button");
-  // The lead stays enabled, so a tap takes the choice back and another one makes it again.
+  // The lead stays enabled: a tap goes back to the first step and keeps the hero until another one takes over.
   const lead=p.locator("#pick-grid [data-hero=watar].lead");
   assert.equal(await lead.count(),1);assert.ok(await lead.isEnabled());assert.equal(await lead.getAttribute("aria-current"),"true");
-  await lead.tap();assert.equal(await p.locator("#pick-grid .lead").count(),0,"taken back");assert.ok(await p.locator("#pick-go").isDisabled());
+  await lead.tap();assert.equal(await p.getAttribute("#bot-picker","data-step"),"lead");assert.equal(await lead.count(),1,"kept");assert.ok(await p.locator("#pick-go").isDisabled());
   await home.lead(p);assert.equal(await lead.count(),1);
   assert.equal(await p.locator("#pick-grid button").count(),18);
   await snap("watar");

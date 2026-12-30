@@ -3,6 +3,7 @@ import {weaponSeat,weaponShape,cleanFit,isPlain,plainFit,seatFit,unseat} from ".
 import {dyeScythe} from "./arts.js";
 import {We as Standard,ne as Mesh,ie as Color,at as DoubleSide,De as Basic} from "./three-runtime.js";
 import {lit} from "./radiance.js";
+import {dressCosmetics} from "./cosmetic-art.js";
 import {tr} from "./locale.js";
 
 // Stable identifiers. Purchased once per profile, mixed independently on every hero.
@@ -266,6 +267,7 @@ export function adorn(hero,state,preview,shine=false){
      }
    }
  }
+ dressCosmetics(hero,state,preview?.cosmetic);
 }
 // Worn pieces follow the head bone exactly. On top of that a small damped spring lets them lag on
 // turns, press back at a run and settle with a tiny bounce, so they read as worn rather than glued.

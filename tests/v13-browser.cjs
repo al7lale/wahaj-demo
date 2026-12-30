@@ -74,7 +74,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.tap("#btn-pause");await big(p,d,r,s);
   const x=await p.evaluate(()=>[...document.querySelectorAll("#pause .zoom-actions button")].map(b=>b.getBoundingClientRect()).map(b=>[b.left,b.top]));
   assert.ok(x.every(b=>b[1]===x[0][1])&&(lang==="ar"?x[0][0]>x[1][0]&&x[1][0]>x[2][0]:x[0][0]<x[1][0]&&x[1][0]<x[2][0]),"one row in reading order, Resume in the middle");
-  assert.equal(await p.textContent(r),lang==="ar"?"متابعة اللعب":"Resume");assert.ok(await p.locator("#resume").count());
+  assert.equal(await p.textContent(r),lang==="ar"?"العودة للعب":"Back to Game");assert.ok(await p.locator("#resume").count());
   await p.fill("#pause-zoom","130");await p.waitForSelector("#pause.adjusting");
   assert.ok(await p.isVisible(r)&&await p.isVisible(d)&&await p.isVisible(s));
   await p.tap(r);assert.deepEqual(await p.evaluate(()=>[inspectRun().paused,document.getElementById("pause").classList.contains("adjusting")]),[false,false]);await near(p,10);

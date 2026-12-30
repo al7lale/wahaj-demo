@@ -35,7 +35,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   }
   box.scrollTop=0;return {n:box.children.length,atOnce,bad};
  },grid);
- const team=p=>p.evaluate(()=>{const all=s=>[...document.querySelectorAll(s)].map(e=>e.dataset.hero);return {step:document.getElementById("bot-picker").dataset.step,red:all("#pick-grid .lead"),pill:document.querySelector("#pick-slots .slot.lead").dataset.hero??null,green:[...document.querySelectorAll("#pick-grid .ally")].sort((a,b)=>a.dataset.order-b.dataset.order).map(e=>e.dataset.hero),count:document.getElementById("pick-count").textContent,go:!document.getElementById("pick-go").disabled,next:!document.getElementById("pick-next").disabled}});
+ const team=p=>p.evaluate(()=>{const all=s=>[...document.querySelectorAll(s)].map(e=>e.dataset.hero);return {step:document.getElementById("bot-picker").dataset.step,red:all("#pick-grid .lead"),pill:document.querySelector("#pick-slots .slot.lead").dataset.hero??null,green:[...document.querySelectorAll("#pick-grid .ally")].sort((a,b)=>a.dataset.order-b.dataset.order).map(e=>e.dataset.hero),count:document.getElementById("pick-count").textContent,go:!document.getElementById("pick-go").disabled,next:!document.getElementById("pick-next").hidden}});
  const card=job=>'#pick-grid [data-hero="'+job+'"]';
 
  const red=(w,h,lang)=>async()=>{
@@ -43,53 +43,54 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.tap("#open-room");
   // Nobody is chosen when the window opens, and the start button waits for a hero and an ally.
   const blank={step:"lead",red:[],pill:null,green:[],count:"0/3",go:false,next:false};assert.deepEqual(await team(p),blank,tag+" opens empty");
-  await p.tap(card("warrior"));assert.deepEqual(await team(p),{...blank,step:"ally",red:["warrior"],pill:"warrior",next:true},tag+" hero chosen");
+  await p.tap(card("warrior"));assert.deepEqual(await team(p),{...blank,step:"ally",red:["warrior"],pill:"warrior"},tag+" hero chosen");
   for(const job of ["mage","archer","ninja"])await p.tap(card(job));
-  const full={step:"ally",red:["warrior"],pill:"warrior",green:["mage","archer","ninja"],count:"3/3",go:true,next:true};
-  const none={step:"lead",red:[],pill:null,green:["mage","archer","ninja"],count:"3/3",go:false,next:false};
+  const full={step:"ally",red:["warrior"],pill:"warrior",green:["mage","archer","ninja"],count:"3/3",go:true,next:false},first={...full,step:"lead",next:true};
   assert.deepEqual(await team(p),full,tag);await shot(p,tag+"-full");
   assert.match(await p.getAttribute("#pick-slots .slot.lead","aria-label"),ar?/تغيير البطل/:/Change hero/);
   if(w>h&&w>=844)assert.deepEqual(await cards(p,"#pick-grid"),{n:18,atOnce:18,bad:[]},tag);else assert.deepEqual((await cards(p,"#pick-grid")).bad,[],tag);
   assert.deepEqual(await leaks(p,"#bot-picker",lang),[],tag);
-  // Three ways to take the red hero back, each with a full team.
-  for(const way of ["#pick-slots .slot.lead .drop","#pick-slots .slot.lead .hero-face",card("warrior")]){
-   await p.tap(way);assert.deepEqual(await team(p),none,tag+" "+way);
-   assert.equal(await p.textContent("#pick-title"),ar?"اختر بطلك":"Pick your hero");
-   if(way.includes("drop")){
-    await shot(p,tag+"-cleared");assert.deepEqual((await cards(p,"#pick-grid")).bad,[],tag);assert.deepEqual(await leaks(p,"#bot-picker",lang),[],tag);
-    // Neither an empty slot nor the code behind the button gets past the missing hero, and a closed hero stays an ally only.
-    await p.tap("#pick-slots .slot.lead");await p.evaluate(()=>{const go=document.getElementById("pick-go");go.disabled=false;go.click();go.disabled=true});
-    assert.equal(await p.evaluate(()=>!!inspectRun().party),false);assert.deepEqual(await team(p),none);
-    await p.tap(card("tide"));await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-close");await p.tap(card("archer"));await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-close");assert.deepEqual(await team(p),none);
+  // Three ways back to the first step, each with a full team. Nobody leaves before somebody takes the place.
+  for(const way of ["#pick-slots .slot.lead","#pick-slots .slot.lead .hero-face",card("warrior")]){
+   await p.tap(way);assert.deepEqual(await team(p),first,tag+" "+way);
+   assert.equal(await p.textContent("#pick-title"),ar?"اختر بطلك":"Choose your hero");
+   if(way===card("warrior")){
+    await shot(p,tag+"-first");assert.deepEqual((await cards(p,"#pick-grid")).bad,[],tag);assert.deepEqual(await leaks(p,"#bot-picker",lang),[],tag);
+    // A closed hero stays an ally only.
+    for(const job of ["tide","archer"]){await p.tap(card(job));await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-close")}assert.deepEqual(await team(p),first);
    }
    await p.tap(card("warrior"));assert.deepEqual(await team(p),full,tag+" back");
   }
-  // Left and opened again: empty once more, and the empty pills only point at the first step.
-  await p.tap("#pick-back");await p.tap("#open-room");assert.deepEqual(await team(p),blank,tag+" opens empty again");await p.tap("#pick-slots .slot.lead");await p.tap("#pick-slots .slot.ally");assert.deepEqual(await team(p),blank);await p.tap(card("warrior"));
-  for(const job of ["mage","archer","ninja"])await p.tap(card(job));
+  // Left and opened again: empty once more, and the empty places only point at the first step.
+  await p.tap("#pick-back");assert.deepEqual(await team(p),first);await p.tap("#pick-back");assert.equal(await p.locator("#bot-picker[open]").count(),0);
+  await p.tap("#open-room");assert.deepEqual(await team(p),blank,tag+" opens empty again");await p.tap("#pick-slots .slot.lead");await p.locator("#pick-slots .slot.ally").first().tap();assert.deepEqual(await team(p),blank);
+  // Neither does the code behind the button get past the missing hero.
+  await p.evaluate(()=>{const go=document.getElementById("pick-go");go.disabled=false;go.click();go.disabled=true});assert.equal(await p.evaluate(()=>!!inspectRun().party),false);
+  for(const job of ["warrior","mage","archer","ninja"])await p.tap(card(job));
   // A new hero from outside the team keeps all three. One of the allies leaves the green row.
-  await p.tap("#pick-slots .slot.lead .drop");await p.tap(card("heavy"));assert.deepEqual(await team(p),{...full,red:["heavy"],pill:"heavy"});
-  await p.tap("#pick-slots .slot.lead .drop");await p.tap(card("mage"));assert.deepEqual(await team(p),{...full,red:["mage"],pill:"mage",green:["archer","ninja"],count:"2/3"});
-  // Allies can be removed while nobody is red. The last one gone does not bring an old team back.
-  await p.tap("#pick-slots .slot.lead .drop");for(let i=0;i<2;i++)await p.tap("#pick-slots .slot.ally:not(.empty)");
-  assert.deepEqual(await team(p),{...none,green:[],count:"0/3"});await p.tap(card("samurai"));assert.deepEqual(await team(p),{...full,red:["samurai"],pill:"samurai",green:[],count:"0/3",go:false});
-  for(const job of ["tide","warrior"])await p.tap(card(job));
+  await p.tap("#pick-slots .slot.lead");await p.tap(card("heavy"));assert.deepEqual(await team(p),{...full,red:["heavy"],pill:"heavy"});
+  await p.tap("#pick-slots .slot.lead");await p.tap(card("mage"));assert.deepEqual(await team(p),{...full,red:["mage"],pill:"mage",green:["archer","ninja"],count:"2/3"});
+  // A tapped ally is replaced by the next portrait. Clear all starts over.
+  await p.locator("#pick-slots .slot.ally").nth(1).tap();await p.tap(card("heavy"));assert.deepEqual(await team(p),{...full,red:["mage"],pill:"mage",green:["heavy","ninja"],count:"2/3"});
+  await p.tap("#pick-clear");assert.deepEqual(await team(p),blank,tag+" cleared");
+  for(const job of ["samurai","tide","warrior"])await p.tap(card(job));
   await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>inspectRun().party);
   assert.deepEqual(await p.evaluate(()=>inspectRun().party.players.map(x=>x.hero.job)),["samurai","tide","warrior"]);await p.context().close();
  };
- // A keyboard player keeps a place in the window when a pill is cleared.
+ // A keyboard player keeps a place in the window while the places are drawn anew.
  const keys=(w,h,lang)=>async()=>{
   const p=await open(w,h,lang),tag="keys-"+w+"-"+lang;
   const at=()=>p.evaluate(()=>{const e=document.activeElement;return {pill:[...document.querySelectorAll("#pick-slots .slot")].indexOf(e),on:e.isConnected&&e!==document.body,ring:e.matches(":focus-visible"),empty:e.classList.contains("empty")}});
   const press=async s=>{await p.focus(s);await p.keyboard.press("Enter")};
   await p.focus("#open-room");await p.keyboard.press("Enter");await p.waitForSelector("#bot-picker[open]");assert.equal((await team(p)).pill,null);await press(card("warrior"));
   for(const job of ["mage","ninja"])await press(card(job));
-  await press("#pick-slots .slot.lead");assert.equal((await team(p)).pill,null);assert.deepEqual(await at(),{pill:0,on:true,ring:true,empty:true},tag+" hero");
+  await press("#pick-slots .slot.lead");assert.equal((await team(p)).step,"lead");assert.deepEqual(await at(),{pill:0,on:true,ring:true,empty:false},tag+" hero");
   await p.keyboard.press("Tab");assert.equal((await at()).pill,1,tag+" Tab goes on from there");
-  await p.keyboard.press("Enter");assert.deepEqual((await team(p)).green,["ninja"]);assert.deepEqual(await at(),{pill:1,on:true,ring:true,empty:false},tag+" first ally");
-  await p.keyboard.press("Enter");assert.deepEqual((await team(p)).green,[]);assert.deepEqual(await at(),{pill:1,on:true,ring:true,empty:true},tag+" last ally");
-  // A card that takes the hero back stays where it is, and so does the focus.
-  await press(card("warrior"));await press(card("warrior"));assert.equal((await team(p)).pill,null);assert.equal(await p.evaluate(()=>document.activeElement.dataset.hero),"warrior");
+  await p.keyboard.press("Enter");assert.equal((await team(p)).step,"ally");assert.deepEqual(await at(),{pill:1,on:true,ring:true,empty:false},tag+" first ally");
+  // The next portrait takes that place, and the focus stays on the portrait.
+  const held=()=>p.evaluate(()=>document.activeElement.dataset.hero);
+  await press(card("heavy"));assert.deepEqual((await team(p)).green,["heavy","ninja"]);assert.equal(await held(),"heavy");
+  await press("#pick-clear");assert.equal((await team(p)).pill,null);assert.equal(await held(),"warrior","the first portrait");
   await p.context().close();
  };
  // The guest name the game drew is shown in the language of the page. A typed name is not touched.
@@ -111,7 +112,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const seen=await cards(p,"#classes");assert.deepEqual(seen.bad,[],tag);if(w>h&&w>=844)assert.equal(seen.atOnce,18,tag);
   for(const job of ["mage","warrior","heavy","ninja","samurai"]){
    await p.tap('#classes [data-key="'+job+'"]');
-   assert.deepEqual(await p.evaluate(()=>[inspectRun().discipline,...[...document.querySelectorAll('#classes [aria-pressed="true"]')].map(e=>e.dataset.key)]),[job,job]);
+   assert.deepEqual(await p.evaluate(()=>[inspectRun().discipline,...[...document.querySelectorAll('#classes [aria-pressed="true"]')].map(e=>e.dataset.key)]),["warrior",job],"shown, not kept");
   }
   const edge=await p.evaluate(()=>["samurai","mage"].map(k=>getComputedStyle(document.querySelector('#classes [data-key="'+k+'"]')).borderTopColor));assert.notEqual(edge[0],edge[1]);
   await shot(p,tag);await p.tap("#hero-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>inspectRun().mode==="playing");

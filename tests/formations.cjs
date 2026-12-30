@@ -36,7 +36,7 @@ for (const count of [2,3,4])test(count+" clients, nine layouts and a single shar
      }),s.variant);
    }
    if(s.variant==="shelter"){
-     const hero=g.active();hero.iFrame=0;hero.pos.x=17;
+     const hero=g.active();hero.iFrame=0;hero.pos.x=s.shelter.radius+6; // outside, wherever the circle has drifted to
      const hp=hero.hp;s.shelter.warning=.02;update(room);
      assert.ok(hero.hp<hp);
      hero.pos.x=0;

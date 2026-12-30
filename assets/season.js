@@ -111,10 +111,10 @@ export function showContinue(g) {
   b.hidden = false;
   b.disabled = !!g.party?.slot || !!g.possessed || (!d.free && !d.gems);
   // One star, one more try. Shop gems are never spent here.
-  rich(b, en && d.free && !g.party?.slot ? "Continue · "+d.free+" free today" : g.party?.slot
+  rich(b, g.party?.slot
     ? tr("الاستكمال بيد المضيف")
     : d.free
-      ? "استكمال حر · " + d.free + " مجاني اليوم"
+      ? tr("استكمال حر · المجاني اليوم: ") + d.free
       : d.gems
         ? tr("استكمال حر · :star: نجمة إنقاذ واحدة")
         : tr("انتهت المحاولات اليوم"));
@@ -160,7 +160,7 @@ export function setupSeason(g) {
       ...(g.account?.state.gear?.hunts?[tr("✦ صيّاد الكسوف")+" ×"+g.account.state.gear.hunts]:[]),
     ].join(" · "));
     get("rank-me").dataset.tier = tier(best.wave);
-    get("season-label").textContent = en ? "Season "+d.month+" · Free continues today "+d.free : "موسم " + d.month + " · " + d.free + " استكمال مجاني اليوم";
+    get("season-label").textContent = tr("موسم ") + d.month + tr(" · الاستكمال المجاني اليوم: ") + d.free;
     get("unpublish").disabled=local;
     get("publish-score").disabled = local || !best.kills && !best.saves && best.wave < 2;
   }

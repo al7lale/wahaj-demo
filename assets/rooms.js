@@ -1,12 +1,9 @@
-import {available} from "./progression.js";
-import {en,tr} from "./locale.js";
+import {tr} from "./locale.js";
 import { voiceChat } from "./voice.js";
 import { ledger, alias, flag } from "./season.js";
 import { classes } from "./embers.js";
-import { boost } from "./boost-art.js";
-import { heroFace } from "./portraits.js";
-import { firstHint } from "./picker.js";
-import { unlockPlan } from "./menu.js";
+import { bag } from "./gear.js";
+import { partyLabel } from "./picker.js";
 import { Party, controls, validRoster } from "./party.js";
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -29,7 +26,7 @@ export function setupRooms(game, api, startUi, unlock) {
     wasPaused = false;
   function show(message) {
     status.textContent = message;
-    get("room-role").textContent = tr("فئتك · ") + classes[game.discipline].name;
+    get("room-role").textContent = tr("بطلك · ") + classes[game.discipline].name;
     if (!dialog.open) dialog.showModal();
   }
   function close() {
@@ -75,6 +72,7 @@ export function setupRooms(game, api, startUi, unlock) {
   function play(s, team, slot, size, ids = [], profiles = []) {
     if (!validRoster(team) || team[slot] !== game.discipline || !["small", "mid", "large"].includes(size))
       throw Error("invalid roster");
+    game.chooseHero(game.discipline);
     game.arenaSize = size;
     game.pushArena();
     new Party(game, api, team, slot, s.bots,false,[],s.route);
@@ -190,192 +188,34 @@ export function setupRooms(game, api, startUi, unlock) {
     get("room-title").textContent=tr("لعب جماعي","team-play");
     get("bots").textContent=tr("اختر البوتات (١–٣)");
   };
-  get("leave-room").onclick = close;
+  // Leaving a room before its fight gives the home screen its own hero back.
+  const leave = () => { close(); game.returnHero(); };
+  get("leave-room").onclick = leave;
   dialog.oncancel = (event) => {
     event.preventDefault();
-    close();
+    leave();
   };
-  const picker = get("bot-picker");
-  let chosen = [];
-  function partyLabel() {
-    return en ? chosen.length + (chosen.length === 1 ? " bot" : " bots") :
-      ["", "رفيق واحد", "رفيقان", "٣ رفاق"][chosen.length];
-  }
-  // A hero the player has not unlocked still fights as a bot, but can never be taken over.
-  const locked = (job) => !available(game, job);
-  const botOnly = tr("للبوت فقط — غير قابل للتحكم حتى تفتحه");
-  const lockName = (job) => classes[job].name + " · " + botOnly;
-  const words = { lead: tr("بطلك"), ally: tr("حليف"), bot: tr("🔒 للبوت فقط") };
-  const change = tr("تغيير البطل");
-  // Two steps in one window: the red hero the player moves, then the green allies.
-  // The window always opens empty, whoever played last time.
-  // `cleared`: nobody is red yet, or the player took the red hero back. The game itself keeps the last hero.
-  let step = "lead", cleared = false;
-  const tag = (parent, cls, text) => { const e = document.createElement("small"); e.className = cls; e.textContent = text; parent.append(e); return e; };
-  function goStep(next) {
-    // Without a red hero there is only one thing to choose.
-    step = cleared ? "lead" : next;
-    drawParty();
-    get("pick-grid").scrollTop = 0;
-  }
-  // Back to the first step. The allies stay.
-  function clearLead() {
-    cleared = true;
-    goStep("lead");
-  }
-  function pickLead(job) {
-    if (locked(job)) return game.showLock(job);
-    game.chooseHero(job);
-    fitAllies();
-    cleared = false;
-    goStep("ally");
-  }
-  // The hero the player moves is never an ally as well.
-  function fitAllies() {
-    chosen = chosen.filter(ally => ally !== game.discipline);
-  }
-  // A hero bought from this window becomes the red one at once, so the whole window is drawn again.
-  game.onBought = () => {
-    if (!picker.open) return;
-    fitAllies();
-    cleared = false;
-    drawParty();
-  };
-  function pickAlly(job) {
-    const i = chosen.indexOf(job);
-    if (i >= 0) chosen.splice(i,1);
-    else if (chosen.length < 3) chosen.push(job);
-    drawParty();
-  }
-  function drawParty() {
-    const alone = chosen.length > 0 && chosen.every(locked), some = chosen.some(locked), note = get("pick-warning");
-    // With only locked allies both facts matter: there is no backup, and why.
-    const lines = [];
-    if (alone) lines.push(tr("⚠ ما عندك بديل تتحكم به: إذا سقط بطلك تنتهي الجولة. أضف رفيقاً مفتوحاً."));
-    if (some) lines.push("🔒 " + botOnly);
-    note.hidden = !lines.length;
-    note.classList.toggle("alone", alone);
-    if (note.textContent !== lines.join("")) note.replaceChildren(...lines.map(text => Object.assign(document.createElement("span"), {textContent: text})));
-    const leading = step === "lead", lead = cleared ? null : game.discipline;
-    picker.dataset.step = step;
-    get("pick-step").textContent = leading ? "1" : "2";
-    get("pick-title").textContent = leading ? tr("اختر بطلك") : tr("اختر حلفاءك");
-    get("pick-count").textContent = chosen.length + "/3";
-    get("pick-count").setAttribute("aria-label", chosen.length ? partyLabel() : tr("١–٣ رفاق"));
-    get("pick-go").disabled = !lead || !chosen.length;
-    // A room sends the hero to the others, so it needs a chosen one as well.
-    get("pick-next").disabled = get("pick-friends").disabled = !lead;
-    // What is still missing, in words. Written only when it changes, so it is read out once.
-    const hint = get("pick-hint"), missing = !lead ? firstHint : !chosen.length ? tr("والآن اختر حليفاً واحداً على الأقل") : "";
-    picker.classList.toggle("waiting", !!missing);
-    hint.hidden = !missing;
-    if (hint.textContent !== missing) hint.textContent = missing;
-    get("pick-next").hidden = !leading;
-    get("pick-random").hidden = leading;
-    const mine = document.createElement("button");
-    mine.type = "button"; mine.className = "slot lead" + (lead ? "" : " empty");
-    if (lead) {
-      mine.dataset.hero = lead;
-      mine.append(heroFace(lead)); tag(mine,"role",words.lead); mine.append(classes[lead].name);
-      mine.insertAdjacentHTML("beforeend",'<b class="drop" aria-hidden="true">×</b>');
-      mine.setAttribute("aria-label", words.lead + " · " + classes[lead].name + " · " + change);
-      mine.onclick = clearLead;
-    } else {
-      mine.textContent = "＋"; tag(mine,"role",words.lead);
-      mine.setAttribute("aria-label", tr("اختر بطلك"));
-      mine.onclick = () => goStep("lead");
-    }
-    // The four pills are drawn anew. A keyboard player stays on the place they were on.
-    const held = [...get("pick-slots").children].indexOf(document.activeElement);
-    get("pick-slots").replaceChildren(mine, ...[0,1,2].map(i=>{
-      const slot = document.createElement("button"), job = chosen[i];
-      slot.type = "button"; slot.className = "slot ally" + (job ? "" : " empty");
-      slot.classList.toggle("bot-only", !!job && locked(job));
-      if (!job) {
-        slot.textContent = "＋"; tag(slot,"role",words.ally);
-        slot.setAttribute("aria-label", tr("أضف حليفاً ") + (i+1));
-        slot.onclick = () => goStep("ally");
-        return slot;
-      }
-      slot.append(heroFace(job)); tag(slot,"role",words.ally); slot.append((locked(job) ? "🔒 " : "") + classes[job].name);
-      slot.insertAdjacentHTML("beforeend",'<b class="drop" aria-hidden="true">×</b>');
-      slot.setAttribute("aria-label",tr("إزالة ")+(locked(job) ? lockName(job) : classes[job].name));
-      slot.onclick = () => { chosen.splice(i,1); goStep("ally"); };
-      return slot;
-    }));
-    if (held >= 0) get("pick-slots").children[held].focus({ preventScroll: true });
-    for(const card of get("pick-grid").children){
-      const job = card.dataset.hero, i = chosen.indexOf(job), red = job === lead, shut = locked(job);
-      card.className = (red ? "lead" : i >= 0 ? "ally" : "") + (shut ? leading ? " shut" : " bot-only" : "");
-      card.setAttribute("aria-pressed", String(i >= 0));
-      if (red) card.setAttribute("aria-current","true"); else card.removeAttribute("aria-current");
-      card.dataset.order = !red && i >= 0 ? String(i+1) : "";
-      card.disabled = !leading && !red && i < 0 && chosen.length === 3;
-      card.querySelectorAll("small").forEach(e => e.remove());
-      if (red || i >= 0) tag(card,"role", red ? words.lead : words.ally);
-      if (shut && leading) {
-        const plan = unlockPlan(game,job), goal = tag(card,"lock-goal","");
-        goal.innerHTML = boost(plan.icon) + '<b dir="ltr">' + plan.have + "/" + plan.goal + "</b>";
-        card.setAttribute("aria-label", classes[job].name + tr(" · مقفل · ") + plan.text);
-      } else if (shut) {
-        tag(card,"bot-lock",words.bot);
-        card.setAttribute("aria-label", lockName(job));
-      } else if (red) card.setAttribute("aria-label", words.lead + " · " + classes[job].name + " · " + change);
-      else card.removeAttribute("aria-label");
-      card.title = shut ? leading ? unlockPlan(game,job).text : lockName(job) : classes[job].name;
-    }
-  }
-  let selectedRoute=null;
+  // The hero of a room and the squad of a fight are chosen in the shared window (picker.js).
   get("bots").onclick=()=>game.pickBots();
-  const label = (id, icon, text) => {
-    get(id).innerHTML = boost(icon);
-    get(id).append(Object.assign(document.createElement("span"),{textContent:text}));
+  // `lead`: the mode already asked for the hero. `again`: heroes are changed from the results of a fight.
+  game.pickBots=(route=null,{lead=null,again=false}={})=>{
+    if (!again && (session || game.party)) return;
+    const from = route ? Number(route.slice(5)) : 0, held = (job) => bag(game.account.state, job).checkpoint || 1;
+    game.pickTeam({
+      mode: route ? "power-mode" : "open-room", note: route ? tr("الجولة ") + from : "", lead,
+      // Another hero may not have come this far. The fight then begins at that hero's own checkpoint, and says so.
+      warn: route ? (job) => held(job) < from ? classes[job].name + ": " + tr("تبدأ من الجولة ") + held(job) : "" : null,
+      friends: route || again ? null : (job) => { game.lendHero(job); showRoom(); },
+      start: ({ lead, allies }) => game.beforeBattle(() => {
+        if (session || game.party) { close(); game.backToTitle(); }
+        game.chooseHero(lead);
+        unlock();
+        session = { host: true, bots: true, route, links: [], size: game.arenaSize };
+        play(session, [lead, ...allies], 0, game.arenaSize);
+        if (!route) game.banner(tr("فرقة وهج"), partyLabel(allies.length), tr("اقترب من رفيقك لإنعاشه"), 1.7);
+      }),
+    });
   };
-  game.pickBots=(route=null)=>{
-    if (session || game.party || picker.open) return;
-    selectedRoute=route;
-    if (locked(game.discipline)) game.chooseHero("warrior");
-    cleared = true;
-    chosen = [];
-    picker.dir = en ? "ltr" : "rtl";
-    label("pick-back","back",tr("رجوع"));
-    label("pick-next","play",tr("التالي"));
-    label("pick-random","replay",tr("عشوائي"));
-    label("pick-friends","team",tr("أصدقاء"));
-    label("pick-go","swords",tr("ابدأ معركة الفريق"));
-    get("pick-friends").hidden = !!route;
-    get("pick-grid").replaceChildren(...Object.keys(classes).map(job=>{
-      const card = document.createElement("button");
-      card.type = "button"; card.dataset.hero = job;
-      card.append(heroFace(job),classes[job].name);
-      // On both steps the red card takes the red hero back, like the × beside its name.
-      card.onclick = () => !cleared && job === game.discipline ? clearLead() : step === "lead" ? pickLead(job) : pickAlly(job);
-      return card;
-    }));
-    picker.showModal();
-    goStep("lead");
-  };
-  get("pick-back").onclick = () => picker.close();
-  get("pick-next").onclick = () => goStep("ally");
-  get("pick-friends").onclick = () => {
-    if (cleared || locked(game.discipline)) return;
-    picker.close();
-    showRoom();
-  };
-  get("pick-random").onclick = () => {
-    const pool = Object.keys(classes).filter(job => job !== game.discipline);
-    chosen = Array.from({length: chosen.length || 3}, ()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
-    drawParty();
-  };
-  get("pick-go").onclick = () => game.beforeBattle(()=>{
-    if (session || game.party || cleared || !chosen.length || chosen.length > 3 || !picker.open || locked(game.discipline)) return;
-    const team = [game.discipline,...chosen];
-    picker.close();
-    unlock();
-    session = { host: true, bots: true, route:selectedRoute, links: [], size: game.arenaSize };
-    play(session, team, 0, game.arenaSize);
-    if(!selectedRoute)game.banner(tr("فرقة وهج"), partyLabel(), tr("اقترب من رفيقك لإنعاشه"), 1.7);
-  });
   get("create-room").onclick = () => open(true);
   get("join-form").onsubmit = (e) => {
     e.preventDefault();
