@@ -1,5 +1,5 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "141";
+const CACHE = PREFIX + "143";
 const PRECACHE = [
   "./assets/chest-art.js", "./assets/chest-pick.js", "./assets/prizes.js", "./assets/portraits.js", "./assets/trail-world.js", "./assets/tasks.js", "./assets/freed.js", "./assets/quest.js", "./assets/menu.js", "./assets/treasure.css", "./assets/story.css", "./assets/menu.css",
   "./assets/player-panel.js", "./assets/guest-save.js", "./assets/home-board.js", "./assets/guide.js", "./assets/sun.js", "./assets/music.js", "./assets/seats.js", "./assets/hype.js", "./assets/cutin.js", "./assets/combos.js", "./assets/takeover.js", "./assets/hype.css", "./assets/home.css",
@@ -7,7 +7,7 @@ const PRECACHE = [
   "./assets/store-service.js","./assets/coffers.js","./assets/armory.js","./assets/regalia.js","./assets/gear.js","./assets/loot.js","./assets/podium.js","./assets/raid-play.js","./assets/raid.js","./assets/bonus.js","./assets/rounds.js","./assets/power-menu.js","./assets/sanctums.js","./assets/pursuit.js",
   "./assets/legends.webp","./assets/falcon.webp","./assets/trials.js","./assets/marks.js","./assets/duels.js","./assets/squad.js",
   "./assets/bazaar.css","./assets/dawn-scenes.css","./assets/dawn-scenes.js","./assets/guild-small.webp","./assets/guild-portraits.webp","./assets/trail.js","./assets/dawn.js","./assets/dawn-heroes.js","./assets/spire.js","./assets/market.js","./assets/progression.js",
-  "./assets/radiance.js", "./assets/shadow.js", "./assets/atmosphere.js", "./assets/rings.js", "./assets/impact.js",
+  "./assets/radiance.js", "./assets/shadow.js", "./assets/surfaces.js", "./assets/atmosphere.js", "./assets/rings.js", "./assets/impact.js",
   "./",
   "./index.html",
   "./models/axe.glb",

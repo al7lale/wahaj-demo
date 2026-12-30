@@ -1,6 +1,7 @@
 import {forge,fitHeadgear} from "./insignia.js";
 import {weaponSeat,cleanFit,isPlain,plainFit,seatFit,unseat} from "./seats.js";
 import {We as Standard,ne as Mesh,ie as Color,at as DoubleSide,De as Basic} from "./three-runtime.js";
+import {lit} from "./radiance.js";
 
 // Stable identifiers. Purchased once per profile, mixed independently on every hero.
 export const ranges={
@@ -193,6 +194,8 @@ export function shapeOf(item,frame="face"){
 const socket={hat:["head"],lens:["head"],mitt:["handl","handr"],blade:["handslotr","handslotl"],flash:["chest"]};
 // [scale, lift, tip back]. Seats each hat's band on the brow (y 0.58) of the shared skull.
 const seats={summit:[.76,.12,-.05],sail:[.655,.13,-.04],hare:[.68,.1,-.05],spire:[.7,.115,-.04]};
+// Hats are sewn except the ice crown, gloves are hide except the frozen pair, the rest is metal and polished glass.
+export const madeOf=({slot,id})=>slot==="hat"&&id!=="spire"?"cloth":slot==="mitt"&&id!=="frost"?"leather":"metal";
 const star=new Map();
 function twinkle(){
  if(!star.size){
@@ -227,8 +230,7 @@ export function adorn(hero,state,preview,shine=false){
    for(const mount of socket[slot]){
      const bone=slot==="blade"?weaponSeat(hero,mount):hero.rig.getObjectByName(mount);
      if(!bone)continue;
-     const material=new Standard({vertexColors:true,side:DoubleSide,metalness:.18,roughness:slot==="lens"?.24:.46,
-       emissive:item.trim,emissiveIntensity:slot==="flash"?.53:slot==="lens"?.04:.1});
+     const material=lit(new Standard({vertexColors:true,side:DoubleSide,emissive:item.trim,emissiveIntensity:slot==="flash"?.53:slot==="lens"?.04:.1}),madeOf(item));
      material.userData.owned=true;
      const part=new Mesh(shapeOf(item,slot==="lens"&&hero.job==="shadow"?"mask":"face"),material);
      part.name="style-"+id;part.castShadow=slot==="hat";

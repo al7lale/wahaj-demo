@@ -17,6 +17,7 @@ import {
   Tn as Ball,
   _n as Ring,
 } from "./three-runtime.js";
+import {lit} from "./radiance.js";
 
 const tau = Math.PI * 2;
 const gem = new Gem(1, 0),
@@ -113,17 +114,15 @@ export function missile(type, tint) {
   return root;
 }
 export function signatureWeapon(hero, weapon) {
-  const metal = (color, light, strength) =>
-    new Metal({
+  const metal = (color, light, strength, kind) =>
+    lit(new Metal({
       color,
       emissive: light,
       emissiveIntensity: strength,
-      roughness: 0.36,
-      metalness: 0.36,
       side: DoubleSide,
-    });
-  const steel = metal("#f9f2cf", hero.accent, 0.45),
-    dark = metal("#503847", "#553021", 0.25);
+    }), kind);
+  const steel = metal("#f9f2cf", hero.accent, 0.2, "metal"),
+    dark = metal("#503847", "#553021", 0.2, "leather");
   const shape = new Group();
   shape.name = weapon;
   dark.userData.enamel=true;
