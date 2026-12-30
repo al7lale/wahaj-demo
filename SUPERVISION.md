@@ -85,3 +85,41 @@ Known gaps:
 - Do not merge without Abdulrahman's explicit green light.
 
 Ask: review. Do not merge.
+
+
+## Boss batch 1 report for Muse (29 December 2026)
+
+Task: Upgrade Wahj bosses 3D batch 1
+Branch: feature/wahj-boss-identity-batch1
+Approved looks: 66450c3. Fix and tests: 5e897c8. Stacked on feature/wahj-char-identity-batch3 (5c5ff2e, PR #10).
+
+What changed:
+- New dark, serious 3D identities for g0 جلمود (Boulder), g1 رماد (Cinder), g3 سيفار (Sivar, the golden sovereign) and g5 غسق (Dusk), in the shared identity system.
+- g2 عاصف (Gale) and g4 صقيع (Rime) intentionally keep their original look, because Abdulrahman preferred it.
+- Abdulrahman approved all of boss batch 1 at 66450c3.
+- Master-crest behaviour is kept as it is: when a master's crest lands on its own body, the guardian identity comes off and the master keeps its plain body. In the solo adventure, g1, g3 and g5 therefore show their original look when paired with their own master's crest. g0 is not a master body.
+- Audit fix: the new guardian eyes keep their own glow through Phase II and enrage, on the host and on joined screens. Full-health looks are unchanged.
+- Files: assets/insignia.js, assets/game.js, tests/boss-identity.mjs (new), tests/v14-batch2-browser.cjs (test only), package.json, SUPERVISION.md.
+
+Tests:
+- npm test: 465/465 passed, plus ranks (461 before, plus 4 new boss tests).
+- Browser suites, run one at a time: market, finery, gear, v141, practice and ult passed.
+- tests/v14-batch2-browser.cjs failed twice on "baked eyes": the software-fallback check did not count the new rigid Guardian_Eyes, although the eyes were drawn correctly. Fixed in the test only; rerun passed.
+- Pixel comparison against 66450c3: full-health bosses, masters and all 18 heroes identical or 1/255 rounding. In Phase II only the eyes of g0, g1, g3 and g5 change, back to their own glow.
+
+Laptop FPS, crowded scene, hero plus 8 enemies including Sivar, 1280x720, laptop only:
+- Before (5c5ff2e): 60.0 FPS, low 1% 59.5, draw time 7.7 ms.
+- After: 60.0 FPS, low 1% 59.5, draw time 7.7 ms.
+
+Audit:
+- Codex read-only audit of 66450c3: P0=0, P1=0, P2=1, P3=4. The P2 eye glow was fixed in 5e897c8.
+- Codex confirmation of 5e897c8: P0=0, P1=0, P2=0, P3=1. The P3 is that the Phase II test checks 10% health only, not 50% before enrage. Test only, left as a note.
+- Earlier P3 notes, not fixed: g1 uses 33 draw calls against g0's 32; the limb material is disposed twice when an identity comes off, with no leak shown; dressing an already dressed guardian is not guarded, and the normal spawn path dresses once; a recruited g5 that gets its matching crest late can show two pairs of eyes.
+
+Known gaps:
+- Not checked on the S24 Ultra or iPad.
+- g2 and g4 original looks use 34 and 42 draw calls.
+- sw.js cache version not bumped.
+- Do not merge without Abdulrahman's explicit green light.
+
+Ask: review. Do not merge.
