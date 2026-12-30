@@ -15,6 +15,8 @@ export const manifest=speakers.flatMap(job=>langs.flatMap(lang=>clipsOf(job,lang
 export const patience=.6;
 // Every clip is brought to the same peak, so no hero is quieter than another.
 const target=1.7;
+// A voice that is cut fades for this long, in seconds, so it ends without a click.
+const fade=.05;
 export function levelOf(buffer){
  const data=buffer.getChannelData(0);let peak=0;
  for(let i=0;i<data.length;i++){const v=Math.abs(data[i]);if(v>peak)peak=v}
@@ -61,6 +63,8 @@ export function clipPlayer(kit){
  const shelf=new Map();
  // Sources that are playing or about to: source -> {gain, tag}. And the shouts whose file is still loading.
  const sounding=new Map(),pending=new Set();let fights=0;
+ // The moment the last cut voice is silent. Nobody begins before it.
+ let quiet=0;
  function load(path){
   let entry=shelf.get(path);
   if(!entry)shelf.set(path,entry={clip:undefined,busy:false});
@@ -72,13 +76,15 @@ export function clipPlayer(kit){
   }
   return entry;
  }
- function start({buffer,level},at,rate,tag){
+ function start({buffer,level},asked,rate,tag){
+  const at=Math.max(asked,quiet);
   const source=kit.audio.createBufferSource(),gain=kit.audio.createGain();
   source.buffer=buffer;source.playbackRate.value=rate;gain.gain.value=level*kit.volume();
   source.connect(gain).connect(kit.out());
   source.onended=()=>{sounding.delete(source);gain.disconnect()};
-  sounding.set(source,{gain,tag,end:at+buffer.duration/rate});
-  source.start(at);kit.duck(at,at+buffer.duration/rate);
+  sounding.set(source,{gain,tag,at,end:at+buffer.duration/rate});
+  // The music steps back at once, also when the voice waits for the end of a fade.
+  source.start(at);kit.duck(asked,at+buffer.duration/rate);
  }
  return {
   // Called when a fight begins. One line of every kind is decoded at once, so the first shout is ready.
@@ -125,12 +131,19 @@ export function clipPlayer(kit){
    }
    return false;
   },
+  // How long a cut voice can still be heard, in seconds.
+  fading:()=>Math.max(0,quiet-kit.audio.currentTime),
   // Ends what is playing with a very short fade, and forgets what is still loading. With a tag only that group.
   stop(tag){
    const mine=x=>tag===undefined||x.tag===tag;
    for(const turn of pending)if(mine(turn)){pending.delete(turn);turn.dropped()}
    const now=kit.audio.currentTime;let ended=0;
-   for(const [source,voice] of sounding)if(mine(voice)){voice.gain.gain.setTargetAtTime(0,now,.012);source.stop(now+.05);sounding.delete(source);ended++}
+   for(const [source,voice] of sounding)if(mine(voice)){
+    // One that has not begun is called off without a sound.
+    if(voice.at>now)source.stop(now);
+    else{voice.gain.gain.setTargetAtTime(0,now,.012);source.stop(now+fade);if(voice.end>now)quiet=Math.max(quiet,now+fade)}
+    sounding.delete(source);ended++;
+   }
    if(ended&&!sounding.size)kit.unduck?.(now);
   }
  };

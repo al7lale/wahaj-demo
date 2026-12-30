@@ -14,8 +14,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.copied=text}}});
    // Every recording that starts, by its place in memory.
    window.spoken=0;window.lines=[];const {start,stop}=AudioBufferSourceNode.prototype;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&window.clips?.has(this.buffer)){window.spoken++;const at=Math.max(a[0]||0,this.context.currentTime);window.lines.push(this.line={at,end:at+this.buffer.duration/this.playbackRate.value})}return start.apply(this,a)};
-   // A line that makes way fades for a twentieth of a second.
-   AudioBufferSourceNode.prototype.stop=function(...a){if(this.line)this.line.end=Math.min(this.line.end,(a[0]||this.context.currentTime)-.05);return stop.apply(this,a)};
+   // A line that makes way is over when its fade is. One that ends by itself is known to a hundredth of a second only.
+   AudioBufferSourceNode.prototype.stop=function(...a){if(this.line){const end=Math.max(a[0]||0,this.context.currentTime);if(end<this.line.end)Object.assign(this.line,{end,cut:true})};return stop.apply(this,a)};
    window.clips=new Set();const decode=BaseAudioContext.prototype.decodeAudioData;BaseAudioContext.prototype.decodeAudioData=async function(...a){const b=await decode.apply(this,a);window.clips.add(b);return b};
   });
   await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=await s.text(),out=t.replace("window.__WAHAJ = {","window.inspectRun=()=>s;window.__WAHAJ = {");assert.notEqual(out,t);await r.fulfill({response:s,body:out})});
@@ -54,6 +54,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.tap("#pick-back");
 
   // Suggestions & Complaints: the player picks what it is about. No address is shown, selectable or offered to copy.
+  // The last error names a player, a folder and half an emoji. The window opens all the same, and none of them leaves.
+  await p.evaluate(()=>window.dispatchEvent(new ErrorEvent("error",{message:"Probe sami@example.org in C:\\Users\\Sami Ali\\save.txt, \ud83d end"})));
   await p.tap("#feedback-home");await p.waitForSelector("#mail-us:visible");
   // What a mail button really opens: a subject for its kind, and a body with the game details.
   const letter=async(id,subject,...parts)=>{
@@ -70,6 +72,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   // The problem report can be mailed as soon as something is written.
   await p.tap("#report-more summary");assert.equal(await p.isVisible("#mail-report"),false);await p.fill("#note","my words");assert.equal(await p.isVisible("#mail-report"),true);
   await letter("#mail-report",["مشكلة","Problem"],"my words",await p.inputValue("#topic"),await p.textContent("#diagnostics"));
+  const told=await p.textContent("#diagnostics"),sent=decodeURIComponent(await p.getAttribute("#mail-report","href")).split("?").slice(1).join("?");for(const text of [told,sent]){assert.ok(text.includes("Probe [email] in [path], end"),text);assert.doesNotMatch(text,/sami|Users/i)}
+  await p.tap("#copy-report");await p.waitForFunction(()=>window.copied);const copied=await p.evaluate(()=>window.copied);assert.ok(copied.includes("Probe [email] in [path], end"),copied);assert.doesNotMatch(copied,/sami|Users/i);
   await p.tap("#report header button");await home.tap(p,"#train");await p.waitForFunction(()=>inspectRun().training);
   assert.equal(await p.locator("#practice-picks [data-job]:visible").count(),7,"only heroes that are open");assert.deepEqual(await noTry(p),[]);await p.context().close();
  };
@@ -184,7 +188,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const quiet=await p.evaluate(()=>window.spoken);await p.evaluate(()=>say());await seen();await p.waitForTimeout(500);
   assert.equal(await p.evaluate(()=>window.spoken),quiet,"no speech");
   await p.evaluate(()=>{const e=document.getElementById("voices");e.checked=true;e.dispatchEvent(new Event("change",{bubbles:true}))});await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
-  await p.evaluate(()=>say());await p.waitForFunction(n=>window.spoken>n,quiet);assert.deepEqual(await p.evaluate(()=>window.lines.sort((a,b)=>a.at-b.at).filter((x,i,all)=>i&&x.at<all[i-1].end-.01)),[],"one voice at a time");await p.context().close();
+  await p.evaluate(()=>say());await p.waitForFunction(n=>window.spoken>n,quiet);assert.deepEqual(await p.evaluate(()=>window.lines.sort((a,b)=>a.at-b.at).flatMap((x,i,all)=>i&&x.at<all[i-1].end-(all[i-1].cut?.001:.01)?[[all[i-1],x]]:[])),[],"one voice at a time");await p.context().close();
  };
  const [part,parts]=(process.argv[2]||"1/1").split("/").map(Number);
  try{

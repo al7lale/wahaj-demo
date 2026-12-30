@@ -86,9 +86,27 @@ test("leaving the fight ends what is playing and forgets what is still loading",
  slow.voice.stop();open();await settle();assert.equal(slow.log.starts.length+slow.log.synth,0,"asked for by a fight that is over");
  slow.voice.play("ninja","call",{synth:slow.synth});assert.equal(slow.log.starts.length,1,"the file itself is kept for the next fight");
  const {log,voice,audio,synth}=desk();voice.preload(["mage"]);await settle();voice.play("mage","ult",{synth});voice.play("mage","cheer",{delay:.4,synth});audio.currentTime=.2;voice.stop();
- assert.deepEqual([log.stops,log.fades,log.backs],[[.25,.25],[0,0],[.2]],"both, and the music returns once");
+ assert.deepEqual([log.stops,log.fades,log.backs],[[.25,.2],[0],[.2]],"the one heard fades, the one still to come is called off, and the music returns once");
  voice.stop();assert.equal(log.stops.length,2,"nothing left to stop");
  voice.play("mage","ult",{synth});log.live.onended();voice.stop();assert.equal(log.stops.length,2,"a finished shout is forgotten");
+});
+test("a cut recording is silent before the next one begins",async()=>{
+ const {log,voice,audio,synth}=desk();voice.preload(["mage"]);await settle();
+ voice.play("mage","call",{synth});assert.equal(voice.fading(),0);audio.currentTime=.2;voice.stop();
+ assert.ok(Math.abs(voice.fading()-.05)<1e-9);voice.play("mage","ult",{synth});
+ assert.deepEqual([log.starts.map(x=>x.at),log.stops],[[0,.25],[.25]]);assert.deepEqual(log.ducks.at(-1),[.2,.75],"the music steps back without waiting");
+ // Cut again before it began: never heard, and nobody waits longer for it.
+ audio.currentTime=.22;voice.stop();assert.deepEqual([log.stops,log.fades],[[.25,.22],[0]]);voice.play("mage","cheer",{synth});assert.equal(log.starts.at(-1).at,.25);
+ // Later there is nothing to wait for.
+ audio.currentTime=2;assert.equal(voice.fading(),0);voice.play("mage","call",{synth});assert.equal(log.starts.at(-1).at,2);
+ // A recording that had ended by itself holds nobody up.
+ audio.currentTime=9;voice.stop();assert.equal(voice.fading(),0);
+});
+test("half an emoji never stops a letter from being written",async()=>{
+ const page={window:{},innerWidth:384,innerHeight:832},kept=Object.keys(page).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]);Object.assign(globalThis,page);
+ try{const {letterQuery}=await import("../assets/letter.js");
+  for(const kind of ["idea","complaint","problem"]){const q=new URLSearchParams(letterQuery(kind,"a\ud83d b😀","\ude00 more"));assert.ok(q.get("body").includes("a b😀")&&q.get("body").endsWith(" more"))}
+ }finally{for(const [k,was] of kept)if(was)Object.defineProperty(globalThis,k,was);else delete globalThis[k]}
 });
 test("the music gain comes straight back when the voices are cut",()=>{
  const calls=[],dip=ducker({cancelScheduledValues:t=>calls.push(["cancel",t]),setTargetAtTime:(v,t)=>calls.push([v,t])});

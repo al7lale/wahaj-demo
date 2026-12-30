@@ -301,8 +301,9 @@ function bossRoar(moment, wave) {
         [.475, .21, 94, 183, 87],
         [.735, .40, 91, 153, 52],
       ];
-  for (const [delay, duration, lo, peak, end] of syllables) {
-    const at = nn.currentTime + delay;
+  const lead = fading();
+  for (const [wait, duration, lo, peak, end] of syllables) {
+    const delay = lead + wait, at = nn.currentTime + delay;
     const mouth = nn.createGain();
     mouth.gain.setValueAtTime(0, at);
     mouth.gain.linearRampToValueAtTime((defeated?.24:.41)*preferences.effectsLevel/100, at + 0.035);
@@ -344,6 +345,8 @@ const mayShout = () => !!nn && !!Xn && !Ti && preferences.voices && nn.state ===
 const screamFits = game => game.mode !== "title" && game.mode !== "defeat";
 const inFight = () => mayShout() && fight?.mode === "playing";
 let shouts, musicBus, duckMusic, fight, waking = null;
+// How long a recording that was cut can still be heard. A stopped audio clock is silent anyway.
+const fading = () => nn?.state === "running" && shouts?.fading() || 0;
 // Drawn voices that are still sounding, each with its group.
 const drawn = new Map();
 const heard = tag => (tag === undefined ? drawn.size > 0 : [...drawn.values()].includes(tag)) || !!shouts?.busy(tag);
@@ -393,8 +396,9 @@ function heroVoice(hero, mood, tag = "", take = 0, dropped) {
 }
 function drawnVoice(hero, mood, tag) {
   if (!mayShout()) return;
+  const base = nn.currentTime + fading();
   for (const { at, time, tone, from, peak, to, mouth, level, over, shine } of voiceNotes(hero.job, mood, hero.heroId === "noura")) {
-    const start = nn.currentTime + at, end = start + time, osc = nn.createOscillator(), out = nn.createGain();
+    const start = base + at, end = start + time, osc = nn.createOscillator(), out = nn.createGain();
     osc.type = tone;
     osc.frequency.setValueAtTime(from, start);
     osc.frequency.exponentialRampToValueAtTime(peak, start + time * 0.35);
@@ -3709,10 +3713,14 @@ export class Wx {
     return this.simClock < this.screamT || this.lines.some((x) => x.moment === "fall") || speaking("scream");
   }
   // The results open in silence: whoever still speaks is cut, and whatever was about to be said is given up.
+  // They wait for the end of that short fade, a few frames, and never longer than a quarter of a second.
   showResults() {
     const over = (this.mode === "defeat" || this.mode === "victory") && this.endDelay <= 0;
-    if (over && !this.hud.showEnd) this.silence();
-    return over;
+    if (!over) this.hushedAt = null;
+    if (!over || this.hud.showEnd) return over;
+    this.silence();
+    this.hushedAt ??= performance.now();
+    return !fading() || performance.now() - this.hushedAt > 250;
   }
   silence() {
     this.lines = [];
