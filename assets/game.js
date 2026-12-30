@@ -9171,10 +9171,17 @@ async function ev(s) {
         Be.addEventListener("lostpointercapture", X));
     };
   (m("#btn-light", "light"), m("#btn-dodge", "dodge"), m("#btn-skill", "skill"), m("#btn-second", "second"), m("#btn-ult", "finisher"));
+  // Both a new fight and a saved solo run can be entered from team results.
+  function leavePreviousBattle() {
+    if (a.mode === "title") return;
+    rooms.close();
+    a.backToTitle();
+    hushVoices();
+    _.classList.remove("on");
+  }
   // The one door from a chosen hero into a fight. The choice is saved here and nowhere earlier.
   const begin = (job, run) => a.beforeBattle(() => {
-      // Heroes can be changed from the results: the fight behind them ends first.
-      if (a.mode !== "title") { rooms.close(); a.backToTitle(); hushVoices(); _.classList.remove("on"); }
+      leavePreviousBattle();
       a.chooseHero(job);
       Mr();
       a.setProfile(I, M.value, E, A);
@@ -9441,11 +9448,12 @@ async function ev(s) {
   function resumeSolo(){
     const save = a.checkpoint();
     if (!save) return;
+    leavePreviousBattle();
     a.chooseHero(save.job);
     Mr();
     u.releaseAll();
     a.setProfile(I, M.value, E, A);
-    if (a.resumeRun()){f();_.classList.remove("on")}
+    if (a.resumeRun()) f();
   }
   setupSeason(a);
   const practiceClass = ge("#practice-class"),
