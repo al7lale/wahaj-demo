@@ -26,7 +26,7 @@ export function setupRooms(game, api, startUi, unlock) {
     wasPaused = false;
   function show(message) {
     status.textContent = message;
-    get("room-role").textContent = tr("فئتك · ") + classes[game.discipline].name;
+    get("room-role").textContent = tr("بطلك · ") + classes[game.discipline].name;
     if (!dialog.open) dialog.showModal();
   }
   function close() {

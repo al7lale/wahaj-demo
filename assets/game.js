@@ -5856,7 +5856,7 @@ export class Wx {
     if (n) this.watchBoss(n);
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.trial?.power?tr("الجولة ")+this.wave:this.trial?.loot?tr("القوة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):tr("صمود ")+this.wave):this.tower?tr("برج ")+this.wave+"/30":this.dawn?tr("الفصل ")+this.wave+"/4":this.story?tr("قصة ")+this.wave+"/3":`الجولة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?.power?tr("الجولة ")+this.wave:this.trial?.loot?tr("الموجة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):tr("الموجة ")+this.wave):this.tower?tr("الطابق ")+this.wave+"/30":this.dawn?tr("الفصل ")+this.wave+"/4":this.story?tr("الفصل ")+this.wave+"/3":`الجولة ${this.wave}`),
       (this.hud.heroName = c === this ? e.name : classes[e.job].name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -10157,8 +10157,8 @@ function Zh() {
   } catch {}
   const e = document.querySelector("#best-line");
   e &&
-    (e.textContent = english ? (s.round ? `Best round ${s.round} · Most monsters ${s.kills}` : "Defeat bosses to recruit them") : s.round
-      ? `أعلى جولة ${s.round} · أكثر الوحوش هزيمةً ${s.kills}`
+    (e.textContent = english ? (s.round ? `Best round: ${s.round} · Most monsters: ${s.kills}` : "Defeat bosses to recruit them") : s.round
+      ? `أعلى جولة: ${s.round} · أكثر وحوش هزمتها: ${s.kills}`
       : "اهزم الزعماء وضمّهم إلى صفوفك");
   const t = document.querySelector("#stBestRound"),
     n = document.querySelector("#stBestKills");

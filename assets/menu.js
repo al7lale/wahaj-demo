@@ -158,7 +158,7 @@ export function bindUnlock(game,{classes,sigil,face,bought}){
    by(plan.target).click();
   };
   buy.hidden=!plan.price;
-  if(plan.price){rich(buy,plan.price+" :coin:");buy.disabled=coins<plan.price;buy.setAttribute("aria-label",tr("اشترِ بـ ")+plan.price);
+  if(plan.price){rich(buy,plan.price+" :coin:");buy.disabled=coins<plan.price;buy.setAttribute("aria-label",tr("اشترِ مقابل ")+plan.price+tr(" ذهب"));
    buy.onclick=()=>{if(game.account.buy(key,plan.price)&&available(game,key)){card.close();bought(key)}}}
   card.showModal();
  };

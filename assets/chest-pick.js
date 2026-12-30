@@ -1,6 +1,6 @@
 // The celebration after ten rounds: tap a chest, watch it burst open, keep what flips out.
 import {node,button} from "./armory.js";
-import {bag,tierLabel,colors,quality,pickCount} from "./gear.js";
+import {bag,tierSays,colors,quality,pickCount} from "./gear.js";
 import {chestsShown,waiting} from "./prizes.js";
 import {chestArt,tierChest,chestTint,keyArt} from "./chest-art.js";
 import {boost,chip} from "./boost-art.js";
@@ -123,7 +123,7 @@ export function bindChestPick(g,sound,unlock){
      wear.id="pick-wear";wear.innerHTML=boost("bag")+"<span></span>";wear.lastChild.textContent=tr("البس الجديد");
      if(set.tier<3){
        const news=node(foot,"span","","tier-news");news.innerHTML=chestArt(tierChest(set.tier+1));
-       node(news,"b",tierLabel(set.tier+1,en)+tr(" انفتح!"));
+       node(news,"b",tr(tierSays.opened[set.tier+1]));
      }else if(finish.next){
        const deeper=button(foot,"",()=>leave("next"));deeper.id="pick-deeper";
        deeper.innerHTML=boost("skull")+"<span></span>";deeper.lastChild.textContent=tr("تعمّق · ")+(set.wave+1)+"+";

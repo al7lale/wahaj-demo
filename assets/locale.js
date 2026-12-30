@@ -35,7 +35,7 @@ function translate(value){
   if(Object.hasOwn(phrases,value))return phrases[value];
   const boss=/^الزعيم: (.*)$/.exec(value);
   if(boss)return "Boss · "+tr(boss[1]);
-  return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.endsWith("!")&&Object.hasOwn(phrases,s.slice(0,-1))?phrases[s.slice(0,-1)]+"!":s.replace(/^٢٠ ثانية ?(.*)$/,(_,rest)=>rest?"20s "+tr(rest):"20s").replace(/^أنهيت (.+)!$/,(_,tier)=>"You cleared "+tr(tier)+"!").replace(/^الجولة /,"Round ").replace(/^سلسلة (?=\d)/,"Chain ").replace(/^التحوّل$/,"Phase II").replace(/^شفاء الفريق بعد الجولة (?=\d)/,"Team heals after round ")).join(" · ");
+  return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.endsWith("!")&&Object.hasOwn(phrases,s.slice(0,-1))?phrases[s.slice(0,-1)]+"!":s.replace(/^٢٠ ثانية ?(.*)$/,(_,rest)=>rest?"20s "+tr(rest):"20s").replace(/^الجولة /,"Round ").replace(/^سلسلة (?=\d)/,"Chain ").replace(/^التحوّل$/,"Phase II").replace(/^شفاء الفريق بعد الجولة (?=\d)/,"Team heals after round ")).join(" · ");
 }
 export function localize(classes,arts,tree) {
   for(const button of document.querySelectorAll("#language [data-language]")){
@@ -66,7 +66,7 @@ export function localize(classes,arts,tree) {
   document.title="Wahj";
   document.querySelector("#help .tip").textContent="Stay near a fallen teammate for two seconds to revive them. Once per round, the last survivor can endure six seconds to revive the whole party. With bots, your own hero returns after rounds 5, 10, 15 and so on, and until then you play as an unlocked teammate. A locked ally 🔒 is bot only: it fights for you, but you can't control it, and the run ends when no unlocked hero is left. Solo bosses join your team until permanently defeated or replaced.";
   const notes=document.querySelectorAll("#league > p:not([id])");
-  if(notes[1])notes[1].textContent="These scores come from your device. Publishing shows your nickname, flag, code and best results to everyone. Use a nickname. Bot games, restored runs and continues do not count.";
+  if(notes[1])notes[1].textContent="These scores come from your device. Publishing shows your nickname, flag, code and best results to everyone. Use a nickname, not your real name. Games with bots, resumed runs and continued runs do not count.";
   if(notes[2])notes[2].textContent="Start in Bronze. Reach rounds 5, 10, 20 and 30 for Silver, Gold, Diamond and Legendary. The first clear of each fifth boss per season earns a Revival Star, which continues a lost run. Shop Gems are a separate balance in the Shop. Free attempts reset at midnight UTC.";
   const info=document.querySelectorAll("#room > p:not([id])");
   if(info[0])info[0].textContent="Stay near a fallen teammate for two seconds to revive them. The last survivor can endure six seconds to revive the party once per round. With bots, your own hero returns after rounds 5, 10, 15 and so on, and until then you play as an unlocked teammate. A locked ally 🔒 is bot only: it fights for you, but you can't control it, and the run ends when no unlocked hero is left. In rooms with a code, the host keeps the progress and the run ends if anyone leaves. To play on a server, choose Server adventure.";

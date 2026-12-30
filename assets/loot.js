@@ -1,4 +1,4 @@
-import {tiers,tierLabel,bag} from "./gear.js";
+import {tiers,tierLabel,tierSays,bag} from "./gear.js";
 import {en,tr} from "./locale.js";
 
 // Potions remain physical. Equipment is issued only by unsealing a box.
@@ -33,7 +33,7 @@ export function bindFarm(g,launch){
    const b=bag(g.account.refresh(),job);
    const metals=["#d98a4a","#c9dcf2","#ffce43","#ff5a3c"];
    const list=tiers.map((_,i)=>[tierLabel(i,en),()=>launch("farm"+i,job),i>b.tier
-     ?{icon:"lock",number:"",tint:metals[i],disabled:true,note:en?"Beat "+tierLabel(i-1,en):"اهزم الـ"+tierLabel(i-1,en)}
+     ?{icon:"lock",number:"",tint:metals[i],disabled:true,note:tr(tierSays.beat[i-1])}
      :{icon:"boss",number:"+"+20*(i+1)+" :coin:",tint:metals[i],note:tr("+ مفتاح وشظايا")}]);
    g.narrate(title,"",[["skull","×2",tr("موجات")],["boss","×1",tr("زعيم")],["key","+1",tr("مفتاح صندوق")]],
      [...list,[tr("رجوع"),()=>back?.(),{icon:"back",small:true}]],null,()=>back?.());

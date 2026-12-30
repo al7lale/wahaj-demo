@@ -51,7 +51,7 @@ test("an online Power Round sends no notice, boss name or title that an English 
  for(const part of ["قفزة صعوبة","ظهر زعيم المكافأة","هرب زعيم المكافأة","ربحتم","وحش الصندوق","ذهب مضاعف","زعيم رئيسي","زعيم مصغّر","أنهيت","كسوف · 31"])assert.ok([...seen].some(t=>t.includes(part)),part);
  const left=await english('const {tr}=await import("./assets/locale.js");console.log(JSON.stringify(JSON.parse(process.argv[1]).map(t=>[t,tr(t)])))',JSON.stringify([...seen]));
  assert.deepEqual(left.filter(([,e])=>arabic.test(e)),[]);
- const say=Object.fromEntries(left);assert.equal(say["أنهيت برونزي!"],"You cleared Bronze!");assert.equal(say["كسوف · 31"],"Eclipse · 31");assert.equal(say["قفزة صعوبة جديدة!"],"Difficulty jump!");
+ const say=Object.fromEntries(left);assert.equal(say["أنهيت المستوى البرونزي!"],"You cleared Bronze!");assert.equal(say["كسوف · 31"],"Eclipse · 31");assert.equal(say["قفزة صعوبة جديدة!"],"Difficulty jump!");
 });
 test("two allies in resonance are named in English for every pair of bosses",async()=>{
  const names=await english(`const {tr}=await import("./assets/locale.js"),{resonance}=await import("./assets/embers.js"),kits=["pauldrons","runes","wind","halo","ice","crescent","sun","wings"];
@@ -66,6 +66,15 @@ test("a count reads from the first number in Arabic too",()=>{
 test("English uses one name for each place",()=>{
  for(const [file,text] of Object.entries(shipped))assert.doesNotMatch(text,/"Wahj Market"|"Market"|Power [Cc]hallenge|skip ticket|Host peer room|Most kills/,file);
  assert.ok(arabic.test(shipped["manifest.webmanifest"]));
+});
+test("no Arabic word is glued to a name that is added later, and the levels have whole sentences",async()=>{
+ // A letter that waits for its word (with a stretch mark or a bare article) reads as two broken pieces.
+ for(const [file,text] of Object.entries(shipped))assert.doesNotMatch(text,/[\u0621-\u064a]\u0640["`'<$]|(?<![\u0621-\u064a])(?:\u0627\u0644|[\u0628\u0643\u0644])["`]\s*\+/,file);
+ const {tierSays,tiers}=await import("../assets/gear.js"),all=Object.values(tierSays).flat();
+ assert.deepEqual(Object.values(tierSays).map(list=>list.length),[tiers.length-1,tiers.length,tiers.length]);
+ const said=await english('const {tr}=await import("./assets/locale.js");console.log(JSON.stringify(JSON.parse(process.argv[1]).map(t=>tr(t))))',JSON.stringify(all));
+ for(const [i,text] of said.entries())assert.match(text,/^(?:Beat the (?:Bronze|Silver|Gold) boss|You cleared (?:Bronze|Silver|Gold|Eclipse)!|(?:Bronze|Silver|Gold|Eclipse) unlocked!)$/,all[i]);
+ assert.equal(new Set(said).size,all.length);
 });
 test("every plain text of the interface stands once, in one table",async()=>{
  const {words}=await import("../assets/words.js"),used=[];

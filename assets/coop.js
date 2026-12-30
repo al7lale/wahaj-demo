@@ -255,7 +255,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       if(alone)status.textContent=tr("بانتظار صديق · اضغط الرمز لنسخه أو شارك الدعوة");
       if(msg.power){
         byId("coop-title").textContent=tr("⚔ القوة والتحدي · الجولة ")+msg.start;
-        if(!alone)status.textContent=tr("كل لاعب يحصل على غنائمه · الجاهزية تبدأ القتال");
+        if(!alone)status.textContent=tr("لكل لاعب غنائمه · اضغطوا جاهز لبدء القتال");
       }
       ready.disabled = me.ready||alone;
       ready.textContent = me.ready ? tr("بانتظار الفريق") : tr("جاهز");

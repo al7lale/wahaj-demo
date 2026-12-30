@@ -1,4 +1,4 @@
-import {tierLabel,skipCount,roundGold} from "./gear.js";
+import {tierLabel,tierSays,skipCount,roundGold} from "./gear.js";
 import {en,tr} from "./locale.js";
 import {returnRound} from "./party.js";
 const say=(ar,eng)=>en?eng:ar;
@@ -75,7 +75,7 @@ export function finishWave(g){
  for(const p of g.projectiles)p.life=0;
  for(const u of g.enemies){u.alive=false;u.dying=1.1;g.cancelThreats(u.uid)}
  if(t.power&&g.wave%10)g.banner("✦",tr("الجولة ")+g.wave+" ✓",t.paid?"+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" :coin:":"",.95,"done");
- else if(t.power)g.banner("✦",tr("أنهيت ")+tierLabel(t.tier,en)+"!","",1.05,"cup");
+ else if(t.power)g.banner("✦",tr(tierSays.cleared[t.tier]),"",1.05,"cup");
  if(t.id==="survival"){
   if(!g.account.survived(g.wave))g.feedback(g.active(),"تعذّر الحفظ",155);
   g.banner("✦",tr("نجوت!"),String(g.wave),.84,"survive");

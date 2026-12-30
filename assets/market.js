@@ -357,7 +357,7 @@ export function setupMarket(game,redraw){
       again.onclick=()=>settle(wallet.market({type:"reroll",quote:rerollPrice}),()=>{picked=null;say(tr("عروض جديدة"));game.tone?.(.2,380,1100,"triangle",.07)});
 
       const job=game.discipline,hold=bag(s(),job);
-      heading(tr("صناديق مضمونة الرتبة"),tr("قطعة عتاد لـ")+classes[job].name+" · "+ltr(hold.items.length+"/120"));
+      heading(tr("صناديق مضمونة الرتبة"),tr("قطعة عتاد لبطلك ")+classes[job].name+" · "+ltr(hold.items.length+"/120"));
       if(prize){
         const line=row(pieceName(prize),tr("أُضيف إلى عتاد ")+classes[job].name,hold.wear.includes(prize.id)?tr("مجهز"):tr("تجهيز"),
           hold.wear.includes(prize.id)?null:()=>settle(wallet.gear(job,{type:"equip",id:prize.id}),()=>say(tr("تم التجهيز"))));
@@ -447,7 +447,7 @@ export function setupMarket(game,redraw){
         gift.classList.add("gift");gift.querySelector("button").id="claim-gems";
         main.prepend(gift);
       }
-      row(tr("فتح دائم لكل الفئات"),tr("تُكسب الجواهر من المهام واللعب فقط. اضغط اسم الزي للمعاينة."));
+      row(tr("تبقى لك دائمًا ولكل الأبطال"),tr("تُكسب الجواهر من المهام واللعب فقط. اضغط اسم الزي للمعاينة."));
       show(previewId);
     },
     quests(){

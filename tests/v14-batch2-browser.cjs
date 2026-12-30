@@ -131,12 +131,12 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   for(const job of ["ninja","mage","heavy"])await p.tap('#pick-grid [data-hero="'+job+'"]');
   await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>window.inspectRun&&inspectRun().party);
   await p.evaluate(()=>{const g=inspectRun();setInterval(()=>{for(const x of g.remoteFighters)if(x.hero.alive)x.hero.hp=x.hero.maxHp=9999},40);g.wave=5;g.applyRound(5);g.fillMobs=()=>{};for(const e of g.enemies){e.alive=false;e.remove=true}g.kill(g.active())});
-  const want=lang==="ar"?/يرجع بعد الجولة 5/:/Returns after Round 5/;
+  const want=lang==="ar"?/يرجع بعد الجولة 5/:/Returns after round 5/;
   await p.waitForFunction(s=>new RegExp(s).test(document.getElementById("banner").textContent),want.source);await shot(p,"down-"+tag);
   const box=await p.evaluate(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector("#banner .big"));const b=r.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height}});const panel=await p.locator("#coop-hud").boundingBox();assert.ok(box.x>=-1&&box.x+box.width<=w+1,JSON.stringify(box));assert.ok(box.y>=panel.y+panel.height-1||box.x>=panel.x+panel.width-1||box.x+box.width<=panel.x+1,"the cue keeps clear of the team panel "+JSON.stringify([box,panel]));
   await p.waitForSelector("#takeover:visible");await p.tap('#takeover [data-slot="1"]');
   await p.waitForFunction(()=>inspectRun().pilot().marker.material.color.getHex()===0xffb830);
-  assert.match(await p.locator("#coop-hud").textContent(),lang==="ar"?/بطلك يرجع بعد الجولة 5/:/Hero back after R5/);assert.equal(await p.locator("#team-call").textContent(),"");assert.equal(await p.locator("#rescue-pins b:visible").count(),0);
+  assert.match(await p.locator("#coop-hud").textContent(),lang==="ar"?/بطلك يرجع بعد الجولة 5/:/Hero back after round 5/);assert.equal(await p.locator("#team-call").textContent(),"");assert.equal(await p.locator("#rescue-pins b:visible").count(),0);
   await p.waitForTimeout(500);await shot(p,"steer-"+tag);
   await p.evaluate(()=>{const g=inspectRun();g.phase="hunt";g.beginBoss();const b=g.enemies.find(u=>u.enemyKind==="boss"&&u.alive);b.shields=0;g.kill(b,g.pilot())});
   await p.waitForFunction(()=>{const g=inspectRun();return g.active().alive&&g.party.steer===null&&g.pilot()===g.active()});await p.waitForTimeout(400);await shot(p,"back-"+tag);
