@@ -12,7 +12,7 @@ import {resetGuest,accountAdapter,version} from "../assets/guest-save.js";
 import {continueGame,showContinue,ledger} from "../assets/season.js";
 import {productCatalog,openChests} from "../assets/store-service.js";
 import {goBack} from "../assets/back.js";
-import {errorLog,errorKey,errorLimit,describe} from "../assets/errlog.js";
+import {errorLog,errorKey,errorLimit,describe,scrub} from "../assets/errlog.js";
 import {failureText} from "../assets/failure.js";
 
 const main="wahaj-expedition-v1",embers="wahaj-ii-embers";
@@ -276,4 +276,20 @@ test("the Android wrapper survives a dead page and a changed screen",async()=>{
  assert.match(manifest,/android:appCategory="game"/);
  const changes=manifest.match(/configChanges="([^"]+)"/)[1].split("|");
  for(const c of ["orientation","screenSize","smallestScreenSize","screenLayout","density","uiMode","keyboard","keyboardHidden"])assert.ok(changes.includes(c),c);
+});
+test("an error keeps what helps and loses what could tell who is playing",()=>{
+ const slash="\\",home=["C:","Users","Sami Ali","Documents","save.txt"].join(slash);
+ for(const [text,want] of [
+  ["Failed for sami.ali@example.org now","Failed for [email] now"],["Failed for سامي@مثال.كوم","Failed for [email]"],["x sami%40example.org","x [email]"],["cut sami@exa","cut [email]"],
+  ["No file "+home,"No file [path]"],["No file '"+home+"' here","No file '[path]' here"],["No folder "+["C:","Users","Sami Ali"].join(slash)+" there","No folder [path]"],
+  ["No file /home/sami/save.txt","No file [path]"],["No file /Users/Sami Ali/a b.txt","No file [path]"],["No /data/user/0/app/files/x.db","No [path]"],["No "+slash+slash+"host"+slash+"sami"+slash+"x","No [path]"],
+  ["Load https://sami:pw@example.org/a?name=sami failed","Load [link] failed"],["Load http://10.0.0.4:8080/assets/game.js?v=2 failed","Load game.js failed"],["lost 10.0.0.4","lost [address]"],
+  ["call +971 50 123 4567 or 0501234567","call [number] or [number]"],["Unexpected token 's', \"{\"nick\":sami\" is not valid JSON","Unexpected token 's', [text] is not valid JSON"],
+  ["Cannot read properties of undefined (reading 'x')"],["Failed to fetch ./assets/vc-mage-call-ar.mp3"],["bad @game.js:12"],["ratio 16/9 is 0.123456789012"]])assert.equal(scrub(text),want??text);
+ // Also what an older version stored, and what is read back.
+ const s=device();s.m.set(errorKey,JSON.stringify([{text:"old sami@example.org",at:0,n:1}]));const log=errorLog(s,()=>0);assert.match(log.summary(),/^old \[email\] \(/);
+ log.add(describe(Object.assign(new Error("no "+home),{stack:""}),home.replace("save.txt","game.js"),7));assert.match(log.summary(),/^Error: no \[path\] @game\.js:7 \(/);assert.doesNotMatch(s.m.get(errorKey),/Sami/);
+ // An emoji at the cut, whole or halved, still fits into a mail link.
+ for(let n=170;n<184;n++){log.add("x".repeat(n)+"😀😀");assert.doesNotThrow(()=>encodeURIComponent(log.summary()));assert.ok(log.list.at(-1).text.length<=180)}
+ log.add("half \ud83d done");assert.match(log.summary(),/^half done/);
 });

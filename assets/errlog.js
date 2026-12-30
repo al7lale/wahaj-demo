@@ -1,11 +1,33 @@
 // The last few errors, kept on this device only. They leave it when the player copies a report.
 export const errorKey="wahaj-errors-1",errorLimit=15;
-const clean=text=>String(text??"").replace(/\s+/g," ").trim().slice(0,180);
+// Without the halves of a cut emoji: they cannot be written in a mail link.
+export const whole=text=>String(text).replace(/\p{Surrogate}/gu,"");
+// Files of the game keep their name, any other place is only called a place.
+const ours=/^[\w.-]+\.(?:m?js|css|glb|mp3|webp|woff2?|wasm)$/i;
+const last=(place,name)=>{const file=place.split(/[?#]/)[0].replace(/(?::\d+)+$/,"").split(/[\\/]/).pop();return ours.test(file)?file+(/(?::\d+)+$/.exec(place)?.[0]||""):name};
+const home=place=>{const [,way,rest]=/^(.*[\\/]\S*)([^]*)$/.exec(place),name=last(way,"");return name?name+rest:"[path]"};
+// An error may quote what the player typed or where the game is kept. Addresses, folders and numbers that could
+// belong to a person are taken out before anything is stored, shown or sent.
+export function scrub(text){
+ return String(text)
+  // The browser quotes the text it could not read.
+  .replace(/(Unexpected [^"]*|Expected [^"]*)"[^]*"(?=[^"]*is not valid JSON)|(JSON Parse error: [^"]*)"[^]*"/g,(_,a,b)=>(a||b)+"[text]")
+  .replace(/\b(?!mailto)[a-z][a-z\d+.-]*:\/\/[^\s"'<>()]*/gi,x=>last(x,"[link]"))
+  // Names of folders may hold spaces. A place on somebody's own machine therefore takes the rest of its phrase with it,
+  // unless it leads to a file of the game.
+  .replace(/(?:\b[a-z]:|\\)[\\/]+[^:*?"'<>|,;)]*(?::\d+)*/gi,home)
+  .replace(/(^|[^\p{L}\p{N}_.\/])(\/(?:Users|home)\/[^:"'<>|,;)]*(?::\d+)*)/giu,(_,before,x)=>before+home(x))
+  .replace(/(^|[^\p{L}\p{N}_.\/])(~?\/[^\s\/:"'<>(),;]+\/[^\s:"'<>(),;]*(?::\d+)*)/gu,(_,before,x)=>before+last(x,"[path]"))
+  .replace(/[^\s<>"'(),;:=]+(?:@|%40)(?![\w.-]+\.m?js\b)[^\s<>"'(),;]*/gi,"[email]")
+  .replace(/(^|[^\w.\/])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])/g,"$1[address]")
+  .replace(/(^|[^\p{L}\p{N}_.])(?:\+\p{Nd}[\p{Nd} ()-]{6,}\p{Nd}|\p{Nd}{9,})(?![\p{L}\p{N}_.])/gu,"$1[number]");
+}
+const clean=text=>whole(whole(scrub(text??"")).replace(/\s+/g," ").trim().slice(0,180));
 export function describe(error,file="",line=0){
  const message=clean(error?.message?(error.name||"Error")+": "+error.message:error)||"Unknown error";
  // File name and line only: never a full address or path.
  const spot=file?[file,line]:String(error?.stack||"").match(/([\w.-]+\.js)(?:\?[^:\s)]*)?:(\d+)/)?.slice(1);
- const name=spot&&String(spot[0]).split(/[?#]/)[0].split("/").pop();
+ const name=spot&&String(spot[0]).split(/[?#]/)[0].split(/[\\/]/).pop();
  return clean(name?message+" @"+name+":"+(spot[1]||0):message);
 }
 export function errorLog(storage,now=()=>Date.now(),later=fn=>setTimeout(fn,1000)){
