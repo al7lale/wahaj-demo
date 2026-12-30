@@ -34,6 +34,7 @@ import { minimap } from "./minimap.js";
 import { arenaSpread, reachSpread, arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { secondSkills, castSecond } from "./second.js";
 import { adorn, flourish, tendFinery, refit } from "./finery.js";
+import { shedCosmetics, tallCosmetics, tendCosmetics } from "./cosmetic-art.js";
 import { weaponSeat, weaponShape } from "./seats.js";
 import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
@@ -674,6 +675,7 @@ function silhouette(hero, portrait, swell = 0) {
     if (hero.identity) { trace(hero.identity.hair); trace(hero.identity.collar); }
     const helm = hero.gearMeshes?.find((part) => part.name === "gear-0");
     if (helm) trace(helm);
+    tallCosmetics(hero, (part) => trace(part));
     // The crown makes room for the hat's bounce.
     const crown = hero.crown && hero.identity && hero.crown.group,
       up = crown ? (crownTop(hero, swell) - crown.position.y) * hero.scale : 0;
@@ -2024,7 +2026,7 @@ function br(s, e) {
   }
   (s.mixer.update(Math.max(0, e)), identityPose(s, true), Ax(s));
   if (s.squash) recoil(s, e);
-  if(s.kind==="hero"){tendFinery(s,e,!preferences.motion);identityWear(s,e)}
+  if(s.kind==="hero"){tendFinery(s,e,!preferences.motion);identityWear(s,e);tendCosmetics(s,e,!preferences.motion)}
 }
 // A struck body is pressed down and wide, then springs back to its own size. It holds through an impact
 // freeze because no time passes there, and it only touches the drawn pose, never the collision body.
@@ -2321,6 +2323,7 @@ function wr(s) {
   if (s.disposed) return;
   s.disposed = true;
   unshroud(s);
+  shedCosmetics(s);
   undressIdentity(s);
   s.mixer?.stopAllAction();
   s.root.removeFromParent();
@@ -9508,10 +9511,10 @@ async function ev(s) {
       ctx.drawImage(s,(s.width-size)/2,(s.height-size)/2,size,size,0,0,canvas.width,canvas.height);
     }finally{wr(unit)}
   };
-  // `fit` tries on a costume or one accessory: {suit,finishing,portrait}. A portrait frames the face.
+  // `fit` tries on a costume or one accessory: {suit,finishing,cosmetic,portrait}. A portrait frames the face.
   a.gearStudio=(canvas,parts,job=a.discipline,wear=wearOf(a.account.state),fit={})=>{
     const h=partyAPI(a).hero(job,I),cam=n.clone(),ctx=canvas.getContext("2d");
-    dress(h,fit.suit??a.account.equipped(job,a.progress));adorn(h,a.account.state,fit.finishing,!!fit.finishing);boons.dressWares(h,wear);attach(h,parts);rimLight(h);
+    dress(h,fit.suit??a.account.equipped(job,a.progress));adorn(h,a.account.state,fit.finishing??(fit.cosmetic?{cosmetic:fit.cosmetic}:undefined),!!fit.finishing);boons.dressWares(h,wear);attach(h,parts);rimLight(h);
     let studioTime=0;
     h.pos.set(0,0,0);h.yaw=0;
     const tall=h.job==="heavy",eye=h.heroId==="noura"?1.33:tall?1.95:1.62;

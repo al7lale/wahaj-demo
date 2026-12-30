@@ -3,6 +3,7 @@ import {customize,setFit,tidyFits} from "./finery.js";
 import {operate} from "./gear.js";
 import {openPick} from "./prizes.js";
 import {trade,tidy} from "./wares.js";
+import {tidyCosmetics,tradeCosmetic} from "./cosmetics.js";
 import {classes,count} from "./embers.js";
 import {dayNumber,wardrobe} from "./journey.js";
 export const dawnKeys=["falcon","tayf","wameed","madar"];
@@ -65,6 +66,7 @@ export function profile(storage,clock=dayNumber){
     if(s.gift!==undefined&&!["day","streak","embers"].every(k=>count(s.gift?.[k])))delete s.gift;
     if(s.market!==undefined)s.market=tidy(s.market);
     if(s.fits!==undefined)s.fits=tidyFits(s.fits,classes);
+    if(s.cosmetics!==undefined)s.cosmetics=tidyCosmetics(s.cosmetics,classes);
     s.weapon=Math.min(5,s.weapon);s.skill=Math.min(5,s.skill);
     return s;
   }
@@ -128,6 +130,8 @@ export function profile(storage,clock=dayNumber){
     gear(job,action){return Object.hasOwn(classes,job)&&commit(s=>operate(s,job,action))},
     pickChest(job,id){return Object.hasOwn(classes,job)&&commit(s=>openPick(s,job,id))},
     market(action){return commit(s=>trade(s,action))},
+    // Purely cosmetic pieces, bought once with gold and worn hero by hero.
+    cosmetic(job,action){return Object.hasOwn(classes,job)&&commit(s=>tradeCosmetic(s,job,action))},
     bounty(key){
       const goal=({dodge:5,break:3,rank:1})[key];if(!goal)return false;
       return commit(s=>{

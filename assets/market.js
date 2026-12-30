@@ -6,7 +6,8 @@ import {classes} from "./embers.js";
 import {catalog,ranges,worn,wearable,fitOf} from "./finery.js";
 import {fitRules,fitSteps,cleanFit,isPlain} from "./seats.js";
 import {wares,ware,rarities,sheet,wearOf,fitted,removed,isWorn,deals,dealPrice,stockLimit,rerollLimit,rerollPrice} from "./wares.js";
-import {wareIcon,forgeIcon,garmentIcon,styleRarity,glyph,coin,gem} from "./ware-art.js";
+import {wareIcon,forgeIcon,garmentIcon,cosmeticIcon,styleRarity,glyph,coin,gem} from "./ware-art.js";
+import {cosmetics,cosmetic,shelf,wearsCosmetic} from "./cosmetics.js";
 import {chestArt,chestKind,rich} from "./chest-art.js";
 import {guaranteed} from "./store-service.js";
 import {bag,colors,quality,loadout} from "./gear.js";
@@ -41,8 +42,20 @@ export function setupMarket(game,redraw){
   const main=get("shelves"),message=get("receipt"),canvas=get("fitting"),rail=get("market-tabs");
   const calm=()=>globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   let studio,frame=0,last=0,angle=.35,idle=0;
-  let tab="style",slot="suit",front=true,previewId=0,detail="",picked=null,prize=null,noteTimer;
+  let tab="style",slot="suit",front=true,previewId=0,cosmeticPreview="",detail="",picked=null,prize=null,noteTimer;
   const saved=tr("تعذّر الحفظ. لم نخصم شيئًا.");
+  const scrollCue=el(get("stall"),"button","scroll-cue");scrollCue.type="button";scrollCue.id="shelves-more";scrollCue.hidden=true;
+  el(scrollCue,"b","","↓");el(scrollCue,"span","",tr("مرّر لرؤية المزيد"));scrollCue.setAttribute("aria-label",tr("مرّر لرؤية المزيد"));
+  const updateScrollCue=()=>{const more=main.scrollHeight-main.scrollTop-main.clientHeight>12;scrollCue.hidden=!more;main.classList.toggle("has-more",more)};
+  main.addEventListener("scroll",updateScrollCue,{passive:true});window.addEventListener("resize",updateScrollCue);
+  scrollCue.onclick=()=>main.scrollBy({top:Math.max(140,main.clientHeight*.72),behavior:calm()?"auto":"smooth"});
+  const countFor=key=>key==="weapons"?wares.filter(item=>item.kind==="weapon").length+2:
+    key==="relics"||key==="potions"?wares.filter(item=>item.kind===key.slice(0,-1)).length:
+    key==="style"?1+wardrobe.length+catalog.length+wares.filter(item=>item.kind==="aura").length+shelf().length:
+    key==="deals"?deals(wallet.state).list.length+guaranteed.length:cosmetics.length;
+  const subCount=key=>key==="suit"?1+wardrobe.length:key==="aura"?wares.filter(item=>item.kind==="aura").length:
+    key==="glow"?shelf().length:1+catalog.filter(item=>item.slot===key).length;
+  const showCount=(button,n)=>{button.dataset.count=n;const badge=button.querySelector(".tab-count");if(badge)badge.textContent=n};
 
   get("market-title").textContent=tr("سوق اللعبة");
   get("market-free").textContent=tr("مجاني بالكامل · كل شيء يُكسب باللعب");
@@ -53,16 +66,18 @@ export function setupMarket(game,redraw){
 
   for(const [key,names] of Object.entries(tabs)){
     const button=el(rail,"button");button.type="button";button.dataset.tab=key;
-    button.innerHTML=glyph(key)+"<span></span>";button.lastChild.textContent=names[0];
-    button.title=names[1];
+    button.innerHTML=glyph(key)+"<span></span><small class=\"tab-count\"></small>";button.querySelector("span").textContent=names[0];
+    button.title=names[1];button.setAttribute("aria-label",names[0]+" · "+countFor(key)+" "+tr("عناصر"));showCount(button,countFor(key));
     button.onclick=()=>open(key);
   }
   rail.setAttribute("aria-label",tr("أقسام السوق"));
   const bar=get("fashion-tabs"),groups={suit:tr("أزياء"),aura:tr("هالات"),...ranges};
+  if(shelf().length)groups.glow=tr("إضافات التجميل");
   bar.setAttribute("aria-label",tr("قسم المظهر"));
   for(const [key,title] of Object.entries(groups)){
-    const button=el(bar,"button","",title);button.type="button";button.dataset.slot=key;
-    button.onclick=()=>{slot=key;front=true;picked=null;previewId=wallet.equipped(game.discipline,game.progress);paint();main.scrollTop=0};
+    const button=el(bar,"button");button.type="button";button.dataset.slot=key;el(button,"span","",title);el(button,"small","tab-count",subCount(key));
+    button.setAttribute("aria-label",title+" · "+subCount(key)+" "+tr("عناصر"));
+    button.onclick=()=>{slot=key;front=true;picked=null;previewId=wallet.equipped(game.discipline,game.progress);paint();main.scrollTop=0;updateScrollCue()};
   }
   get("closet").onclick=()=>open(tab==="quests"?"style":"quests");
 
@@ -165,6 +180,13 @@ export function setupMarket(game,redraw){
     title(classes[game.discipline].name+" · "+(style?label(style):tr("الأصل")));turnLabel();
     stage(undefined,{finishing:{slot,id},portrait:slot==="lens"||slot==="hat"});
     tuneMode(tuning);
+  }
+  function inspectCosmetic(id){
+    const item=cosmetic(id);if(!item)return;
+    cosmeticPreview=id;detail=id;
+    for(const card of main.querySelectorAll(".look"))card.classList.toggle("preview",card.dataset.cosmetic===id);
+    title(classes[game.discipline].name+" · "+tr(item.name));turnLabel();
+    stage(undefined,{cosmetic:id});tuneMode(false);
   }
   function show(id){
     previewId=id;
@@ -393,11 +415,29 @@ export function setupMarket(game,redraw){
       const face=(box,item,act)=>{
         box.style.setProperty("--rare",rarities[rarity(item)].color);
         const preview=el(box,"button","try-on");preview.type="button";
-        preview.insertAdjacentHTML("beforeend",garmentIcon(slot,item,rarity(item)));
+        preview.insertAdjacentHTML("beforeend",item.cosmetic?cosmeticIcon(item):garmentIcon(slot,item,rarity(item)));
         const words=el(preview,"span");el(words,"strong","",item.title);
-        el(words,"small","",label(rarities[rarity(item)])+" · "+tr("معاينة"));
+        el(words,"small","",item.line??label(rarities[rarity(item)])+" · "+tr("معاينة"));
+        if(item.cosmetic)el(words,"small","",label(rarities[rarity(item)])+" · "+tr("للمظهر فقط"));
         preview.onclick=act;
       };
+      if(slot==="glow"){
+        const list=shelf();heading(tr("إضافات تجميلية"),tr("جمال فقط · بلا تغيير في القدرات"));
+        for(const item of list){
+          const owned=state.cosmetics?.own?.[item.id]===true,on=wearsCosmetic(state,job,item.id);
+          const box=el(main,"article","look cosmetic"+(on?" worn":"")+(!owned&&state.coins>=item.price?" afford":""));box.dataset.cosmetic=item.id;
+          face(box,{...item,title:tr(item.name),line:tr(item.line),cosmetic:true,coins:item.price},()=>inspectCosmetic(item.id));
+          const buy=el(box,"button");buy.type="button";buy.dataset.cosmeticBuy=item.id;
+          if(owned){buy.textContent=on?tr("نزع"):tr("تجهيز");buy.classList.add(on?"off-hand":"equip")}
+          else{price(buy,item.price);buy.disabled=state.coins<item.price;buy.setAttribute("aria-label",tr("شراء ")+tr(item.name)+" · "+item.price+tr(" ذهب"))}
+          buy.onclick=()=>settle(wallet.cosmetic(job,{type:owned?(on?"remove":"equip"):"buy",id:item.id,quote:item.price}),()=>{
+            cosmeticPreview=item.id;say(tr(item.name)+" · "+tr(owned&&on?"تم النزع":"تم الشراء والتجهيز"));
+            if(!owned)fanfare(item.rarity,cosmeticIcon(item),tr(item.name),[tr("للمظهر فقط")]);
+          });
+        }
+        row(tr("للمظهر فقط"),tr("اشترِ مرة واحدة ونسّق كل شخصية على حدة. اضغط نزع لإزالة القطعة."));
+        return inspectCosmetic(list.find(item=>item.id===cosmeticPreview)?.id??list.find(item=>wearsCosmetic(state,job,item.id))?.id??list[0]?.id);
+      }
       if(slot!=="suit"){
         const now=worn(state,job,slot);
         for(const item of [{id:"",ar:"الأصل",en:"Original",coins:0,base:"#4b5666",trim:"#d6e3df"},...catalog.filter(x=>x.slot===slot)]){
@@ -499,14 +539,17 @@ export function setupMarket(game,redraw){
     dialog.dataset.tab=tab;dialog.dataset.slot=tab==="style"?slot:"";
     get("closet").textContent=tab==="quests"?tr("السوق"):tr("المهام");
     standHero();get("fit").hidden=tab==="quests";bar.hidden=tab!=="style";main.dataset.slot=tab==="style"?slot:"";
-    for(const button of rail.children)button.setAttribute("aria-pressed",String(button.dataset.tab===tab));
+    for(const button of rail.children){
+      const key=button.dataset.tab;button.setAttribute("aria-pressed",String(key===tab));showCount(button,countFor(key));
+      button.setAttribute("aria-label",tabs[key][0]+" · "+countFor(key)+" "+tr("عناصر"));
+    }
     rail.querySelector('[data-tab="deals"]').classList.toggle("fresh",deals(state).list.some(d=>!d.sold&&!state.market.own[d.id]&&dealPrice(d)<=state.coins));
-    for(const button of bar.children)button.setAttribute("aria-pressed",String(slot===button.dataset.slot));
+    for(const button of bar.children){const key=button.dataset.slot;button.setAttribute("aria-pressed",String(slot===key));showCount(button,subCount(key))}
     main.replaceChildren();
     if(tab==="quests")stop();
     detail="";tuneMode(false);
     sections[tab]();
-    main.scrollTop=keep;
+    main.scrollTop=keep;requestAnimationFrame(updateScrollCue);
   }
   get("open-market").onclick=()=>{
     dialog.showModal();
