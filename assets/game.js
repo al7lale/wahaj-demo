@@ -30,6 +30,7 @@ import {showFailure} from "./failure.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
 import { warmup } from "./warmup.js";
+import { minimap } from "./minimap.js";
 import { arenaSpread, reachSpread, arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { secondSkills, castSecond } from "./second.js";
 import { adorn, flourish, tendFinery, refit } from "./finery.js";
@@ -83,6 +84,7 @@ const preferences = {
   spirit:true,
   motion: !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
   "fps-toggle": false,
+  "minimap-toggle": true,
 };
 let storage;
 try {
@@ -9764,6 +9766,7 @@ async function ev(s) {
   window.addEventListener("resize",()=>{viewportDirty=true});
   ae();Vo();
   let lastUI = -100;
+  const radar = minimap(a, ge("#minimap"), preferences);
   const due=framePacer();
   let contextLost=false;
   function releaseGraphics(){
@@ -9889,6 +9892,7 @@ async function ev(s) {
       if (Z - lastUI >= 32) {
         coach.tick();
         nv(a, u);
+        radar.tick(Z);
         if (Na.has("debug") || F) ov(a);
         lastUI = Z;
       }

@@ -285,7 +285,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     applyQuality();
     remember();
   };
-  for (const key of ["music", "motion", "spirit", "voices", "fps-toggle"]) {
+  for (const key of ["music", "motion", "spirit", "voices", "fps-toggle", "minimap-toggle"]) {
     const el = get(key);
     el.checked = preferences[key];
     el.onchange = () => {

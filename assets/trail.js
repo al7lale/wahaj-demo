@@ -37,7 +37,8 @@ export function openTrail(g,s){
  h.pos.copy(point(0,0));h.vel.set(0,0,0);h.yaw=-Math.PI*.75;
  for(const ally of g.allies)ally.pos.copy(h.pos);
  g.snapCam=true;s.art.update(0,s,h.pos,true);
- g.layout={shape:"trail",heightAt:()=>0,waypoint:()=>null,contains:()=>true,
+ // How far the way is open, and half its width: the map draws the same edges the hero feels.
+ g.layout={shape:"trail",half:5.45,start:-2,end:()=>steps[Math.min(s.index,steps.length-1)].d+2,heightAt:()=>0,waypoint:()=>null,contains:()=>true,
   clamp(p,r=.5){
    const goal=steps[Math.min(s.index,steps.length-1)];
    const d=Math.max(-2,Math.min(goal.d+2-r,28-(p.x+p.z)*k));

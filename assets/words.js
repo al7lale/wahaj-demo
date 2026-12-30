@@ -138,6 +138,7 @@ export const words={
 "الموسيقى":"Music",
 "حركة المؤثرات":"Motion effects",
 "عرض معدل الإطارات":"Show FPS",
+"الخريطة المصغرة":"Minimap",
 "تم":"Done",
 "تمام":"OK",
 "العودة للعب":"Back to Game",
