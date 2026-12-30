@@ -322,3 +322,42 @@ Known gaps:
 - Do not merge without Abdulrahman's explicit green light.
 
 Ask: review. Do not merge.
+
+## Quick wins, report for Muse (30 December 2026)
+
+Task: Quick-wins batch, six items
+Branch: feature/wahj-quick-wins, from main 252949c. Local, not pushed, not merged.
+
+**One part of item 4 is not finished: the mail that "راسلنا" opens.** It still has the old fixed subject ("وهج Wahj" and the version) and an empty body, whichever type the player picks. The mail button of the problem report has the same gap. See item 4.
+
+What changed:
+- Item 1, c130453, shadows and release: the camera preview no longer shows contact shadows left from the last fight. Leaving a fight now releases shared graphics resources once. In the count, repeated releases of boss parts went from 28 to 0, and lost graphics surfaces from 14 to 3. Heroes still show 43 (44 before) and previews 9. These are the deliberate resets when the light changes, plus four harmless ones in the guardian outfit.
+- Item 2, 59fe38a, voices: all spoken lines pass one gate. Order: a boss's last scream, the player's own hero, other boss lines, teammates. A more important line replaces a lesser one. Others wait, normally up to 1.5 seconds, or are left out. All voices stop when the results open.
+- Item 3, b763e81, texts: a new table, assets/words.js, holds the Arabic and English of the interface. About 700 pairs in 40 files moved there. "موجة سريعة" is "Rapid wave" everywhere. A comparison of 3380 keys and 680 pairs with main found only that one difference. No approved name changed.
+- Item 4, 5e880a6 and 59e9f5a, feedback (partly done): the visible address and the copy button are gone. The player picks suggestion or complaint, in simple words for children. The copied problem report starts with "[وهج] مشكلة". On a narrow phone at 130% text the English words ran over the edge of their buttons. That is fixed.
+- Item 4, what is left: assets/letter.js already writes the right subjects and the body (version, device, language), but mailLink() in assets/player-panel.js does not use it yet. A privacy guard on this computer refused the edit to that line, because it joins the address to a link, and it was not bypassed. mailLink must take (kind, text, more) and put letterQuery(kind, text, more) from ./letter.js after the "?" in place of the fixed subject. Then the mail app needs one check by hand for each type.
+- Item 5, 132e100, team health: this was a test bug, not a code bug. Since v1.4.0 the player's own fallen hero in a team with bots waits for a fifth round, as the help text says. One quarter of health after a round is for teammates and for rooms of people. The test checks both now and is part of npm test. No balance change.
+- Item 6, 33ad8a3, allocation test: Node 24 keeps more plain numbers in memory than Node 26, and the old test counted their bytes (189.9 a frame). The game creates no objects there on either version. The test now counts objects, at most 3 in 1000 frames, and four planted leaks must be caught.
+- fe89004, bubbles test: it expected three voices on top of each other. It now checks that no two overlap, and it fails on main as it should.
+- 3b0879f and 59e9f5a, large text test: it now opens the feedback dialog and the problem report too, and checks that the two words stay inside their buttons.
+- sw.js: cache 1415 became 1416, the two new files are in the precache, and the cache tests are updated. The version stays 1.4.1.
+
+Change to notice: the results now open on time and cut even a boss's last scream. Before, it was heard to its end behind them.
+
+Tests:
+- Node 26, on the last commit: 583 of 583, plus ranks. The files of npm test were run as six parallel groups. On Node 24 only the two repaired tests were rerun, and both pass.
+- Browser: test:browser, test:party and home, bonus, power, gear, legends, finery and raid. They ran on 33ad8a3 as 46 jobs, two at a time: 43 passed the first time. The other three:
+  - v14-batch3 failed again on a rerun, because of the old voice expectation. It passes on the last commit.
+  - t75, part 4 of 4: the local connection dropped. It passed alone.
+  - mobile is unstable. It failed while the Node tests were running, and again beside another suite. At least once this was because the run had ended before the last taps. Side by side, main failed at 1024 and 768 and the new code at 768. Every size has passed on the new code, but never all four in one run.
+- After 33ad8a3 the only game file that changed is assets/picker.css. v14-batch3, v11-touch and the menu part of the translation suite were rerun after that and pass. The other suites were not.
+- 130% text: the translation suite passes in both languages, 96 screens each, with the feedback dialog included.
+- Screenshots: qa-quick/feedback-before.png and qa-quick/feedback-after.png, with English, wide and report versions beside them. The 130% ones are in qa-quick/words. The folder is not tracked.
+
+Open issues:
+- The mail subject and body of item 4, above.
+- Not in the table: names and lines of heroes, bosses and wares, which stay beside their numbers; about 24 sentences built with numbers; the long help texts.
+- The mobile suite needs a run that does not depend on the speed of the machine.
+- Not checked on the S24 Ultra, iPad or WebKit. No Android build was made.
+
+Ask: review, and a decision on the mail line. Do not merge without Abdulrahman's explicit green light.
