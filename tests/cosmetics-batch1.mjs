@@ -96,6 +96,15 @@ test("gold buys once, equipment is independent per hero, and saves survive a rel
  }finally{delete globalThis.__wahjPreviewCosmetics}
 });
 
+test("invalid cosmetic IDs cannot discard saved progress or valid equipment",()=>{
+ const own={"wind-scarf":true},wear={warrior:{side:"constructor",top:"__proto__",neck:"wind-scarf",ground:"glow-steps",hands:"toString"}};
+ const [account]=open({coins:321,peak:5,cosmetics:{own,wear}});
+ assert.equal(account.blocked,false);
+ assert.equal(account.state.coins,321);
+ assert.equal(account.state.unlocks.tide,true);
+ assert.deepEqual(account.state.cosmetics,{own,wear:{warrior:{neck:"wind-scarf"}}});
+});
+
 test("chests, gifts, wardrobe rewards and daily deals never contain this separate shelf",()=>{
  globalThis.__wahjPreviewCosmetics=true;
  try{

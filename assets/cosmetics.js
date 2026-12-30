@@ -53,7 +53,7 @@ export function tidyCosmetics(raw,jobs){
   if(!Object.hasOwn(jobs,job)||!plain(raw.wear[job]))continue;
   for(const spot of spots){
    const id=raw.wear[job][spot];
-   if(typeof id==="string"&&kept.own[id]&&index.get(id).spot===spot)(kept.wear[job]??={})[spot]=id;
+   if(typeof id==="string"&&Object.hasOwn(kept.own,id)&&index.get(id)?.spot===spot)(kept.wear[job]??={})[spot]=id;
   }
  }
  return kept;
