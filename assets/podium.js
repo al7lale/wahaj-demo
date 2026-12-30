@@ -59,7 +59,7 @@ export function bindPodium(g){
      const who=node(row,"span","","who");node(who,"bdi",name);
      if(!rows&&job)node(who,"small",mine);
      const score=node(row,"strong","");score.innerHTML=boost("flag");node(score,"b",String(wave)).dir="ltr";
-     score.setAttribute("aria-label",say("راوند ","Round ")+wave);
+     score.setAttribute("aria-label",say("الجولة ","Round ")+wave);
    });
  }
  // The shared test link still needs one private token per browser; the name is the hero's own.

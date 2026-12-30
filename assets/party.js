@@ -215,7 +215,7 @@ export class Party {
       game.vfx.relay = (...args) => {
         if (this.events.length < 36) this.events.push(args);
       };
-      if(!game.trial?.power)game.banner("فريق وهج", "الدائرة ١", "تكتمل صحة الفريق بعد كل ٥ جولات", 1.7);
+      if(!game.trial?.power)game.banner("فريق وهج", "الجولة ١", "تكتمل صحة الفريق بعد كل ٥ جولات", 1.7);
     }
     game.syncHud();
   }

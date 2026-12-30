@@ -35,7 +35,7 @@ const old=()=>[
 
 test("release 1.4.1 is one number everywhere, with every new file on the device and no permission",async()=>{
  const [pack,gradle,sw,html,policy,xml]=await Promise.all(["package.json","android/build.gradle","sw.js","index.html","PRIVACY_1_6_DRAFT.html","android/src/main/AndroidManifest.xml"].map(source));
- assert.equal(version,"1.4.1");assert.equal(JSON.parse(pack).version,version);assert.match(gradle,/versionCode 10\b/);assert.match(sw,/CACHE = PREFIX \+ "1412"/);assert.ok(policy.includes(version));
+ assert.equal(version,"1.4.1");assert.equal(JSON.parse(pack).version,version);assert.match(gradle,/versionCode 10\b/);assert.match(sw,/CACHE = PREFIX \+ "1413"/);assert.ok(policy.includes(version));
  for(const f of ["aim.js","boss-cues.js","blessings.js","coach.js","guardian-book.js","guardian.css"])assert.ok(sw.includes('"./assets/'+f+'"'),f);
  assert.match(html,/assets\/guardian\.css/);assert.doesNotMatch(xml,/uses-permission/);
 });
@@ -381,7 +381,7 @@ test("P2-11 pause silences the fight and leaves the menu its clicks",async()=>{
 test("P2-12 a look at the lessons and a drawn label cost no new objects",async()=>{
  const text=await source("assets/coach.js"),from=text.indexOf("const passed="),rules=text.slice(from,text.indexOf("  attack(h)",from));assert.doesNotMatch(rules.replace(/^const passed=\{/,""),/[=(,:]\s*\{|\bnew\b|\[|=>/);
  const loop=text.slice(text.indexOf("  tick(){"),text.indexOf("// Light hits"));assert.doesNotMatch(loop.replace("tick(){",""),/=>|\bnew\b|[=(,:]\s*[{[]|\.\.\./);
- const out=await english('const {tr}=await import("./assets/locale.js");const list=["الدائرة 7 · نار","الزعيم: سلطان الكثبان","الدائرة 1"];const first=list.map(tr);let n=0;const split=String.prototype.split,replace=String.prototype.replace;String.prototype.split=function(...a){n++;return split.apply(this,a)};String.prototype.replace=function(...a){n++;return replace.apply(this,a)};for(let i=0;i<1000;i++)list.forEach(tr);const same=list.every((t,i)=>tr(t)===first[i]);const work=n;for(let i=0;i<5000;i++)tr("الدائرة "+i);console.log(JSON.stringify({first,same,work,after:tr("الدائرة 4999")}))');
+ const out=await english('const {tr}=await import("./assets/locale.js");const list=["الجولة 7 · نار","الزعيم: سلطان الكثبان","الجولة 1"];const first=list.map(tr);let n=0;const split=String.prototype.split,replace=String.prototype.replace;String.prototype.split=function(...a){n++;return split.apply(this,a)};String.prototype.replace=function(...a){n++;return replace.apply(this,a)};for(let i=0;i<1000;i++)list.forEach(tr);const same=list.every((t,i)=>tr(t)===first[i]);const work=n;for(let i=0;i<5000;i++)tr("الجولة "+i);console.log(JSON.stringify({first,same,work,after:tr("الجولة 4999")}))');
  assert.equal(out.work,0);assert.ok(out.same);assert.equal(out.first[2],"Round 1");assert.equal(out.after,"Round 4999","a full list starts over");
 });
 test("P3-01 the message after wearing a gift is one language",async()=>{

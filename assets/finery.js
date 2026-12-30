@@ -7,7 +7,7 @@ import {lit} from "./radiance.js";
 // Stable identifiers. Purchased once per profile, mixed independently on every hero.
 export const ranges={
   hat:["قبعات","Hats"],lens:["نظارات","Eyewear"],mitt:["قفازات","Gloves"],
-  blade:["أسلحة","Weapons"],flash:["آثار الضربات","Strikes"]
+  blade:["أسلحة","Weapons"],flash:["ضربات","Strikes"]
 };
 export const catalog=[
   ["hat","summit","قبعة الرحالة","Wayfarer",25,"#753c25","#ffce67"],

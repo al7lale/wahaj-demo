@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="وهج" />
-    <meta name="description" content="وهج — دائرة بلا نهاية. اهزم الزعيم فينضم إليك." />
+    <meta name="description" content="وهج — جولات بلا نهاية. اهزم الزعيم فينضم إليك." />
     <title>وهج</title>
     <link rel="icon" href="./icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -138,7 +138,7 @@
           <button id="feedback-menu" type="button" aria-haspopup="dialog"></button>
           <button id="mute" type="button" aria-label="كتم الصوت">🔊</button>
           <button id="helpmini" type="button" aria-label="التحكم">؟</button>
-          <div id="wave">الدائرة 1</div>
+          <div id="wave">الجولة 1</div>
           <div id="combo"><b id="comboN">×2</b><span>كومبو</span></div>
           <div id="rage"><b id="rageN">6</b><span>غضب</span></div>
           <div id="legend"><b id="legendN">ناري</b></div>
@@ -149,7 +149,7 @@
             <span id="team-percent" dir="ltr"></span><output id="hp-text" dir="ltr"></output>
             <div class="bar"><span id="heroHp-trail" class="trail"></span><i id="heroHp"></i></div>
           </div>
-          <div id="quota">الوحوش: 0 / 7</div>
+          <div id="quota">الوحوش: 0/7</div>
           <div id="squad"></div>
         </div>
         <div id="boss">
@@ -360,8 +360,8 @@
             <option value="friends">أصدقائي</option>
           </select>
           <select id="rank-sort" aria-label="ترتيب">
-            <option value="wave">الدائرة</option>
-            <option value="kills">القتل</option>
+            <option value="wave">الجولة</option>
+            <option value="kills">الوحوش</option>
             <option value="saves">الإنعاش</option>
           </select>
         </div>
@@ -381,7 +381,7 @@
         </div>
         <p>
           تبدأ بالبرونزي، ثم الفضي عند ٥ والذهبي عند ١٠ والماسي عند ٢٠ والأسطوري عند ٣٠. اجتز كل خامس زعيم لأول مرة في الموسم لتكسب
-          نجمة إنقاذ تكمل بها بعد الخسارة. جواهر المتجر رصيد آخر في سوق اللعبة. تتجدد المحاولات عند منتصف الليل بتوقيت UTC.
+          نجمة إنقاذ تكمل بها بعد الخسارة. جواهر المتجر رصيد آخر في سوق اللعبة. تتجدد المحاولات عند منتصف الليل بالتوقيت العالمي.
         </p>
         <button id="close-league" class="accept">حفظ ورجوع</button>
       </dialog>
@@ -425,7 +425,7 @@
         <p id="team-list"></p>
         <button id="begin-room" class="accept" type="button" hidden>ابدأ الجولة</button>
         <p>
-          اقترب من رفيق سقط لثانيتين لإنعاشه. آخر بطل يصمد ٦ ثوانٍ يعيد الجميع مرة في الدائرة. مع البوتات
+          اقترب من رفيق سقط لثانيتين لإنعاشه. آخر بطل يصمد ٦ ثوانٍ يعيد الجميع مرة في الجولة. مع البوتات
           يرجع بطلك بعد الجولات ٥ و١٠ و١٥ وهكذا، وتلعب حتى ذلك ببطل مفتوح من فريقك. الرفيق المقفل 🔒 بوت فقط:
           يقاتل معك ولا تتحكم به، وإذا لم يبقَ بطل مفتوح تنتهي الجولة. ينضم زعيم واحد
           حتى يسقط. شاهد الترتيب عند الإيقاف. تُستخدم ترقيات المضيف ويُحفظ التقدّم لديه. مغادرة أي لاعب تنهي
@@ -433,7 +433,7 @@
         </p>
         <p id="room-network">
           اسمك وعلمك يظهران للفريق. الميكروفون اختياري. الغرف بالرمز تتطلّب الإنترنت وفتح اللعبة على كل جهاز.
-          يُستخدم PeerJS للاتصال وقد يظهر عنوان الشبكة للاعبين. شارك الرمز مع من تثق به فقط.
+          تتصل الأجهزة ببعضها مباشرة، وقد يظهر عنوان شبكتك للاعبين. شارك الرمز مع من تثق به فقط.
         </p>
         <button type="button" id="leave-room">رجوع</button>
       </dialog>
@@ -558,7 +558,7 @@
         في اللعب الجماعي لديك حليف زعيم واحد. اقترب من الساقط ثانيتين أو اصمد وحدك ٦ ثوانٍ. مع البوتات
         يرجع بطلك بعد الجولات ٥ و١٠ و١٥ وهكذا، وتلعب حتى ذلك ببطل مفتوح من فريقك. الرفيق المقفل 🔒 بوت فقط: يقاتل
         معك ولا تتحكم به، وإذا لم يبقَ بطل مفتوح تنتهي الجولة. في اللعب الفردي كل
-        دائرة تنتهي بزعيم ينضم إليك. يتناغم حليفان كل ٦ ثوانٍ للشفاء أو الهجوم. عند انضمام رابع، يغادر الأقدم
+        جولة تنتهي بزعيم ينضم إليك. يتناغم حليفان كل ٦ ثوانٍ للشفاء أو الهجوم. عند انضمام رابع، يغادر الأقدم
         ويطوّر السلاح الأسطوري المجهّز. اللعبة تستمر حتى يسقط البطل.
       </p>
       <button id="helpClose" class="pri" type="button">تمام</button>
@@ -570,10 +570,10 @@
       <p id="endSub"></p>
       <div class="team-board" id="end-board"></div>
       <ul id="stats">
-        <li data-pic="flag"><span>الدائرة اللي وصلتها</span><b id="stRound">1</b></li>
+        <li data-pic="flag"><span>الجولة التي وصلتها</span><b id="stRound">1</b></li>
         <li data-pic="ally"><span>الزعماء المنضمّون</span><b id="stBoss">0</b></li>
         <li data-pic="skull"><span>الوحوش المهزومة</span><b id="stKills">0</b></li>
-        <li data-pic="cup"><span>أعلى دائرة</span><b id="stBestRound">0</b></li>
+        <li data-pic="cup"><span>أعلى جولة</span><b id="stBestRound">0</b></li>
         <li data-pic="medal"><span>أعلى عدد وحوش</span><b id="stBestKills">0</b></li>
       </ul>
       <p id="earned"></p>

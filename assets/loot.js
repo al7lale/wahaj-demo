@@ -28,7 +28,7 @@ export function chime(rank,sound){
 }
 export function bindFarm(g,launch){
  const btn=document.getElementById("power-mode");
- const title=en?"Power challenge":"طور القوة والتحدي";
+ const title=en?"Power Rounds":"القوة والتحدي";
  btn.onclick=()=>{
    const b=bag(g.account.refresh(),g.discipline);
    const metals=["#d98a4a","#c9dcf2","#ffce43","#ff5a3c"];

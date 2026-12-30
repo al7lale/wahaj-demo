@@ -1,7 +1,7 @@
 {
   "name": "وهج Wahj",
   "short_name": "وهج",
-  "description": "حلبة قتال متساوي القياس: اضرب، اشحن، حطّم.",
+  "description": "مغامرة قتال ثلاثية الأبعاد: اهزم الزعيم فينضم إليك.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

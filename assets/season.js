@@ -152,9 +152,9 @@ export function setupSeason(g) {
       best = d[mode()] || { wave: 0, kills: 0, saves: 0 };
     rich(get("rank-me"), [
       tr(tier(best.wave)),
-      (en?"Round ":"دائرة ") + best.wave,
-      (en?"Kills ":"قتل ") + best.kills,
-      (en?"Revives ":"إنقاذ ") + best.saves,
+      (en?"Round ":"جولة ") + best.wave,
+      (en?"Monsters ":"وحوش ") + best.kills,
+      (en?"Revives ":"إنعاش ") + best.saves,
       ":star: " + (en?"Revival Stars ":"نجوم الإنقاذ ") + d.gems,
       ...d.titles.map(tr),
       ...(g.account?.state.gear?.hunts?[(en?"✦ Eclipse hunter":"✦ صيّاد الكسوف")+" ×"+g.account.state.gear.hunts]:[]),
@@ -202,7 +202,7 @@ export function setupSeason(g) {
       const data = await r.json();
       if (id !== serial) return;
       status.textContent = data.rows.length
-        ? tr("أفضل نتائج الموسم · دائرة / قتل / إنعاش")
+        ? tr("أفضل نتائج الموسم · جولة / وحوش / إنعاش")
         : tr("لا توجد نتائج منشورة هنا بعد");
       data.rows.forEach((row, i) => {
         const item = document.createElement("li");

@@ -22,8 +22,8 @@ async function copyText(text,field){
 function mode(g){
   if(g.mode==="title")return label("القائمة","Menu");
   if(g.training)return label("تجربة","Practice");
-  const type=g.trial?.power?label("القوة والتحدي","Power challenge"):
-    g.trial?.id==="rush"?label("مطاردة الزعماء","Boss rush"):g.trial?label("صمود","Survival"):
+  const type=g.trial?.power?label("القوة والتحدي","Power Rounds"):
+    g.trial?.id==="rush"?label("سباق الزعماء","Boss race"):g.trial?label("صمود","Survival"):
     g.tower?label("البرج","Tower"):g.dawn||g.story?label("القصة","Story"):
     label("مغامرة","Adventure");
   return type+" · "+(g.party?label("جماعي","Co-op"):label("فردي","Solo"));

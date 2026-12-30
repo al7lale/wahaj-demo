@@ -50,7 +50,9 @@ export function dressMenu(){
   const btn=by(id);btn.classList.add("play-button");btn.innerHTML=boost(icon);make(btn,"span","",say(ar,eng));
  }
  for(const [id,[icon,ar,eng]] of Object.entries(bar)){
-  const btn=by(id);btn.classList.add("bar-button");btn.innerHTML='<i aria-hidden="true">'+boost(icon)+"</i>";make(btn,"span","",say(ar,eng));
+  const btn=by(id);btn.classList.add("bar-button");btn.innerHTML='<i aria-hidden="true">'+boost(icon)+"</i>";
+  // The longest single word may break in the middle when the phone's own text size is large.
+  const word=make(make(btn,"span"),"bdi","",say(ar,eng));if(word.textContent==="Leaderboard")word.replaceChildren("Leader",document.createElement("wbr"),"board");
  }
  by("story").title=say("أكمل ثلاثة فصول لفتح رامي البازوكا","Finish three chapters to unlock the Gunner");
  make(by("open-tree"),"small").id="points";

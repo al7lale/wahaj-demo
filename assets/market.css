@@ -48,8 +48,8 @@
 #fit-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0;flex:none}
 #fit-stats div{display:grid;grid-template-columns:17px minmax(0,1fr);align-items:center;column-gap:5px;padding:3px 7px;border-radius:9px;background:#070c1cb8;border:1px solid #33415f;color:#b8c6de}
 #fit-stats svg{width:17px;height:17px;grid-row:1/3}
-#fit-stats dt{font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fit-stats dd{margin:0;display:flex;gap:4px;align-items:baseline;font-size:14px;line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums;color:#eef4ff;white-space:nowrap}
+#fit-stats dt{min-width:0;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+#fit-stats dd{margin:0;display:flex;flex-wrap:wrap;gap:0 4px;align-items:baseline;font-size:14px;line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums;color:#eef4ff;white-space:nowrap}
 [dir=rtl] #fit-stats dd{justify-content:flex-end}
 #fit-stats i{font-style:normal;color:#8fa0bf}
 #fit-stats .up{border-color:#43c796;background:#0c3a30c9;color:var(--mint)}
@@ -71,14 +71,14 @@
 .ware .face>svg{width:62px;height:64px;flex:none;filter:drop-shadow(0 3px 5px #0009)}
 .about{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
 .about strong{font-size:15px;line-height:1.45;color:#fff6e0}
-.about small{font-size:12.500px;line-height:1.4;color:#bccae0}
+.about small{font-size:12.5px;line-height:1.4;color:#bccae0}
 .tags,.chips{display:flex;flex-wrap:wrap;gap:3px 4px}
 .tags em{font-style:normal;font-size:12px;line-height:1.25;font-weight:700;padding:1px 6px;border-radius:6px;border:1px solid}
 .tags .rarity{color:var(--rare);border-color:color-mix(in srgb,var(--rare) 55%,transparent);background:#070b19a6}
 .tags .afford{color:#06281b;background:#5ff0b0;border-color:#c5ffe4;box-shadow:0 0 10px -2px #5ff0b0}
 .tags .on{color:#241300;background:#ffd36b;border-color:#fff0c0}
 .tags .own{color:#cfe2ff;background:#2a3f66;border-color:#6f8fc4}
-.chips b{font-size:12.500px;line-height:1.3;font-weight:800;color:#a8ffdc;background:#0b3a2ea8;border-radius:6px;padding:1px 6px}
+.chips b{font-size:12.5px;line-height:1.3;font-weight:800;color:#a8ffdc;background:#0b3a2ea8;border-radius:6px;padding:1px 6px}
 .pips{display:flex;gap:4px;margin-top:2px}
 .pips i{width:20px;height:7px;border-radius:3px;background:#0a1020;border:1px solid #5b6c90}
 .pips .on{background:linear-gradient(#fff0b0,#ffa734);border-color:#ffe6a0;box-shadow:0 0 7px #ffa73499}
@@ -89,7 +89,7 @@
 .price span{font-variant-numeric:tabular-nums}
 .price del{font-size:12px;font-weight:600;opacity:.75}
 #market .price:disabled .coin{filter:grayscale(.7);opacity:.7}
-.ware mark{position:absolute;top:0;inset-inline-start:0;z-index:1;font-size:12.500px;font-weight:900;line-height:1.3;padding:2px 9px;border-radius:0 0 10px 0;color:#fff;background:#d5304a}
+.ware mark{position:absolute;top:0;inset-inline-start:0;z-index:1;font-size:12.5px;font-weight:900;line-height:1.3;padding:2px 9px;border-radius:0 0 10px 0;color:#fff;background:#d5304a}
 [dir=rtl] .ware mark{border-radius:0 0 0 10px}
 .ware .stock{color:#12203c;background:#dfe9ff}
 #market .reroll{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin:2px 0 10px;border-style:dashed;border-color:#d0a35a}
@@ -106,8 +106,8 @@
 #shelves .won{border-color:var(--rare);box-shadow:inset 0 0 24px -10px var(--rare)}
 
 /* Fitting room */
-#fashion-tabs{display:flex;gap:5px;flex:none}
-#market #fashion-tabs button{flex:1;min-width:0;padding:3px 2px;font-size:14px;color:#d3e2f8;background:#131d36;border-color:#435377;white-space:nowrap}
+#fashion-tabs{display:flex;flex-wrap:wrap;gap:5px;flex:none}
+#market #fashion-tabs button{flex:1 1 auto;min-width:0;padding:3px 5px;font-size:14px;color:#d3e2f8;background:#131d36;border-color:#435377;white-space:nowrap}
 #market #fashion-tabs button[aria-pressed=true]{color:#2a1505;background:linear-gradient(#ffe9ae,#f2ab49);border-color:#ffe3a0;font-weight:800}
 #shelves:is([data-slot=suit],[data-slot=hat],[data-slot=lens],[data-slot=mitt],[data-slot=blade],[data-slot=flash]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,236px),1fr));grid-auto-rows:max-content;gap:7px}
 #shelves[data-slot]>.row{grid-column:1/-1;margin:0}
@@ -152,11 +152,11 @@
 @media(max-height:480px){
   #market[open]{gap:6px 8px;padding:7px 8px;height:97dvh;max-height:97dvh}
   #market-tabs{width:66px;gap:4px}#market #market-tabs button{gap:0;font-size:13px}#market-tabs svg{width:21px;height:21px}
-  #market-title{font-size:19px}#market-free{font-size:12px}
+  #market-title{font-size:19px}#market-free{font-size:12px}#market #fashion-tabs button{padding-inline:3px;font-size:12.5px}
   #balance small{display:none}
   #bazaar{grid-template-columns:minmax(196px,31%) minmax(0,1fr);gap:8px}
-  #fit{gap:4px}#fit h3{font-size:14px}
-  #fit-stats{gap:3px}#fit-stats div{padding:1px 6px}#fit-stats dt{font-size:11.500px;line-height:1.15}#fit-stats dd{font-size:13px;line-height:1.2}
+  #fit{gap:4px}#fit h3{font-size:14px}#fit-stage{min-height:72px}
+  #fit-stats{gap:3px}#fit-stats div{grid-template-columns:14px minmax(0,1fr);column-gap:3px;padding:1px 4px}#fit-stats svg{width:14px}#fit-stats dt{font-size:11.500px;line-height:1.15}#fit-stats dd{font-size:13px;line-height:1.2}
   .ware .face>svg{width:54px;height:56px}
 }
 @media(orientation:portrait){
@@ -176,10 +176,10 @@
   #market-title{flex:1}
   #market-free{order:5;flex:1 0 100%;text-align:center}
   #market #balance{order:4;flex:1 0 100%;justify-content:center}
-  #balance span{flex:1;justify-content:center;height:36px}
-  #market #market-tabs button,#market #fashion-tabs button{font-size:12.500px}
+  #balance span{flex:1;justify-content:center;height:auto;min-height:36px}#balance small{line-height:1.15}
+  #market #market-tabs button,#market #fashion-tabs button{font-size:12.5px}
   #fashion-tabs{flex-wrap:wrap}#market #fashion-tabs button{flex:1 0 22%;min-height:36px}
-  #fit-stats{gap:3px}#fit-stats div{padding:2px 5px;column-gap:4px}#fit-stats svg{width:14px}#fit-stats dt{font-size:11.500px}#fit-stats dd{font-size:13px;gap:2px}
+  #fit-stats{gap:3px}#fit-stats div{grid-template-columns:12px minmax(0,1fr);padding:2px 3px;column-gap:3px}#fit-stats svg{width:12px}#fit-stats dt{font-size:11.500px}#fit-stats dd{font-size:13px;gap:2px}
   .wares{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){.fanfare,.fanfare *,#balance.spent .gold{animation-duration:.01s;animation-iteration-count:1}.fanfare{animation:none}}

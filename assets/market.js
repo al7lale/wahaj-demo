@@ -23,10 +23,10 @@ const tabs={
   deals:["العروض","Deals","عروض اليوم والصناديق","Featured Deals & Chests"]
 };
 const stats={
-  atk:["الهجوم","Attack"],hp:["الصحة","Max HP"],crit:["الضربة الحرجة","Crit","%"],speed:["السرعة","Speed"],
-  cd:["انتظار المهارة","Cooldown",txt("\u200eث","s")],aura:["نبضة الهالة","Aura pulse"],guard:["تخفيف الضرر","Damage guard","%"],leech:["شفاء لكل قتل","Heal per kill","%"]
+  atk:["الهجوم","Attack"],hp:["الصحة","Max HP"],crit:["ضربة حاسمة","Crit","%"],speed:["السرعة","Speed"],
+  cd:["انتظار المهارة","Cooldown",txt("\u200eث","s")],aura:["نبضة الهالة","Aura pulse"],guard:["تخفيف الضرر","Damage guard","%"],leech:["شفاء لكل وحش","Heal per foe","%"]
 };
-const short={atk:["هجوم","Attack"],hp:["صحة","HP"],crit:["حرجة","Crit"],speed:["سرعة","Speed"],haste:["انتظار","Cooldown"],guard:["ضرر","Damage"],leech:["شفاء/قتل","Heal/kill"],aura:["نبضة","Pulse"]};
+const short={atk:["هجوم","Attack"],hp:["صحة","HP"],crit:["حاسمة","Crit"],speed:["سرعة","Speed"],haste:["انتظار","Cooldown"],guard:["ضرر","Damage"],leech:["شفاء/وحش","Heal/foe"],aura:["نبضة","Pulse"]};
 const ltr=text=>"\u2066"+text+"\u2069";
 const gains=item=>Object.entries(item.stats).map(([k,v])=>{
   const down=k==="haste"||k==="guard";
@@ -40,9 +40,9 @@ export function setupMarket(game,redraw){
   const calm=()=>globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   let studio,frame=0,last=0,angle=.35,idle=0;
   let tab="style",slot="suit",front=true,previewId=0,detail="",picked=null,prize=null,noteTimer;
-  const saved=txt("تعذر الحفظ. لم يتم الخصم.","Save failed. No coins spent.");
+  const saved=txt("تعذّر الحفظ. لم نخصم شيئًا.","Save failed. No coins spent.");
 
-  get("market-title").textContent=txt("سوق اللعبة","Wahj Market");
+  get("market-title").textContent=txt("سوق اللعبة","Shop");
   get("market-free").textContent=txt("مجاني بالكامل · كل شيء يُكسب باللعب","100% free · everything is earned by playing");
   get("market-close").innerHTML='<span aria-hidden="true">✕</span>';
   get("market-close").setAttribute("aria-label",txt("عودة","Back"));
@@ -55,7 +55,7 @@ export function setupMarket(game,redraw){
     button.title=names[en?3:2];
     button.onclick=()=>open(key);
   }
-  rail.setAttribute("aria-label",txt("أقسام السوق","Market sections"));
+  rail.setAttribute("aria-label",txt("أقسام السوق","Shop sections"));
   const bar=get("fashion-tabs"),groups={suit:["أزياء","Outfits"],aura:["هالات","Auras"],...ranges};
   bar.setAttribute("aria-label",txt("قسم المظهر","Style category"));
   for(const [key,title] of Object.entries(groups)){
@@ -95,7 +95,7 @@ export function setupMarket(game,redraw){
     }
   }
   function keepFit(values){
-    if(!wallet.fit(game.discipline,detail,values&&cleanFit(slot,values))){say(txt("تعذر الحفظ","Could not save"),true);return}
+    if(!wallet.fit(game.discipline,detail,values&&cleanFit(slot,values))){say(txt("تعذّر الحفظ","Could not save"),true);return}
     studio?.refit(detail,fit());studio?.render(angle,.03);drawFit();
     game.tone?.(.05,values?700:520,values?860:780,"sine",.04);
   }
@@ -491,7 +491,7 @@ export function setupMarket(game,redraw){
       el(chip,"small","",unit==="gold"?txt("ذهب المراحل","Stage gold"):txt("جواهر المتجر","Shop Gems"));
     }
     dialog.dataset.tab=tab;dialog.dataset.slot=tab==="style"?slot:"";
-    get("closet").textContent=tab==="quests"?txt("السوق","Market"):txt("المهام","Quests");
+    get("closet").textContent=tab==="quests"?txt("السوق","Shop"):txt("المهام","Quests");
     get("fit").hidden=tab==="quests";bar.hidden=tab!=="style";main.dataset.slot=tab==="style"?slot:"";
     for(const button of rail.children)button.setAttribute("aria-pressed",String(button.dataset.tab===tab));
     rail.querySelector('[data-tab="deals"]').classList.toggle("fresh",deals(state).list.some(d=>!d.sold&&!state.market.own[d.id]&&dealPrice(d)<=state.coins));

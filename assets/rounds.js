@@ -70,7 +70,7 @@ export function configure(g,n,slot){
  const jump=n>1&&n%5===1;
  const notice=t.mod==="double"?(en?"Double gold":"ذهب مضاعف ×٢"):t.mod==="rush"?(en?"Rapid wave":"موجة سريعة"):t.main?(en?"Boss":"زعيم رئيسي"):t.mini?(en?"Mini boss":"زعيم مصغّر"):"";
  g.banner(tierLabel(t.tier,en)+" · "+n,jump?(en?"Difficulty jump!":"قفزة صعوبة جديدة!"):g.biomeLabel(n),
-   (jump&&g.squadPlan?g.squadPlan.title[en?1:0]+(notice||t.treasure?" · ":""):"")+(t.treasure?(en? "Bonus box · 20s ":"وحش بوكس البونص · ٢٠ ثانية "):"")+notice,2.4);
+   (jump&&g.squadPlan?g.squadPlan.title[en?1:0]+(notice||t.treasure?" · ":""):"")+(t.treasure?(en? "Bonus box · 20s ":"وحش الصندوق · ٢٠ ثانية "):"")+notice,2.4);
 }
 const halo=new Torus(.68,.038,5,22);
 const cube=new Box(1,1,1);
@@ -112,7 +112,7 @@ export function fillHunter(g,sound){
  g.trial.treasure=false;
  const p=g.spawnPoint(g.active(),1.2,5.6,.8),u=g.spawnEnemy("swarmer",p.x,p.z);
  u.hunter=true;u.escape=g.simClock+20;u.hp=u.maxHp=Math.round(u.maxHp*1.6);
- u.name=en?"Bonus Box Monster":"وحش بوكس البونص";mark(u,true);
+ u.name=en?"Bonus Box Monster":"وحش الصندوق";mark(u,true);
  g.boxAlert?.();
  if(!g.personalDrop)sound?.(.25,680,1350,"triangle",.10,.06);
  g.vfx.popup(u.pos.clone().setY(2),u.name+" · 20");

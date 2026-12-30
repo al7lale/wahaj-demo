@@ -3,7 +3,7 @@ export const colors=["#c4cbd9","#389aff","#be69ff","#ffce43","#ff5423","#ff174d"
 export const drops=[[66,30,4,0,0],[0,60,36,4,0],[0,14,62,24,0],[0,0,48,50,2]];
 export const tiers=["برونزي","فضي","ذهبي","كسوف"];
 export const tierLabel=(i,en)=>en?["Bronze","Silver","Gold","Eclipse"][i]:tiers[i];
-export const quality=["عادي","نادر","ملحمي","فريد","أسطوري","ميثك"];
+export const quality=["عادي","نادر","ملحمي","فريد","أسطوري","خرافي"];
 export const slots=["تاج","درع","قفازات","حذاء","سلاح"];
 export const sets=["الفجر","الحصن","الرياح"];
 export function vault(s){
@@ -165,8 +165,8 @@ function bossReward(s,b,v,tier){
  v.keys[[0,0,1,2][tier]]++;
  v.dust+=[2,4,8,14][tier];s.coins+=20*(1+tier);
 }
-export const attributes=["الصحة","الدفاع","الهجوم","السرعة","تسريع المهارة","خفض الضرر","الحرج","تجدد المراوغة"];
-export const bonuses=["هجوم +4% / حرج +5%","دفاع +4% / صحة +10%","سرعة +4% / مراوغة +10%"];
+export const attributes=["الصحة","الدفاع","الهجوم","السرعة","تسريع المهارة","خفض الضرر","ضربة حاسمة","تجدد المراوغة"];
+export const bonuses=["هجوم +4% / حاسمة +5%","دفاع +4% / صحة +10%","سرعة +4% / مراوغة +10%"];
 const weights=[1,.72,1,.6,.78,.55,.56,1];
 export function stats(item){
  const numbers=Array(8).fill(0);
