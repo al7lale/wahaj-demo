@@ -35,10 +35,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.waitForFunction(()=>inspectRun().wave===1&&!inspectRun().paused);
  assert.equal(await saved(),original);
  console.log("PASS saved-run prompt, resume, pause restart, cancel, new run preserves old data until next checkpoint");
- await reload();await tap("dawn");await p.waitForSelector("#tales[open]");await p.tap("[data-chapter='1']");
+ await reload();await tap("dawn");await p.waitForSelector("#tales[open]");await p.tap("[data-chapter='1']");await home.hero(p);
  await p.waitForFunction(()=>inspectRun().dawn&&inspectRun().reading);
  await p.keyboard.press("Escape");await p.waitForFunction(()=>!inspectRun().reading&&inspectRun().simClock>.15);
- await reload();await tap("trials");await modal();await p.tap("#chron-actions button");
+ await reload();await tap("trials");await modal();await p.tap("#chron-actions button");await home.hero(p);
  for(let wave=1;wave<=2;wave++){
    await p.evaluate(()=>{const g=inspectRun();g.phase="celebrate";g.celebrateT=.01});
    await modal();

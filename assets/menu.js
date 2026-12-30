@@ -64,7 +64,7 @@ export function dressMenu(){
 }
 // A window left open behind a fight would block every touch, so each way into play closes them all.
 export function closeSheets(){
- for(const id of ["modes-sheet","board-sheet","guardian-book","hero-picker","unlock-card"])if(by(id).open)by(id).close();
+ for(const id of ["modes-sheet","board-sheet","guardian-book","tales","power-hub","hero-picker","bot-picker","unlock-card"]){const box=by(id);if(box?.open)box.close()}
 }
 const digits=n=>{let c=0;for(;n;n>>=1)c+=n&1;return c};
 // What opens each closed hero: picture, home button, goal, progress, words.
@@ -81,7 +81,9 @@ export const unlocks={
  shadow:["boss","start",15,g=>g.bestRound?.()??0,tr("اهزم زعيم الجولة 15")],
  gunner:["hammer","story",3,g=>g.gunnerUnlocked?3:0,tr("أنهِ فصول المسبك الثلاثة")]
 };
-const modeName=id=>entries[id]?.[2]??starts[id][1];
+// Picture and name of a mode, also of the two big buttons.
+export const modeOf=id=>entries[id]?.slice(1,3)??starts[id]??bar[id];
+const modeName=id=>modeOf(id)[1];
 export function unlockPlan(game,key){
  const [icon,target,goal,read,text]=unlocks[key];
  // A closed hero is never shown as finished: reaching a round is not the same as winning it.
@@ -117,7 +119,8 @@ export function bindHome(game,classes){
  };
 }
 export function bindUnlock(game,{classes,sigil,face,bought}){
- const card=by("unlock-card"),close=by("lock-close"),goal=by("lock-goal"),icons=by("lock-icons");
+ const card=by("unlock-card");document.body.append(card);
+ const close=by("lock-close"),goal=by("lock-goal"),icons=by("lock-icons");
  const portrait=make(card,"div","unlock-hero");
  const go=make(card,"button","unlock-go"),buy=make(card,"button","unlock-buy");
  go.id="lock-go";buy.id="lock-buy";go.type=buy.type="button";
@@ -142,7 +145,7 @@ export function bindUnlock(game,{classes,sigil,face,bought}){
   go.innerHTML=boost("play");make(go,"span","",tr("اذهب"));go.dataset.target=plan.target;
   go.setAttribute("aria-label",tr("اذهب إلى ")+plan.mode);
   go.onclick=()=>{
-   closeSheets();if(by("bot-picker").open)by("bot-picker").close();
+   closeSheets();
    by(plan.target).click();
   };
   buy.hidden=!plan.price;

@@ -193,8 +193,8 @@ export function bindDawn(game,start){
      if(kept)card.dataset.kept=kept;
      // The flag means "saved". A place held only in memory can go on, but promises nothing.
      if(kept&&safe){const flag=make("span","tale-kept");flag.innerHTML=boost("flag");card.append(flag)}
+     // The chapters stay open behind the choice of a hero, so Back returns to them.
      card.onclick=()=>{
-       menu.close();
        if(!kept)return start(n);
        game.narrate(name,safe?tr("هل نكمل من نقطة الحفظ؟"):tr("هل نكمل؟ لم يُحفظ تقدّمك على الجهاز."),null,[
         [tr("أكمل"),()=>start(n,true),{icon:safe?"flag":"play",number:Math.min(5,kept)+"/5"}],

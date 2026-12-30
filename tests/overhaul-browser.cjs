@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.tap('#btn-dodge');await p.waitForTimeout(420);await p.tap('.ult-btn');await p.waitForFunction(()=>gameTest.stormT>0);
  await snap('finisher');
  await p.tap('#leave-practice');await p.waitForSelector('#title.on');
- const trial=async i=>{await home.tap(p,'#trials');await snap('choices');await p.locator('#chron-actions button').nth(i).tap()};
+ const trial=async i=>{await home.tap(p,'#trials');await snap('choices');await p.locator('#chron-actions button').nth(i).tap();await home.hero(p)};
  await trial(0);
  await p.waitForFunction(()=>gameTest.trial?.id==='survival');
  await p.waitForTimeout(1900);

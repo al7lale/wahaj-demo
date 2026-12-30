@@ -100,11 +100,11 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   // Random teams get the same words.
   await p.evaluate(()=>{window.keep=Math.random;const cards=[...document.querySelectorAll("#pick-grid button")],i=cards.findIndex(c=>c.classList.contains("bot-only"));Math.random=()=>(i+.5)/cards.length});await p.tap("#pick-random");await p.evaluate(()=>{Math.random=keep});
   assert.ok(await p.locator("#pick-slots .bot-only").count()>=1);assert.ok((await note()).length>5);
-  await p.tap("#pick-back");await p.evaluate(()=>{const g=inspectRun();for(const k of ["wahaj-bots-v1:","wahaj-power-bots-v1:"])localStorage[k+g.discipline]='["archer","tide"]';g.pickBots()});
+  await p.tap("#pick-back");await p.tap("#pick-back");await p.evaluate(()=>{const g=inspectRun();for(const k of ["wahaj-bots-v1:","wahaj-power-bots-v1:"])localStorage[k+g.discipline]='["archer","tide"]';g.pickBots()});
   assert.equal(await p.locator("#pick-slots .slot.empty").count(),4,"a team kept by an older version is not brought back");await home.lead(p);await pick(["archer","tide"]);
   assert.equal(await p.locator("#pick-slots .bot-only").count(),2);assert.ok(await p.isVisible("#pick-warning.alone"));
   // The challenge offers the same heroes, with the same words.
-  await p.tap("#pick-back");await p.evaluate(()=>inspectRun().pickBots("power1"));assert.equal(await p.locator("#pick-slots .slot.empty").count(),4);await home.lead(p);await pick(["archer","tide"]);assert.equal(await p.locator("#pick-slots .bot-only").count(),2);assert.match(await p.locator('#pick-grid [data-hero="archer"]').textContent(),badge);
+  await p.tap("#pick-back");await p.tap("#pick-back");await p.evaluate(()=>inspectRun().pickBots("power1"));assert.equal(await p.locator("#pick-slots .slot.empty").count(),4);await home.lead(p);await pick(["archer","tide"]);assert.equal(await p.locator("#pick-slots .bot-only").count(),2);assert.match(await p.locator('#pick-grid [data-hero="archer"]').textContent(),badge);
   await p.context().close();
  };
  // An armed skip card in the challenge: with the hero down it is held back, explained, and not spent.

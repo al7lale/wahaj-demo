@@ -34,7 +34,8 @@ export function combatSpec(n,r){
 }
 export function entry(g){
  const b=bag(g.account.state,g.discipline),n=Number(g.trial.id.slice(5));
- return g.authoritative||n<=(b.checkpoint||1)?n:1;
+ // The cards offer only what this hero has reached. Any other way in begins at the last checkpoint, not at round 1.
+ return g.authoritative?n:Math.min(n,b.checkpoint||1);
 }
 // A squad brings more swords, so the arena answers: tougher foes, harder hits and a longer hunt.
 export const teamSpec=allies=>allies>0?{mob:1+.7*allies,boss:1+1.05*allies,hit:1.18+.13*allies,quota:2*allies}:{mob:1,boss:1,hit:1,quota:0};

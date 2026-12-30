@@ -65,12 +65,13 @@
       <footer id="kit-actions"></footer>
     </dialog>
     <dialog id="bot-picker" aria-labelledby="pick-title">
-      <header><b id="pick-step" aria-hidden="true"></b><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span></header>
+      <header><b id="pick-step" aria-hidden="true"></b><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span><span id="pick-mode" class="pick-mode"></span></header>
       <div id="pick-slots"></div>
       <p id="pick-hint" class="pick-hint" role="status" hidden></p>
       <p id="pick-warning" role="status" aria-live="polite" hidden></p>
+      <aside id="pick-stage"></aside>
       <div id="pick-grid"></div>
-      <footer><button id="pick-back">رجوع</button><button id="pick-friends"></button><button id="pick-next"></button><button id="pick-random">اختيار عشوائي</button><button id="pick-go" disabled>ابدأ المغامرة</button></footer>
+      <footer><button type="button" id="pick-back"></button><button type="button" id="pick-friends"></button><button type="button" id="pick-clear"></button><button type="button" id="pick-random"></button><button type="button" id="pick-next"></button><button type="button" id="pick-go" disabled></button></footer>
     </dialog>
     <dialog id="view-welcome" aria-labelledby="welcome-heading">
       <h2 id="welcome-heading">اضبط زاوية اللعب</h2>
@@ -303,7 +304,7 @@
       </dialog>
       <dialog id="guardian-book" class="home-sheet" aria-labelledby="book-heading"></dialog>
       <dialog id="hero-picker" aria-labelledby="hero-heading">
-        <header><strong id="hero-heading"></strong></header>
+        <header><strong id="hero-heading"></strong><span id="hero-mode" class="pick-mode"></span></header>
         <div id="classes"></div>
         <aside id="hero-stage">
           <p id="hero-hint" class="pick-hint" role="status"></p>
@@ -315,7 +316,7 @@
             <div id="class-line"></div>
           </div>
         </aside>
-        <footer><button type="button" id="hero-back"></button><button type="button" id="hero-go"></button></footer>
+        <footer><button type="button" id="hero-back"></button><button type="button" id="hero-random"></button><button type="button" id="hero-go"></button></footer>
       </dialog>
       <dialog id="chronicle" aria-labelledby="chron-name">
           <h2 id="chron-name"></h2><p id="chron-speech"></p><p id="chron-goal"></p><div id="chron-actions"></div>
@@ -327,6 +328,7 @@
         <nav id="market-tabs"></nav>
         <div id="bazaar">
           <aside id="fit"><h3></h3><div id="fit-stage"><canvas id="fitting" width="360" height="360"></canvas>
+            <button type="button" id="fit-hero"></button>
             <button type="button" id="fit-tune" hidden></button>
             <button type="button" id="turn-fit">تدوير</button></div>
             <div id="fit-tools" hidden></div>
@@ -491,7 +493,7 @@
         <h2>شجرة الجمر</h2>
         <p>اهزم زعيمًا لتكسب جمرتين. يبقى التطوير محفوظًا على هذا المتصفح.</p>
         <b id="wallet"></b>
-        <button id="mastery" type="button"></button>
+        <div class="tree-hero"><button type="button" id="tree-hero"></button><button id="mastery" type="button"></button></div>
         <div id="branches"></div>
         <p id="secret"></p>
         <button class="accept" type="button">عودة</button>
@@ -578,9 +580,12 @@
       </ul>
       <p id="earned"></p>
       <button type="button" id="rally" hidden></button>
-      <button type="button" id="replay-chapter" hidden>ابدأ الفصل من جديد</button>
-      <button type="button" id="home">اختيار الفئة والتطوير</button>
-      <button id="again" class="pri" type="button">العب من جديد</button>
+      <div id="end-actions">
+        <button type="button" id="home">الرئيسية</button>
+        <button type="button" id="change-heroes" hidden>تغيير الأبطال</button>
+        <button type="button" id="replay-chapter" hidden>ابدأ الفصل من جديد</button>
+        <button id="again" class="pri" type="button">العب من جديد</button>
+      </div>
     </div>
 
     <div id="nowebgl">تعذر تشغيل الرسم ثلاثي الأبعاد في هذا المتصفح.</div>

@@ -278,6 +278,8 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       const team = new Party(game, api, msg.roster.map(p => p.job), msg.slot, false, true, msg.roster);
       for (const p of team.players) p.hero.name = msg.roster[p.index].nick;
       if(msg.power)s.raid=raidView(game,api,msg,packet=>transmit(s,packet));
+      s.job = game.discipline;
+      game.chooseHero?.(s.job);
       s.playing = true;
       document.body.classList.add("coop", "dedicated");
       panel.close();
@@ -324,8 +326,10 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     session = { ...info, attempt:0, seq:0, sent:-100, job:game.discipline, size:game.arenaSize, avatar:game.avatarIndex };
     connect(session);
   }
-  byId("coop-close").onclick = () => session ? close() : panel.close();
-  panel.oncancel = () => { if (session) close(); };
+  // Without a fight the home screen gets its own hero back.
+  const leave = () => { session ? close() : panel.close(); game.returnHero?.(); };
+  byId("coop-close").onclick = leave;
+  panel.oncancel = (event) => { event.preventDefault(); leave(); };
   byId("coop-create").onclick = () => join({power:raidStart});
   byId("coop-resume").onclick = () => join(restore());
   byId("coop-key").onpaste=e=>{

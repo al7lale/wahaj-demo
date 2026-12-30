@@ -6,6 +6,8 @@ import {boost,chip} from "./boost-art.js";
 import {chestArt,chestTint,tierChest} from "./chest-art.js";
 import {waiting} from "./prizes.js";
 import {skipFits,skipHeld,heldText,payWave} from "./trials.js";
+import {classes} from "./embers.js";
+import {heroFace} from "./portraits.js";
 const say=(ar,eng)=>en?eng:ar;
 const by=id=>document.getElementById(id);
 const mark=(btn,icon)=>{btn.insertAdjacentHTML("afterbegin",boost(icon));return btn};
@@ -13,10 +15,10 @@ const chips=(parent,rows,id="")=>{const row=node(parent,"div","","chips");if(id)
 const starts=[1,11,21,31];
 export function bindPower(g,launch){
  const hub=by("power-hub"),route=by("power-mode"),brief=by("round-loot");
- const quick=route.onclick;
- let start=1,go=null,trouble=null;
+ // `hero`: whose rounds the cards show. Chosen before the level, because every hero has checkpoints of their own.
+ let start=1,go=null,trouble=null,hero=g.discipline;
  const gear=()=>by("open-gear").click();
- function load(){return bag(g.account.refresh(),g.discipline)}
+ const load=(job=g.discipline)=>bag(g.account.refresh(),job);
  function info(panel,b,n){
    const power=loadout(b).power;
    // Two numbers side by side: how strong you are, and how strong this tier wants you.
@@ -28,13 +30,16 @@ export function bindPower(g,launch){
  }
  function select(){
    hub.replaceChildren();
-   const b=load(),open=b.checkpoint||1;
+   const b=load(hero),open=b.checkpoint||1;
    const head=node(hub,"header"),title=node(head,"strong","");title.innerHTML=boost("power");
    node(title,"span",tr("القوة والتحدي"));
+   const who=button(head,"",()=>{hub.close();choose()},false,"route-hero");who.id="route-hero";who.dataset.hero=hero;
+   who.append(heroFace(hero));node(who,"span",classes[hero].name);who.insertAdjacentHTML("beforeend",boost("replay"));
+   who.setAttribute("aria-label",classes[hero].name+" · "+tr("تغيير البطل"));
    button(head,"×",()=>hub.close()).setAttribute("aria-label",tr("إغلاق"));
    const set=waiting(b);
    if(set){
-     const ready=button(hub,"",()=>{hub.close();g.openPicks({menu:()=>g.openPower()})},false,"picks-ready");ready.id="route-picks";
+     const ready=button(hub,"",()=>{hub.close();g.openPicks({job:hero,menu:()=>g.openPower(hero)})},false,"picks-ready");ready.id="route-picks";
      ready.innerHTML=chestArt(tierChest(set.tier))+"<span></span>";ready.lastChild.textContent=tr("صناديقك تنتظرك! ×")+set.left;
    }
    // One card per tier: its reward chest, its ten rounds and how dangerous it is.
@@ -57,18 +62,20 @@ export function bindPower(g,launch){
      const btn=button(play,"",fn,false,cls);btn.id=id;btn.innerHTML=boost(icon);
      const words=node(btn,"span","");node(words,"strong",label);node(words,"small",note);return btn;
    };
-   way("route-solo","attack",tr("فردي"),tr("وحدك"),()=>{hub.close();launch("power"+start)},"primary");
-   way("route-team","ally",tr("جماعي"),tr("مع بوتات · أصعب"),()=>{hub.close();g.pickBots("power"+start)});
-   if(g.openRaid)way("route-online","flag",tr("أصدقاء"),tr("برمز · أصعب"),()=>{hub.close();g.openRaid(start)});
+   way("route-solo","attack",tr("فردي"),tr("وحدك"),()=>launch("power"+start,hero),"primary");
+   way("route-team","ally",tr("جماعي"),tr("مع بوتات · أصعب"),()=>g.pickBots("power"+start,{lead:hero}));
+   if(g.openRaid)way("route-online","flag",tr("أصدقاء"),tr("برمز · أصعب"),()=>{by("hero-picker").open&&by("hero-picker").close();hub.close();g.lendHero(hero);g.openRaid(start)});
    const foot=node(hub,"footer");
-   mark(button(foot,tr("العتاد"),gear),"bag");
-   const boxes=button(foot,b.boxes.length?tr("صناديقي · ")+b.boxes.length:tr("سوق الصناديق"),()=>g.showBoxes(g.discipline,b.boxes.length?"vault":"market"),false,b.boxes.length?"boxes-ready":"");
+   mark(button(foot,tr("العتاد"),()=>g.openKit(hero)),"bag");
+   const boxes=button(foot,b.boxes.length?tr("صناديقي · ")+b.boxes.length:tr("سوق الصناديق"),()=>g.showBoxes(hero,b.boxes.length?"vault":"market"),false,b.boxes.length?"boxes-ready":"");
    boxes.id="route-chests";mark(boxes,"box");
-   const short=button(foot,tr("تحدٍّ سريع"),()=>{hub.close();quick()});
+   const short=button(foot,tr("تحدٍّ سريع"),()=>{hub.close();g.quickHunt(hero,()=>g.openPower(hero))});
    short.id="route-quick";mark(short,"rush");
  }
- g.openPower=()=>{start=load().checkpoint||1;select();if(!hub.open)hub.showModal()};
- route.onclick=g.openPower;
+ g.openPower=(job=g.discipline)=>{hero=job;start=load(hero).checkpoint||1;select();if(!hub.open)hub.showModal()};
+ // The picker waits behind the cards: closing them goes back to the heroes, with the same one still chosen.
+ const choose=()=>{if(!by("hero-picker").open)g.pickHero({mode:"power-mode",label:tr("التالي"),icon:"play",start:g.openPower})};
+ route.onclick=g.pickPower=choose;
  // Ten rounds are done. Chests first, then back to the tier cards with the next one open.
  const home=()=>{if(g.trial)g.trial.boxExit=true;by("retitle").click();g.openPower()};
  g.tierReward=next=>{

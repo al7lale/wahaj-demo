@@ -1,4 +1,5 @@
 // A child's first visit: read the pictures, open the story, follow the arrows, meet a closed hero.
+const home=require("./home.cjs");
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")();
 const dir=process.env.KIDS_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".png"}):null;
 (async()=>{
@@ -37,7 +38,7 @@ const dir=process.env.KIDS_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".
    assert.ok(await p.isVisible(".unlock-hero .hero-face"));assert.deepEqual(await clipped(p),[]);await shot(p,tag+"-lock");
    await p.tap("#lock-go");await p.waitForSelector("#tales[open]");
    assert.equal(await p.locator(".tale-card:not(:disabled)").count(),2);assert.deepEqual(await clipped(p),[]);await shot(p,tag+"-tales");
-   await p.tap('[data-chapter="1"]');await p.waitForFunction(()=>inspectRun().reading);await p.locator("#chron-actions button").tap();
+   await p.tap('[data-chapter="1"]');await home.hero(p);await p.waitForFunction(()=>inspectRun().reading);await p.locator("#chron-actions button").tap();
    await p.waitForSelector("#quest-pin span");await p.waitForTimeout(500);
    // The pin points along the way; pushing the stick up moves the hero toward it.
    const far=()=>p.evaluate(()=>{const g=inspectRun();return g.pilot().pos.distanceTo(g.shard.steps[0].p)});

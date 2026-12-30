@@ -24,7 +24,8 @@ const dir=process.env.GUEST_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+"
    assert.deepEqual(out,[],tag+" step "+(i+1));if(i<2)await p.tap("#guide-next");
   }
   assert.deepEqual(words,ar?["تحرّك","اضرب","حرّر الحارس"]:["Move","Attack","Free the guardian"]);
-  await p.tap("#guide-next");await p.waitForSelector("body.playing #btn-light");
+  // The guide ends in the choice of a hero, like every battle.
+  await p.tap("#guide-next");await home.hero(p);await p.waitForSelector("body.playing #btn-light");
   assert.ok(!await p.isVisible("#view-welcome"),"nothing stands between the guide and the fight");
   const [main,spare]=await stored(p);assert.deepEqual(main,spare);assert.equal(main.guide,true);assert.match(main.ref,/^#WHJ-[A-Z0-9]{4}$/);
   assert.equal(await p.textContent("#heroName"),main.name);

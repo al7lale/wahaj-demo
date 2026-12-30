@@ -34,7 +34,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   assert.equal(await p.locator("#classes:visible").count(),0,"no heroes on the home screen");await shot(p,"home-"+tag);
 
   // Solo: the picker opens, a closed hero shows its goal and can never be the one who starts.
-  await p.tap("#start");await p.waitForSelector("#hero-picker[open]");assert.equal(await p.textContent("#hero-heading"),ar?"اختر بطلك":"Choose Your Hero");assert.equal(await p.textContent("#hero-go"),ar?"ابدأ المعركة":"Start Battle");
+  await p.tap("#start");await p.waitForSelector("#hero-picker[open]");assert.equal(await p.textContent("#hero-heading"),ar?"اختر بطلك":"Choose Your Hero");assert.equal(await p.textContent("#hero-go"),ar?"ابدأ القتال":"Start Battle");
   assert.deepEqual([await p.isDisabled("#hero-go"),await p.locator('#classes [aria-pressed="true"]').count(),await p.textContent("#hero-hint")],[true,0,ar?"اختر بطلك أولاً":"Pick your hero first"]);
   assert.equal(await fits(p,"#hero-picker"),"ok",tag);assert.equal(await p.locator("#classes .locked .lock-goal").count(),await p.locator("#classes .locked").count());await shot(p,"solo-"+tag);
   await p.tap('#classes [data-key="archer"]');await p.waitForSelector("#unlock-card[open]");assert.deepEqual(await noTry(p),[]);await p.tap("#lock-close");
@@ -43,15 +43,15 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
 
   // Team: one red hero of your own, then green allies. A closed hero may join only as a bot.
   await p.tap("#open-room");await p.waitForSelector("#bot-picker[open]");assert.equal(await p.locator("#pick-grid .lead").count(),0);assert.equal(await p.textContent("#pick-hint"),ar?"اختر بطلك أولاً":"Pick your hero first");
-  await p.tap('#pick-grid [data-hero="tide"]');await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-close");assert.equal(await p.evaluate(()=>inspectRun().discipline),"mage");await shot(p,"lead-"+tag);
+  await p.tap('#pick-grid [data-hero="tide"]');await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-close");assert.equal(await p.evaluate(()=>inspectRun().discipline),"warrior","looking at a hero keeps nothing");await shot(p,"lead-"+tag);
   await p.tap('#pick-grid [data-hero="ninja"]');assert.equal(await p.getAttribute("#bot-picker","data-step"),"ally");assert.equal(await p.isDisabled("#pick-go"),true);
   for(const job of ["heavy","archer"])await p.tap('#pick-grid [data-hero="'+job+'"]');
   const look=await p.evaluate(()=>{const hue=e=>{const [r,g,b]=getComputedStyle(e).borderTopColor.match(/\d+/g).map(Number);return r>g+60&&r>b+60?"red":g>r+60&&g>b+60?"green":"other"},one=s=>document.querySelector(s);
    return {lead:hue(one("#pick-grid .lead")),leadSlot:hue(one("#pick-slots .slot.lead")),allies:[...document.querySelectorAll("#pick-grid .ally")].map(hue),words:[one("#pick-grid .lead .role").textContent,one("#pick-grid .ally .role").textContent],shut:one('#pick-grid [data-hero="archer"]').textContent,note:one("#pick-warning").textContent,go:one("#pick-go").textContent,back:one("#pick-back").textContent}});
   assert.deepEqual([look.lead,look.leadSlot,look.allies],["red","red",["green","green"]]);assert.deepEqual(look.words,ar?["بطلك","حليف"]:["YOUR HERO","ALLY"]);
   assert.match(look.shut,ar?/🔒 للبوت فقط/:/🔒 AI only/);assert.match(look.note,ar?/للبوت فقط — غير قابل للتحكم حتى تفتحه/:/AI bot only — not controllable until unlocked/);
-  assert.deepEqual([look.go,look.back],ar?["ابدأ معركة الفريق","رجوع"]:["Start Team Battle","Back"]);assert.equal(await fits(p,"#bot-picker"),"ok",tag);assert.deepEqual(await noTry(p),[]);await shot(p,"team-"+tag);
-  await p.tap("#pick-back");
+  assert.deepEqual([look.go,look.back],ar?["ابدأ القتال","رجوع"]:["Start Battle","Back"]);assert.equal(await fits(p,"#bot-picker"),"ok",tag);assert.deepEqual(await noTry(p),[]);await shot(p,"team-"+tag);
+  await p.tap("#pick-back");assert.equal(await p.getAttribute("#bot-picker","data-step"),"lead");await p.tap("#pick-back");
 
   // Suggestions & Complaints: the player picks what it is about. No address is shown, selectable or offered to copy.
   // The last error names a player, a folder and half an emoji. The window opens all the same, and none of them leaves.
@@ -88,9 +88,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const note=await p.locator("#pick-warning").innerText();assert.match(note,ar?/ما عندك بديل/:/No backup you can control/);assert.ok(note.includes(ar?"للبوت فقط — غير قابل للتحكم حتى تفتحه":"AI bot only — not controllable until unlocked"),note);
   assert.equal(await p.locator("#pick-warning span:visible").count(),2);assert.equal(await fits(p,"#bot-picker"),"ok",tag);await shot(p,"alone-"+tag);
   await p.tap("#pick-slots .lead");await p.tap('#pick-grid [data-hero="archer"]');await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-buy");await p.waitForFunction(()=>!document.getElementById("unlock-card").open);
-  const team=()=>p.evaluate(()=>({mine:inspectRun().discipline,red:[...document.querySelectorAll("#pick-grid .lead")].map(e=>e.dataset.hero),slot:document.querySelector("#pick-slots .slot.lead").dataset.hero,green:[...document.querySelectorAll("#pick-grid .ally")].map(e=>e.dataset.hero),slots:document.querySelectorAll("#pick-slots .slot.ally:not(.empty)").length,shut:document.querySelector('#pick-grid [data-hero="archer"]').matches(".shut,.bot-only"),count:document.getElementById("pick-count").textContent}));
-  assert.deepEqual(await team(),{mine:"archer",red:["archer"],slot:"archer",green:["tide"],slots:1,shut:false,count:"1/3"},tag);await shot(p,tag);
-  await p.tap("#pick-next");await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>inspectRun().party);
+  const team=()=>p.evaluate(()=>({red:[...document.querySelectorAll("#pick-grid .lead")].map(e=>e.dataset.hero),slot:document.querySelector("#pick-slots .slot.lead").dataset.hero,green:[...document.querySelectorAll("#pick-grid .ally")].map(e=>e.dataset.hero),slots:document.querySelectorAll("#pick-slots .slot.ally:not(.empty)").length,shut:document.querySelector('#pick-grid [data-hero="archer"]').matches(".shut,.bot-only"),count:document.getElementById("pick-count").textContent}));
+  assert.deepEqual(await team(),{red:["archer"],slot:"archer",green:["tide"],slots:1,shut:false,count:"1/3"},tag);await shot(p,tag);
+  await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>inspectRun().party);
   assert.deepEqual(await p.evaluate(()=>inspectRun().party.players.map(x=>x.hero.job)),["archer","tide"]);await p.context().close();
  };
  // A save that names a closed hero offers nothing to continue, and neither does the code behind the button.

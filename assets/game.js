@@ -9142,6 +9142,16 @@ async function ev(s) {
         Be.addEventListener("lostpointercapture", X));
     };
   (m("#btn-light", "light"), m("#btn-dodge", "dodge"), m("#btn-skill", "skill"), m("#btn-second", "second"), m("#btn-ult", "finisher"));
+  // The one door from a chosen hero into a fight. The choice is saved here and nowhere earlier.
+  const begin = (job, run) => a.beforeBattle(() => {
+      // Heroes can be changed from the results: the fight behind them ends first.
+      if (a.mode !== "title") { rooms.close(); a.backToTitle(); hushVoices(); _.classList.remove("on"); }
+      a.chooseHero(job);
+      Mr();
+      a.setProfile(I, M.value, E, A);
+      run();
+      f();
+    });
   const f = () => {
       closeSheets();
       warmVoices(a);
@@ -9200,18 +9210,22 @@ async function ev(s) {
     }),
     ge("#tower").addEventListener("click",()=>{
       const floor=a.account.refresh().floor||1;
-      const climb=fresh=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.freshTower=fresh;a.startRun(false,false,true);f()});
+      // The climb is shared by all heroes, so the floor comes first and then who climbs it.
+      const climb=fresh=>a.pickHero({mode:"tower",note:(fresh?1:floor)+"/30",back:floor>1?()=>ge("#tower").click():null,
+        start:job=>begin(job,()=>{a.freshTower=fresh;a.startRun(false,false,true)})});
       if(floor===1)return climb(false);
       a.narrate(tr("برج الزعماء"),"30 · "+tr("مدار"),tr("اختر نقطة الانطلاق"),[
         [tr("تابع ")+floor,()=>climb(false),{icon:"play",number:floor+"/30"}],[tr("من البداية","floor-one"),()=>climb(true),{icon:"replay",number:"1"}],[tr("عودة"),()=>{},{icon:"back",small:true}]]);
     }),
     ge("#story").addEventListener("click",()=>{
-      a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true);f()});
+      a.pickHero({mode:"story",start:job=>begin(job,()=>a.startRun(false,true))});
     }),
-    (a.startSolo = () => confirmSolo(()=>{
+    // `lesson`: the first fight of a new player, with the short lessons in it.
+    (a.startSolo = (job, lesson = false) => confirmSolo(()=>begin(job,()=>{
       if (Na.has("debug") && /^\d{1,10}$/.test(Na.get("seed"))) a.nextRunSeed=Number(Na.get("seed"))>>>0;
-      a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun();f()});
-    })),
+      if (lesson) coach.arm();
+      a.startRun();
+    }))),
     ge("#again").addEventListener("click", () => confirmSolo(()=>{
       // A lost chapter goes on from its last milestone. A won one starts over.
       a.resumeStory=a.dawn&&a.mode==="defeat";
@@ -9220,7 +9234,20 @@ async function ev(s) {
     ge("#replay-chapter").addEventListener("click", () => {
       a.resumeStory=false;
       (Mr(), a.setProfile(I, M.value, E, A), a.startRun(false,true,false,a.wave), f(), _.classList.remove("on"));
+    }),
+    // The same mode with other heroes. The results stay behind the picker until a new fight begins.
+    ge("#change-heroes").addEventListener("click", () => {
+      const { party, trial, tower, story, dawn, wave } = a, id = trial?.id, resume = !!dawn && a.mode === "defeat" && markOf(a, wave) > 0;
+      if (party) return a.pickBots(trial?.power ? id : null, { again: true });
+      if (trial?.power) return a.pickPower();
+      if (trial) return id.startsWith("farm") ? a.pickHero({ mode: "power-mode", label: tr("التالي"), icon: "play", start: a.quickHunt }) :
+        a.pickHero({ mode: "trials", start: (job) => launchTrial(id, job) });
+      if (tower) return a.pickHero({ mode: "tower", note: a.account.state.floor + "/30", start: (job) => begin(job, () => a.startRun(false, false, true)) });
+      if (story) return a.pickHero({ mode: dawn ? "dawn" : "story", note: dawn ? tr("الفصل ") + wave : "",
+        start: (job) => begin(job, () => { a.resumeStory = resume; a.startRun(false, true, false, dawn ? wave : 0); }) });
+      a.pickHero({ mode: "start", start: a.startSolo });
     }));
+  ge("#change-heroes").insertAdjacentHTML("afterbegin", boost("team"));
   let autoLevel = window.devicePixelRatio > 2 ? "medium" : "high";
   let lowScale = 1;
   // On dense phone screens automatic quality draws up to 1.5 pixels per unit. The first step down under
@@ -9302,8 +9329,8 @@ async function ev(s) {
     }
   }
   setupTuning(preferences,applyQuality,()=>{ if(Xn) Xn.gain.value=Ti?0:preferences.master/200; });
-  const launchTrial=id=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,false,false,0,id);f()});
-  bindTrials(a,launchTrial);bindFarm(a,launchTrial);bindArmory(a,pageTone);bindPower(a,launchTrial);bindChestPick(a,pageTone,Mr);bindPodium(a);bindChests(a,pageTone,Mr);
+  const launchTrial=(id,job)=>begin(job,()=>a.startRun(false,false,false,0,id));
+  bindTrials(a,id=>a.pickHero({mode:"trials",back:()=>ge("#trials").click(),start:job=>launchTrial(id,job)}));bindFarm(a,launchTrial);bindArmory(a,pageTone);bindPower(a,launchTrial);bindChestPick(a,pageTone,Mr);bindPodium(a);bindChests(a,pageTone,Mr);
   a.bestRound=()=>{try{return JSON.parse(localStorage.getItem("wahaj-best"))?.round||0}catch{return 0}};
   bindQuest(a,n,preferences);a.questSound=i=>[0,4,7].forEach((step,j)=>xt(.2,523*2**((step+i*2)/12),523*2**((step+i*2)/12),"triangle",.11,j*.07));
   a.freeSound=()=>{
@@ -9321,7 +9348,9 @@ async function ev(s) {
   };
   const coach=bindCoach(a,last=>{last?Ye.win():Ye.perfect()},preferences);
   bindBook(a,{classes,bosses:bn,storage});
-  bindDawn(a,(chapter,resume=false)=>a.beforeBattle(()=>{a.resumeStory=resume;Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true,false,chapter);f()}));
+  // Chapters are shared by all heroes: the chapter comes first and then who plays it.
+  bindDawn(a,(chapter,resume=false)=>a.pickHero({mode:"dawn",note:tr("الفصل ")+chapter,
+    start:job=>begin(job,()=>{a.resumeStory=resume;a.startRun(false,true,false,chapter)})}));
   setupPanels(a,classes,()=>u.releaseAll());
   a.tone=(...args)=>{Mr();pageTone(...args)};
   potionBelt(a);
@@ -9345,7 +9374,7 @@ async function ev(s) {
   function resumeSolo(){
     const save = a.checkpoint();
     if (!save) return;
-    ge('#classes [data-key="' + save.job + '"]').click();
+    a.chooseHero(save.job);
     Mr();
     u.releaseAll();
     a.setProfile(I, M.value, E, A);
@@ -9482,7 +9511,7 @@ async function ev(s) {
   const guide=bindGuide(a,()=>{
     // The guide replaces the longer camera window for a new player. Settings still has it.
     seenIntro=true;try{localStorage.setItem(cameraChoice,"1")}catch{}
-  },()=>{if(!Na.has("room")){coach.arm();a.startSolo()}},()=>ge("#dawn").click(),preferences);
+  },()=>{if(!Na.has("room"))a.pickHero({mode:"start",start:job=>a.startSolo(job,true)})},()=>ge("#dawn").click(),preferences);
   // The same four lessons again, in the practice arena where nothing can go wrong.
   ge("#tutorial-replay").onclick=()=>{ge("#options").close();train(a.discipline,false);coach.start()};
   const rooms = setupCoop(setupRooms(a, partyAPI(a), f, Mr), a, partyAPI(a), f, Mr);
@@ -10099,6 +10128,8 @@ function nv(s, e) {
     (ge("#slow").style.opacity = s.timeScale < 0.95 ? "1" : "0"),
     ge("#end").classList.toggle("on", t.showEnd),
     storyRetry(s, t),
+    // An online room keeps its heroes: they belong to other players too.
+    setHidden(ge("#change-heroes"), !t.showEnd || !!s.authoritative || !!s.party && !s.party.bots),
     t.showEnd &&
       ((ge("#endTitle").textContent = tr(t.endTitle)),
       rich(ge("#endSub"), tr(t.endSub)),

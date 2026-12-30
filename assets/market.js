@@ -11,6 +11,8 @@ import {chestArt,chestKind,rich} from "./chest-art.js";
 import {guaranteed} from "./store-service.js";
 import {bag,colors,quality,loadout} from "./gear.js";
 import {name as pieceName} from "./armory.js";
+import {boost} from "./boost-art.js";
+import {heroButton} from "./picker.js";
 import {en,tr} from "./locale.js";
 
 const txt=(ar,eng)=>en?eng:ar;
@@ -136,7 +138,7 @@ export function setupMarket(game,redraw){
       if(dragged||now-last>=48){
         const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;dragged=false;
         // Leave the renderer alone while another window covers the market.
-        if(!document.querySelector("#armory[open],#chests[open]")){
+        if(!document.querySelector("#armory[open],#chests[open],#hero-picker[open]")){
           if(!calm()&&!tuning&&!grip){if(fit)idle+=dt;else angle+=dt*.45}
           studio.render(angle,dt,fit&&!tuning?Math.sin(idle*1.4)*.34:0);
         }
@@ -150,6 +152,10 @@ export function setupMarket(game,redraw){
   for(const id of ["chests","armory"])get(id).addEventListener("close",()=>{
     if(dialog.open&&!document.querySelector("#armory[open],#chests[open]"))paint();
   });
+  // Every hero has looks of their own. Another one can stand here without becoming the hero of the home screen.
+  const standHero=()=>heroButton(get("fit-hero"),game.discipline);
+  get("fit-hero").onclick=()=>game.pickHero({mode:"open-market",label:tr("اختيار"),icon:"done",start:job=>{get("hero-picker").close();game.lendHero(job);open(tab)}});
+  dialog.addEventListener("close",()=>{if(game.mode==="title")game.returnHero?.()});
   const turnLabel=()=>get("turn-fit").setAttribute("aria-label",front?tr("شاهد الظهر"):tr("شاهد الأمام"));
   const title=text=>{get("fit").querySelector("h3").textContent=text};
   function inspect(id){
@@ -492,7 +498,7 @@ export function setupMarket(game,redraw){
     }
     dialog.dataset.tab=tab;dialog.dataset.slot=tab==="style"?slot:"";
     get("closet").textContent=tab==="quests"?tr("السوق"):tr("المهام");
-    get("fit").hidden=tab==="quests";bar.hidden=tab!=="style";main.dataset.slot=tab==="style"?slot:"";
+    standHero();get("fit").hidden=tab==="quests";bar.hidden=tab!=="style";main.dataset.slot=tab==="style"?slot:"";
     for(const button of rail.children)button.setAttribute("aria-pressed",String(button.dataset.tab===tab));
     rail.querySelector('[data-tab="deals"]').classList.toggle("fresh",deals(state).list.some(d=>!d.sold&&!state.market.own[d.id]&&dealPrice(d)<=state.coins));
     for(const button of bar.children)button.setAttribute("aria-pressed",String(slot===button.dataset.slot));

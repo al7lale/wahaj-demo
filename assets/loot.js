@@ -26,16 +26,16 @@ export function chime(rank,sound){
  if(rank>=2)sound(.42,960,1540+rank*130,"triangle",.09,.12);
  if(rank>=3)sound(.52,1280,2040,"sine",.08,.24);
 }
+// The hero comes first: how far this hero has come decides which levels are open.
 export function bindFarm(g,launch){
- const btn=document.getElementById("power-mode");
- const title=tr("القوة والتحدي");
- btn.onclick=()=>{
-   const b=bag(g.account.refresh(),g.discipline);
+ const title=tr("تحدٍّ سريع");
+ g.quickHunt=(job=g.discipline,back)=>{
+   const b=bag(g.account.refresh(),job);
    const metals=["#d98a4a","#c9dcf2","#ffce43","#ff5a3c"];
-   const list=tiers.map((_,i)=>[tierLabel(i,en),()=>launch("farm"+i),i>b.tier
+   const list=tiers.map((_,i)=>[tierLabel(i,en),()=>launch("farm"+i,job),i>b.tier
      ?{icon:"lock",number:"",tint:metals[i],disabled:true,note:en?"Beat "+tierLabel(i-1,en):"اهزم الـ"+tierLabel(i-1,en)}
      :{icon:"boss",number:"+"+20*(i+1)+" :coin:",tint:metals[i],note:tr("+ مفتاح وشظايا")}]);
    g.narrate(title,"",[["skull","×2",tr("موجات")],["boss","×1",tr("زعيم")],["key","+1",tr("مفتاح صندوق")]],
-     [...list,[tr("رجوع"),()=>{},{icon:"back",small:true}]]);
+     [...list,[tr("رجوع"),()=>back?.(),{icon:"back",small:true}]],null,()=>back?.());
  };
 }

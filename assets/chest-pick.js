@@ -50,8 +50,8 @@ export function bindChestPick(g,sound,unlock){
  const sweep=()=>{for(const [i,f] of [330,440,660].entries())sound(.1,f,f*1.3,"triangle",.08,i*.09)};
  box.oncancel=e=>e.preventDefault();
  // after: what the buttons under the opened chests do. Reopening from the menu passes only `close`.
- g.openPicks=({next,menu})=>{
-   const job=g.discipline;finish={next,menu};
+ g.openPicks=({next,menu,job=g.discipline})=>{
+   finish={next,menu};
    const set=waiting(bag(g.account.refresh(),job));
    if(!set)return false;
    draw(job,set);

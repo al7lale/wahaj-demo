@@ -35,6 +35,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  };
  const ready=async p=>{await p.waitForSelector("#start:enabled");await p.waitForFunction(()=>window.inspectRun)};
  const go=async(p,button,playing)=>{await p.tap(button);if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(playing)};
+ // The tower asks who climbs it.
+ const climb=async(p,job="warrior")=>{await p.tap("#tower");await p.tap('#classes [data-key="'+job+'"]');await go(p,"#hero-go",()=>inspectRun().tower&&inspectRun().mode==="playing")};
  const leave=async p=>{await p.tap("#btn-pause");await p.tap("#retitle");await p.waitForSelector("#title.on")};
  const leaks=(p,box,lang)=>p.evaluate(([box,lang])=>{const e=document.querySelector(box),text=[e.innerText,...[e,...e.querySelectorAll("[aria-label]")].map(x=>x.getAttribute("aria-label")||"")].join(" ");return text.match(lang==="ar"?/[A-Za-z]{2,}/g:/[\u0600-\u06ff]+/g)||[]},[box,lang]);
  // The hint is whole, inside its window, over nothing else, and moves only where motion is welcome.
@@ -74,11 +76,13 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   // A room would send the hero of an earlier visit, so Friends waits for a choice too, also behind the button.
   const friends=()=>p.evaluate(()=>{const b=document.getElementById("pick-friends");return {shut:b.disabled,room:document.getElementById("room").open}});
   assert.deepEqual(await friends(),{shut:true,room:false},tag);await p.evaluate(()=>{const b=document.getElementById("pick-friends");b.disabled=false;b.click();b.disabled=true});assert.deepEqual(await friends(),{shut:true,room:false},tag);
-  await p.tap('#pick-grid [data-hero="ninja"]');assert.equal((await friends()).shut,false);await p.tap("#pick-slots .slot.lead");assert.equal((await friends()).shut,true,"taken back");
+  await p.tap('#pick-grid [data-hero="mage"]');assert.equal((await friends()).shut,false);await p.tap("#pick-clear");assert.equal((await friends()).shut,true,"cleared");assert.deepEqual(await team(p),blank(lang));
   await p.tap('#pick-grid [data-hero="ninja"]');await p.tap("#pick-friends");await p.waitForSelector("#room[open]");assert.equal(await p.evaluate(()=>inspectRun().discipline),"ninja");
   await p.tap("#leave-room");await p.tap("#open-room");assert.deepEqual(await team(p),blank(lang),tag+" after the room");assert.equal((await friends()).shut,true);
   await p.tap('#pick-grid [data-hero="mage"]');assert.deepEqual(await team(p),{step:"ally",red:["mage"],green:[],empty:3,go:false,hint:words(lang)[1]},tag);assert.equal((await hint(p,"pick-hint")).on,true);if(!still)await shot(p,"team-allies-"+tag);
   await p.tap('#pick-grid [data-hero="ninja"]');assert.deepEqual(await team(p),{step:"ally",red:["mage"],green:["ninja"],empty:2,go:true,hint:""});
+  // Back returns to the hero and keeps everybody. One more leaves, and the next visit starts empty.
+  await p.tap("#pick-back");assert.deepEqual(await team(p),{step:"lead",red:["mage"],green:["ninja"],empty:2,go:true,hint:""});
   await p.tap("#pick-back");await p.tap("#open-room");assert.deepEqual(await team(p),blank(lang),tag+" again");
   for(const j of ["mage","ninja"])await p.tap('#pick-grid [data-hero="'+j+'"]');await go(p,"#pick-go",()=>inspectRun().party);
   await leave(p);await p.tap("#open-room");assert.deepEqual(await team(p),blank(lang),tag+" after a run");await p.tap("#pick-back");
@@ -135,8 +139,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   // The same fight again out of the pause, where the way out was closed.
   const again=async tag=>{await p.tap("#btn-pause");await p.waitForSelector("#pause.on");await p.waitForTimeout(250);await p.evaluate(()=>{played.length=0;window.stall=0});await p.tap("#restart");await p.waitForFunction(()=>inspectRun().mode==="playing"&&!inspectRun().paused);await whole(tag+" restarted")};
   for(const visit of ["cold","warm"]){
-   await p.evaluate(()=>{played.length=0});await p.tap("#open-modes");await go(p,"#tower",()=>inspectRun().mode==="playing"&&inspectRun().tower);await whole("tower "+visit);await again("tower "+visit);await leave(p);
-   await p.evaluate(()=>{played.length=0});if(!await p.isVisible("#trials"))await p.tap("#open-modes");await p.tap("#trials");const race=p.locator("button:visible",{hasText:lang==="ar"?"سباق الزعماء":"Boss race"}).first();await race.tap();if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>inspectRun().trial?.id==="rush");await whole("rush "+visit);await again("rush "+visit);
+   await p.evaluate(()=>{played.length=0});await p.tap("#open-modes");await climb(p);await whole("tower "+visit);await again("tower "+visit);await leave(p);
+   await p.evaluate(()=>{played.length=0});if(!await p.isVisible("#trials"))await p.tap("#open-modes");await p.tap("#trials");const race=p.locator("button:visible",{hasText:lang==="ar"?"سباق الزعماء":"Boss race"}).first();await race.tap();await p.tap('#classes [data-key="warrior"]');await p.tap("#hero-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>inspectRun().trial?.id==="rush");await whole("rush "+visit);await again("rush "+visit);
    await leave(p);if(await p.evaluate(()=>document.getElementById("modes-sheet").open))await p.tap("#modes-sheet .sheet-close");
   }
   await p.context().close();
@@ -144,8 +148,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  // The last scream of a boss: after an ultimate that was read late, under a new ultimate, and when it ends the whole run.
  const screams=lang=>async()=>{
   const p=await open(844,390,lang),ult="vc-ninja-ult-",fall="vc-boss-fall-";
-  await p.evaluate(()=>{window.slow="vc-ninja-ult"});await p.tap("#start");await p.tap('#classes [data-key="ninja"]');await p.tap("#hero-back");
-  await p.tap("#open-modes");await go(p,"#tower",()=>inspectRun().mode==="playing"&&inspectRun().tower);
+  await p.evaluate(()=>{window.slow="vc-ninja-ult"});  await p.tap("#open-modes");await climb(p,"ninja");
   await p.evaluate(()=>{window.strike=()=>{const g=inspectRun();g.stormT=0;g.ultCharge[0]=100;g.tryUlt(0)};window.fell=()=>{const g=inspectRun();g.kill(g.enemies.find(e=>e.enemyKind==="boss"&&e.alive&&e.team==="foe"),g.active())}});
   const names=()=>p.evaluate(()=>played.map(x=>x.name)),sounding=()=>p.evaluate(()=>[...played]),quiet=()=>p.waitForFunction(()=>{const g=inspectRun();return g.simClock>g.floor&&!g.lines.length});
   await quiet();
@@ -178,7 +181,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await last();await p.evaluate(()=>fell());await p.waitForFunction(()=>played.some(x=>x.name.startsWith("vc-boss-fall")));await p.evaluate(()=>document.getElementById("retitle").click());assert.ok((await sounding()).at(-1).cut,"left in the scream");
   await p.context().close();
   // The scream of the final boss is still loading when the run is won.
-  const q=await open(844,390,lang);await q.evaluate(()=>{window.slow="vc-boss-fall"});await q.tap("#open-modes");await go(q,"#tower",()=>inspectRun().tower&&inspectRun().mode==="playing");await finished(q,"vc-boss-enter","cold");
+  const q=await open(844,390,lang);await q.evaluate(()=>{window.slow="vc-boss-fall"});await q.tap("#open-modes");await climb(q);await finished(q,"vc-boss-enter","cold");
   await q.evaluate(()=>{const g=inspectRun();g.startRun(false,false,false,0,"rush");g.wave=4});await q.waitForFunction(()=>inspectRun().simClock>inspectRun().floor);
   await q.evaluate(()=>{const g=inspectRun();played.length=0;g.kill(g.enemies.find(e=>e.enemyKind==="boss"&&e.alive&&e.team==="foe"),g.active())});await q.waitForTimeout(400);await q.evaluate(()=>{window.slow=""});
   // Still loading when the results open: it is given up, not said behind them.
@@ -186,7 +189,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  };
  // An ultimate while a recording is still loading: the laugh and the low-health line follow it, and a teammate's line is not used up.
  const loading=lang=>async()=>{
-  const p=await open(844,390,lang);await p.evaluate(()=>{window.slow="vc-boss-enter"});await p.tap("#open-modes");await go(p,"#tower",()=>inspectRun().tower&&inspectRun().mode==="playing");
+  const p=await open(844,390,lang);await p.evaluate(()=>{window.slow="vc-boss-enter"});await p.tap("#open-modes");await climb(p);
   const order=()=>p.evaluate(()=>[...played].sort((a,b)=>a.at-b.at).map(x=>x.name.split("-").slice(1,3).join(" ")));
   await p.waitForFunction(()=>{
    const g=inspectRun();if(g.bossLoading()?.moment!=="enter")return false;

@@ -252,15 +252,14 @@ test("a boss's laugh is always followed by an order",()=>{
  assert.deepEqual(bossLines.enter.map(x=>x[1]),["HAHAHA! ATTACK!","HAHAHA! CRUSH THEM!","HAHAHA! TO BATTLE!"]);for(const [ar] of bossLines.enter)assert.match(ar,/^هاهاها! (اهجموا|اسحقوهم|إلى المعركة)!$/);
 });
 test("a room of friends needs a chosen hero",async()=>{
- const rooms=await source("assets/rooms.js");assert.match(rooms,/get\("pick-friends"\)\.disabled = !lead/);assert.match(rooms,/get\("pick-friends"\)\.onclick = \(\) => \{\s*if \(cleared \|\| locked\(game\.discipline\)\) return;/);
+ const picker=await source("assets/picker.js");assert.match(picker,/by\("pick-friends"\)\.disabled=!lead/);assert.match(picker,/if\(lead&&owns\(lead\)&&plan\.friends\)/);
 });
 
 test("neither picker reads a saved choice, and both start buttons wait for one",async()=>{
  const [picker,rooms,html,words]=await Promise.all(["assets/picker.js","assets/rooms.js","index.html","assets/words.js"].map(source));
  assert.doesNotMatch(picker+rooms,/localStorage[^;\n]*bots|wahaj-(power-)?bots|savedAllies/);
- assert.match(picker,/go\.disabled=!picked/);assert.match(picker,/picked=null;draw\(\);\s*box\.showModal\(\)/);
- const open=rooms.slice(rooms.indexOf("game.pickBots="),rooms.indexOf("picker.showModal()"));assert.match(open,/cleared = true;\s*chosen = \[\];/);
- for(const [file,ar,eng] of [[picker,"اختر بطلك أولاً","Pick your hero first"],[rooms,"والآن اختر حليفاً واحداً على الأقل","Now pick at least one ally"]])assert.ok(file.includes('tr("'+ar+'")')&&words.includes(JSON.stringify(ar)+":"+JSON.stringify(eng)),ar);
+ assert.equal(picker.match(/go\.disabled=!flow\.ready/g).length,2);assert.equal(picker.match(/flow=pickFlow\(/g).length,2,"every opening starts a new choice");
+ for(const [file,ar,eng] of [[picker,"اختر بطلك أولاً","Pick your hero first"],[picker,"والآن اختر حليفاً واحداً على الأقل","Now pick at least one ally"]])assert.ok(file.includes('tr("'+ar+'")')&&words.includes(JSON.stringify(ar)+":"+JSON.stringify(eng)),ar);
  assert.match(html,/id="hero-hint"/);assert.match(html,/id="pick-hint"/);
  const css=await source("assets/picker.css");assert.match(css,/prefers-reduced-motion:reduce\)\{\.pick-hint\{animation:none\}\}/);assert.match(css,/body\.calm \.pick-hint\{animation:none\}/);
 });
@@ -350,17 +349,6 @@ test("teammates of different heroes never repeat each other's cheer, also when t
  }
 });
 
-test("a late close of the hero picker leaves a reopened one empty",async()=>{
- const card=()=>({dataset:{key:"warrior"},attrs:{},setAttribute(k,v){this.attrs[k]=v},focus(){}}),nodes={},cards=[card()];
- const node=()=>({style:{},children:[],classList:{toggle(){}},append(){},addEventListener(type,f){this["on"+type]=f},close(){this.open=false},showModal(){this.open=true}});
- const old=globalThis.document;globalThis.document={getElementById:id=>nodes[id]??=node(),createElement:node};
- try{
-  const {bindSoloPicker}=await import("../assets/picker.js"),game={discipline:"warrior",chooseHero(){},account:{state:{unlocks:{}}}},box=globalThis.document.getElementById("hero-picker");
-  nodes.classes={children:cards,firstElementChild:cards[0]};nodes["modes-sheet"]=node();
-  bindSoloPicker(game);nodes.start.onclick();box.close();nodes.start.onclick();box.onclose();assert.equal(cards[0].attrs["aria-pressed"],"false","open again: still nobody");
-  box.close();box.onclose();assert.equal(cards[0].attrs["aria-pressed"],"true","closed: the hero of the home screen");
- }finally{globalThis.document=old}
-});
 test("a shout nobody heard is reported once: called off, too late or not allowed, never when it sounds or is drawn",async()=>{
  const {audio,voice}=desk();let n=0;const dropped=()=>n++;
  voice.play("mage","hype",{tag:"team",dropped});voice.stop("boss");assert.equal(n,0);voice.stop("team");assert.equal(n,1);await settle();assert.equal(n,1);
