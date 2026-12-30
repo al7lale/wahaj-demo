@@ -56,4 +56,10 @@ function lend(renderer,object,camera,shadowCamera,geometry,depth){
 }
 // It outlives every body and every drawing surface, so whoever retires a surface has to release it there.
 export const sharedShadows=()=>skinned?[skinned]:[];
+// Frees the materials under these roots. The parts of one piece often share a material, so each is let go once.
+export function freeMaterials(roots,mine=()=>true){
+ const own=new Set();
+ for(const root of roots)root?.traverse(part=>{for(const m of [part.material].flat())if(m&&mine(m))own.add(m)});
+ for(const m of own)m.dispose();
+}
 export function ownShadow(root){root.traverse(part=>{if(part.isSkinnedMesh&&!part.customDepthMaterial)part.onBeforeShadow=lend});return root}

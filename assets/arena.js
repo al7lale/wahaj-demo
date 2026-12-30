@@ -1,4 +1,5 @@
 import { Et as Geometry, yt as Attribute, ne as Mesh, _n as Ring, Dt as Box, cs as Gem, De as Basic, R as Vec, ie as Color, Tn as Sphere, on as Torus } from "./three-runtime.js";
+import {tr} from "./locale.js";
 
 // Fights have this much more room in every direction than the drawn unit arena (radius 12.35):
 // 11% wider, 23% more floor. The floor, walls, spawns, landmarks and wave attacks all share it.
@@ -269,18 +270,18 @@ export function steer(game, actor, target, dt) {
 
 // Alternative routes to the same shared boss. The original defeat quota remains available.
 const labels = {
-  hold:["احمِ القلب","Hold centre"], seals:["فعّل الأختام","Light seals"],
-  capture:["سيطر","Capture"], treasure:["اجمع الجواهر","Gather gems"],
-  storm:["تفادَ الشهب","Dodge meteors"], survive:["اصمد","Survive"],
-  elites:["اهزم النخبة","Hunt elites"], purity:["اصمد بلا شفاء","Avoid healing"],
-  portals:["أغلق البوابات","Seal portals"], artifacts:["اضرب الآثار","Strike relics"],
-  escort:["رافق الحارس","Guide wisp"], crystal:["احمِ البلورة","Guard crystal"],
-  rescue:["اضرب قيد الحارسين","Break chains"], rooms:["طهّر القاعتين","Clear halls"],
-  duel:["زعيمان","Two bosses"], rush:["سلسلة الزعماء","Boss rush"],
-  route:["اعبر الممرات","Cross halls"], escape:["الحق بالبوابة","Reach gate"],
-  wind:["اشحن المنارات","Charge beacons"], souls:["حرّر الأرواح","Free spirits"],
-  current:["اتبع الفقاعة","Follow bubble"], resonance:["حطّم البلورات","Break crystals"],
-  eclipse:["ادخل المدار","Enter orbit"],
+  hold:tr("احمِ القلب"), seals:tr("فعّل الأختام"),
+  capture:tr("سيطر"), treasure:tr("اجمع الجواهر"),
+  storm:tr("تفادَ الشهب"), survive:tr("اصمد","survive"),
+  elites:tr("اهزم النخبة"), purity:tr("اصمد بلا شفاء"),
+  portals:tr("أغلق البوابات"), artifacts:tr("اضرب الآثار"),
+  escort:tr("رافق الحارس"), crystal:tr("احمِ البلورة","goal"),
+  rescue:tr("اضرب قيد الحارسين"), rooms:tr("طهّر القاعتين"),
+  duel:tr("زعيمان"), rush:tr("سلسلة الزعماء"),
+  route:tr("اعبر الممرات"), escape:tr("الحق بالبوابة"),
+  wind:tr("اشحن المنارات"), souls:tr("حرّر الأرواح"),
+  current:tr("اتبع الفقاعة"), resonance:tr("حطّم البلورات"),
+  eclipse:tr("ادخل المدار"),
 };
 const trials = {
   sky:{kind:"wind",count:3,color:"#ffe789"},
@@ -446,7 +447,7 @@ export function challengeLabel(g) {
   const c=g.challenge;
   const m=g.layout?.motion;
   const english=globalThis.document?.documentElement?.lang==="en";
-  if (c?.detonateAt && g.phase==="hunt") return (english?"Leave orbit ":"غادر المدار ")+Math.ceil(c.detonateAt-c.elapsed);
+  if (c?.detonateAt && g.phase==="hunt") return tr("غادر المدار ")+Math.ceil(c.detonateAt-c.elapsed);
   if (m?.warning && g.phase==="hunt") {
     const rotation=g.layout.shape==="rotating";
     const action=english ?
@@ -455,12 +456,12 @@ export function challengeLabel(g) {
   }
   if (g.gauntlet && (g.phase==="hunt" || g.phase==="boss")) {
     const {kind,index,total}=g.gauntlet;
-    return labels[kind][english?1:0]+" "+(index+1)+"/"+total;
+    return labels[kind]+" "+(index+1)+"/"+total;
   }
   if (!c || g.phase!=="hunt") return "";
-  const title=labels[c.kind][english ? 1 : 0];
-  if (c.kind==="rooms" && c.targets[c.index]?.guards) return (english?"Defeat guards ":"اهزم الحرّاس ")+c.targets[c.index].guards.filter(u=>u.alive).length;
-  if (c.kind==="souls") return c.index===2 ? (english?"Return to centre":"عُد إلى المركز") : title+" "+c.index+"/2";
+  const title=labels[c.kind];
+  if (c.kind==="rooms" && c.targets[c.index]?.guards) return tr("اهزم الحرّاس ")+c.targets[c.index].guards.filter(u=>u.alive).length;
+  if (c.kind==="souls") return c.index===2 ? tr("عُد إلى المركز") : title+" "+c.index+"/2";
   if (c.kind==="eclipse") return title+" "+c.escapes+"/3";
   if (c.kind==="current") return title+" "+Math.floor(c.targets[0].progress*100)+"%";
   if (c.kind==="elites") return title+" "+c.targets.filter(t=>!t.unit.alive).length+"/2";

@@ -350,7 +350,7 @@ export function shadowPool(scene,height){
       pos.setXYZ(i+k,px,height(scene,px)+.026,z+bz*col+az*row);
     }
   }
-  return (game,stretched=false)=>{
+  const draw=(game,stretched=false)=>{
     long=stretched;
     count=0;
     const on=!!strength.value && !game.inspecting;
@@ -362,4 +362,7 @@ export function shadowPool(scene,height){
     geo.setDrawRange(0,count*24);
     if(count)pos.needsUpdate=true;
   };
+  // Nobody of the last fight stands here any more: its stamps must not stay on the floor of the camera preview.
+  draw.rest=()=>{count=0;pool.visible=false;geo.setDrawRange(0,0)};
+  return draw;
 }

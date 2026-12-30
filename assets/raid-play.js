@@ -4,7 +4,7 @@ import {attach} from "./regalia.js";
 import {tierOf} from "./rounds.js";
 import {readKit,packKit} from "./raid.js";
 import {decorate} from "./sanctums.js";
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 
 // Only the room server advances combat and issues numbered receipts.
 export function raidView(g,api,msg,send){
@@ -57,8 +57,8 @@ export function raidView(g,api,msg,send){
        const total=frame.connected.filter(Boolean).length;
        const count=data.ready.filter((v,i)=>v&&frame.connected[i]).length;
        const share=en?count+" / "+total:count+" من "+total,failed=t.saved===false;
-       team=(en?"Waiting for team · ":"بانتظار الفريق · ")+share;
-       const label=failed?(en?"Save failed · retrying":"تعذّر الحفظ · نعيد المحاولة"):(en?"Ready ":"الجاهزية ")+share;
+       team=tr("بانتظار الفريق · ")+share;
+       const label=failed?tr("تعذّر الحفظ · نعيد المحاولة"):tr("الجاهزية ")+share;
        g.raidSummary(()=>send({type:"advance",wave,kit:packKit(g)}),label,data.ready[msg.slot],
          {failed,retry:settle,settled:!pending.length});
      }else if(waiting)g.raidSummary(null);

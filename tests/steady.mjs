@@ -103,7 +103,7 @@ test("a retired drawing surface lets go of the shared shadow material and the wa
  assert.ok(graphicsResources(g.active().root).has(shared),"worn");assert.ok(!graphicsResources(new Scene()).has(shared),"nobody wears it, so it is asked for by name");
  const game=await read("assets/game.js"),from=game.indexOf("function releaseGraphics(){"),body=game.slice(from,game.indexOf("function watchSurface(",from));
  // The very lines of the release, run on a scene, a waiting boss that wears the shared material and detached pieces.
- const lines=body.slice(body.indexOf("const resources="),body.indexOf("clearIdentitySpares();"));
+ const lines=body.slice(body.indexOf("const resources="),body.indexOf("// From here on"));
  const warm=new Scene(),piece=bodies[0].clone();piece.material=new Basic();warm.add(piece);
  const spare=new Basic();
  const count=new Map([shared,piece.material,spare].map(m=>[m,0]));for(const m of count.keys())m.addEventListener("dispose",()=>count.set(m,count.get(m)+1));

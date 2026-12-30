@@ -1,3 +1,4 @@
+import {tr} from "./locale.js";
 // Local display, audio and input options. Never included in Party frames.
 export const secondKey=p=>p.attackKey==="KeyF"?"KeyJ":"KeyF";
 // What a key is called on the screen: "KeyJ" reads J.
@@ -51,36 +52,35 @@ export function qualityGovernor(){
   };
 }
 const controls=[
-  ["resolution","دقة العرض","Render scale",50,120],
-  ["shadows","الظلال","Shadows"],
-  ["environment","تفاصيل البيئة","Landscape"],
-  ["detail","نقوش الأرضية","Floor relief"],
-  ["effects","مؤثرات كاملة","Full effects"],
-  ["particles","الجسيمات","Particles",20,100],
-  ["cap","حد الإطارات","FPS cap",[0,30,45,60,90,120]],
-  ["thermal","توفير الطاقة","Power saver"],
-  ["master","الصوت العام","Master",0,100],
-  ["musicLevel","الموسيقى","Music",0,100],
-  ["effectsLevel","المؤثرات","Effects",0,100],
-  ["ambience","أجواء العالم","Ambience",0,100],
-  ["joystick","حجم العصا","Stick size",70,120],
-  ["buttons","حجم الأزرار","Buttons",75,110],
-  ["opacity","وضوح الأزرار","Opacity",35,100],
-  ["leftHand","اليد اليسرى","Left hand"],
-  ["insetX","إزاحة أفقية","Inset X",0,55],
-  ["insetY","إزاحة عمودية","Inset Y",0,65],
-  ["zone","نطاق الحركة","Stick area",30,60],
-  ["attackKey","هجوم","Attack",["KeyJ","KeyF","KeyX","KeyZ"]],
-  ["skillKey","مهارة","Skill",["KeyE","KeyR","KeyV","KeyT"]],
-  ["dodgeKey","تفادي","Dodge",["KeyK","KeyG","KeyB","KeyN"]],
-  ["ultimateKey","القاضية الأولى","Ultimate 1",["KeyQ","KeyH","KeyP"]],
-  ["cameraKey","تبديل الكاميرا","Switch view",["KeyC","KeyI","KeyO"]]
+  ["resolution",tr("دقة العرض"),50,120],
+  ["shadows",tr("الظلال")],
+  ["environment",tr("تفاصيل البيئة")],
+  ["detail",tr("نقوش الأرضية")],
+  ["effects",tr("مؤثرات كاملة")],
+  ["particles",tr("الجسيمات"),20,100],
+  ["cap",tr("حد الإطارات"),[0,30,45,60,90,120]],
+  ["thermal",tr("توفير الطاقة")],
+  ["master",tr("الصوت العام"),0,100],
+  ["musicLevel",tr("الموسيقى"),0,100],
+  ["effectsLevel",tr("المؤثرات"),0,100],
+  ["ambience",tr("أجواء العالم"),0,100],
+  ["joystick",tr("حجم العصا"),70,120],
+  ["buttons",tr("حجم الأزرار"),75,110],
+  ["opacity",tr("وضوح الأزرار"),35,100],
+  ["leftHand",tr("اليد اليسرى")],
+  ["insetX",tr("إزاحة أفقية"),0,55],
+  ["insetY",tr("إزاحة عمودية"),0,65],
+  ["zone",tr("نطاق الحركة"),30,60],
+  ["attackKey",tr("هجوم"),["KeyJ","KeyF","KeyX","KeyZ"]],
+  ["skillKey",tr("مهارة"),["KeyE","KeyR","KeyV","KeyT"]],
+  ["dodgeKey",tr("تفادي"),["KeyK","KeyG","KeyB","KeyN"]],
+  ["ultimateKey",tr("القاضية الأولى"),["KeyQ","KeyH","KeyP"]],
+  ["cameraKey",tr("تبديل الكاميرا","setting"),["KeyC","KeyI","KeyO"]]
 ];
 export function setupTuning(p,applyQuality,volume){
   const node=document.getElementById("tuning");
-  const english=document.documentElement.lang==="en";
   const textLabel=document.createElement("label"),scale=document.createElement("input"),percent=document.createElement("output");
-  textLabel.textContent=english?"Text size":"حجم النص";
+  textLabel.textContent=tr("حجم النص");
   Object.assign(scale,{type:"range",min:100,max:125,step:5,id:"text-scale"});
   scale.value=p.textScale;
   textLabel.append(scale,percent);
@@ -124,10 +124,10 @@ export function setupTuning(p,applyQuality,volume){
     try{localStorage.setItem("wahaj-ii-options",JSON.stringify(p))}catch{}
   }
   const refresh=[];
-  controls.forEach(([k,ar,en,min,max],i)=>{
+  controls.forEach(([k,name,min,max],i)=>{
     if([0,8,12].includes(i)){
       const section=document.createElement("summary"),folder=document.createElement("details");
-      section.textContent=({0:english?"Graphics":"الرسوم",8:english?"Audio":"الصوت",12:english?"Controls":"التحكم"})[i];
+      section.textContent=({0:tr("الرسوم"),8:tr("الصوت","audio"),12:tr("التحكم")})[i];
       folder.append(section);node.append(folder);
     }
     const label=document.createElement("label"),out=document.createElement("output");
@@ -138,7 +138,7 @@ export function setupTuning(p,applyQuality,volume){
     else if(flag)field.type="checkbox";
     else Object.assign(field,{type:"range",min,max,step:5});
     field.id="opt-"+k;
-    label.textContent=english?en:ar;
+    label.textContent=name;
     label.append(field,out);node.lastElementChild.append(label);
     const sync=()=>{
       if(flag)field.checked=p[k];
@@ -152,14 +152,14 @@ export function setupTuning(p,applyQuality,volume){
     sync();refresh.push(sync);
   });
   const brightness=document.createElement("label"),level=document.createElement("input"),value=document.createElement("output");
-  brightness.textContent=english?"Arena brightness":"سطوع الحلبة";
+  brightness.textContent=tr("سطوع الحلبة");
   Object.assign(level,{id:"opt-exposure",type:"range",min:75,max:160,step:5,value:p.exposure});
   brightness.append(level,value);
   node.querySelector("details summary").after(brightness);
   value.value=level.value+"%";
   level.oninput=()=>{p.exposure=Number(level.value);value.value=level.value+"%";commit(0)};
   const reset=document.createElement("button");
-  reset.type="button";reset.textContent=english?"Reset controls":"إعادة ضبط التحكم";
+  reset.type="button";reset.textContent=tr("إعادة ضبط التحكم");
   reset.onclick=()=>{
     for(const [k] of controls.slice(12))p[k]=tuningDefaults[k];
     refresh.forEach(fn=>fn());commit(12);

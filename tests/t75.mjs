@@ -6,7 +6,7 @@ import {run,tick} from "./harness.mjs";
 import {Party} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
 import {boastGap,boasts,bossLines,calls,cheers,lineOf,linesOf,lowHealth,shuffler,takesOf,talk} from "../assets/hype.js";
-import {clipPath,clipPlayer,clipsOf,heroes,langs,manifest} from "../assets/voice-clips.js";
+import {clipPath,clipPlayer,clipsOf,heroes,langs,manifest,voiceRank,voiceTurns} from "../assets/voice-clips.js";
 const source=f=>readFile(new URL("../"+f,import.meta.url),"utf8");
 const settle=async()=>{for(let i=0;i<150;i++)await Promise.resolve()};
 // A repeatable random source.
@@ -256,11 +256,11 @@ test("a room of friends needs a chosen hero",async()=>{
 });
 
 test("neither picker reads a saved choice, and both start buttons wait for one",async()=>{
- const [picker,rooms,html]=await Promise.all(["assets/picker.js","assets/rooms.js","index.html"].map(source));
+ const [picker,rooms,html,words]=await Promise.all(["assets/picker.js","assets/rooms.js","index.html","assets/words.js"].map(source));
  assert.doesNotMatch(picker+rooms,/localStorage[^;\n]*bots|wahaj-(power-)?bots|savedAllies/);
  assert.match(picker,/go\.disabled=!picked/);assert.match(picker,/picked=null;draw\(\);\s*box\.showModal\(\)/);
  const open=rooms.slice(rooms.indexOf("game.pickBots="),rooms.indexOf("picker.showModal()"));assert.match(open,/cleared = true;\s*chosen = \[\];/);
- for(const word of ["اختر بطلك أولاً","Pick your hero first"])assert.ok(picker.includes(word));for(const word of ["والآن اختر حليفاً واحداً على الأقل","Now pick at least one ally"])assert.ok(rooms.includes(word));
+ for(const [file,ar,eng] of [[picker,"اختر بطلك أولاً","Pick your hero first"],[rooms,"والآن اختر حليفاً واحداً على الأقل","Now pick at least one ally"]])assert.ok(file.includes('tr("'+ar+'")')&&words.includes(JSON.stringify(ar)+":"+JSON.stringify(eng)),ar);
  assert.match(html,/id="hero-hint"/);assert.match(html,/id="pick-hint"/);
  const css=await source("assets/picker.css");assert.match(css,/prefers-reduced-motion:reduce\)\{\.pick-hint\{animation:none\}\}/);assert.match(css,/body\.calm \.pick-hint\{animation:none\}/);
 });
@@ -285,15 +285,52 @@ test("a joined screen opens its sound with the frame that goes on, before anybod
  for(let i=0;i<140;i++)mate.render(1/60);host.kill(host.enemies.find(e=>e.enemyKind==="boss"&&e.alive),host.active());send({paused:true});
  for(let i=0;i<300;i++)mate.render(1/60);assert.deepEqual(guest.lines.map(x=>x.moment),["fall"],"kept through the pause");send();mate.render(1/60);assert.equal(guest.lines.length,0);assert.ok(guest.screaming());
 });
-test("results that are shown stay, and a scream that could not begin before them is given up",()=>{
- const g=run();g.startRun(false,false,false,0,"rush");tick(g,130);let due=false;g.screamDue=()=>due&&g.lines.some(x=>x.moment==="fall");
- // Muted: the scream waits in line but holds nothing back. Its last boss falls right after an ultimate.
+test("results open on time and in silence, also when a scream still waits its turn",()=>{
+ const g=run();g.startRun(false,false,false,0,"rush");tick(g,130);
+ // The last boss falls right after an ultimate, so its scream waits in line.
  g.wave=4;g.active().hp=g.active().maxHp=99999;g.held=g.simClock+talk.ult;g.kill(g.enemies.find(e=>e.enemyKind==="boss"&&e.alive&&e.team==="foe"),g.active());assert.equal(g.mode,"victory");assert.equal(g.lines.length,1);
  for(let i=0;i<90&&!g.hud.showEnd;i++)tick(g,1);assert.equal(g.hud.showEnd,true);assert.equal(g.lines.length,0,"nothing is left to start behind them");
- due=true;for(let i=0;i<200;i++){tick(g,1);assert.equal(g.hud.showEnd,true)}
- // With the voices on they wait for it, and not for ever.
- g.startRun(false,false,false,0,"rush");tick(g,130);assert.equal(g.hud.showEnd,false);g.wave=4;g.held=g.simClock+talk.ult;g.kill(g.enemies.find(e=>e.enemyKind==="boss"&&e.alive&&e.team==="foe"),g.active());
- tick(g,50);assert.equal(g.hud.showEnd,false);tick(g,120);assert.equal(g.hud.showEnd,true);
+ for(let i=0;i<200;i++){tick(g,1);assert.equal(g.hud.showEnd,true);assert.equal(g.lines.length,0)}
+ g.startRun(false,false,false,0,"rush");tick(g,130);assert.equal(g.hud.showEnd,false,"the next fight starts afresh");
+});
+test("a defeat calls off every teammate, boast and boss line before its results are shown",()=>{
+ const {g,said}=team();calm(g);tick(g,2);let hushed=0;const silence=g.silence;g.silence=function(){hushed++;return silence.call(this)};
+ g.cheerFor(0);assert.ok(g.hypes.length);g.boast=g.saying(g.party.players[1].hero,"hype",g.chatter.reserve(g.party.players[1].hero.job,"hype"),g.simClock+9);g.faint={alive:true};
+ const before=said.length;g.mode="defeat";g.endDelay=0;g.syncHud();
+ assert.equal(g.hud.showEnd,true);assert.deepEqual([g.hypes.length,g.lines.length,g.boast,g.faint,hushed],[0,0,null,null,1]);
+ for(let i=0;i<300;i++)tick(g,1);assert.equal(said.length,before);assert.equal(hushed,1,"once, not on every frame");
+});
+// A stage with one voice per group, that notes who begins and who is cut.
+const stage=()=>{
+ const on=new Set(),log=[];let turns;
+ const hush=tag=>{turns.clear(tag);if(on.delete(tag))log.push("cut "+tag)};
+ turns=voiceTurns({sounding:tag=>on.has(tag),hush});
+ const say=(tag,name,options)=>turns.ask(tag,()=>{assert.equal(on.size,0,name+" talks over "+[...on]);on.add(tag);log.push(name)},options);
+ return {on,log,turns,say,end:tag=>on.delete(tag)};
+};
+test("a spoken line waits for its equals and betters, and takes the place of lesser ones",()=>{
+ const {log,turns,say,end}=stage();
+ assert.equal(say("team","cheer"),true);assert.equal(say("team","second cheer"),false);assert.ok(turns.waiting("team"));
+ assert.equal(say("boss","laugh"),true,"the boss cuts in");assert.deepEqual(log,["cheer","cut team","laugh"]);assert.equal(turns.waiting(),false,"and the lesser queue goes with it");
+ assert.equal(say("team","late cheer"),false);assert.equal(say("boss","low line"),false);assert.equal(say("","ultimate"),true);assert.equal(say("scream","scream"),true);
+ assert.equal(say("","second ultimate"),false);assert.equal(say("scream","second scream"),false);turns.tick(.1);assert.equal(log.at(-1),"scream","still speaking");
+ end("scream");turns.tick(.1);assert.equal(log.at(-1),"second scream","the more important first");end("scream");turns.tick(.1);assert.equal(log.at(-1),"second ultimate");
+});
+test("a line that waited too long, or whose moment is over, is given up and told so once",()=>{
+ const {log,turns,say,end}=stage();let gone=[];const dropped=name=>({dropped:()=>gone.push(name)});let open=true;
+ say("","ultimate");say("team","short",{late:.5,...dropped("short")});say("team","closed",{late:9,allowed:()=>open,...dropped("closed")});say("team","cleared",{late:9,...dropped("cleared")});
+ turns.tick(.4);assert.deepEqual(gone,[]);turns.tick(.2);assert.deepEqual(gone,["short"]);
+ open=false;end("");turns.clear("boss");turns.tick(.1);assert.deepEqual(gone,["short","closed"]);assert.equal(log.at(-1),"cleared");
+ say("team","never",dropped("never"));turns.clear();end("team");turns.tick(.1);assert.deepEqual(gone,["short","closed","never"]);
+});
+test("whatever is asked in whatever order, two voices are never on together",()=>{
+ const random=seeded(11),{on,turns,say,end}=stage(),tags=Object.keys(voiceRank);
+ for(let i=0;i<4000;i++){const tag=tags[Math.floor(random()*4)];if(random()<.5)say(tag,tag);else{end(tag);turns.tick(.05)}assert.ok(on.size<=1)}
+});
+test("every voice of the game passes the one door",async()=>{
+ const game=await source("assets/game.js");
+ assert.equal(game.match(/voiceClips\(\)\.play\(/g).length,2);assert.equal(game.match(/turns\.ask\([^]{0,12}\(\) => voiceClips\(\)\.play\(/g).length,2);
+ assert.equal(game.match(/\bdrawnVoice\(/g).length,2);assert.equal(game.match(/\bbossRoar\(/g).length,2);
 });
 test("when planned speakers fall, the next one still does not repeat what this hero said last",()=>{
  for(let seed=1;seed<16;seed++)for(const lost of [[0],[1],[0,1]]){

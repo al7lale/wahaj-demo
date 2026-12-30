@@ -15,8 +15,8 @@ import { classes, tree, price, buy, saveProgress } from "./embers.js";
 import { dayNumber, claimGift, settleGift, giftOwed, daily, costume, icon } from "./journey.js";
 const get = (id) => document.getElementById(id);
 // Picture, number and two words for each branch of the ember tree.
-const gains={heart:["health","+8%","صحة البطل","Hero health"],edge:["attack","+7%","قوة الضربات","Hit damage"],bond:["allyhp","+15%","صحة الحلفاء","Ally health"],
-  forge:["forge","+1","سلاح أسطوري أقوى","Stronger legendary"],echo:["cooldown","−8%","انتظار المهارة","Skill waiting"]};
+const gains={heart:["health","+8%",tr("صحة البطل")],edge:["attack","+7%",tr("قوة الضربات")],bond:["allyhp","+15%",tr("صحة الحلفاء")],
+  forge:["forge","+1",tr("سلاح أسطوري أقوى")],echo:["cooldown","−8%",tr("انتظار المهارة","branch")]};
 export function setupLobby(game, ult, preferences, applyQuality, chime) {
   const state = game.progress;
   for(const row of document.querySelectorAll("#stats [data-pic]"))row.insertAdjacentHTML("afterbegin",boost(row.dataset.pic));
@@ -45,13 +45,13 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   extra.onclick=()=>{
     const key=game.discipline,art=secondSkills[key],choice=classes[key];
     infoPanel.replaceChildren();
-    const wait=n=>" · "+Number(n.toFixed(2))+(en?"s":" ث"),mastery=game.account.mastery(key).rank,trim=1-.03*mastery;
+    const wait=n=>" · "+Number(n.toFixed(2))+tr(" ث"),mastery=game.account.mastery(key).rank,trim=1-.03*mastery;
     for(const [tag,text,slot] of [
       ["h3",choice.name],["strong",choice.skill+wait(sheet(game.account.state,key,{levels:state.levels,mastery}).cd),0],["p",choice.line],
       ["strong",(en?art.en:art.ar)+wait(art.cd*trim),1],["p",en?art.hintEn:art.hintAr],
       ["strong",seals[key][en?1:0],2],["p",tr(ult(choice.ult).line)],
-      ["strong",en?"Attack":"هجوم","attack"],["strong",en?"Dodge":"تفادي","dodge"],
-      ["button",en?"Got it":"تم"]
+      ["strong",tr("هجوم"),"attack"],["strong",tr("تفادي"),"dodge"],
+      ["button",tr("تم","got-it")]
     ]){
       const row=document.createElement(tag);row.textContent=text;
       if(tag==="strong")row.insertAdjacentHTML("afterbegin",sigil(key,slot));
@@ -129,7 +129,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     const star=get("open-gifts");
     star.classList.toggle("unclaimed",!prize.claimed);
     get("open-modes").classList.toggle("unclaimed",!prize.claimed);
-    tile("open-gifts",(en?"Day ":"اليوم ")+(prize.slot+1)+(prize.claimed?" ✓":""));
+    tile("open-gifts",tr("اليوم ")+(prize.slot+1)+(prize.claimed?" ✓":""));
     get("streak").textContent = en ? "Day "+prize.streak+" · Missed a day? No problem!" : "اليوم " + prize.streak + " · فاتك يوم؟ عادي!";
     get("days").replaceChildren();
     [1, 1, 2, 1, 2, 2, 4].forEach((amount, i) => {
@@ -171,7 +171,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     }
     const save = game.checkpoint();
     get("continue").hidden = !save;
-    if (save) tile("continue",classes[save.job].name + " · " + save.wave).setAttribute("aria-label",(en?"Continue ":"تابع ") + classes[save.job].name + (en?" · Round ":" · الجولة ") + save.wave);
+    if (save) tile("continue",classes[save.job].name + " · " + save.wave).setAttribute("aria-label",tr("تابع ","continue") + classes[save.job].name + tr(" · الجولة ") + save.wave);
   }
   get("claim").onclick = () => {
     claimGift(state,game.account,saveProgress);
@@ -179,16 +179,16 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     const kept=daily(state).claimed;
     get("gift-status").textContent = kept
       ? tr("استخدم الجمر في شجرة التطوير")
-      : en?"This device could not save. Your gift is still here, try again.":"تعذّر الحفظ على الجهاز. هديتك ما زالت هنا، حاول مرة أخرى.";
+      : tr("تعذّر الحفظ على الجهاز. هديتك ما زالت هنا، حاول مرة أخرى.");
     if(kept)chime();
   };
   const more=get("hud-more");
-  more.setAttribute("aria-label",en?"More controls":"خيارات إضافية");
+  more.setAttribute("aria-label",tr("خيارات إضافية"));
   more.onclick=()=>more.setAttribute("aria-expanded",String(get("leftmeta").classList.toggle("expanded")));
   function showPoints(){
     get("points").textContent = state.points;
     const ready=game.account.mastery(game.discipline);
-    if(ready.cost&&ready.xp>=ready.cost)get("points").textContent+=en?" · XP ↑":" · خبرة ↑";
+    if(ready.cost&&ready.xp>=ready.cost)get("points").textContent+=tr(" · خبرة ↑");
   }
   function redraw() {
     game.account.refresh();
@@ -207,11 +207,11 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       const plan=unlockPlan(game,id),goal=document.createElement("small");
       goal.className="lock-goal";goal.innerHTML=boost(plan.icon);
       const count=document.createElement("b");count.dir="ltr";count.textContent=plan.have+"/"+plan.goal;goal.append(count);
-      card.append(goal);card.setAttribute("aria-label",classes[id].name+(en?" · Locked · ":" · مقفل · ")+plan.text+" · "+plan.have+"/"+plan.goal);
+      card.append(goal);card.setAttribute("aria-label",classes[id].name+tr(" · مقفل · ")+plan.text+" · "+plan.have+"/"+plan.goal);
     }
     gifts();
     showPoints();
-    get("wallet").replaceChildren(chip("ember",state.points,en?"Embers":"جمرة"));
+    get("wallet").replaceChildren(chip("ember",state.points,tr("جمرة")));
     get("secret").textContent = en ? (state.secret?"Perfect dodges restore your skill and boost damage.":"Hidden talent · Perfectly dodge three times in one run.") : state.secret
       ? "رجع الزمن مفتوح · التفادي المثالي يعيد المهارة ويزيد الضرر"
       : "موهبة خفية · أتقن التفادي ثلاث مرات في محاولة واحدة";
@@ -219,15 +219,15 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     mastery.disabled=!level.cost||level.xp<level.cost;
     mastery.replaceChildren();
     const heading=document.createElement("span");heading.className="mastery-name";
-    heading.textContent=classes[job].name+" · "+(en?"Skills ":"المهارات ")+level.rank+"/5";
+    heading.textContent=classes[job].name+" · "+tr("المهارات ")+level.rank+"/5";
     mastery.insertAdjacentHTML("afterbegin",boost("bolt"));mastery.append(heading);
     const gain=document.createElement("span");gain.className="chips";
-    gain.append(chip("attack","+4%",en?"Damage":"ضرر"),chip("cooldown","−3%",en?"Waiting":"انتظار"));
+    gain.append(chip("attack","+4%",tr("ضرر")),chip("cooldown","−3%",tr("انتظار")));
     const note=document.createElement("small");
-    note.textContent=level.cost?level.xp+"/"+level.cost+(en?" XP · ":" خبرة · ")+(en?"boss +40":"الزعيم +٤٠"):(en?"Max":"مكتمل");
+    note.textContent=level.cost?level.xp+"/"+level.cost+tr(" خبرة · ")+tr("الزعيم +٤٠"):tr("مكتمل");
     const xp=document.createElement("progress");
     xp.max=level.cost||1;xp.value=level.cost?level.xp:1;
-    xp.setAttribute("aria-label",en?"XP":"الخبرة");
+    xp.setAttribute("aria-label",tr("الخبرة"));
     mastery.append(xp,gain,note);
     mastery.onclick=()=>{if(game.account.train(job))chime();redraw();if(game.account.blocked)get("wallet").textContent=tr("تعذّر الحفظ الدائم")};
     get("branches").replaceChildren();
@@ -237,18 +237,18 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
         rank = state.levels[key];
       choice.disabled = cost === null || state.points < cost;
       const needs = [node.requires, node.also].filter((k) => k && !state.levels[k]).map((k) => tree[k].name);
-      const [icon, number, ar, eng] = gains[key];
+      const [icon, number, name] = gains[key];
       dressCard(choice, { icon, number }, node.name);
       choice.title = node.effect;
       const what = document.createElement("small");
-      what.textContent = en ? eng : ar;
+      what.textContent = name;
       const pips = document.createElement("i");
       pips.className = "pips";
       pips.setAttribute("role", "img");
       pips.setAttribute("aria-label", rank + "/3");
       pips.innerHTML = [0, 1, 2].map((n) => '<i class="' + (n < rank ? "on" : "") + '"></i>').join("");
       const status = document.createElement("em");
-      if (rank === 3) status.textContent = en ? "Max" : "مكتمل";
+      if (rank === 3) status.textContent = tr("مكتمل");
       else if (needs.length) (status.innerHTML = boost("lock")), status.append(needs.join(" + "));
       else (status.innerHTML = boost("ember")), status.append(cost);
       choice.append(what, pips, status);
@@ -296,7 +296,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
   setInterval(checkDate,30000);
   document.addEventListener("visibilitychange",checkDate);
   bindSoloPicker(game);
-  get("voices-note").textContent=en?"Off: no spoken shouts. The text bubbles stay.":"عند الإيقاف يصمت الكلام فقط، وتبقى الفقاعات المكتوبة.";
+  get("voices-note").textContent=tr("عند الإيقاف يصمت الكلام فقط، وتبقى الفقاعات المكتوبة.");
   setupMarket(game,redraw);
   return redraw;
 }

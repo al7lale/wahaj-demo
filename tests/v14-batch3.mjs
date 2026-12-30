@@ -1,6 +1,8 @@
 // Home screen, hero pickers, suggestions, speech bubbles and recorded voices, without a browser.
 import test from "node:test";
 import assert from "node:assert/strict";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
 import {readFile,readdir,stat} from "node:fs/promises";
 import {heroes,moods,manifest,clipPath,clipsOf,clipPlayer,levelOf,patience} from "../assets/voice-clips.js";
 import {classes} from "../assets/embers.js";
@@ -23,6 +25,19 @@ test("every hero and the boss have all their recorded lines on the device",async
 test("mp3 files are served as sound everywhere",async()=>{
  const [java,site,lan]=await Promise.all(["android/src/main/java/com/wahjstudio/wahj/Duel.java","tools/site-build.mjs","lan.cjs"].map(source));
  for(const [name,text] of Object.entries({java,site,lan}))assert.match(text,/mp3[\s\S]{0,40}audio\/mpeg/,name);
+});
+test("a letter names its kind and the game, asks for words and tells nothing about the player",async()=>{
+ const run=promisify(execFile),read=async lang=>JSON.parse((await run(process.execPath,["--input-type=module","-e",`
+  globalThis.document={documentElement:{dataset:{startLanguage:"${lang}"}}};globalThis.innerWidth=384;globalThis.innerHeight=832;globalThis.window={devicePixelRatio:3};
+  Object.defineProperty(globalThis,"navigator",{value:{userAgent:"Mozilla/5.0 (Linux; Android 16; SM-S928B) Test/1"}});
+  const m=await import("./assets/letter.js");console.log(JSON.stringify({subjects:["idea","complaint","problem"].map(m.letterSubject),empty:m.letterBody(),report:m.letterBody("my words","more"),query:m.letterQuery("complaint")}))`],{cwd:new URL("..",import.meta.url)})).stdout);
+ const {version}=await import("../assets/guest-save.js"),[ar,en]=await Promise.all(["ar","en"].map(read));
+ assert.deepEqual(ar.subjects,["[وهج] اقتراح","[وهج] شكوى","[وهج] مشكلة"]);assert.deepEqual(en.subjects,["[Wahj] Suggestion","[Wahj] Complaint","[Wahj] Problem"]);
+ for(const [l,start,lang] of [[ar,"اكتب رسالتك هنا:","العربية"],[en,"Write your message here:","English"]]){
+  assert.ok(l.empty.startsWith(start));for(const part of [version,"Linux; Android 16; SM-S928B","384x832 @3x","Mozilla/5.0 (Linux; Android 16; SM-S928B) Test/1",lang])assert.ok(l.empty.includes(part),part);
+  assert.ok(l.report.startsWith("my words\n")&&l.report.endsWith("\nmore"));
+  const got=new URLSearchParams(l.query);assert.equal(got.get("subject"),l.subjects[1]);assert.equal(got.get("body"),l.empty.replace(/\n/g,"\r\n"));
+ }
 });
 test("the mail link leaves the app through the mail app only, with no permission",async()=>{
  const [java,xml]=await Promise.all(["android/src/main/java/com/wahjstudio/wahj/Duel.java","android/src/main/AndroidManifest.xml"].map(source));
@@ -71,9 +86,27 @@ test("leaving the fight ends what is playing and forgets what is still loading",
  slow.voice.stop();open();await settle();assert.equal(slow.log.starts.length+slow.log.synth,0,"asked for by a fight that is over");
  slow.voice.play("ninja","call",{synth:slow.synth});assert.equal(slow.log.starts.length,1,"the file itself is kept for the next fight");
  const {log,voice,audio,synth}=desk();voice.preload(["mage"]);await settle();voice.play("mage","ult",{synth});voice.play("mage","cheer",{delay:.4,synth});audio.currentTime=.2;voice.stop();
- assert.deepEqual([log.stops,log.fades,log.backs],[[.25,.25],[0,0],[.2]],"both, and the music returns once");
+ assert.deepEqual([log.stops,log.fades,log.backs],[[.25,.2],[0],[.2]],"the one heard fades, the one still to come is called off, and the music returns once");
  voice.stop();assert.equal(log.stops.length,2,"nothing left to stop");
  voice.play("mage","ult",{synth});log.live.onended();voice.stop();assert.equal(log.stops.length,2,"a finished shout is forgotten");
+});
+test("a cut recording is silent before the next one begins",async()=>{
+ const {log,voice,audio,synth}=desk();voice.preload(["mage"]);await settle();
+ voice.play("mage","call",{synth});assert.equal(voice.fading(),0);audio.currentTime=.2;voice.stop();
+ assert.ok(Math.abs(voice.fading()-.05)<1e-9);voice.play("mage","ult",{synth});
+ assert.deepEqual([log.starts.map(x=>x.at),log.stops],[[0,.25],[.25]]);assert.deepEqual(log.ducks.at(-1),[.2,.75],"the music steps back without waiting");
+ // Cut again before it began: never heard, and nobody waits longer for it.
+ audio.currentTime=.22;voice.stop();assert.deepEqual([log.stops,log.fades],[[.25,.22],[0]]);voice.play("mage","cheer",{synth});assert.equal(log.starts.at(-1).at,.25);
+ // Later there is nothing to wait for.
+ audio.currentTime=2;assert.equal(voice.fading(),0);voice.play("mage","call",{synth});assert.equal(log.starts.at(-1).at,2);
+ // A recording that had ended by itself holds nobody up.
+ audio.currentTime=9;voice.stop();assert.equal(voice.fading(),0);
+});
+test("half an emoji never stops a letter from being written",async()=>{
+ const page={window:{},innerWidth:384,innerHeight:832},kept=Object.keys(page).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]);Object.assign(globalThis,page);
+ try{const {letterQuery}=await import("../assets/letter.js");
+  for(const kind of ["idea","complaint","problem"]){const q=new URLSearchParams(letterQuery(kind,"a\ud83d b😀","\ude00 more"));assert.ok(q.get("body").includes("a b😀")&&q.get("body").endsWith(" more"))}
+ }finally{for(const [k,was] of kept)if(was)Object.defineProperty(globalThis,k,was);else delete globalThis[k]}
 });
 test("the music gain comes straight back when the voices are cut",()=>{
  const calls=[],dip=ducker({cancelScheduledValues:t=>calls.push(["cancel",t]),setTargetAtTime:(v,t)=>calls.push([v,t])});
@@ -84,7 +117,7 @@ test("the game cuts its voices on leaving, on a new fight and when the switch go
  const [game,lobby]=await Promise.all(["assets/game.js","assets/lobby.js"].map(source));
  assert.match(game,/a\.backToTitle\(\),\s*hushVoices\(\)/);// The old voices end before the new run begins, never after it: its boss may be speaking already.
  assert.match(game,/this\.endLessons\(\);[^;]*hushVoices\(\);\s*clearLoot\(this\);/);assert.match(game,/function warmVoices\(game\) \{\s*fight = game;/);
- assert.match(game,/allowed: \(\) => mayShout\(\) && fight\?\.mode === "playing"/);assert.match(lobby,/key === "voices" && !el\.checked\) game\.hushVoices/);
+ assert.match(game,/const inFight = \(\) => mayShout\(\) && fight\?\.mode === "playing";/);assert.match(game,/allowed: inFight,/);assert.match(lobby,/key === "voices" && !el\.checked\) game\.hushVoices/);
 });
 test("a saved run with a closed hero cannot be continued, and practice refuses that hero too",()=>{
  saved.clear();const g=run("warrior");g.wave=3;g.applyRound(3);g.saveCheckpoint();const key="wahaj-journey-v1",save=JSON.parse(saved.get(key));
@@ -114,14 +147,14 @@ test("the voices switch silences speech and keeps the bubbles",async()=>{
  const tick=game.slice(game.indexOf("  speak({"),game.indexOf("  cheerBoss("));
  assert.match(tick,/this\.onHype\(/);assert.doesNotMatch(tick,/preferences\.voices|spawnText/,"words do not ask the switch");
  assert.doesNotMatch(vitals,/preferences|voices/);assert.match(html,/id="voices"/);assert.match(html,/أصوات الشخصيات/);
- assert.match(await source("assets/locale.js")+lobby+html,/Character Voices/);
+ assert.match(await source("assets/words.js")+lobby+html,/Character Voices/);
 });
 test("nobody can try a hero that is still locked",async()=>{
- const files=["index.html","assets/lobby.js","assets/menu.js","assets/rooms.js","assets/picker.js","assets/locale.js","assets/game.js"];
+ const files=["index.html","assets/lobby.js","assets/menu.js","assets/rooms.js","assets/picker.js","assets/locale.js","assets/words.js","assets/game.js"];
  for(const f of files)assert.doesNotMatch(await source(f),/lock-practice|lock-try|Try (it|this|locked|the hero|before)|جرّب البطل|جرّبه/i,f);
  assert.match(await source("assets/picker.js"),/picked===game\.discipline&&available\(game,game\.discipline\)\)game\.startSolo/);
- const rooms=await source("assets/rooms.js");assert.match(rooms,/if \(locked\(job\)\) return game\.showLock\(job\)/);
- for(const word of ["للبوت فقط — غير قابل للتحكم حتى تفتحه","AI bot only — not controllable until unlocked","بطلك","YOUR HERO","حليف","ALLY"])assert.ok(rooms.includes(word),word);
+ const rooms=await source("assets/rooms.js"),texts=rooms+await source("assets/words.js");assert.match(rooms,/if \(locked\(job\)\) return game\.showLock\(job\)/);
+ for(const word of ["للبوت فقط — غير قابل للتحكم حتى تفتحه","AI bot only — not controllable until unlocked","بطلك","YOUR HERO","حليف","ALLY"])assert.ok(texts.includes(word),word);
 });
 test("home keeps two big ways to play, a slim bar and the version",async()=>{
  const html=await source("index.html"),home=html.slice(html.indexOf('<section class="home"'),html.indexOf("</section>",html.indexOf('<section class="home"')));

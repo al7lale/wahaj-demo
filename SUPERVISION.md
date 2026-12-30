@@ -322,3 +322,78 @@ Known gaps:
 - Do not merge without Abdulrahman's explicit green light.
 
 Ask: review. Do not merge.
+
+## Quick wins, report for Muse (30 December 2026)
+
+Task: Quick-wins batch, six items
+Branch: feature/wahj-quick-wins, from main 252949c. Opened as a pull request. Not merged.
+
+**Item 4 is now finished, in 28590c0: the mail link is complete.** "راسلنا" and the mail button of the problem report open a letter with the right subject and a body with the game details. One check by hand in a real mail app is still open. See item 4.
+
+What changed:
+- Item 1, c130453, shadows and release: the camera preview no longer shows contact shadows left from the last fight. Leaving a fight now releases shared graphics resources once. In the count, repeated releases of boss parts went from 28 to 0, and lost graphics surfaces from 14 to 3. Heroes still show 43 (44 before) and previews 9. These are the deliberate resets when the light changes, plus four harmless ones in the guardian outfit.
+- Item 2, 59fe38a, voices: all spoken lines pass one gate. Order: a boss's last scream, the player's own hero, other boss lines, teammates. A more important line replaces a lesser one. Others wait, normally up to 1.5 seconds, or are left out. All voices stop before the results open. The 50 ms overlap that was left here is fixed in d0788ed, see the Codex audit below.
+- Item 3, b763e81, texts: a new table, assets/words.js, holds the Arabic and English of the interface. About 700 pairs in 40 files moved there, and about 200 more from lists and tables in 9780cc8. "موجة سريعة" is "Rapid wave" everywhere. A comparison of 3380 keys and 680 pairs with main found only that one difference. No approved name changed.
+- Item 4, 5e880a6 and 59e9f5a, feedback: the visible address and the copy button are gone. The player picks suggestion or complaint, in simple words for children. The copied problem report starts with "[وهج] مشكلة". On a narrow phone at 130% text the English words ran over the edge of their buttons. That is fixed.
+- Item 4, 28590c0, the mail link: mailLink(kind, text, more) now uses letterQuery from assets/letter.js. The subject is "[وهج] اقتراح", "[وهج] شكوى" or "[وهج] مشكلة", and in English "[Wahj] Suggestion", "[Wahj] Complaint" or "[Wahj] Problem". The body has the version, device, browser and language, and no personal data. The problem report adds the topic, the player's words and the diagnostics line. Since 36ef2a6 the last error in that line is cleaned of personal data. The recipient is only inside the link. The privacy guard that refused this edit earlier accepted it this time, and it was not bypassed.
+- Item 5, 132e100, team health: this was a test bug, not a code bug. Since v1.4.0 the player's own fallen hero in a team with bots waits for a fifth round, as the help text says. One quarter of health after a round is for teammates and for rooms of people. The test checks both now and is part of npm test. No balance change.
+- Item 6, 33ad8a3, allocation test: Node 24 keeps more plain numbers in memory than Node 26, and the old test counted their bytes (189.9 a frame). The game creates no objects there on either version. The test now counts objects, at most 3 in 1000 frames, and four planted leaks must be caught.
+- fe89004, bubbles test: it expected three voices on top of each other. It now checks that no two overlap, and it fails on main as it should.
+- 3b0879f and 59e9f5a, large text test: it now opens the feedback dialog and the problem report too, and checks that the two words stay inside their buttons.
+- sw.js: cache 1415 became 1416, the two new files are in the precache, and the cache tests are updated. The version stays 1.4.1.
+
+Change to notice: the results now open on time and cut even a boss's last scream. Before, it was heard to its end behind them.
+
+Tests:
+- Mail link, on 28590c0: tests/v14-batch3-browser.cjs now reads the real links of the suggestion, the complaint and the problem report, in Arabic and English, and checks the subject, version and language. All three parts pass, with no console errors. The other browser suites were not rerun after this change. Screenshots are in qa-quick/mail.
+- Node 26, on 28590c0: 583 of 583, plus ranks. The files of npm test were run as six parallel groups. On Node 24 only the two repaired tests were rerun, and both pass.
+- Browser: test:browser, test:party and home, bonus, power, gear, legends, finery and raid. They ran on 33ad8a3 as 46 jobs, two at a time: 43 passed the first time. The other three:
+  - v14-batch3 failed again on a rerun, because of the old voice expectation. It passes on the last commit.
+  - t75, part 4 of 4: the local connection dropped. It passed alone.
+  - mobile is unstable. It failed while the Node tests were running, and again beside another suite. At least once this was because the run had ended before the last taps. Side by side, main failed at 1024 and 768 and the new code at 768. Every size has passed on the new code, but never all four in one run.
+- Between 33ad8a3 and the mail link the only game file that changed was assets/picker.css. v14-batch3, v11-touch and the menu part of the translation suite were rerun after that and pass. The other suites were not.
+- 130% text: the translation suite passes in both languages, 96 screens each, with the feedback dialog included.
+- Screenshots: qa-quick/feedback-before.png and qa-quick/feedback-after.png, with English, wide and report versions beside them. The 130% ones are in qa-quick/words. The folder is not tracked.
+
+Codex audit of 252949c...6579780 (P0=0, P1=0, P2=4, P3=1), and what was done:
+1. P2, meteors released eight times: fixed in 28673b4. Closing a party now collects the shared shape and material of all eight meteors first and releases each once. A new test counts the releases.
+2. P2, voices overlap for 50 ms: fixed in d0788ed. The click-free fade stays. The next voice, recorded or drawn, starts when the fade has ended. A voice that was cut before it began is never heard. The results wait for the end of the fade: about 0.05 seconds, at most 0.25, and only when somebody was speaking. The music steps back at the same moment as before. The browser tests no longer excuse an overlap after a cut.
+3. P2, texts still beside the code: fixed for the interface in 9780cc8. About 200 pairs moved into assets/words.js: home menu, goals of closed heroes, shop tabs and values, settings, blessings, round goals, story steps, book tabs, elements and report topics. Each pair was compared with its old text, and none of the 965 older entries changed. Second meanings have their own form, for example "هدية اليوم" is "Login rewards" and, on the home menu, "Daily Gift". The guard test now finds pairs in lists and tables, and counts exactly what may stay. Deliberately left outside:
+   - names and descriptions in catalogues, beside their numbers: wares, outfits, ultimates, second skills, trial cards, ground dangers, sample names on the board and guest names;
+   - spoken lines, story chapters, privacy sentences, long help texts and sentences built around numbers;
+   - failure.js and the language names, which are needed before a language is chosen or in both languages at once;
+   - the camera window, because it has a language switch of its own.
+4. P2, personal data in problem reports: fixed in 36ef2a6. Email addresses, folders, web and network addresses, long numbers, and text quoted from unreadable data are replaced by [email], [path], [link], [address], [number] and [text]. This happens before an error is stored, so the screen, the copy and the mail are all clean, and errors stored by an older version are cleaned when read. Names of the game's own files stay. It works by pattern: a bare name inside an error cannot be recognised. What the player types in the note is sent as typed. Suggestion and complaint mail contains no error text.
+5. P3, half an emoji stops the feedback window: fixed in 36ef2a6. Broken halves are left out when an error is cut and when the link is made.
+
+The privacy guard refused one command that read several files together. That command was not repeated. The files were read one by one, and no edit was refused.
+
+Tests after the audit fixes, on 9780cc8:
+- Node 26.15.1: 589 of 589 passed, plus ranks.
+- Browser: all 37 suites ran, as 46 jobs. 36 of 46 jobs passed the first time; 27 of 37 suites passed completely the first time.
+- Party: 5 of 5 passed (included in the 37).
+- First-run failures: mobile, objectives, v11-touch, v13-browser, v13-batch2-browser, v14-batch1-browser, v13-batch3-browser, v14-batch2-browser-1of2, v14-batch4-browser, t75-browser-2of4. The laptop was heavily loaded during this run and briefly went offline.
+- Node 24.24.0, on the box: the guardian allocation test and all 11 team-health tests passed.
+- Separate reruns, one at a time: objectives exit 0; v11-touch exit 0; v13-browser exit 0; v13-batch2-browser exit 0; v13-batch3-browser exit 0; v14-batch1-browser exit 0; v14-batch4-browser exit 0; mobile exit 0; t75-browser-2of4 exit 0; v14-batch2-browser-1of2 exit 0.
+
+DeepSeek third review (deepseek-v4-pro, max effort), on 6579780 in parallel with the Codex audit:
+The request with the full diff used its whole output limit on reasoning and returned no final answer. The same full diff was then reviewed in four parts, all of which returned an answer (14 findings together).
+- P1, undressGuardian() releases cpuSkin material twice: rejected. undressGuardian removes cpuSkin from its parent before freeMaterials traverses the parts, and cpuSkin has a material of its own.
+- P1, assets/team-vitals.js uses en without importing it: rejected. en is a local variable in that function.
+- P1, the guardian allocation test misuses the inspector callback: rejected. The test passes on Node 24.24.0 and Node 26.15.1.
+- P2, shared cleanup across clearIdentitySpares() and releaseShapes(): rejected as speculative; no shared resource released twice was shown, and both functions share the done set.
+- P2, locale.js still adds a block of translations: rejected. That block was removed when the text moved into words.js.
+- P2 and P3, some interface text remains outside words.js (including lobby.js, trials.js and guide.js): accepted in part. Most of it was fixed in 9780cc8. What remains is deliberate, as listed under Codex finding 3. The two different lobby sentences were different on main already; no wording was changed.
+- P2, Arabic literals in game.js leave English players with Arabic: rejected. These are identifiers or internal text that the display translates later, and the English translation tests cover them.
+- P2, the selected feedback type relies on CSS :has(): left as minor; modern Android and iPad browsers support it.
+- P3, mailto link contains the recipient: rejected. The requirement allows the address as the internal mailto recipient; it is not shown as text.
+- P3, voice test allows queued lines to be dropped: rejected. Dropping a line after waiting too long is the intended behavior; the test checks that voices do not overlap.
+- P3, other minor timing, module-load language and loading-test notes: left without changes. Language selection reloads the page, and a boss low-health line that waits behind another voice now follows the same 1.5 second limit.
+
+Open issues:
+- The mail link was checked in the page only. Open it once for each type on a phone, to see the letter in a real mail app.
+- Not in the table: see finding 3 of the Codex audit below for what stays outside and why.
+- The mobile suite needs a run that does not depend on the speed of the machine.
+- Not checked on the S24 Ultra, iPad or WebKit. No Android build was made.
+
+Ask: review. Do not merge without Abdulrahman's explicit green light.

@@ -1,12 +1,12 @@
 // The moment a guardian is freed: the chains burst, sunlight climbs back to the sky, and the
 // same four-piece sun as on the home screen gets its new piece. Story mode only.
 import {ie as Color} from "./three-runtime.js";
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 import {batch,materials} from "./trail-world.js";
 import {sunArt,chains,guardians} from "./sun.js";
 import {heroFace} from "./portraits.js";
 
-const say=(ar,eng)=>en?eng:ar,tau=Math.PI*2,gold=new Color("#ffd45e");
+const tau=Math.PI*2,gold=new Color("#ffd45e");
 export const freedTime=2.6;
 const link=b=>{for(let i=0;i<10;i++){const p=j=>[Math.sin(j*tau/10)*.2,Math.cos(j*tau/10)*.32,0];b.limb(p(i),p(i+1),.065,i%2?0xc6d4ea:0x8fa2c0,5)}};
 // Sixteen links hold for a blink, then fly apart around one column of light.
@@ -56,8 +56,8 @@ export function bindFreed(game,classes){
   const part=sun.querySelectorAll(".sun-part")[piece],awake=sun.querySelector(".sun-awake");
   part.classList.remove("lit");part.classList.add("next");awake.classList.remove("lit");
   face.className="freed-face";face.append(heroFace(job));face.insertAdjacentHTML("beforeend",chains(false)+chains(true));
-  big.textContent=say("انكسرت السلاسل!","The chains are broken!");
-  small.textContent=classes[job].name+" · "+(lit<4?say("عاد نور الشمس ","Sunlight returned ")+lit+"/4":say("عادت الشمس كلها!","The whole sun is back!"));
+  big.textContent=tr("انكسرت السلاسل!");
+  small.textContent=classes[job].name+" · "+(lit<4?tr("عاد نور الشمس ")+lit+"/4":tr("عادت الشمس كلها!"));
   words.append(big,small);card.append(face,words,sun);card.hidden=false;
   const light=()=>{card.classList.add("open");part.classList.remove("next");part.classList.add("lit");awake.classList.toggle("lit",lit>3)};
   card.classList.remove("open");timer=setTimeout(()=>{light();timer=setTimeout(hide,freedTime*1000)},380);

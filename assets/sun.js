@@ -1,9 +1,8 @@
 // The sun of the home screen. Four pieces, one for each Story chapter: a finished chapter lights
 // its piece and frees its guardian. Plain SVG; only opacity and transform ever move.
-import {en} from "./locale.js";
+import {tr} from "./locale.js";
 import {heroFace} from "./portraits.js";
 
-const say=(ar,eng)=>en?eng:ar;
 const rad=a=>a*Math.PI/180,at=(a,r)=>(60+Math.sin(rad(a))*r).toFixed(1)+" "+(60-Math.cos(rad(a))*r).toFixed(1);
 const piece=i=>{
  const a=i*90+4,b=i*90+86;
@@ -48,8 +47,8 @@ export function bindSun(game,{classes,title}){
  // The first drawing is simply right. After that the menu must be on screen before a piece lights up.
  game.paintSun=()=>{
   const n=cleared(game);
-  btn.setAttribute("aria-label",title+" · "+(n<4?say("عاد من الشمس ","Sunlight returned ")+n+"/4":say("عادت الشمس كلها","The whole sun is back"))+
-   (n?" · "+say("تحرّر: ","Freed: ")+guardians.slice(0,n).map(job=>classes[job].name).join(say("، ",", ")):""));
+  btn.setAttribute("aria-label",title+" · "+(n<4?tr("عاد من الشمس ")+n+"/4":tr("عادت الشمس كلها"))+
+   (n?" · "+tr("تحرّر: ")+guardians.slice(0,n).map(job=>classes[job].name).join(tr("، ")):""));
   if(n===shown)return;
   if(shown<0)return light(n);
   requestAnimationFrame(()=>requestAnimationFrame(()=>light(cleared(game))));

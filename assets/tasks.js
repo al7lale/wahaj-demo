@@ -3,13 +3,13 @@
 //   1 carry a flame past shades     2 turn mirrors, find the real guardian
 //   3 lead people through the fire  4 sun and shadow, dusk portals, then the chains
 import {R as Vec} from "./three-runtime.js";
-import {en} from "./locale.js";
+import {tr} from "./locale.js";
 import {batch,materials} from "./trail-world.js";
 import {strain} from "./duels.js";
 import {arenaSpread} from "./arena.js";
 import {chainBreak} from "./freed.js";
 
-const k=Math.SQRT1_2,tau=Math.PI*2,say=(ar,eng)=>en?eng:ar;
+const k=Math.SQRT1_2,tau=Math.PI*2;
 export const point=(d,x)=>new Vec((28-d+x)*k,0,(28-d-x)*k);
 export const reach=1.45,maxShades=3;
 // One handler for every stop of the road, in order.
@@ -60,7 +60,7 @@ function shade(g,p,cap=maxShades){
  foe.vel.set(0,0,0);foe.stagger=.9;g.vfx.ring(foe.pos,foe.accent,.2,1.5,.5);
  return foe;
 }
-const call=(g,p,ar,eng)=>g.vfx.popup(p.clone().setY(2.2),say(ar,eng));
+const call=(g,p,text)=>g.vfx.popup(p.clone().setY(2.2),text);
 // The same hit rule on the road and in the arena: a blow blows the flame out.
 function hurtNow(s,h){const hit=s.hp!==undefined&&h.hp<s.hp-.5;s.hp=h.hp;return hit}
 const isSun=t=>Math.floor(t/2)%2===0;
@@ -109,7 +109,7 @@ export function rain(g,s,h){
 function mind(g,s,h,dt){
  for(const b of s.blasts)if((b.t-=dt)<=0&&!s.scared&&s.safe<=0){
   s.scared=s.followers.find(npc=>npc.position.distanceTo(b.p)<1.6)||null;
-  if(s.scared)call(g,s.scared.position,"ساعدني!","Help me!");
+  if(s.scared)call(g,s.scared.position,tr("ساعدني!"));
  }
  s.blasts=s.blasts.filter(b=>b.t>0);
 }
@@ -120,9 +120,9 @@ export function work(g,s,h,step,dt){
  const goal=step.stops[0]||step.home,left=step.stops.length+1;
  switch(step.kind){
   case "carry":
-   if(hit&&s.flame&&s.safe<=0){s.flame=false;step.p.copy(s.light);call(g,h.pos,"انطفأت الشعلة!","The flame went out!");g.vfx.burst(h.pos,h.accent,8,3)}
+   if(hit&&s.flame&&s.safe<=0){s.flame=false;step.p.copy(s.light);call(g,h.pos,tr("انطفأت الشعلة!"));g.vfx.burst(h.pos,h.accent,8,3)}
    if(!s.flame){
-    s.note={icon:"burn",name:say("أشعلها من جديد","Light it again")};
+    s.note={icon:"burn",name:tr("أشعلها من جديد")};
     if(near()){s.flame=true;s.safe=4;step.p.copy(step.home);g.questSound?.(1)}
     return false;
    }
@@ -131,13 +131,13 @@ export function work(g,s,h,step,dt){
    // The mirror turns while someone stands on its seal. A shade beside it only slows it down.
    const crowded=g.enemies.some(e=>e.alive&&e.pos.distanceTo(step.p)<2.4);
    step.work=Math.max(0,near()?step.work+dt*(crowded?.6:1):step.work-dt*.5);
-   s.note={icon:"mirror",name:near()?say("أدِر المرآة ","Turn it ")+Math.floor(Math.min(1,step.work/holds.aim)*100)+"%":step.name};
+   s.note={icon:"mirror",name:near()?tr("أدِر المرآة ")+Math.floor(Math.min(1,step.work/holds.aim)*100)+"%":step.name};
    aimBeam(s.beam,goal,left>1?step.home:s.steps[s.index+1].home,Math.min(1,step.work/holds.aim));
    break;
   }
   case "portal":
    step.work=Math.max(0,near()?step.work+dt:step.work-dt*.5);
-   s.note={icon:"night",name:say("أغلق البوابة ","Close portal ")+(3-left)+"/2"};
+   s.note={icon:"night",name:tr("أغلق البوابة ")+(3-left)+"/2"};
    if(s.elapsed>=s.next){s.next=s.elapsed+4.5;shade(g,goal)}
    break;
   case "zone":{
@@ -146,13 +146,13 @@ export function work(g,s,h,step,dt){
    if(near()&&step.got[now]<need){step.got[now]+=dt;if(step.got[now]>=need)g.vfx.burst(step.p,h.accent,12,3)}
    const want=["moon","sun"].find(z=>step.got[z]<(step.need[z]||0));
    if(!want)return true;
-   s.note={icon:want==="sun"?"sun":"night",name:want==="sun"?say("انتظر الضوء","Wait for light"):say("انتظر الظل","Wait for shadow")};
+   s.note={icon:want==="sun"?"sun":"night",name:want==="sun"?tr("انتظر الضوء"):tr("انتظر الظل")};
    return false;
   }
   case "escort":case "cross":
    mind(g,s,h,dt);
    if(s.scared){
-    step.p.copy(s.scared.position).setY(0);s.note={icon:"heart",name:say("ارجع وساعده","Go back, help")};
+    step.p.copy(s.scared.position).setY(0);s.note={icon:"heart",name:tr("ارجع وساعده")};
     if(near()){s.scared=null;s.safe=6;step.p.copy(step.home);g.questSound?.(2)}
     return false;
    }
@@ -205,7 +205,7 @@ export const lastLife=.1;
 export function chainGuard(g,boss,dmg){
  const left=Math.max(0,boss.hp-Math.ceil(boss.maxHp*lastLife));
  if(dmg<left)return dmg;
- if(!(boss.chainNote>g.simClock)){boss.chainNote=g.simClock+1.6;call(g,boss.pos,"حطّم السلاسل أولًا!","Break the chains first!")}
+ if(!(boss.chainNote>g.simClock)){boss.chainNote=g.simClock+1.6;call(g,boss.pos,tr("حطّم السلاسل أولًا!"))}
  return left;
 }
 // The fight is won: chains, portals and lights leave the field and the day comes back.
@@ -219,7 +219,7 @@ export function clearArena(g,s){
 }
 function expose(g,a,seconds){
  const b=a.boss;b.exposed=g.simClock+seconds;
- strain(g,b,100);call(g,b.pos,"انكشف! اضرب الآن","Exposed! Strike now");
+ strain(g,b,100);call(g,b.pos,tr("انكشف! اضرب الآن"));
  g.vfx.ring(b.pos,b.accent,.4,4,.6);g.vfx.burst(b.pos,b.accent,18,5);g.questSound?.(3);
 }
 export function armArena(g,boss){
@@ -264,12 +264,12 @@ function show(a){
  sets.forEach((set,i)=>set.forEach(m=>{const on=i===a.phase&&!m.on;m.ring.visible=on;if(m.art)m.art.visible=on;if(m.link)m.link.visible=on}));
 }
 const nearest=(h,list)=>list.reduce((best,m)=>!best||h.pos.distanceTo(m.p)<h.pos.distanceTo(best.p)?m:best,null);
-const goalOf=(m,icon,ar,eng)=>({p:m.p,icon,name:say(ar,eng)});
+const goalOf=(m,icon,name)=>({p:m.p,icon,name});
 export function arenaTick(g,dt){
  const s=g.shard,a=s?.arena,h=g.pilot();
  if(!a||!a.boss.alive||a.boss.team==="ally")return;
  a.t+=dt;a.safe=Math.max(0,a.safe-dt);a.now=null;
- const b=a.boss,open=b.exposed>g.simClock&&!(b.shields>0),strike={p:b.pos,icon:"attack",name:say("اضرب الزعيم!","Hit the boss!")};
+ const b=a.boss,open=b.exposed>g.simClock&&!(b.shields>0),strike={p:b.pos,icon:"attack",name:tr("اضرب الزعيم!")};
  const hit=hurtNow(s,h),at=(m,r=1.5)=>h.pos.distanceTo(m.p)<=r;
  if(a.kind==="lamps"){
   if(open){a.now=strike;a.torch.visible=false;return}
@@ -278,13 +278,13 @@ export function arenaTick(g,dt){
    for(const m of a.spots){m.on=false;m.fire.visible=false;m.ring.material.color.set(ash)}
    a.flame=false;a.cycle++;for(const x of [-1,1])shade(g,new Vec(b.pos.x+x*2,0,b.pos.z),2);
   }
-  if(hit&&a.flame&&a.safe<=0){a.flame=false;call(g,h.pos,"انطفأت الشعلة!","The flame went out!")}
+  if(hit&&a.flame&&a.safe<=0){a.flame=false;call(g,h.pos,tr("انطفأت الشعلة!"))}
   if(!a.flame&&at(a.fire)){a.flame=true;a.safe=2.5;g.questSound?.(0)}
   if(a.flame)for(const m of a.spots)if(!m.on&&at(m)){m.on=m.fire.visible=true;m.ring.material.color.set(gold);g.vfx.burst(m.p,b.accent,12,4);g.questSound?.(1)}
   const lit=a.spots.filter(m=>m.on).length;
   a.torch.visible=a.flame;if(a.flame)place(a.torch,h.pos,2.35);
   if(lit===3){a.torch.visible=false;expose(g,a,8);a.now=strike;return}
-  a.now=a.flame?goalOf(nearest(h,a.spots.filter(m=>!m.on)),"lantern","أشعل المصباح "+(lit+1)+"/3","Light lamp "+(lit+1)+"/3"):goalOf(a.fire,"burn","خذ الشعلة","Take the flame");
+  a.now=a.flame?goalOf(nearest(h,a.spots.filter(m=>!m.on)),"lantern",tr("أشعل المصباح ")+(lit+1)+"/3"):goalOf(a.fire,"burn",tr("خذ الشعلة"));
  }else if(a.kind==="mirrors"){
   a.beamT=Math.max(0,a.beamT-dt);if(a.beamT<=0)a.beam.visible=false;
   // The doubles copy the guardian from the other corners, but only the real one stands in a red ring.
@@ -302,7 +302,7 @@ export function arenaTick(g,dt){
    expose(g,a,7);a.now=strike;return;
   }
   const ready=a.spots.filter(m=>!m.rest);
-  a.now=ready.length?goalOf(nearest(h,ready),"mirror","وجّه المرآة","Aim the mirror"):null;
+  a.now=ready.length?goalOf(nearest(h,ready),"mirror",tr("وجّه المرآة")):null;
  }else if(a.kind==="crystal"){
   const m=a.spots[0],raiders=g.enemies.filter(e=>e.alive&&e.raider);
   a.gem.rotation.y=a.t*.9;
@@ -322,14 +322,14 @@ export function arenaTick(g,dt){
   if(a.life>0){
    const biting=raiders.filter(e=>e.pos.distanceTo(m.p)<2.3).length;
    a.life=Math.max(0,a.life-dt*.06*biting);
-   if(!a.life){a.pulse=0;m.hold=0;call(g,m.p,"انطفأت البلورة!","The crystal went dark!")}
+   if(!a.life){a.pulse=0;m.hold=0;call(g,m.p,tr("انطفأت البلورة!"))}
    a.pulse=(a.pulse||0)+dt;
    if(a.life&&a.pulse>=9&&!open){a.pulse=0;g.vfx.shockwave(m.p,b.accent,5);expose(g,a,5)}
-   a.now=open?strike:{p:raiders[0]?.pos||m.p,icon:raiders.length?"target":"ward",name:raiders.length?say("احمِ البلورة ","Guard crystal ")+Math.ceil(a.life*100)+"%":say("انتظر النور ","Light in ")+Math.max(1,Math.ceil(9-a.pulse))};
+   a.now=open?strike:{p:raiders[0]?.pos||m.p,icon:raiders.length?"target":"ward",name:raiders.length?tr("احمِ البلورة ")+Math.ceil(a.life*100)+"%":tr("انتظر النور ")+Math.max(1,Math.ceil(9-a.pulse))};
   }else{
    m.hold=at(m,2)?m.hold+dt:Math.max(0,m.hold-dt);
    if(m.hold>=2){a.life=.7;m.hold=0;g.vfx.burst(m.p,b.accent,16,4);g.questSound?.(1)}
-   a.now=goalOf(m,"shards","أيقظ البلورة","Wake the crystal");
+   a.now=goalOf(m,"shards",tr("أيقظ البلورة"));
   }
   a.gem.material.color.set(a.life>.35?cyan:a.life>0?0xff9a5c:ash);
  }else eclipse(g,s,a,h,dt,at,open,strike);
@@ -340,7 +340,7 @@ function eclipse(g,s,a,h,dt,at,open,strike){
  if(act>a.phase){
   a.phase=act;b.exposed=0;open=false;for(const m of [...a.zones,...a.portals,...a.posts]){m.on=false;m.hold=0}
   show(a);a.next=a.t+1;
-  g.banner(say("المرحلة ","Act ")+(act+1)+"/3",act===1?say("أغلق بوابات الظل","Close the portals"):say("حطّم السلاسل","Break the chains"),"",1.6,act===1?"night":"hammer");
+  g.banner(tr("المرحلة ")+(act+1)+"/3",act===1?tr("أغلق بوابات الظل"):tr("حطّم السلاسل"),"",1.6,act===1?"night":"hammer");
   if(act===2)g.onEclipse(true);
  }
  const set=[a.zones,a.portals,a.posts][a.phase];
@@ -353,7 +353,7 @@ function eclipse(g,s,a,h,dt,at,open,strike){
   const m=a.zones[isSun(a.t)?1:0],turn=left.includes(m)?m:left[0];
   for(const z of a.zones)z.ring.material.color.set(z===m?(z===a.zones[1]?sunny:moonlit):ash);
   if(!m.on&&at(m)&&(m.hold+=dt)>=.7)finish(m);
-  a.now=turn===a.zones[1]?goalOf(turn,"sun","قف في الضوء","Stand in light"):goalOf(turn,"night","قف في الظل","Stand in shadow");
+  a.now=turn===a.zones[1]?goalOf(turn,"sun",tr("قف في الضوء")):goalOf(turn,"night",tr("قف في الظل"));
  }else if(a.phase===1){
   for(const m of left){m.hold=at(m)?m.hold+dt:Math.max(0,m.hold-dt);if(m.hold>=1.2)finish(m)}
   if(a.t>=a.next&&left.length){a.next=a.t+4.5;shade(g,left[a.cycle++%left.length].p,2)}

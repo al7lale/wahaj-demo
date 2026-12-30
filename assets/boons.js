@@ -1,13 +1,13 @@
 // Market goods in the arena: hero stats, weapon glow, aura, potions and their effects.
 // Solo only. Party and server rounds keep their own balance, and their heroes are left alone.
 import {wearOf,totals,ware} from "./wares.js";
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 import {weaponShape} from "./seats.js";
 import {
   Et as Geometry, yt as Attribute, Yn as Shader, ne as Mesh, Qe as Group, ie as Color, R as Vec,
   at as DoubleSide, $t as Additive
 } from "./three-runtime.js";
-const tau=Math.PI*2,say=(ar,eng)=>en?eng:ar;
+const tau=Math.PI*2;
 // teamRun is set before the party object exists, so its host is never outfitted as a solo hero.
 export const solo=g=>!g.party&&!g.teamRun&&!g.authoritative;
 
@@ -236,10 +236,10 @@ export const sipWait=5;
 export function drink(g,id){
   const item=ware(id),hero=g.active(),stock=g.account.state.market?.stock?.[id]||0;
   if(item?.kind!=="potion"||item.auto||!stock||!solo(g)||g.training||g.mode!=="playing"||g.paused||g.reading||g.offerId||g.soulT>0||!hero.alive||g.pilot()!==hero)return "unavailable";
-  if(g.simClock<(g.sipReady||0))return say("انتظر لحظة","Not yet");
-  if(item.heal&&hero.hp>=hero.maxHp)return say("صحتك كاملة","Health is full");
+  if(g.simClock<(g.sipReady||0))return tr("انتظر لحظة");
+  if(item.heal&&hero.hp>=hero.maxHp)return tr("صحتك كاملة");
   // Spend first. If the save fails the bottle stays full and nothing happens.
-  if(!g.account.market({type:"drink",id}))return say("تعذّر الحفظ","Save failed");
+  if(!g.account.market({type:"drink",id}))return tr("تعذّر الحفظ");
   g.sipReady=g.simClock+sipWait;
   if(item.heal)mend(g,hero,item.heal);
   if(item.time)g.brews[id]=g.simClock+item.time;
@@ -259,7 +259,7 @@ export function rise(g,hero){
   const tint=new Color("#ffb52e");
   g.vfx.shockwave(hero.pos,tint,4.2);g.vfx.burst(lift(hero.pos,1),tint,30,7);g.vfx.ring(hero.pos,tint,.3,3.8,.7);
   for(const foe of g.enemies)if(foe.alive&&foe.team!=="ally"&&!foe.node&&g.dist(foe.pos,hero.pos)<4)g.damage(foe,20,hero.pos,7,.5,2,0,tint,null,false);
-  g.banner("",ware("phoenix")[en?"en":"ar"],say("نهضت من جديد!","You rise again!"),1.6);
+  g.banner("",ware("phoenix")[en?"en":"ar"],tr("نهضت من جديد!"),1.6);
   for(const [i,f] of [330,495,740,1110].entries())g.tone?.(.4,f,f*1.02,"triangle",.1,i*.09);
   return true;
 }

@@ -1,5 +1,5 @@
 import {available} from "./progression.js";
-import { en, tr } from "./locale.js";
+import {en,tr} from "./locale.js";
 import { voiceChat } from "./voice.js";
 import { ledger, alias, flag } from "./season.js";
 import { classes } from "./embers.js";
@@ -29,7 +29,7 @@ export function setupRooms(game, api, startUi, unlock) {
     wasPaused = false;
   function show(message) {
     status.textContent = message;
-    get("room-role").textContent = (en ? "Your hero · " : "فئتك · ") + classes[game.discipline].name;
+    get("room-role").textContent = tr("فئتك · ") + classes[game.discipline].name;
     if (!dialog.open) dialog.showModal();
   }
   function close() {
@@ -185,10 +185,10 @@ export function setupRooms(game, api, startUi, unlock) {
   const showRoom = () => {
     const offline=document.documentElement.classList.contains("lightapp");
     const friends=local?.content==="playtest";
-    show(friends?(en?"Share a code with friends or play offline with bots.":"شارك رمز الغرفة مع أصدقائك أو العب مع بوتات."):offline?(en?"Choose 1 to 3 bots. Online rooms are unavailable in this edition.":"اختر من رفيق واحد إلى ٣ رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):tr("اختر إنشاء غرفة أو أدخل رمز صديقك"));
-    get("room-role").textContent=(en?"Your hero · ":"بطلك · ")+classes[game.discipline].name;
-    get("room-title").textContent=en?"Team play":"لعب جماعي";
-    get("bots").textContent=en?"Choose bots (1–3)":"اختر البوتات (١–٣)";
+    show(friends?tr("شارك رمز الغرفة مع أصدقائك أو العب مع بوتات."):offline?tr("اختر من رفيق واحد إلى ٣ رفاق آليين. غرف الأصدقاء غير متاحة في هذه النسخة."):tr("اختر إنشاء غرفة أو أدخل رمز صديقك"));
+    get("room-role").textContent=tr("بطلك · ")+classes[game.discipline].name;
+    get("room-title").textContent=tr("لعب جماعي","team-play");
+    get("bots").textContent=tr("اختر البوتات (١–٣)");
   };
   get("leave-room").onclick = close;
   dialog.oncancel = (event) => {
@@ -203,10 +203,10 @@ export function setupRooms(game, api, startUi, unlock) {
   }
   // A hero the player has not unlocked still fights as a bot, but can never be taken over.
   const locked = (job) => !available(game, job);
-  const botOnly = en ? "AI bot only — not controllable until unlocked" : "للبوت فقط — غير قابل للتحكم حتى تفتحه";
+  const botOnly = tr("للبوت فقط — غير قابل للتحكم حتى تفتحه");
   const lockName = (job) => classes[job].name + " · " + botOnly;
-  const words = { lead: en ? "YOUR HERO" : "بطلك", ally: en ? "ALLY" : "حليف", bot: en ? "🔒 AI only" : "🔒 للبوت فقط" };
-  const change = en ? "Change hero" : "تغيير البطل";
+  const words = { lead: tr("بطلك"), ally: tr("حليف"), bot: tr("🔒 للبوت فقط") };
+  const change = tr("تغيير البطل");
   // Two steps in one window: the red hero the player moves, then the green allies.
   // The window always opens empty, whoever played last time.
   // `cleared`: nobody is red yet, or the player took the red hero back. The game itself keeps the last hero.
@@ -251,7 +251,7 @@ export function setupRooms(game, api, startUi, unlock) {
     const alone = chosen.length > 0 && chosen.every(locked), some = chosen.some(locked), note = get("pick-warning");
     // With only locked allies both facts matter: there is no backup, and why.
     const lines = [];
-    if (alone) lines.push(en ? "⚠ No backup you can control: if your hero falls, the run ends. Add an unlocked ally." : "⚠ ما عندك بديل تتحكم به: إذا سقط بطلك تنتهي الجولة. أضف رفيقاً مفتوحاً.");
+    if (alone) lines.push(tr("⚠ ما عندك بديل تتحكم به: إذا سقط بطلك تنتهي الجولة. أضف رفيقاً مفتوحاً."));
     if (some) lines.push("🔒 " + botOnly);
     note.hidden = !lines.length;
     note.classList.toggle("alone", alone);
@@ -259,14 +259,14 @@ export function setupRooms(game, api, startUi, unlock) {
     const leading = step === "lead", lead = cleared ? null : game.discipline;
     picker.dataset.step = step;
     get("pick-step").textContent = leading ? "1" : "2";
-    get("pick-title").textContent = leading ? (en ? "Pick your hero" : "اختر بطلك") : (en ? "Pick your allies" : "اختر حلفاءك");
+    get("pick-title").textContent = leading ? tr("اختر بطلك") : tr("اختر حلفاءك");
     get("pick-count").textContent = chosen.length + "/3";
-    get("pick-count").setAttribute("aria-label", chosen.length ? partyLabel() : (en ? "1–3 bots" : "١–٣ رفاق"));
+    get("pick-count").setAttribute("aria-label", chosen.length ? partyLabel() : tr("١–٣ رفاق"));
     get("pick-go").disabled = !lead || !chosen.length;
     // A room sends the hero to the others, so it needs a chosen one as well.
     get("pick-next").disabled = get("pick-friends").disabled = !lead;
     // What is still missing, in words. Written only when it changes, so it is read out once.
-    const hint = get("pick-hint"), missing = !lead ? firstHint : !chosen.length ? (en ? "Now pick at least one ally" : "والآن اختر حليفاً واحداً على الأقل") : "";
+    const hint = get("pick-hint"), missing = !lead ? firstHint : !chosen.length ? tr("والآن اختر حليفاً واحداً على الأقل") : "";
     picker.classList.toggle("waiting", !!missing);
     hint.hidden = !missing;
     if (hint.textContent !== missing) hint.textContent = missing;
@@ -282,7 +282,7 @@ export function setupRooms(game, api, startUi, unlock) {
       mine.onclick = clearLead;
     } else {
       mine.textContent = "＋"; tag(mine,"role",words.lead);
-      mine.setAttribute("aria-label", en ? "Pick your hero" : "اختر بطلك");
+      mine.setAttribute("aria-label", tr("اختر بطلك"));
       mine.onclick = () => goStep("lead");
     }
     // The four pills are drawn anew. A keyboard player stays on the place they were on.
@@ -293,13 +293,13 @@ export function setupRooms(game, api, startUi, unlock) {
       slot.classList.toggle("bot-only", !!job && locked(job));
       if (!job) {
         slot.textContent = "＋"; tag(slot,"role",words.ally);
-        slot.setAttribute("aria-label", (en ? "Add ally " : "أضف حليفاً ") + (i+1));
+        slot.setAttribute("aria-label", tr("أضف حليفاً ") + (i+1));
         slot.onclick = () => goStep("ally");
         return slot;
       }
       slot.append(heroFace(job)); tag(slot,"role",words.ally); slot.append((locked(job) ? "🔒 " : "") + classes[job].name);
       slot.insertAdjacentHTML("beforeend",'<b class="drop" aria-hidden="true">×</b>');
-      slot.setAttribute("aria-label",(en?"Remove ":"إزالة ")+(locked(job) ? lockName(job) : classes[job].name));
+      slot.setAttribute("aria-label",tr("إزالة ")+(locked(job) ? lockName(job) : classes[job].name));
       slot.onclick = () => { chosen.splice(i,1); goStep("ally"); };
       return slot;
     }));
@@ -316,7 +316,7 @@ export function setupRooms(game, api, startUi, unlock) {
       if (shut && leading) {
         const plan = unlockPlan(game,job), goal = tag(card,"lock-goal","");
         goal.innerHTML = boost(plan.icon) + '<b dir="ltr">' + plan.have + "/" + plan.goal + "</b>";
-        card.setAttribute("aria-label", classes[job].name + (en ? " · Locked · " : " · مقفل · ") + plan.text);
+        card.setAttribute("aria-label", classes[job].name + tr(" · مقفل · ") + plan.text);
       } else if (shut) {
         tag(card,"bot-lock",words.bot);
         card.setAttribute("aria-label", lockName(job));
@@ -338,11 +338,11 @@ export function setupRooms(game, api, startUi, unlock) {
     cleared = true;
     chosen = [];
     picker.dir = en ? "ltr" : "rtl";
-    label("pick-back","back",en?"Back":"رجوع");
-    label("pick-next","play",en?"Next":"التالي");
-    label("pick-random","replay",en?"Random":"عشوائي");
-    label("pick-friends","team",en?"Friends":"أصدقاء");
-    label("pick-go","swords",en?"Start Team Battle":"ابدأ معركة الفريق");
+    label("pick-back","back",tr("رجوع"));
+    label("pick-next","play",tr("التالي"));
+    label("pick-random","replay",tr("عشوائي"));
+    label("pick-friends","team",tr("أصدقاء"));
+    label("pick-go","swords",tr("ابدأ معركة الفريق"));
     get("pick-friends").hidden = !!route;
     get("pick-grid").replaceChildren(...Object.keys(classes).map(job=>{
       const card = document.createElement("button");
@@ -374,7 +374,7 @@ export function setupRooms(game, api, startUi, unlock) {
     unlock();
     session = { host: true, bots: true, route:selectedRoute, links: [], size: game.arenaSize };
     play(session, team, 0, game.arenaSize);
-    if(!selectedRoute)game.banner(en?"Wahj squad":"فرقة وهج", partyLabel(), en?"Move close to revive an ally":"اقترب من رفيقك لإنعاشه", 1.7);
+    if(!selectedRoute)game.banner(tr("فرقة وهج"), partyLabel(), tr("اقترب من رفيقك لإنعاشه"), 1.7);
   });
   get("create-room").onclick = () => open(true);
   get("join-form").onsubmit = (e) => {

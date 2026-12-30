@@ -97,7 +97,7 @@ export function record(g, winner = false) {
   if (level > d.reward) {
     d.gems += level - d.reward;
     d.reward = level;
-    g.notify(en?"Season reward: +1 :star: Revival Star":"مكافأة الموسم: +١ :star: نجمة إنقاذ");
+    g.notify(tr("مكافأة الموسم: +١ :star: نجمة إنقاذ"));
   }
   if (v.saves >= 3 && !d.titles.includes("منقذ الفريق")) d.titles.push("منقذ الفريق");
   if (winner && g.wave % 5 === 0 && (!p || p.index === g.champion) && !d.titles.includes("صائد الزعماء"))
@@ -116,7 +116,7 @@ export function showContinue(g) {
     : d.free
       ? "استكمال حر · " + d.free + " مجاني اليوم"
       : d.gems
-        ? (en?"Continue · 1 :star: Revival Star":"استكمال حر · :star: نجمة إنقاذ واحدة")
+        ? tr("استكمال حر · :star: نجمة إنقاذ واحدة")
         : tr("انتهت المحاولات اليوم"));
 }
 export function setupSeason(g) {
@@ -152,12 +152,12 @@ export function setupSeason(g) {
       best = d[mode()] || { wave: 0, kills: 0, saves: 0 };
     rich(get("rank-me"), [
       tr(tier(best.wave)),
-      (en?"Round ":"جولة ") + best.wave,
-      (en?"Monsters ":"وحوش ") + best.kills,
-      (en?"Revives ":"إنعاش ") + best.saves,
-      ":star: " + (en?"Revival Stars ":"نجوم الإنقاذ ") + d.gems,
+      tr("جولة ") + best.wave,
+      tr("وحوش ") + best.kills,
+      tr("إنعاش ") + best.saves,
+      ":star: " + tr("نجوم الإنقاذ ") + d.gems,
       ...d.titles.map(tr),
-      ...(g.account?.state.gear?.hunts?[(en?"✦ Eclipse hunter":"✦ صيّاد الكسوف")+" ×"+g.account.state.gear.hunts]:[]),
+      ...(g.account?.state.gear?.hunts?[tr("✦ صيّاد الكسوف")+" ×"+g.account.state.gear.hunts]:[]),
     ].join(" · "));
     get("rank-me").dataset.tier = tier(best.wave);
     get("season-label").textContent = en ? "Season "+d.month+" · Free continues today "+d.free : "موسم " + d.month + " · " + d.free + " استكمال مجاني اليوم";
@@ -184,7 +184,7 @@ export function setupSeason(g) {
     const list = get("rank-list");
     list.replaceChildren();
     if(local){
-      status.textContent=en?"Local game · Your results are saved on this device. Online standings are unavailable.":"لعب محلي · سجلك محفوظ على الجهاز. الترتيب العام غير متاح هنا.";
+      status.textContent=tr("لعب محلي · سجلك محفوظ على الجهاز. الترتيب العام غير متاح هنا.");
       return;
     }
     const params = new URLSearchParams({ mode: mode(), sort: get("rank-sort").value });
@@ -251,7 +251,7 @@ export function setupSeason(g) {
       paint();
     }
   }
-  const title=local?(en?"My scores":"نتائجي"):(en?"Leaderboard":"الترتيب");
+  const title=local?tr("نتائجي"):tr("الترتيب");
   dialog.querySelector("h2").textContent=title;
   if(local){
     for(const id of ["friend","publish-score","pin"])get(id).parentElement.hidden=true;

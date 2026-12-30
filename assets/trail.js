@@ -1,19 +1,18 @@
 import {ie as Color} from "./three-runtime.js";
-import {en} from "./locale.js";
+import {tr} from "./locale.js";
 import {buildWorld} from "./trail-world.js";
 import {point,openTasks,closeTasks,startStep,stepDone,work,rain,drawTasks,restoreStep,mark} from "./tasks.js";
 
 // Walk coordinates: d increases away from the classic camera, x spans the road.
 const k=Math.SQRT1_2;
-const text=(ar,eng)=>en?eng:ar;
 // d, x, picture, what stands there, two or three words a child can read.
 const routes=[
- [[7,-2,"talk","keeper","كلّم الحارس","Meet the keeper"],[16,3,"candle","candle","خذ الشمعة","Take the candle"],[26,-2.6,"lantern","lantern","أضئ الجسر","Light the bridge"],[39,3,"child","girl","أنقذ الطفلة","Save the girl"],[52,0,"lighthouse","fire","أشعل المنارة","Light the tower"]],
- [[7,2,"steps","steps","اتبع الأثر","Follow the steps"],[16,-3,"mirror","mirror","خذ المرآة","Take the mirror"],[27,2.6,"night","shade","أضئ الظل","Light the shadow"],[40,-3,"child","girl","أنقذ الطفلة","Save the girl"],[52,0,"boss","warden","قابل الحارس","Meet the warden"]],
- [[7,-3,"key","gate","افتح الباب","Open the gate"],[17,3,"heart","man","أنقذ الرجل","Save the man"],[28,-2.6,"child","lady","أنقذ البنت","Save the girl"],[41,3,"burn","fire","اعبر النار","Cross the fire"],[52,0,"home","lantern","أدخلهم الملجأ","Reach the shelter"]],
- [[7,3,"ember","fire","خذ الشعلة","Take the flame"],[17,-3,"night","shade","خذ الظل","Take the shadow"],[29,2.6,"shards","memory","حرّر الذكرى","Free the memory"],[40,-2,"sun","sun","اجمع النصفين","Join the halves"],[52,0,"boss","warden","واجه الكسوف","Face the eclipse"]]
+ [[7,-2,"talk","keeper",tr("كلّم الحارس")],[16,3,"candle","candle",tr("خذ الشمعة")],[26,-2.6,"lantern","lantern",tr("أضئ الجسر")],[39,3,"child","girl",tr("أنقذ الطفلة")],[52,0,"lighthouse","fire",tr("أشعل المنارة")]],
+ [[7,2,"steps","steps",tr("اتبع الأثر")],[16,-3,"mirror","mirror",tr("خذ المرآة")],[27,2.6,"night","shade",tr("أضئ الظل")],[40,-3,"child","girl",tr("أنقذ الطفلة")],[52,0,"boss","warden",tr("قابل الحارس")]],
+ [[7,-3,"key","gate",tr("افتح الباب")],[17,3,"heart","man",tr("أنقذ الرجل")],[28,-2.6,"child","lady",tr("أنقذ البنت")],[41,3,"burn","fire",tr("اعبر النار")],[52,0,"home","lantern",tr("أدخلهم الملجأ")]],
+ [[7,3,"ember","fire",tr("خذ الشعلة")],[17,-3,"night","shade",tr("خذ الظل")],[29,2.6,"shards","memory",tr("حرّر الذكرى")],[40,-2,"sun","sun",tr("اجمع النصفين")],[52,0,"boss","warden",tr("واجه الكسوف")]]
 ];
-export const guideOf=wave=>routes[wave-1].map(([,,icon,,ar,eng])=>[icon,text(ar,eng)]);
+export const guideOf=wave=>routes[wave-1].map(([,,icon,,name])=>[icon,name]);
 const gold=new Color("#ffe889");
 // People who walk behind the hero once they have been found.
 const joins=[[3],[3],[1,2],[]];
@@ -29,7 +28,7 @@ export function endTrail(g){
  s.art.dispose();s.road=false;g.layout=s.layout;
 }
 export function openTrail(g,s){
- const steps=routes[g.wave-1].map(([d,x,icon,prop,ar,eng])=>({d,x,icon,prop,p:point(d,x),name:text(ar,eng)}));
+ const steps=routes[g.wave-1].map(([d,x,icon,prop,name])=>({d,x,icon,prop,p:point(d,x),name}));
  Object.assign(s,{road:true,steps,index:0,outro:0,layout:g.layout,original:g.challenge,art:buildWorld(g.wave,steps),followers:[],hazard:1});
  openTasks(g,s);
  s.label="1/5 · "+steps[0].name;g.challenge=null;g.scene.add(s.art.root);s.v.copy(point(21,-3));
@@ -96,6 +95,6 @@ function arrive(g,s,h,duel=false){
  for(const ally of g.allies)ally.pos.copy(h.pos);
  if(g.wave===3&&!duel){
   g.challenge=s.original;
-  g.banner(text("الملجأ","Shelter"),text("احمِ البلورة","Guard the crystal"),text("١٤ ثانية","14 seconds"),2,"defense");
+  g.banner(tr("الملجأ"),tr("احمِ البلورة"),tr("١٤ ثانية"),2,"defense");
  }else g.beginBoss();
 }

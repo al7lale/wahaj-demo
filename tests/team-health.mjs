@@ -5,10 +5,10 @@ import {Party,roundsToHeal} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
 import {next} from "../assets/trials.js";
 
-function squad(power,count=4){
+function squad(power,count=4,bots=true){
  saved.clear();
  const g=run("warrior");
- new Party(g,partyAPI(g),["warrior","ninja","heavy","mage"].slice(0,count),0,true,false,[],power?"power1":null);
+ new Party(g,partyAPI(g),["warrior","ninja","heavy","mage"].slice(0,count),0,bots,false,[],power?"power1":null);
  return g;
 }
 for(const power of [false,true]){
@@ -31,8 +31,8 @@ test("skipping past round 5 does not grant a team refill",()=>{
  assert.equal(g.wave,8);
  for(const p of g.party.players)assert.equal(p.hero.hp,12);
 });
-test("downed host rejoins with one quarter, full on a fifth victory",()=>{
- const g=squad(false,3);
+test("in a room of people a downed host rejoins with one quarter, full on a fifth victory",()=>{
+ const g=squad(false,3,false);
  for(const wave of [4,5]){
   const h=g.active();
   g.wave=wave;
@@ -42,6 +42,14 @@ test("downed host rejoins with one quarter, full on a fifth victory",()=>{
   assert.equal(h.alive,true);
   assert.equal(h.hp,wave===4?Math.ceil(h.maxHp*.25):h.maxHp);
  }
+});
+test("with bots a downed teammate rejoins with one quarter, and the player's own hero returns at full on a fifth victory",()=>{
+ const g=squad(false,3),[own,mate]=g.party.players.map(p=>p.hero);
+ g.wave=4;g.kill(own);g.kill(mate);g.advanceRound();
+ assert.equal(own.alive,false,"it waits for the milestone round");
+ assert.equal(mate.alive,true);assert.equal(mate.hp,Math.ceil(mate.maxHp*.25));
+ assert.equal(g.wave,5);g.kill(mate);g.advanceRound();
+ for(const hero of [own,mate]){assert.equal(hero.alive,true);assert.equal(hero.hp,hero.maxHp)}
 });
 test("solo adventure and power retain their respective healing rules",()=>{
  saved.clear();

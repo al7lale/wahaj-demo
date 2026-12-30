@@ -9,8 +9,8 @@ import {rigs,rigFor} from "../assets/atmosphere.js";
 import {catalog,madeOf} from "../assets/finery.js";
 import {kingdoms,mantle} from "../assets/realms.js";
 import {crown} from "../assets/duels.js";
-import {bonds} from "../assets/shadow.js";
-import {portraitStudio,partyAPI,rimLight} from "../assets/game.js";
+import {bonds,eyeResources} from "../assets/shadow.js";
+import {graphicsResources,portraitStudio,partyAPI,rimLight} from "../assets/game.js";
 import {attach} from "../assets/regalia.js";
 import {rh as ACES,We as Standard,De as Basic,M0 as Scene,ie as Color} from "../assets/three-runtime.js";
 
@@ -150,6 +150,18 @@ test("contact shadows leave with their owner and cost nothing new",()=>{
  const other=floor();assert.equal(other.pool.material.map,pool.material.map);assert.equal(contactStamp(),pool.material.map);assert.equal(canvases,1,"one stamp for the arena and the home studio");
  assert.match(stops[0][1],/f0$/);assert.match(stops.at(-1)[1],/00$/,"soft to nothing");
 });
+test("the camera preview shows no shadow of the last fight, and the next fight has its own",async()=>{
+ const {draw,pool,game,hero}=floor();draw(game);assert.ok(pool.visible);
+ draw.rest();assert.equal(pool.visible,false);assert.equal(pool.geometry.drawRange.count,0);
+ game.enemies=[];game.allies=[];game.remoteFighters=[];draw(game);assert.ok(pool.visible);assert.equal(pool.geometry.drawRange.count,24);assert.equal(hero.blob.visible,false);
+ const code=await read("assets/game.js"),from=code.indexOf("function renderPreview(dt){"),rest=code.indexOf("contact.rest();",from);
+ assert.ok(rest>from&&rest<code.indexOf("view.render(",from),"before the first picture");
+});
+test("the parts of one piece share a material, and it is released once",()=>{
+ saved.clear();const g=run("falcon"),hero=g.active(),times=new Map();
+ for(const name of ["handslotr","handslotl"])hero.rig.getObjectByName(name).getObjectByName("chosen-weapon").traverse(m=>{if(m.material?.userData.forged&&!times.has(m.material)){times.set(m.material,0);m.material.addEventListener("dispose",()=>times.set(m.material,times.get(m.material)+1))}});
+ assert.ok(times.size);g.discipline="warrior";g.startRun();assert.equal(g.active().job,"warrior");assert.ok([...times.values()].every(n=>n===1),String([...times.values()]));
+});
 test("the new file works offline",async()=>{
  const worker=await read("sw.js");assert.ok(worker.includes('"./assets/surfaces.js"'));assert.ok(Number(worker.match(/PREFIX \+ "(\d+)"/)[1])>=142,"returning players never mix the old cache with the new files");
 });
@@ -178,7 +190,14 @@ test("a lost drawing surface frees the portrait studio and its reflections",asyn
   assert.equal(scene.environment,null);assert.equal(scene.background,null);
  }
  const game=await read("assets/game.js"),from=game.indexOf("function releaseGraphics(){"),body=game.slice(from,game.indexOf("function watchSurface(",from));
- assert.match(body,/studio\?\.dispose\(\);\s*studio=undefined;/);
+ assert.match(body,/clearIdentitySpares\(0,resources\);\s*releaseShapes\(resources\);[\s\S]*studio\?\.dispose\(resources\);\s*studio=undefined;/);
+ // The stamp under the feet and the guardians' eyes belong to the arena and to the studio: one release lets each go once.
+ const draw=portraitStudio(),{scene:arena}=floor(),times=new Map();let scene;
+ draw({render(s){scene=s}},camera(),hero,0);const done=graphicsResources(arena),all=new Set([...done,...graphicsResources(scene)]);
+ assert.ok(done.has(contactStamp())&&eyeResources().every(r=>done.has(r)));
+ for(const r of all)r.addEventListener("dispose",()=>times.set(r,(times.get(r)||0)+1));
+ for(const r of done)r.dispose();draw.dispose(done);
+ for(const r of all)assert.equal(times.get(r),1,(r.type||"texture")+" is released once");
  assert.equal(game.match(/portraitStudio\(/g).length-1,game.match(/studio ?\?\?= ?portraitStudio\(drawCharacters\.still\)/g).length,"always built on demand");
 });
 test("equipment in the previews takes the hero's rim colour",async()=>{

@@ -1,4 +1,5 @@
 // Change the squad plan every five rounds. Do not change story, tower or practice.
+import {tr} from "./locale.js";
 const plans=[
  ["flanker","flanker","caster","charger","flanker","charger"],
  ["vanguard","caster","caller","flanker","charger","flanker"],
@@ -8,9 +9,9 @@ const plans=[
  ["caller","vanguard","caster","flanker","flanker","charger","caster"]
 ];
 const titles=[
- ["كمين الجناحين","Twin flank"],["جدار الحماية","Shield wall"],
- ["قطع طريق الهروب","Cut off retreat"],["تبادل النيران","Crossfire"],
- ["اندفاع مزدوج","Twin rush"],["حصار النخبة","Elite siege"]
+ tr("كمين الجناحين"),tr("جدار الحماية"),
+ tr("قطع طريق الهروب"),tr("تبادل النيران"),
+ tr("اندفاع مزدوج"),tr("حصار النخبة")
 ];
 export function planFor(g,n){
  if(n<6||g.training||g.story||g.tower||g.trial&&!g.trial.power)return null;

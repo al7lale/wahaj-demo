@@ -25,7 +25,7 @@ import {radiance,edgeLight,still,edgeTone,shadowPool,realmSky,lit,contactMateria
 import {finish,surfaceOf} from "./surfaces.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
-import { en as english, tr, localize, heroLabel } from "./locale.js";
+import {en as english,tr,localize,heroLabel} from "./locale.js";
 import {showFailure} from "./failure.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
@@ -58,7 +58,7 @@ import {bindGuide,wantsGuide} from "./guide.js";
 import {conductor,trackFor,hold,ducker,pausable} from "./music.js";
 import { setupLobby } from "./lobby.js";
 import {answers,boastGap,callGap,lineOf,lowHealth,praise,shuffler,talk,voiceNotes,women} from "./hype.js";
-import {clipPlayer} from "./voice-clips.js";
+import {clipPlayer,voiceTurns} from "./voice-clips.js";
 import {closeSheets} from "./menu.js";
 import {bindCutIn,stripTime} from "./cutin.js";
 import {bindTakeover} from "./takeover.js";
@@ -73,7 +73,7 @@ import {playCue,pitchOf} from "./boss-cues.js";
 import {cleanOptions} from "./guest-save.js";
 import {ribbonOf,strokeOf,strokeShapes,strikeMark,shed} from "./strokes.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
-import {framePacer,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,setHidden,sharedShadows} from "./steady.js";
+import {framePacer,freeMaterials,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,setHidden,sharedShadows} from "./steady.js";
 const preferences = {
   ...tuningDefaults,
   quality: "auto",
@@ -284,8 +284,8 @@ function bossVoice(moment, take, wave, clock, dropped) {
   // The first picture of a fight can take seconds on a cold start. The boss's lateness is counted on the fight's own clock,
   // which stands still meanwhile, so the opening laugh of a tower or a rush is not dropped.
   // The last blow of a run may already have won it. That scream is still heard.
-  const allowed = moment === "fall" ? () => mayShout() && !!fight && screamFits(fight) : undefined;
-  voiceClips().play("boss", moment, { take, tag: tagOf(moment), clock, allowed, dropped, late: moment === "low" ? undefined : 1.5, synth: () => bossRoar(moment, wave) });
+  const allowed = moment === "fall" ? () => mayShout() && !!fight && screamFits(fight) : inFight, tag = tagOf(moment);
+  turns.ask(tag, () => voiceClips().play("boss", moment, { take, tag, clock, allowed, dropped, late: moment === "low" ? undefined : 1.5, synth: () => bossRoar(moment, wave) }), { allowed, dropped });
 }
 // A pair of detuned vocal folds, filtered into vowel bands. Keep voices on the mute bus.
 function bossRoar(moment, wave) {
@@ -301,8 +301,9 @@ function bossRoar(moment, wave) {
         [.475, .21, 94, 183, 87],
         [.735, .40, 91, 153, 52],
       ];
-  for (const [delay, duration, lo, peak, end] of syllables) {
-    const at = nn.currentTime + delay;
+  const lead = fading();
+  for (const [wait, duration, lo, peak, end] of syllables) {
+    const delay = lead + wait, at = nn.currentTime + delay;
     const mouth = nn.createGain();
     mouth.gain.setValueAtTime(0, at);
     mouth.gain.linearRampToValueAtTime((defeated?.24:.41)*preferences.effectsLevel/100, at + 0.035);
@@ -342,9 +343,15 @@ function bossRoar(moment, wave) {
 const mayShout = () => !!nn && !!Xn && !Ti && preferences.voices && nn.state === "running";
 // A scream belongs to the fight and to its victory, never to the home screen or a defeat.
 const screamFits = game => game.mode !== "title" && game.mode !== "defeat";
+const inFight = () => mayShout() && fight?.mode === "playing";
 let shouts, musicBus, duckMusic, fight, waking = null;
+// How long a recording that was cut can still be heard. A stopped audio clock is silent anyway.
+const fading = () => nn?.state === "running" && shouts?.fading() || 0;
 // Drawn voices that are still sounding, each with its group.
 const drawn = new Map();
+const heard = tag => (tag === undefined ? drawn.size > 0 : [...drawn.values()].includes(tag)) || !!shouts?.busy(tag);
+// Every spoken line passes here, so one waits for another or takes its place.
+const turns = voiceTurns({ sounding: heard, hush: hushVoices });
 // All themes meet here, so one gain can step back while a hero speaks.
 function musicOut() {
   if (!musicBus) {
@@ -357,7 +364,7 @@ function musicOut() {
 function voiceClips() {
   return shouts ??= clipPlayer({
     audio: nn, lang: english ? "en" : "ar", out: fightOut, volume: () => preferences.effectsLevel / 100,
-    allowed: () => mayShout() && fight?.mode === "playing",
+    allowed: inFight,
     duck: (from, to) => { musicOut(); duckMusic(from, to); },
     unduck: at => duckMusic?.release(at),
     get: async path => { const file = await fetch(path); if (!file.ok) throw Error(path); return file.arrayBuffer(); },
@@ -367,12 +374,13 @@ function voiceClips() {
 // With a tag ("team", "boss", "scream") only that group makes way for somebody more important.
 function hushVoices(tag) {
   if (waking && (tag === undefined || tag === "boss")) { const { dropped } = waking; waking = null; dropped(); }
+  turns.clear(tag);
   shouts?.stop(tag);
   for (const [osc, group] of drawn) if (tag === undefined || group === tag) { osc.stop(); drawn.delete(osc); }
 }
 // Does anybody still sound? The fight's own clock plans the turns, this catches a file that was read late.
 // With a tag only that group is asked.
-const speaking = tag => mayShout() && ((tag === undefined ? drawn.size > 0 : [...drawn.values()].includes(tag)) || !!shouts?.busy(tag));
+const speaking = tag => mayShout() && (heard(tag) || turns.waiting(tag));
 // The heroes of this fight, decoded before the first shout. startRun() has ended the old voices already,
 // and a boss who opens the fight is speaking by now.
 function warmVoices(game) {
@@ -384,12 +392,13 @@ function heroVoice(hero, mood, tag = "", take = 0, dropped) {
   if (!mayShout()) return;
   // A deep voice is lifted when the hero is played as the girl.
   const rate = hero.heroId === "noura" && !women.includes(hero.job) ? 1.16 : 1;
-  voiceClips().play(hero.job, mood, { rate, take, tag, dropped, synth: () => drawnVoice(hero, mood, tag) });
+  turns.ask(tag, () => voiceClips().play(hero.job, mood, { rate, take, tag, dropped, synth: () => drawnVoice(hero, mood, tag) }), { allowed: inFight, dropped });
 }
 function drawnVoice(hero, mood, tag) {
   if (!mayShout()) return;
+  const base = nn.currentTime + fading();
   for (const { at, time, tone, from, peak, to, mouth, level, over, shine } of voiceNotes(hero.job, mood, hero.heroId === "noura")) {
-    const start = nn.currentTime + at, end = start + time, osc = nn.createOscillator(), out = nn.createGain();
+    const start = base + at, end = start + time, osc = nn.createOscillator(), out = nn.createGain();
     osc.type = tone;
     osc.frequency.setValueAtTime(from, start);
     osc.frequency.exponentialRampToValueAtTime(peak, start + time * 0.35);
@@ -427,7 +436,7 @@ function drawnVoice(hero, mood, tag) {
     };
   }
 }
-const seconds = (time) => Math.floor(time) + (english ? "s" : " ث");
+const seconds = (time) => Math.floor(time) + tr(" ث");
 // Paused here, or held by the host's pause.
 const halted = game => game.paused || !!game.party?.frozen;
 // Short adaptive Hijaz phrases. Schedule against the audio clock to avoid frame jitter.
@@ -793,11 +802,12 @@ export function portraitStudio(bake) {
     }
   };
   // The studio is a scene of its own, so nothing else frees what the drawing surface holds for it.
-  draw.dispose = () => {
+  // `done` holds what the arena has let go of already: the soft shadow stamp and the guardians' eyes belong to both.
+  draw.dispose = (done = new Set()) => {
     const resources = graphicsResources(studio);
     for (const map of [studio.environment, studio.background]) if (map) resources.add(map);
     studio.environment = studio.background = null;
-    for (const resource of resources) resource.dispose();
+    for (const resource of resources) if (!done.has(resource)) { done.add(resource); resource.dispose(); }
   };
   return draw;
 }
@@ -1484,13 +1494,10 @@ function ko(s, e, t) {
     }));
   const n = s.rig.getObjectByName("handslotr");
   if (!n) return;
-  for (const slot of [n, s.rig.getObjectByName("handslotl")]) {
-    const old = slot?.getObjectByName("chosen-weapon");
-    old?.traverse((child) => {
-      if (child.material?.userData.forged) child.material.dispose();
-    });
-    old?.removeFromParent();
-  }
+  // A pair of weapons shares its materials between the two hands.
+  const old = [n, s.rig.getObjectByName("handslotl")].map((slot) => slot?.getObjectByName("chosen-weapon"));
+  freeMaterials(old, (m) => m.userData.forged);
+  for (const weapon of old) weapon?.removeFromParent();
   const i = new Qe();
   i.name = "chosen-weapon";
   i.add(trimWeapon(signatureWeapon(s, e), e));
@@ -1566,7 +1573,7 @@ function outfit(hero, job, lib, levels, girl) {
 function dress(hero, index) {
   hero.suit = index;hero.cape.material.emissiveIntensity=.07;hero.cape.material.emissive?.set(hero.accent);hero.trail=index<=-7?new ie(costume(index).trim):null;
   const previous = hero.root.getObjectByName("ceremony");
-  previous?.traverse((part) => part.material?.dispose());
+  freeMaterials([previous]);
   previous?.removeFromParent();
   // A second outfit is dyed onto the bare cloth, not on top of the first one.
   for(const [mat,color,glow,power] of hero.plain||[]){mat.color.copy(color);mat.emissive.copy(glow);mat.emissiveIntensity=power}
@@ -2503,7 +2510,7 @@ function masterLook(s, id) {
   for (const name of ["boss-kit", "boss-orbit"]) {
     const kit = s.pose.getObjectByName(name);
     if (!kit) continue;
-    kit.traverse((part) => part.isMesh && part.material.dispose());
+    freeMaterials([kit]);
     kit.removeFromParent();
   }
   s.kitRing = null;
@@ -3024,7 +3031,7 @@ export class Wx {
   announceChapter(){
     if(this.dawn)return beginChapter(this);
     const c=this.chapter();
-    if(c)this.banner((english?"Chapter ":"الفصل ")+this.wave+"/3",c[english?6:4],c[english?7:5],3);
+    if(c)this.banner(tr("الفصل ")+this.wave+"/3",c[english?6:4],c[english?7:5],3);
   }
   // First lessons and their soft hits belong to one run. Every way out of it, or into another, ends them.
   endLessons(home = false) {
@@ -3522,7 +3529,7 @@ export class Wx {
     if(!castSecond(this,hero)){
       if(!this.authoritative && !hero.teammate){
         Ye.deny();
-        this.vfx.popup(vt(hero.pos,1.85),english?"Move closer":"اقترب من خصم");
+        this.vfx.popup(vt(hero.pos,1.85),tr("اقترب من خصم"));
       }
       return true;
     }
@@ -3705,18 +3712,22 @@ export class Wx {
   screaming() {
     return this.simClock < this.screamT || this.lines.some((x) => x.moment === "fall") || speaking("scream");
   }
-  // It has not begun yet. The results wait for that, so it never starts behind them.
-  screamDue() {
-    return mayShout() && (this.lines.some((x) => x.moment === "fall") || !!shouts?.waiting("scream"));
-  }
-  // The results, once shown, stay. A scream that could not begin until then, because the voices were off, is given up.
+  // The results open in silence: whoever still speaks is cut, and whatever was about to be said is given up.
+  // They wait for the end of that short fade, a few frames, and never longer than a quarter of a second.
   showResults() {
     const over = (this.mode === "defeat" || this.mode === "victory") && this.endDelay <= 0;
+    if (!over) this.hushedAt = null;
     if (!over || this.hud.showEnd) return over;
-    if (this.screamDue()) return false;
-    this.lines = this.lines.filter((x) => x.moment !== "fall");
-    if (shouts?.waiting("scream")) hushVoices("scream");
-    return true;
+    this.silence();
+    this.hushedAt ??= performance.now();
+    return !fading() || performance.now() - this.hushedAt > 250;
+  }
+  silence() {
+    this.lines = [];
+    this.faint = null;
+    this.dropBoast();
+    this.planHypes([]);
+    hushVoices();
   }
   // Words that wait their turn. Counted in real seconds, like the recording before them, and also behind a window that
   // stops the fight. A recording that was read late ends late, so its real end decides.
@@ -4186,7 +4197,7 @@ export class Wx {
         this.lineHit(hero,6,2,62,6);
       }else if(hero.job==="shadow"){
         hero.drainEnd=this.simClock+4;
-        this.vfx.popup(vt(hero.pos,2.3),english?"Drain · 4s":"امتصاص الحياة ٤ ث");
+        this.vfx.popup(vt(hero.pos,2.3),tr("امتصاص الحياة ٤ ث"));
         this.vfx.slash(hero.pos,hero.yaw,this.attackTone(hero),Math.PI*2,4.4,2);
         this.radialHit(hero,4.4,49,2,.35,2,0);
       }else if(hero.job==="gunner"){
@@ -4390,7 +4401,7 @@ export class Wx {
       const block=Math.min(t,e.sunWard);
       e.sunWard-=block;t-=block;
       this.vfx.ring(e.pos,this.attackTone(e),.5,1.65,.21);
-      this.vfx.popup(vt(e.pos,1.85),(english?"Blocked ":"صدّ ")+block);
+      this.vfx.popup(vt(e.pos,1.85),tr("صدّ ")+block);
       xt(.17,620,330,"triangle",.11);xt(.12,1090,920,"sine",.04);
       if(!t)return;
     }
@@ -4463,7 +4474,7 @@ export class Wx {
     if(u && d && t>0 && source?.customTrail)flourish(this,source,e);
     if(this.training && this.livePractice && e===this.active() && e.hp<=0){
       e.hp=e.maxHp;e.iFrame=1.25;
-      this.vfx.popup(vt(e.pos,1.9),english?"Training · restored":"تدريب · استعدت صحتك");
+      this.vfx.popup(vt(e.pos,1.9),tr("تدريب · استعدت صحتك"));
     }
     const _ = e.pos.x - n.x,
       m = e.pos.z - n.z,
@@ -4566,8 +4577,8 @@ export class Wx {
     if(this.party||this.authoritative||this.training||this.mode!=="playing")return;
     const job=this.discipline;
     if(this.account.mastery(job).rank>=5)return;
-    if(this.account.grantXP(job,amount))this.vfx.popup(vt(this.active().pos,amount===40?2.8:1.9),"+"+amount+(english?" XP":" خبرة"));
-    else if(this.account.blocked)this.notify(english?"XP not saved":"تعذّر حفظ الخبرة");
+    if(this.account.grantXP(job,amount))this.vfx.popup(vt(this.active().pos,amount===40?2.8:1.9),"+"+amount+tr(" خبرة"));
+    else if(this.account.blocked)this.notify(tr("تعذّر حفظ الخبرة"));
   }
   kill(e, source, hand = this.handOf(source)) {
     if (!e.alive) return;
@@ -4629,7 +4640,7 @@ export class Wx {
           // Settled at once, before any rescue or last stand: teammates the player may not control do not count.
           if (!this.party.hasControllableSurvivor()) this.party.surrender();
           else if (this.party.waits({ hero: e, index: this.party.players.findIndex((p) => p.hero === e) }))
-            this.banner(e.name, english ? "Your hero is down" : "سقط بطلك", this.returnCue(), 2.4);
+            this.banner(e.name, tr("سقط بطلك"), this.returnCue(), 2.4);
           else this.banner(e.name, "سقط بطل", "اقترب للإنعاش", 1.2);
           return;
         }
@@ -4663,7 +4674,7 @@ export class Wx {
     }
   }
   returnCue(named = false) {
-    return (named ? (english ? "Hero back after R" : "بطلك يرجع بعد الجولة ") : (english ? "Returns after Round " : "يرجع بعد الجولة ")) + returnRound(this.wave);
+    return (named ? tr("بطلك يرجع بعد الجولة ") : tr("يرجع بعد الجولة ")) + returnRound(this.wave);
   }
   offerSoul(e) {
     const t = this.allies.filter((n) => n.alive);
@@ -5175,7 +5186,7 @@ export class Wx {
     if (!e.evolved && e.hp <= e.maxHp * 0.5 &&
         (!e.spire || (e.moves && e.ai!=="windup" && !this.telegraphs.some(zone=>zone?.owner===e.uid&&!zone.done)))) {
       e.evolved = true;
-      e.title = e.master==null?"الصورة المحرّرة":(english?"Phase II · ":"التحوّل · ")+e.title;
+      e.title = e.master==null?"الصورة المحرّرة":tr("التحوّل · ")+e.title;
       e.scale *= 1.12;
       e.poise = 4;
       this.cancelThreats(e.uid);
@@ -5578,7 +5589,7 @@ export class Wx {
               if(prev<3){
                 this.vfx.ring(shooter.pos,i.accent,.15,shooter.focusShots*.6,.24);
                 xt(.2,500+prev*200,920+prev*200,"sine",.07);
-                if(prev===2)this.vfx.popup(vt(shooter.pos,2.7),english?"Beam ready!":"الشعاع جاهز!");
+                if(prev===2)this.vfx.popup(vt(shooter.pos,2.7),tr("الشعاع جاهز!"));
               }
             }else i.dmg=Math.round(i.dmg*.65);
           }
@@ -5845,7 +5856,7 @@ export class Wx {
     if (n) this.watchBoss(n);
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.trial?.power?(english?"Round ":"الجولة ")+this.wave:this.trial?.loot?(english?"Power ":"القوة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):(english?"Survive ":"صمود ")+this.wave):this.tower?(english?"Tower ":"برج ")+this.wave+"/30":this.dawn?(english?"Chapter ":"الفصل ")+this.wave+"/4":this.story?(english?"Story ":"قصة ")+this.wave+"/3":`الجولة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?.power?tr("الجولة ")+this.wave:this.trial?.loot?tr("القوة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):tr("صمود ")+this.wave):this.tower?tr("برج ")+this.wave+"/30":this.dawn?tr("الفصل ")+this.wave+"/4":this.story?tr("قصة ")+this.wave+"/3":`الجولة ${this.wave}`),
       (this.hud.heroName = c === this ? e.name : classes[e.job].name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -5883,7 +5894,7 @@ export class Wx {
       (this.hud.skillCd = e.cd),
       (this.hud.skillCdMax = e.cdMax),
       (this.hud.boss = n
-        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name:n.prize?"⏱ "+Math.max(0,Math.ceil(this.trial.encounter.end-this.trial.time))+" · "+n.name:n.name, prize:n.prize, enraged:!!n.enraged, title:n.broken>0?(english?"Guard broken":"كسر التوازن"):n.shields>0?(english?"Crystals ":"بلورات ")+n.shields:n.prize?(english?"Skip +3":"تخطي +٣"):n.title || "زعيم الجولة", hp: Math.max(0, n.hp), max: n.maxHp }
+        ? { gauge:n.broken>0?n.broken/3:(n.gauge||0)/100, name:n.prize?"⏱ "+Math.max(0,Math.ceil(this.trial.encounter.end-this.trial.time))+" · "+n.name:n.name, prize:n.prize, enraged:!!n.enraged, title:n.broken>0?tr("كسر التوازن"):n.shields>0?tr("بلورات ")+n.shields:n.prize?tr("تخطي +٣"):n.title || "زعيم الجولة", hp: Math.max(0, n.hp), max: n.maxHp }
         : null),
       (this.hud.banner =
         this.bannerT > 0 ? { kicker: this.bannerK, big: this.bannerB, sub: this.bannerS, icon: this.bannerI, ...(this.bannerR ? { reward: this.bannerR } : {}) } : null),
@@ -5893,8 +5904,8 @@ export class Wx {
       (this.hud.showEnd = this.showResults()),
       (this.hud.win = this.mode==="victory"),
       (this.hud.time = this.fightTime),
-      (this.hud.endTitle = this.trial&&this.hud.win?"✦ "+this.trial.grade:this.hud.win&&this.dawn?(english?"Balance restored":"عاد التوازن"):this.hud.win&&this.tower?(english?"Tower conquered":"بطل البرج"):this.hud.win?(english?"The forge is free":"تحرّر المسبك"):"هزيمة"),
-      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?(english?"Loot save failed":"تعذّر حفظ بعض الغنائم"):(english?"Key · ":"مفتاح · ")+[2,4,8,14][this.trial.tier]+(english?" shards · ":" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?this.wave+" · "+seconds(this.trial.time)+" · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?(english?"Save failed":"تعذّر الحفظ"):this.ending==="share"?(english?"Every home carries a spark.":"في كل بيت شعلة، وفي ظلها ذكرى."):(english?"Two wardens watch over the night.":"صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?(english?"30 / 30 · Madar unlocked":"٣٠ / ٣٠ · انفتح مدار"):(english?"Save failed":"تعذّر الحفظ")):this.hud.win?((english?"Gunner unlocked!":"انفتح رامي البازوكا!")+ (this.storySaved?"":english?" Session only":" لهذه الجلسة فقط")):`الجولة ${this.wave}`));
+      (this.hud.endTitle = this.trial&&this.hud.win?"✦ "+this.trial.grade:this.hud.win&&this.dawn?tr("عاد التوازن"):this.hud.win&&this.tower?tr("بطل البرج"):this.hud.win?tr("تحرّر المسبك"):"هزيمة"),
+      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?tr("تعذّر حفظ بعض الغنائم"):tr("مفتاح · ")+[2,4,8,14][this.trial.tier]+tr(" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?this.wave+" · "+seconds(this.trial.time)+" · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?tr("تعذّر الحفظ"):this.ending==="share"?tr("في كل بيت شعلة، وفي ظلها ذكرى."):tr("صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?tr("٣٠ / ٣٠ · انفتح مدار"):tr("تعذّر الحفظ")):this.hud.win?(tr("انفتح رامي البازوكا!")+ (this.storySaved?"":tr(" لهذه الجلسة فقط"))):`الجولة ${this.wave}`));
     if (this.mode === "defeat" && this.defeatReason) this.hud.endSub = this.defeatReason + " · " + this.hud.endSub;
   }
   // The local player's own hero while the camera looks through its eyes. Teammates, bots and other players never.
@@ -6103,8 +6114,8 @@ export class Wx {
     if(this.dawn&&(this.wave===1||this.wave===3)&&!this.shard?.duel){
       if(this.narrate&&this.shard&&!this.shard.asked){
         this.shard.asked=true;
-        this.narrate(masterName(this.wave-1,english),english?"Everyone is safe! Fight the guardian for fun?":"الجميع بأمان! هل تبارز الحارس للمرح؟",null,[
-          [english?"Fight":"بارزه",()=>{this.shard.duel=true;this.beginBoss()},{icon:"attack"}],[english?"Next chapter":"تابع القصة",()=>this.beginBoss(),{icon:"play"}]],null,()=>this.beginBoss(true));
+        this.narrate(masterName(this.wave-1,english),tr("الجميع بأمان! هل تبارز الحارس للمرح؟"),null,[
+          [tr("بارزه"),()=>{this.shard.duel=true;this.beginBoss()},{icon:"attack"}],[tr("تابع القصة"),()=>this.beginBoss(),{icon:"play"}]],null,()=>this.beginBoss(true));
         return;
       }
       // Preserve recruited allies. Completing a rescue clears the scene without a kill reward.
@@ -6176,7 +6187,7 @@ export class Wx {
     const champion=unit.enemyKind==="boss";
     if(champion)this.vfx.celebrate?.(unit);
     this.drawLink(unit.pos,this.pilot().pos,"#338cff",.9,1.2,1.45);
-    this.vfx.spawnText(unit.pos,english?"Joined You!":"انضم لك!","dmg ally-join",1.5,unit);
+    this.vfx.spawnText(unit.pos,tr("انضم لك!"),"dmg ally-join",1.5,unit);
     if(nn&&!Ti&&nn.currentTime>=(this.nextBondChime??0)){
       this.nextBondChime=nn.currentTime+1.2;
       if(champion)bondFanfare();
@@ -6204,7 +6215,7 @@ export class Wx {
       this.phase="celebrate";this.celebrateT=1.05;
       this.vfx.finisher(e.pos,e.accent);
       this.towerSaved=this.account.towerWin(this.wave);
-      this.banner(this.towerSaved?"+15":"!",this.towerSaved?(english?"Tower floor cleared":"اجتزت الطابق"):(english?"Progress not saved":"تعذّر حفظ التقدّم"),this.wave+"/30",1.4,this.towerSaved?"cup":"");
+      this.banner(this.towerSaved?"+15":"!",this.towerSaved?tr("اجتزت الطابق"):tr("تعذّر حفظ التقدّم"),this.wave+"/30",1.4,this.towerSaved?"cup":"");
       this.bossSays("fall");return;
     }
     // Every beaten boss screams. A new ally gets the bond chime as well.
@@ -6261,9 +6272,9 @@ export class Wx {
       (this.hitStop = Math.max(this.hitStop, 0.08)),
       retained&&this.vfx.finisher(e.pos,e.accent),
       this.banner(
-        this.soloAdventure()?(english?"Boss defeated":"هُزم الزعيم"):retained ? "هُزم الزعيم" : "انضم لفريقك!",
+        this.soloAdventure()?tr("هُزم الزعيم"):retained ? "هُزم الزعيم" : "انضم لفريقك!",
         this.soloAdventure()?e.name+(retained?"":" · انضم لفريقك!"):e.name,
-        this.soloAdventure()?(english?"Chest · auto-opens":"صندوق الغنيمة يفتح تلقائياً"):retained
+        this.soloAdventure()?tr("صندوق الغنيمة يفتح تلقائياً"):retained
           ? "حليفك مستمر · " + roster[0].name
           : this.lastEcho
             ? "انتقلت روح الحليف الأقدم إلى سلاحك"
@@ -6339,7 +6350,7 @@ export class Wx {
       this.vfx.ring(n.pos, new ie("#ffe08a"), 0.2, 3.4, 0.45);
     }
     this.applyRound(this.wave);
-    const i = this.squadPlan&&this.wave%5===1?this.squadPlan.title[0]:partial?(english?"+20% health":"\u2066+20%\u2069 صحة"):this.modName(this.wave) || (restored ? "عافية كاملة" :
+    const i = this.squadPlan&&this.wave%5===1?this.squadPlan.title:partial?tr("\u2066+20%\u2069 صحة"):this.modName(this.wave) || (restored ? "عافية كاملة" :
       "شفاء الفريق بعد الجولة " + Math.ceil(this.wave/5)*5);
     if (
       (this.banner(`الجولة ${this.wave}`, i, `${this.biomeLabel(this.wave)} · ${Tr[this.roundWave]}`, 1.5, partial?"mend":restored?"feast":""),
@@ -6982,13 +6993,8 @@ export class Wx {
     Ye.heal();
   }
   disposePotion(e) {
-    (e.removeFromParent(),
-      e.traverse((t) => {
-        const n = t;
-        if (!n.isMesh) return;
-        const i = Array.isArray(n.material) ? n.material : [n.material];
-        for (const r of i) r.userData.owned && r.dispose();
-      }));
+    e.removeFromParent();
+    freeMaterials([e], (m) => m.userData.owned);
   }
   clearPotions() {
     for (const e of this.potions) this.disposePotion(e.group);
@@ -7296,13 +7302,8 @@ export class Wx {
     dyeScythe(weaponShape(hero.grip), { element: i });
   }
   disposeDrop(e) {
-    (e.removeFromParent(),
-      e.traverse((t) => {
-        const n = t;
-        if (!n.isMesh) return;
-        const i = Array.isArray(n.material) ? n.material : [n.material];
-        for (const r of i) r.dispose();
-      }));
+    e.removeFromParent();
+    freeMaterials([e]);
   }
   clearDrops() {
     for (const e of this.drops) this.disposeDrop(e.group);
@@ -8680,7 +8681,7 @@ export class Qx {
     const label = this.spawnText(e, t, `dmg ${n}`, n === "crit" ? 1.05 : 0.85);
     if (n !== "crit") return;
     label.heavy = true;
-    label.el.dataset.tag = english ? "CRIT" : "حاسمة";
+    label.el.dataset.tag = tr("حاسمة");
   }
   popup(e, t) {
     this.spawnText(e, tr(t), "dmg pop", 1.15);
@@ -9201,8 +9202,8 @@ async function ev(s) {
       const floor=a.account.refresh().floor||1;
       const climb=fresh=>a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.freshTower=fresh;a.startRun(false,false,true);f()});
       if(floor===1)return climb(false);
-      a.narrate(english?"Boss tower":"برج الزعماء","30 · "+(english?"Madar":"مدار"),english?"Resume or practice the climb":"اختر نقطة الانطلاق",[
-        [(english?"Resume ":"تابع ")+floor,()=>climb(false),{icon:"play",number:floor+"/30"}],[english?"Floor one":"من البداية",()=>climb(true),{icon:"replay",number:"1"}],[english?"Back":"عودة",()=>{},{icon:"back",small:true}]]);
+      a.narrate(tr("برج الزعماء"),"30 · "+tr("مدار"),tr("اختر نقطة الانطلاق"),[
+        [tr("تابع ")+floor,()=>climb(false),{icon:"play",number:floor+"/30"}],[tr("من البداية","floor-one"),()=>climb(true),{icon:"replay",number:"1"}],[tr("عودة"),()=>{},{icon:"back",small:true}]]);
     }),
     ge("#story").addEventListener("click",()=>{
       a.beforeBattle(()=>{Mr();a.setProfile(I,M.value,E,A);a.startRun(false,true);f()});
@@ -9312,9 +9313,9 @@ async function ev(s) {
   };
   bindBlessings(a,{ask:wantsCards(Na,navigator.webdriver),release:()=>u.releaseAll()});
   a.onBlessed=id=>{
-    const hero=a.pilot(),[,number,ar,eng]=blessings[id],tint=new ie(boostTint(blessings[id][0]));
+    const hero=a.pilot(),[,number,name]=blessings[id],tint=new ie(boostTint(blessings[id][0]));
     a.vfx.ring(hero.pos,tint,.3,3.6,.6);a.vfx.ring(hero.pos,tint,.2,2.1,.4);a.vfx.halo?.(hero.pos,tint,3.4,.5);
-    a.vfx.burst(hero.pos,tint,preferences.motion?18:6,4);a.vfx.popup(vt(hero.pos,2.2),number+" "+(english?eng:ar));
+    a.vfx.burst(hero.pos,tint,preferences.motion?18:6,4);a.vfx.popup(vt(hero.pos,2.2),number+" "+name);
     a.flash=Math.max(a.flash,.3);
     [523,659,784,1047].forEach((hz,i)=>{xt(.3,hz,hz*1.004,"triangle",.09,i*.07);xt(.22,hz*2,hz*2.01,"sine",.03,i*.07)});
   };
@@ -9332,12 +9333,12 @@ async function ev(s) {
   function confirmSolo(start,solo=true){
     const save=solo&&a.checkpoint();
     if(!save)return start();
-    a.narrate(english?"Saved run":"جولة محفوظة",
-      classes[save.job].name+(english?" · Round ":" · الجولة ")+save.wave,
-      english?"New progress will replace this save from round 2.":"التقدّم الجديد سيستبدل هذا الحفظ من الجولة الثانية.",[
-        [english?"Continue Saved Run":"إكمال الجولة المحفوظة",resumeSolo,{icon:"play"}],
-        [english?"Start New Run":"بدء جولة جديدة",start,{icon:"replay"}],
-        [english?"Cancel":"إلغاء",()=>{},{icon:"back",small:true}]
+    a.narrate(tr("جولة محفوظة"),
+      classes[save.job].name+tr(" · الجولة ")+save.wave,
+      tr("التقدّم الجديد سيستبدل هذا الحفظ من الجولة الثانية."),[
+        [tr("إكمال الجولة المحفوظة"),resumeSolo,{icon:"play"}],
+        [tr("بدء جولة جديدة"),start,{icon:"replay"}],
+        [tr("إلغاء"),()=>{},{icon:"back",small:true}]
       ]);
   }
   ge("#continue").onclick = resumeSolo;
@@ -9363,7 +9364,7 @@ async function ev(s) {
     Mr();
     u.releaseAll();
     a.startPractice(job,live);
-    ge("#drill").textContent=live?(english?"Dummies":"دمى"):(english?"Spar":"خصوم");
+    ge("#drill").textContent=live?tr("دمى"):tr("خصوم");
     ge("#drill").setAttribute("aria-pressed",String(live));
     document.body.classList.add("training");
     f();
@@ -9459,12 +9460,12 @@ async function ev(s) {
   const cameraChoice="wahaj-camera-intro-hidden";
   let seenIntro=false,pendingBattle;
   try{seenIntro=localStorage.getItem(cameraChoice)==="1"}catch{}
-  ge("#welcome-heading").textContent=english?"Find your view":"اختر زاوية اللعب";
-  ge("#welcome-tip").textContent=english?"Change the angle and distance now, or tap the camera above during combat to switch views.":"اضبط الزاوية والمسافة الآن، أو اضغط أيقونة الكاميرا أعلى الشاشة أثناء القتال لتبديل المنظور.";
-  ge("#welcome-adjust").textContent=english?"Preview & adjust camera":"معاينة الحلبة وتعديل الكاميرا";
-  ge("#welcome-label").textContent=english?"Don't show again":"لا تظهر مرة أخرى";
-  ge("#welcome-go").textContent=english?"Start battle":"ابدأ القتال";
-  ge("#welcome-back").textContent=english?"Back":"رجوع";
+  ge("#welcome-heading").textContent=tr("اختر زاوية اللعب");
+  ge("#welcome-tip").textContent=tr("اضبط الزاوية والمسافة الآن، أو اضغط أيقونة الكاميرا أعلى الشاشة أثناء القتال لتبديل المنظور.");
+  ge("#welcome-adjust").textContent=tr("معاينة الحلبة وتعديل الكاميرا");
+  ge("#welcome-label").textContent=tr("لا تظهر مرة أخرى");
+  ge("#welcome-go").textContent=tr("ابدأ القتال","start-battle");
+  ge("#welcome-back").textContent=tr("رجوع");
   welcome.oncancel=()=>{pendingBattle=null};
   ge("#welcome-back").onclick=()=>{pendingBattle=null;welcome.close()};
   ge("#welcome-go").onclick=()=>{
@@ -9552,7 +9553,7 @@ async function ev(s) {
       ge("#resume").click();
     };
     save.onclick = () => {
-      if (a.onZoom(a.zoomUser)) save.textContent = english?"Saved ✓":"تم الحفظ ✓";
+      if (a.onZoom(a.zoomUser)) save.textContent = tr("تم الحفظ ✓");
       pause.classList.remove("adjusting");
     };
   }
@@ -9619,6 +9620,7 @@ async function ev(s) {
       standIn.yaw=sn;
       standIn.root.visible=true;
       previewTime=0;
+      contact.rest();
       i.drawArena(a);
     }
     previewTime+=dt;
@@ -9682,10 +9684,11 @@ async function ev(s) {
     for(const resource of [...sharedShadows(),...o.resting()])resources.add(resource);
     if(t.environment)resources.add(t.environment);
     for(const resource of resources)resource.dispose();
-    clearIdentitySpares();
-    releaseShapes();
+    // From here on `resources` is the list of what has been released.
+    clearIdentitySpares(0,resources);
+    releaseShapes(resources);
     // The portrait studio is built again the next time it is needed.
-    studio?.dispose();
+    studio?.dispose(resources);
     studio=undefined;
   }
   function watchSurface(canvas){
@@ -9776,6 +9779,7 @@ async function ev(s) {
       a.hitStop > 0 && (a.hitStop = Math.max(0, a.hitStop - X));
       const te = (a.hitStop > 0 && !a.shotHold) || a.paused,
         _e = a.hitStop > 0 || a.shotHold || a.paused ? 0 : X * a.timeScale;
+      if (!halted(a)) turns.tick(X);
       (rooms.frame(_e, X, Be, Z),
         u.endFrame(te && !a.paused && !a.party?.slot),
 
@@ -9829,13 +9833,13 @@ function teamBoard(game) {
       : team.waits(team.players[team.slot])
         ? "" // the team panel says when, see team-vitals.js
       : team.steer != null
-        ? team.players[team.slot].rescued ? "" : english ? "Go to + to revive your hero" : "اقترب من + لإنعاش بطلك"
+        ? team.players[team.slot].rescued ? "" : tr("اقترب من + لإنعاش بطلك")
       : !game.active().alive
         ? team.players[team.slot].rescued
-          ? english ? "You return next round" : "تعود في الجولة التالية"
-          : english ? "Waiting for a rescue" : "بانتظار الإنقاذ"
+          ? tr("تعود في الجولة التالية")
+          : tr("بانتظار الإنقاذ")
         : pending.length
-          ? english ? "Go to + to revive" : "اقترب من + للإنعاش"
+          ? tr("اقترب من + للإنعاش")
           : "";
   const call = ge("#team-call");
   call.textContent =
@@ -9867,7 +9871,7 @@ function teamBoard(game) {
   for (const p of rows)
     row(
       p.hero.name +
-        (p.index === team.slot ? (english ? " • You" : " • أنت") : "") +
+        (p.index === team.slot ? tr(" • أنت") : "") +
         (p.contribution ? " · ⚔ " + Math.round(p.contribution) : ""),
       p.kills,
       p.revives,
@@ -9908,7 +9912,7 @@ function nv(s, e) {
   const t = s.hud;
   if (s.training) {
     ge("#practice-art").disabled = s.stormT > 0;
-    hudText(ge("#practice-score"),s.inspecting ? (english?"Move or attack to begin":"تحرّك أو هاجم للتجربة") : (english?"Damage · ":"الضرر · ") + s.practiceDamage+(s.livePractice?" · ♥ "+Math.ceil(s.active().hp)+"/"+s.active().maxHp:""));
+    hudText(ge("#practice-score"),s.inspecting ? tr("تحرّك أو هاجم للتجربة") : tr("الضرر · ") + s.practiceDamage+(s.livePractice?" · ♥ "+Math.ceil(s.active().hp)+"/"+s.active().maxHp:""));
   }
   // However the pause began (button, hidden tab, phone call), hands and voices are let go once.
   if (s.paused !== held) {
@@ -9922,17 +9926,17 @@ function nv(s, e) {
       classes[s.discipline].name,
       tr(s.biomeLabel(s.wave)),
       tr(s.modLabel(s.wave)),
-      (english?"Embers ":"الجمر ") + s.progress.points,
+      tr("الجمر ") + s.progress.points,
     ]
       .filter(Boolean)
       .join(" · ");
   if (t.showEnd) showContinue(s);
   else setHidden(ge("#rally"), true);
   if (t.showEnd)
-    if(s.party?.slot)ge("#earned").textContent=english?"The host saves party embers":"يُحفظ جمر الفريق لدى المضيف";
+    if(s.party?.slot)ge("#earned").textContent=tr("يُحفظ جمر الفريق لدى المضيف");
     else if(ge("#earned").dataset.sum!==String(s.earned)||!ge("#earned").firstElementChild){
       ge("#earned").dataset.sum=String(s.earned);
-      ge("#earned").replaceChildren(chip("ember","+"+s.earned,english?"Embers":"جمرة"));
+      ge("#earned").replaceChildren(chip("ember","+"+s.earned,tr("جمرة")));
     }
   (hudText(ge("#wave"),tr(t.waveLabel)),
     // A boss that lends its spirit is a built-in name, whatever the player typed as their own.
@@ -9952,7 +9956,7 @@ function nv(s, e) {
     setFill("quota",t.boss?1:t.kills/Math.max(1,t.killGoal)),
     hudText(ge("#quota"),t.boss
       ? challengeLabel(s) || tr("الزعيم في الحلبة")
-      : s.shard?.road?s.shard.label:challengeLabel(s) || `${english?"Enemies":"الوحوش"}: ${Math.min(t.kills, t.killGoal)}/${t.killGoal}`),
+      : s.shard?.road?s.shard.label:challengeLabel(s) || `${tr("الوحوش","enemies")}: ${Math.min(t.kills, t.killGoal)}/${t.killGoal}`),
     ge("#boss").classList.toggle("prize",!!t.boss?.prize),
     ge("#boss").classList.toggle("on", !!t.boss && t.mode === "playing"),
     ge("#boss").classList.toggle("enraged", !!t.boss?.enraged),
@@ -9984,7 +9988,7 @@ function nv(s, e) {
           E = y.querySelector("b");
         (I && (M===0&&f.id===classes[kin]?.ult?seal(I,kin):icon(I,f.id)),
           y.setAttribute("aria-label", M===0&&f.id===classes[kin]?.ult ? marks[kin][english?1:0] : f.name),
-          E && (E.textContent = f.storm || f.charge < 100 ? `${x}${english?"s":"ث"}` : ""),
+          E && (E.textContent = f.storm || f.charge < 100 ? `${x}${tr("ث")}` : ""),
           y.classList.toggle("ready", f.charge >= 100 || f.storm),
           y.classList.toggle("storm", f.storm),
           y.addEventListener("pointerdown", (C) => {
@@ -9999,7 +10003,7 @@ function nv(s, e) {
         E = y.storm
           ? t.storm.toFixed(1)
           : `${Math.max(0, Math.ceil((100 - y.charge) / (s.roundMod === "assault" ? 16 : 10)))}`;
-      (x && hudText(x,y.storm || y.charge < 100 ? `${E}${english?"s":"ث"}` : ""),
+      (x && hudText(x,y.storm || y.charge < 100 ? `${E}${tr("ث")}` : ""),
         chargeRing(f, y.charge, y.charge >= 100 || y.storm),
         f.classList.toggle("ready", y.charge >= 100 || y.storm),
         f.classList.toggle("storm", y.storm));
@@ -10011,7 +10015,7 @@ function nv(s, e) {
     const f = ge("#offer-badge");
     if (f.dataset.element !== t.offer.id) {
       f.dataset.element = t.offer.id;
-      ge("#offer-line").replaceChildren(...(elementGifts[t.offer.id] || []).map(([pic, ar, en]) => chip(pic, "", english ? en : ar)));
+      ge("#offer-line").replaceChildren(...(elementGifts[t.offer.id] || []).map(([pic, text]) => chip(pic, "", text)));
     }
     iconOnce(f, t.offer.id);
     const M = ge("#replace-row"),
@@ -10024,7 +10028,7 @@ function nv(s, e) {
         ((E.type = "button"),
           E.appendChild(document.createElement("span")),
           icon(E.firstChild, x.id),
-          E.append((english?"Replace ":"استبدال ") + x.name),
+          E.append(tr("استبدال ") + x.name),
           E.addEventListener("click", () => s.chooseUlt(I)),
           M.appendChild(E));
       }));
@@ -10110,8 +10114,8 @@ function storyRetry(s, t) {
   main.dataset.kept = key;
   main.dataset.label ||= main.textContent;
   over.hidden = !kept;
-  over.textContent = english ? "Start chapter over" : "ابدأ الفصل من جديد";
-  if (kept) main.innerHTML = boost(safe ? "flag" : "play") + "<span></span>", main.lastChild.textContent = (safe ? english ? "Continue from checkpoint " : "أكمل من نقطة الحفظ " : english ? "Continue, not saved " : "أكمل، لم يُحفظ ") + Math.min(5, kept) + "/5";
+  over.textContent = tr("ابدأ الفصل من جديد","start-chapter-over");
+  if (kept) main.innerHTML = boost(safe ? "flag" : "play") + "<span></span>", main.lastChild.textContent = (safe ? tr("أكمل من نقطة الحفظ ") : tr("أكمل، لم يُحفظ ")) + Math.min(5, kept) + "/5";
   else if (key) main.textContent = main.dataset.label;
 }
 function Zh() {
@@ -10184,10 +10188,10 @@ function iv(s, e, t, n, i) {
 }
 // What each collectable ultimate does, in two pictures.
 const elementGifts={
-  bolt:[["bolt","صعق","Zap"],["attack","ضرر قوي","Big hit"]],fire:[["burn","حرق","Burn"],["attack","ضرر مستمر","Keeps hitting"]],
-  ice:[["slow","إبطاء","Slow"],["attack","ضرر","Damage"]],wind:[["push","دفع بعيد","Push away"],["attack","ضرر","Damage"]],
-  dark:[["mend","تداويك","Heals you"],["attack","ضرر","Damage"]],quake:[["quake","قذف","Knock up"],["breaker","يوقف هجومهم","Stops attacks"]],
-  volcano:[["blast","انفجار","Explosion"],["burn","حمم","Lava"]],gravity:[["pull","سحب","Pull in"],["blast","انفجار","Explosion"]]
+  bolt:[["bolt",tr("صعق")],["attack",tr("ضرر قوي")]],fire:[["burn",tr("حرق")],["attack",tr("ضرر مستمر")]],
+  ice:[["slow",tr("إبطاء")],["attack",tr("ضرر")]],wind:[["push",tr("دفع بعيد")],["attack",tr("ضرر")]],
+  dark:[["mend",tr("تداويك")],["attack",tr("ضرر")]],quake:[["quake",tr("قذف")],["breaker",tr("يوقف هجومهم")]],
+  volcano:[["blast",tr("انفجار")],["burn",tr("حمم")]],gravity:[["pull",tr("سحب")],["blast",tr("انفجار")]]
 };
 function bannerPicture(name){
   const el=ge("#bnI"),key=boosts.includes(name)?name:"";
@@ -10223,15 +10227,15 @@ function rv(s) {
 }
 function Vo() {
   const s = ge("#mute"), off = Lc();
-  ((s.textContent = off ? "🔇" : "🔊"), s.setAttribute("aria-label", off ? (english ? "Turn sound on" : "تشغيل الصوت") : english ? "Mute" : "كتم الصوت"));
+  ((s.textContent = off ? "🔇" : "🔊"), s.setAttribute("aria-label", off ? tr("تشغيل الصوت") : tr("كتم الصوت")));
   for (const [id, on, icon, name] of [
-    ["#pause-sound", !off, off ? "🔇" : "🔊", english ? "Sound" : "الصوت"],
-    ["#pause-voice", preferences.voices, preferences.voices ? "🗣️" : "🤐", english ? "Voices" : "الأصوات"],
+    ["#pause-sound", !off, off ? "🔇" : "🔊", tr("الصوت")],
+    ["#pause-voice", preferences.voices, preferences.voices ? "🗣️" : "🤐", tr("الأصوات")],
   ]) {
     const button = ge(id);
     button.querySelector("i").textContent = icon;
     button.querySelector("span").textContent = name;
-    button.querySelector("small").textContent = on ? (english ? "On" : "يعمل") : english ? "Off" : "متوقف";
+    button.querySelector("small").textContent = on ? tr("يعمل") : tr("متوقف");
     button.setAttribute("aria-pressed", String(on));
   }
 }

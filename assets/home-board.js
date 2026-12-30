@@ -9,7 +9,7 @@ import {tier} from "./season.js";
 
 const say=(ar,eng)=>en?eng:ar;
 const make=(parent,tag,cls="",text="")=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
-export const lanes={solo:["solo","فردي","Solo"],team:["team","فريق","Team"]};
+export const lanes={solo:["solo",tr("فردي")],team:["team",tr("فريق")]};
 export const pacers={
  solo:[["الساموراي","Samurai",15],["النينجا","Ninja",8],["الساحر","Mage",3]],
  team:[["النسور","Eagles",18],["الذئاب","Wolves",9],["النمور","Tigers",4]]
@@ -29,7 +29,7 @@ export function laneRows(guest,gear,mode,others=bots(mode)){
 // The small panel on the home screen: where the player stands and the top three, from the lane they do best in.
 export function paintRank(panel,guest,gear){
  const mode=laneBest(guest,gear,"team")>laneBest(guest,gear,"solo")?"team":"solo",rows=laneRows(guest,gear,mode),me=rows.find(r=>r.mine);
- const [icon,ar,eng]=lanes[mode],title=say("لوحة الصدارة","Leaderboard"),lane=say(ar,eng),best=me.round?say("الجولة ","Round ")+me.round:say("ابدأ اللعب!","Play to climb!");
+ const [icon,lane]=lanes[mode],title=tr("لوحة الصدارة"),best=me.round?tr("الجولة ")+me.round:tr("ابدأ اللعب!");
  panel.replaceChildren();panel.dir=en?"ltr":"rtl";panel.dataset.lane=mode;
  const head=make(panel,"span","rank-head");head.innerHTML=boost("cup");make(head,"b","",title);
  const sort=make(head,"small");sort.innerHTML=boost(icon);make(sort,"span","",lane);
@@ -39,10 +39,10 @@ export function paintRank(panel,guest,gear){
  for(const row of rows.slice(0,3)){
   const line=make(list,"span","rank-row"+(row.mine?" mine":""));
   make(line,"i","rank r"+row.rank,String(row.rank));make(line,"bdi","",row.bot?row.name:heroLabel(row.name,row.mine&&guest.typed));
-  if(row.bot)make(line,"small","",say("بوت","Bot"));
+  if(row.bot)make(line,"small","",tr("بوت"));
   make(line,"strong","",row.round?String(row.round):"–").dir="ltr";
  }
- panel.setAttribute("aria-label",title+" · "+lane+" · "+say("ترتيبك ","Your rank ")+me.rank+" · "+best);
+ panel.setAttribute("aria-label",title+" · "+lane+" · "+tr("ترتيبك ")+me.rank+" · "+best);
 }
 // Rounds of the endless adventure. Tower floors, story chapters and drills are counted elsewhere.
 export function noteRun(g){
@@ -53,14 +53,14 @@ const pencil='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 
 export function bindHomeBoard(g,rename){
  const panel=document.getElementById("home-board"),guest=g.guest;
  const small=document.getElementById("home-rank");small.onclick=()=>document.getElementById("open-board").click();
- panel.dir=en?"ltr":"rtl";panel.setAttribute("aria-label",say("الترتيب · فردي وفريق","Ranking · Solo and Team"));
+ panel.dir=en?"ltr":"rtl";panel.setAttribute("aria-label",tr("الترتيب · فردي وفريق"));
  const head=make(panel,"header"),name=make(head,"bdi","guest-name"),ref=make(head,"small","guest-ref");ref.dir="ltr";
  const edit=make(head,"button");edit.type="button";edit.id="guest-edit";edit.innerHTML=pencil;
- edit.setAttribute("aria-label",say("تغيير الاسم","Change name"));edit.setAttribute("aria-haspopup","dialog");
+ edit.setAttribute("aria-label",tr("تغيير الاسم"));edit.setAttribute("aria-haspopup","dialog");
  const body=make(panel,"div","home-lanes"),lists={};
- for(const [mode,[icon,ar,eng]] of Object.entries(lanes)){
+ for(const [mode,[icon,name]] of Object.entries(lanes)){
   const box=make(body,"div","home-lane");box.dataset.lane=mode;
-  const title=make(box,"h3");title.innerHTML=boost(icon);make(title,"span","",say(ar,eng));
+  const title=make(box,"h3");title.innerHTML=boost(icon);make(title,"span","",name);
   lists[mode]=make(box,"ol");
  }
  g.paintHome=()=>{
@@ -73,27 +73,27 @@ export function bindHomeBoard(g,rename){
     if(row.mine)li.setAttribute("aria-current","true");
     make(li,"b","rank r"+row.rank,String(row.rank));
     const who=make(li,"span","who");make(who,"bdi","",row.bot?row.name:heroLabel(row.name,row.mine&&guest.typed));
-    const tag=make(who,"small","",row.bot?say("بوت","Bot"):row.ref);if(!row.bot)tag.dir="ltr";
+    const tag=make(who,"small","",row.bot?tr("بوت"):row.ref);if(!row.bot)tag.dir="ltr";
     const score=make(li,"strong","",row.round?String(row.round):"–");score.dir="ltr";
-    score.setAttribute("aria-label",say("الجولة ","Round ")+row.round);
+    score.setAttribute("aria-label",tr("الجولة ")+row.round);
    }
   }
  };
  // Changing the name is optional, short and never touches the Reference ID.
  const box=document.createElement("dialog");box.id="guest-card";box.dir=panel.dir;document.body.append(box);
- make(box,"h2","",say("اسمك","Your name")).id="guest-heading";box.setAttribute("aria-labelledby","guest-heading");
+ make(box,"h2","",tr("اسمك")).id="guest-heading";box.setAttribute("aria-labelledby","guest-heading");
  const field=make(box,"input");field.id="guest-field";field.setAttribute("maxlength",String(nameLimit));
  field.setAttribute("autocomplete","off");field.setAttribute("aria-labelledby","guest-heading");
  const tag=make(box,"small","guest-ref");tag.dir="ltr";
  const note=make(box,"p");note.setAttribute("role","status");
- const row=make(box,"div","guest-actions"),keep=make(row,"button","go",say("حفظ","Save")),close=make(row,"button","",say("إلغاء","Cancel"));
+ const row=make(box,"div","guest-actions"),keep=make(row,"button","go",tr("حفظ")),close=make(row,"button","",tr("إلغاء"));
  keep.type=close.type="button";keep.id="guest-save";close.id="guest-cancel";
  edit.onclick=()=>{field.value=heroLabel(guest.name,guest.typed);tag.textContent=guest.ref;note.textContent="";box.showModal()};
  close.onclick=()=>box.close();
  keep.onclick=()=>{
   if(field.value.trim()===heroLabel(guest.name,guest.typed))return box.close();
   if(!guest.rename(field.value)){
-   note.textContent=/[\p{L}\p{N}]/u.test(field.value)?say("تعذّر الحفظ","Could not save"):say("اكتب اسمًا","Type a name");return;
+   note.textContent=/[\p{L}\p{N}]/u.test(field.value)?tr("تعذّر الحفظ","could-not-save"):tr("اكتب اسمًا");return;
   }
   rename(guest.name);g.paintHome();box.close();
  };

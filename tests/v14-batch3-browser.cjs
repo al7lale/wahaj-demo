@@ -13,7 +13,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.addInitScript(()=>{
    Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.copied=text}}});
    // Every recording that starts, by its place in memory.
-   window.spoken=0;const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&window.clips?.has(this.buffer))window.spoken++;return start.apply(this,a)};
+   window.spoken=0;window.lines=[];const {start,stop}=AudioBufferSourceNode.prototype;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&window.clips?.has(this.buffer)){window.spoken++;const at=Math.max(a[0]||0,this.context.currentTime);window.lines.push(this.line={at,end:at+this.buffer.duration/this.playbackRate.value})}return start.apply(this,a)};
+   // A line that makes way is over when its fade is. One that ends by itself is known to a hundredth of a second only.
+   AudioBufferSourceNode.prototype.stop=function(...a){if(this.line){const end=Math.max(a[0]||0,this.context.currentTime);if(end<this.line.end)Object.assign(this.line,{end,cut:true})};return stop.apply(this,a)};
    window.clips=new Set();const decode=BaseAudioContext.prototype.decodeAudioData;BaseAudioContext.prototype.decodeAudioData=async function(...a){const b=await decode.apply(this,a);window.clips.add(b);return b};
   });
   await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=await s.text(),out=t.replace("window.__WAHAJ = {","window.inspectRun=()=>s;window.__WAHAJ = {");assert.notEqual(out,t);await r.fulfill({response:s,body:out})});
@@ -51,14 +53,27 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   assert.deepEqual([look.go,look.back],ar?["ابدأ معركة الفريق","رجوع"]:["Start Team Battle","Back"]);assert.equal(await fits(p,"#bot-picker"),"ok",tag);assert.deepEqual(await noTry(p),[]);await shot(p,"team-"+tag);
   await p.tap("#pick-back");
 
-  // Suggestions & Complaints: the mail app or a copy, both one tap away.
+  // Suggestions & Complaints: the player picks what it is about. No address is shown, selectable or offered to copy.
+  // The last error names a player, a folder and half an emoji. The window opens all the same, and none of them leaves.
+  await p.evaluate(()=>window.dispatchEvent(new ErrorEvent("error",{message:"Probe sami@example.org in C:\\Users\\Sami Ali\\save.txt, \ud83d end"})));
   await p.tap("#feedback-home");await p.waitForSelector("#mail-us:visible");
-  const [link,address]=await Promise.all([p.getAttribute("#mail-us","href"),p.inputValue("#mail-address")]);assert.ok(link.startsWith("mailto:"+address+"?subject="));
-  const subject=decodeURIComponent(link.split("subject=")[1]);assert.ok(subject.includes("وهج Wahj")&&subject.includes(await p.textContent(".home .build-badge")),subject);
-  await p.tap("#copy-mail");await p.waitForSelector("#mail-toast:visible");assert.match(await p.textContent("#mail-toast"),ar?/تم نسخ البريد/:/Email copied/);assert.equal(await p.evaluate(()=>window.copied),address);await shot(p,"mail-"+tag);
-  // A browser that refuses the clipboard leaves the address selected.
-  await p.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error("no")};document.execCommand=()=>false});await p.tap("#copy-mail");
-  await p.waitForFunction(()=>!/✓/.test(document.getElementById("mail-toast").textContent));assert.equal(await p.evaluate(()=>{const e=document.getElementById("mail-address");return e.value.slice(e.selectionStart,e.selectionEnd)}),address);
+  // What a mail button really opens: a subject for its kind, and a body with the game details.
+  const letter=async(id,subject,...parts)=>{
+   const [href,shown]=await p.evaluate(id=>[document.querySelector(id).href,document.querySelector(".build-badge").textContent],id),at=href.indexOf("?"),q=new URLSearchParams(href.slice(at+1)),body=q.get("body")||"";
+   assert.ok(href.startsWith("mailto:")&&at>7,id);assert.equal(q.get("subject"),ar?"[وهج] "+subject[0]:"[Wahj] "+subject[1]);
+   for(const part of [(ar?"الإصدار: ":"Version: ")+shown.replace(/^v/,""),ar?"اللغة: العربية":"Language: English",...parts])assert.ok(part&&body.includes(part),id+" "+part+" in "+body);
+   assert.ok(!/\S@\S+\.\S/.test(body),"no address in the letter itself")};
+  await letter("#mail-us",["اقتراح","Suggestion"]);
+  const picked=()=>p.evaluate(()=>[...document.querySelectorAll("#mail-kind label")].map(l=>[l.textContent.trim(),l.querySelector("input").checked]));
+  assert.deepEqual((await picked()).map(([t,on])=>[t.replace(/^\P{L}+/u,""),on]),ar?[["اقتراح",true],["شكوى",false]]:[["Suggestion",true],["Complaint",false]]);
+  await p.locator("#mail-kind label").nth(1).tap();assert.deepEqual((await picked()).map(x=>x[1]),[false,true]);
+  assert.ok(!/\S@\S+\.\S/.test(await p.innerText("#report")));assert.equal(await p.locator("#copy-mail,#mail-address").count(),0);await letter("#mail-us",["شكوى","Complaint"]);
+  assert.equal(await fits(p,"#report"),"ok",tag);await shot(p,"mail-"+tag);
+  // The problem report can be mailed as soon as something is written.
+  await p.tap("#report-more summary");assert.equal(await p.isVisible("#mail-report"),false);await p.fill("#note","my words");assert.equal(await p.isVisible("#mail-report"),true);
+  await letter("#mail-report",["مشكلة","Problem"],"my words",await p.inputValue("#topic"),await p.textContent("#diagnostics"));
+  const told=await p.textContent("#diagnostics"),sent=decodeURIComponent(await p.getAttribute("#mail-report","href")).split("?").slice(1).join("?");for(const text of [told,sent]){assert.ok(text.includes("Probe [email] in [path], end"),text);assert.doesNotMatch(text,/sami|Users/i)}
+  await p.tap("#copy-report");await p.waitForFunction(()=>window.copied);const copied=await p.evaluate(()=>window.copied);assert.ok(copied.includes("Probe [email] in [path], end"),copied);assert.doesNotMatch(copied,/sami|Users/i);
   await p.tap("#report header button");await home.tap(p,"#train");await p.waitForFunction(()=>inspectRun().training);
   assert.equal(await p.locator("#practice-picks [data-job]:visible").count(),7,"only heroes that are open");assert.deepEqual(await noTry(p),[]);await p.context().close();
  };
@@ -122,7 +137,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    // In a fight they take turns. All three at once is the hardest case for the layout.
    window.say=()=>g.party.players.slice(1).forEach((x,i)=>g.speak({unit:x.hero,text:[["كفو عليك!","CHAMPION!"],["أشعلها!","LET'S GO!"],["زعيم!","AWESOME!"]][i],mood:i?"call":"cheer",take:0}))});
   await p.waitForTimeout(500);const seen=()=>p.waitForFunction(()=>document.querySelectorAll(".team-say:not([hidden])").length===3);
-  const before=await p.evaluate(()=>window.spoken);await p.evaluate(()=>say());await seen();
+  // Three ask in one moment: all the words are shown, and the voices take turns or are left out.
+  const before=await p.evaluate(()=>(window.lines=[],window.spoken));await p.evaluate(()=>say());await seen();
   const r=await p.evaluate(()=>{
    for(const e of document.querySelectorAll(".team-say"))for(const a of e.getAnimations()){a.pause();a.currentTime=700}
    const box=e=>{const {left,top,right,bottom}=e.getBoundingClientRect();return {id:e.id||e.className,left,top,right,bottom}},hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
@@ -135,7 +151,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
     beside:rows.every(([a,s])=>{const gap=flip?a.left-s.right:s.left-a.right;return Math.abs((a.top+a.bottom)-(s.top+s.bottom))<3&&gap>0&&gap<20}),touch:getComputedStyle(document.querySelector(".team-say")).pointerEvents!=="none"&&!document.querySelector(".team-say").closest("#coop-hud")};
   });
   assert.deepEqual([r.hits,r.out,r.beside,r.side,r.covered],[[],0,true,true,[]],tag+" "+JSON.stringify(r));assert.equal(await p.locator(".dmg.hype").count(),0);await shot(p,"bubbles-"+tag);
-  await p.waitForFunction(n=>window.spoken>=n+3,before);await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
+  await p.waitForFunction(n=>window.spoken>n,before);await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
   // Teammate ultimates stay on. Every meeting of a callout and an ultimate notice, in both orders and for every row.
   await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
   for(const order of ["chip first","words first"])for(const slot of [1,2,3]){
@@ -172,7 +188,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const quiet=await p.evaluate(()=>window.spoken);await p.evaluate(()=>say());await seen();await p.waitForTimeout(500);
   assert.equal(await p.evaluate(()=>window.spoken),quiet,"no speech");
   await p.evaluate(()=>{const e=document.getElementById("voices");e.checked=true;e.dispatchEvent(new Event("change",{bubbles:true}))});await p.waitForFunction(()=>!document.querySelector(".team-say:not([hidden])"));
-  await p.evaluate(()=>say());await p.waitForFunction(n=>window.spoken>=n+3,quiet);await p.context().close();
+  await p.evaluate(()=>say());await p.waitForFunction(n=>window.spoken>n,quiet);assert.deepEqual(await p.evaluate(()=>window.lines.sort((a,b)=>a.at-b.at).flatMap((x,i,all)=>i&&x.at<all[i-1].end-(all[i-1].cut?.001:.01)?[[all[i-1],x]]:[])),[],"one voice at a time");await p.context().close();
  };
  const [part,parts]=(process.argv[2]||"1/1").split("/").map(Number);
  try{

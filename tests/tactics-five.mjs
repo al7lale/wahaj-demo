@@ -36,7 +36,7 @@ test("new five-round plans, staggered enemy attacks and unchanged alternatives",
  for(let n=6;n<=56;n+=5){
    const a=combatSpec(n-1,1),b=combatSpec(n,1);
    for(const key of ["life","hit","speed"])assert.ok(b[key]>a[key],n+" "+key);
-   assert.notEqual(planFor({},n-1)?.title[0],planFor({},n).title[0]);
+   assert.notEqual(planFor({},n-1)?.title,planFor({},n).title);
  }
  for(const options of [{tower:true},{training:true},{story:true},{trial:{id:"survival"}}])assert.equal(planFor(options,16),null);
  const g=make(0);round(g,31);g.fillMobs();

@@ -1,12 +1,12 @@
 import {forge} from "./insignia.js";
 import {ne as Mesh,Qe as Group,De as Basic,We as Standard,at as DoubleSide} from "./three-runtime.js";
-import {en} from "./locale.js";
+import {tr} from "./locale.js";
 
 export const venues=[
- {name:en?"Burning Eclipse":"حلبة الكسوف المشتعلة",realm:"volcano",shape:"octagon"},
- {name:en?"Drowned Oasis":"أطلال الواحة الغارقة",realm:"ocean",shape:"natural"},
- {name:en?"Black Ice Temple":"معبد الجليد الأسود",realm:"snow",shape:"hexagon"},
- {name:en?"Floating Sky":"ساحة السماء العائمة",realm:"cosmic",shape:"bridge"}
+ {name:tr("حلبة الكسوف المشتعلة"),realm:"volcano",shape:"octagon"},
+ {name:tr("أطلال الواحة الغارقة"),realm:"ocean",shape:"natural"},
+ {name:tr("معبد الجليد الأسود"),realm:"snow",shape:"hexagon"},
+ {name:tr("ساحة السماء العائمة"),realm:"cosmic",shape:"bridge"}
 ];
 const cache=[];
 function build(id){

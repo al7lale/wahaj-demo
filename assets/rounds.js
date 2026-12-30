@@ -1,6 +1,6 @@
 import {bag,tierLabel} from "./gear.js";
 import {Dt as Box, Qe as Group, ne as Mesh,on as Torus,De as Basic,ie as Color} from "./three-runtime.js";
-import {en} from "./locale.js";
+import {en,tr} from "./locale.js";
 
 export const isRoute=id=>/^power(1|11|21|31)$/.test(id);
 export const tierOf=n=>Math.min(3,Math.floor((n-1)/10));
@@ -68,9 +68,9 @@ export function configure(g,n,slot){
  if(!g.account.gear(g.discipline,{type:"round",wave:n}))t.saved=false;
  t.id="power"+(t.tier*10+1);
  const jump=n>1&&n%5===1;
- const notice=t.mod==="double"?(en?"Double gold":"ذهب مضاعف ×٢"):t.mod==="rush"?(en?"Rapid wave":"موجة سريعة"):t.main?(en?"Boss":"زعيم رئيسي"):t.mini?(en?"Mini boss":"زعيم مصغّر"):"";
- g.banner(tierLabel(t.tier,en)+" · "+n,jump?(en?"Difficulty jump!":"قفزة صعوبة جديدة!"):g.biomeLabel(n),
-   (jump&&g.squadPlan?g.squadPlan.title[en?1:0]+(notice||t.treasure?" · ":""):"")+(t.treasure?(en? "Bonus box · 20s ":"وحش الصندوق · ٢٠ ثانية "):"")+notice,2.4);
+ const notice=t.mod==="double"?tr("ذهب مضاعف ×٢"):t.mod==="rush"?tr("موجة سريعة"):t.main?tr("زعيم رئيسي"):t.mini?tr("زعيم مصغّر"):"";
+ g.banner(tierLabel(t.tier,en)+" · "+n,jump?tr("قفزة صعوبة جديدة!"):g.biomeLabel(n),
+   (jump&&g.squadPlan?g.squadPlan.title+(notice||t.treasure?" · ":""):"")+(t.treasure?tr("وحش الصندوق · ٢٠ ثانية "):"")+notice,2.4);
 }
 const halo=new Torus(.68,.038,5,22);
 const cube=new Box(1,1,1);
@@ -112,7 +112,7 @@ export function fillHunter(g,sound){
  g.trial.treasure=false;
  const p=g.spawnPoint(g.active(),1.2,5.6,.8),u=g.spawnEnemy("swarmer",p.x,p.z);
  u.hunter=true;u.escape=g.simClock+20;u.hp=u.maxHp=Math.round(u.maxHp*1.6);
- u.name=en?"Bonus Box Monster":"وحش الصندوق";mark(u,true);
+ u.name=tr("وحش الصندوق","bonus-box-monster");mark(u,true);
  g.boxAlert?.();
  if(!g.personalDrop)sound?.(.25,680,1350,"triangle",.10,.06);
  g.vfx.popup(u.pos.clone().setY(2),u.name+" · 20");

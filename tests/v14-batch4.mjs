@@ -35,7 +35,7 @@ const old=()=>[
 
 test("release 1.4.1 is one number everywhere, with every new file on the device and no permission",async()=>{
  const [pack,gradle,sw,html,policy,xml]=await Promise.all(["package.json","android/build.gradle","sw.js","index.html","PRIVACY_1_6_DRAFT.html","android/src/main/AndroidManifest.xml"].map(source));
- assert.equal(version,"1.4.1");assert.equal(JSON.parse(pack).version,version);assert.match(gradle,/versionCode 10\b/);assert.match(sw,/CACHE = PREFIX \+ "1415"/);assert.ok(policy.includes(version));
+ assert.equal(version,"1.4.1");assert.equal(JSON.parse(pack).version,version);assert.match(gradle,/versionCode 10\b/);assert.match(sw,/CACHE = PREFIX \+ "1416"/);assert.ok(policy.includes(version));
  for(const f of ["aim.js","boss-cues.js","blessings.js","coach.js","guardian-book.js","guardian.css"])assert.ok(sw.includes('"./assets/'+f+'"'),f);
  assert.match(html,/assets\/guardian\.css/);assert.doesNotMatch(xml,/uses-permission/);
 });
@@ -64,7 +64,7 @@ test("old settings are kept without the retired one",()=>{
  for(const odd of [null,undefined,[1],"x",3])assert.deepEqual(cleanOptions(odd),{});
 });
 test("the blood option is gone from the page, the code and both languages",async()=>{
- const files=["index.html","assets/game.js","assets/lobby.js","assets/locale.js","assets/tuning.js"];
+ const files=["index.html","assets/game.js","assets/lobby.js","assets/locale.js","assets/words.js","assets/tuning.js"];
  for(const f of files)assert.doesNotMatch(await source(f),/splatter|droplets|رذاذ دم|[Ss]tylized blood/,f);
  const html=await source("index.html");for(const id of ["music","motion","spirit","voices","fps-toggle","quality"])assert.ok(html.includes('id="'+id+'"'),id);
 });
