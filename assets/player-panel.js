@@ -46,7 +46,7 @@ export function setupPanels(game,classes,release){
     <a id="mail-us" class="primary">${boost("talk")}<span>${tr("راسلنا")}</span></a>
     <p id="mail-help">${tr("سيفتح تطبيق البريد برسالة جاهزة. اكتب كلامك ثم أرسلها. إن كنت صغيرًا فاطلب المساعدة من أحد والديك.")}</p>
     <details id="report-more"><summary>${tr("كتابة تقرير عن مشكلة")}</summary>
-    <label>${tr("التصنيف")}<select id="topic">${[["خلل","Bug"],["اقتراح","Suggestion"],["توازن","Balance"],["أخرى","Other"]].map(pair=>"<option>"+label(...pair)+"</option>").join("")}</select></label>
+    <label>${tr("التصنيف")}<select id="topic">${[tr("خلل"),tr("اقتراح"),tr("توازن"),tr("أخرى")].map(topic=>"<option>"+topic+"</option>").join("")}</select></label>
     <label>${tr("ملاحظتك")}<textarea dir="auto" id="note" rows="3" maxlength="1200" autocomplete="off" placeholder="${tr("بدون بيانات شخصية")}"></textarea></label>
     <p id="diagnostics"></p>
     <a id="mail-report" class="primary" hidden>${tr("إرسال التقرير بالبريد")}</a>

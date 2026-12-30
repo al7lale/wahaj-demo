@@ -6350,7 +6350,7 @@ export class Wx {
       this.vfx.ring(n.pos, new ie("#ffe08a"), 0.2, 3.4, 0.45);
     }
     this.applyRound(this.wave);
-    const i = this.squadPlan&&this.wave%5===1?this.squadPlan.title[0]:partial?tr("\u2066+20%\u2069 صحة"):this.modName(this.wave) || (restored ? "عافية كاملة" :
+    const i = this.squadPlan&&this.wave%5===1?this.squadPlan.title:partial?tr("\u2066+20%\u2069 صحة"):this.modName(this.wave) || (restored ? "عافية كاملة" :
       "شفاء الفريق بعد الجولة " + Math.ceil(this.wave/5)*5);
     if (
       (this.banner(`الجولة ${this.wave}`, i, `${this.biomeLabel(this.wave)} · ${Tr[this.roundWave]}`, 1.5, partial?"mend":restored?"feast":""),
@@ -9313,9 +9313,9 @@ async function ev(s) {
   };
   bindBlessings(a,{ask:wantsCards(Na,navigator.webdriver),release:()=>u.releaseAll()});
   a.onBlessed=id=>{
-    const hero=a.pilot(),[,number,ar,eng]=blessings[id],tint=new ie(boostTint(blessings[id][0]));
+    const hero=a.pilot(),[,number,name]=blessings[id],tint=new ie(boostTint(blessings[id][0]));
     a.vfx.ring(hero.pos,tint,.3,3.6,.6);a.vfx.ring(hero.pos,tint,.2,2.1,.4);a.vfx.halo?.(hero.pos,tint,3.4,.5);
-    a.vfx.burst(hero.pos,tint,preferences.motion?18:6,4);a.vfx.popup(vt(hero.pos,2.2),number+" "+(english?eng:ar));
+    a.vfx.burst(hero.pos,tint,preferences.motion?18:6,4);a.vfx.popup(vt(hero.pos,2.2),number+" "+name);
     a.flash=Math.max(a.flash,.3);
     [523,659,784,1047].forEach((hz,i)=>{xt(.3,hz,hz*1.004,"triangle",.09,i*.07);xt(.22,hz*2,hz*2.01,"sine",.03,i*.07)});
   };
@@ -10015,7 +10015,7 @@ function nv(s, e) {
     const f = ge("#offer-badge");
     if (f.dataset.element !== t.offer.id) {
       f.dataset.element = t.offer.id;
-      ge("#offer-line").replaceChildren(...(elementGifts[t.offer.id] || []).map(([pic, ar, en]) => chip(pic, "", english ? en : ar)));
+      ge("#offer-line").replaceChildren(...(elementGifts[t.offer.id] || []).map(([pic, text]) => chip(pic, "", text)));
     }
     iconOnce(f, t.offer.id);
     const M = ge("#replace-row"),
@@ -10188,10 +10188,10 @@ function iv(s, e, t, n, i) {
 }
 // What each collectable ultimate does, in two pictures.
 const elementGifts={
-  bolt:[["bolt","صعق","Zap"],["attack","ضرر قوي","Big hit"]],fire:[["burn","حرق","Burn"],["attack","ضرر مستمر","Keeps hitting"]],
-  ice:[["slow","إبطاء","Slow"],["attack","ضرر","Damage"]],wind:[["push","دفع بعيد","Push away"],["attack","ضرر","Damage"]],
-  dark:[["mend","تداويك","Heals you"],["attack","ضرر","Damage"]],quake:[["quake","قذف","Knock up"],["breaker","يوقف هجومهم","Stops attacks"]],
-  volcano:[["blast","انفجار","Explosion"],["burn","حمم","Lava"]],gravity:[["pull","سحب","Pull in"],["blast","انفجار","Explosion"]]
+  bolt:[["bolt",tr("صعق")],["attack",tr("ضرر قوي")]],fire:[["burn",tr("حرق")],["attack",tr("ضرر مستمر")]],
+  ice:[["slow",tr("إبطاء")],["attack",tr("ضرر")]],wind:[["push",tr("دفع بعيد")],["attack",tr("ضرر")]],
+  dark:[["mend",tr("تداويك")],["attack",tr("ضرر")]],quake:[["quake",tr("قذف")],["breaker",tr("يوقف هجومهم")]],
+  volcano:[["blast",tr("انفجار")],["burn",tr("حمم")]],gravity:[["pull",tr("سحب")],["blast",tr("انفجار")]]
 };
 function bannerPicture(name){
   const el=ge("#bnI"),key=boosts.includes(name)?name:"";

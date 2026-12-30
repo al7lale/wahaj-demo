@@ -82,6 +82,24 @@ test("every plain text of the interface stands once, in one table",async()=>{
  for(const [key,value] of Object.entries(words)){assert.ok(value||!key.trim(),key);assert.doesNotMatch(value,arabic,key);if(key.includes("#"))assert.ok(Object.hasOwn(words,key.slice(0,key.lastIndexOf("#"))),key)}
  const text=await read("assets/words.js"),keys=[...text.slice(0,text.indexOf("\n};")).matchAll(/^("(?:[^"\\]|\\.)*"):/gm)].map(m=>m[1]);assert.equal(new Set(keys).size,keys.length,"no text twice");
 });
+test("lists and tables of the interface hold no Arabic with its English beside it",()=>{
+ // What may stay as [Arabic, English], and how many pairs: catalogues of names, spoken lines, story chapters,
+ // privacy sentences, words needed before a language is known, and the camera window, which has a language switch of its own.
+ const kept={"finery.js":20,"wares.js":48,"marks.js":18,"second.js":36,"trials.js":18,"hazards.js":5,"home-board.js":6,"guest-save.js":14,
+  "hype.js":43,"dawn.js":4,"game.js":3,"player-panel.js":7,"letter.js":1,"failure.js":3,"locale.js":3,"camera.js":15};
+ const literal='"(?:[^"\\\\\\n]|\\\\.)*"',pair=()=>new RegExp("(tr\\(\\s*)?("+literal+")(?=\\s*,\\s*("+literal+"))","g");
+ const pairs=text=>[...text.matchAll(pair())].filter(([,call,ar,eng])=>!call&&arabic.test(ar)&&!arabic.test(eng)&&/[a-z]/i.test(eng)&&!/^"#[\da-f]{6}"$/i.test(eng)).map(m=>m[2]+" "+m[3]);
+ // The check itself notices a table, also behind other texts, and leaves a second form alone.
+ assert.deepEqual(pairs('a={x:["play","book","قصة","Story"]};b=[["نص","Text"]];tr("نص","form")'),['"قصة" "Story"','"نص" "Text"']);
+ for(const [file,text] of Object.entries(shipped)){
+  const name=file.replace("assets/","");if(!name.endsWith(".js")||name==="words.js")continue;
+  const found=pairs(text);assert.equal(found.length,kept[name]||0,file+": "+found.slice(0,60).join(", "));
+ }
+});
+test("one Arabic text with two English meanings keeps both",async()=>{
+ const got=await english('await import("./assets/locale.js").then(({tr})=>console.log(JSON.stringify([tr("هدية اليوم"),tr("هدية اليوم","home"),tr("نتائجي"),tr("نتائجي","home"),tr("الصناديق"),tr("الصناديق","home"),tr("انتظار المهارة"),tr("انتظار المهارة","branch")])))');
+ assert.deepEqual(got,["Login rewards","Daily Gift","My scores","My Scores","Boxes","Chests","Cooldown","Skill waiting"]);
+});
 test("a rapid wave has one English name, alone and online",async()=>{
  for(const [file,text] of Object.entries(shipped))assert.doesNotMatch(text,/(?:fast|quick|swift) wave/i,file);
  assert.deepEqual(await english('const {tr}=await import("./assets/locale.js");console.log(JSON.stringify(["موجة سريعة","زعيم رئيسي · موجة سريعة"].map(t=>tr(t))))'),["Rapid wave","Boss · Rapid wave"]);

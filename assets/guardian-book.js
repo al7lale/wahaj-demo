@@ -7,7 +7,6 @@ import {unlockPlan} from "./menu.js";
 import {masterName} from "./duels.js";
 import {spire} from "./spire.js";
 import {claimedDays,daily} from "./journey.js";
-const say=(ar,eng)=>en?eng:ar;
 const make=(parent,tag,cls="",text="")=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
 export const bookKey="wahaj-book-v1";
 export const guardianCount=8,masterCount=4;
@@ -121,8 +120,8 @@ export function bindBook(g,{classes,bosses,storage}){
  const tabs=make(box,"nav"),list=make(box,"div");tabs.id="book-tabs";list.id="book-list";
  let page="bosses";
  const buttons={};
- for(const [id,icon,ar,eng] of [["bosses","boss","الزعماء","Bosses"],["heroes","crown","الأبطال","Heroes"]]){
-  const b=buttons[id]=make(tabs,"button");b.type="button";b.dataset.page=id;b.innerHTML=boost(icon);make(b,"span","",say(ar,eng));make(b,"strong").dir="ltr";
+ for(const [id,icon,name] of [["bosses","boss",tr("الزعماء")],["heroes","crown",tr("الأبطال")]]){
+  const b=buttons[id]=make(tabs,"button");b.type="button";b.dataset.page=id;b.innerHTML=boost(icon);make(b,"span","",name);make(b,"strong").dir="ltr";
   b.onclick=()=>{page=id;draw();list.scrollTop=0};
  }
  const mark=(card,icon,text)=>{const m=make(card,"span","book-mark");m.innerHTML=boost(icon);if(text)make(m,"b","",text).dir="ltr"};

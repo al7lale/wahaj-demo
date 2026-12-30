@@ -53,7 +53,7 @@ for(let f=1;f<=30;f++)look(spire(f).name,"tower");
 const t=watch(run("mage"));t.startRun(false,false,true);tick(t,3);hud(t);
 const p=watch(run("ninja")),team=new Party(p,partyAPI(p),["ninja","mage","heavy"],0,true);tick(p,5);hud(p);
 for(const m of team.players)look(m.hero.name,"teammate",m.hero.name);
-for(const [,,,eng] of Object.values(blessings))look(eng,"blessing",eng);
+for(const [,,eng] of Object.values(blessings))look(eng,"blessing",eng);
 for(const l of lessons)look(l.en,"lesson",l.en);
 // Never on the screen: frame names of the models, pieces that are joined before they are shown (the joined
 // text is checked above), and the ultimate descriptions, which localize() replaces as a whole.

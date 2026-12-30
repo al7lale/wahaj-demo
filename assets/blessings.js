@@ -1,14 +1,13 @@
 // Between two rounds of a solo adventure the light offers three gifts. One tap takes one for the rest of the run.
 import {en,tr} from "./locale.js";
 import {boost,dressCard,chip} from "./boost-art.js";
-const say=(ar,eng)=>en?eng:ar;
 // Picture, number and name of every blessing.
 export const blessings={
- attack:["attack","+15%","قوة","Attack"],
- life:["health","+20%","صحة وشفاء","Max health"],
- speed:["speed","+8%","سرعة ومهارات","Speed"],
- crit:["crit","+8%","ضربة حاسمة","Critical"],
- shield:["ward","−10%","ضرر عليك","Damage taken"]
+ attack:["attack","+15%",tr("قوة")],
+ life:["health","+20%",tr("صحة وشفاء")],
+ speed:["speed","+8%",tr("سرعة ومهارات")],
+ crit:["crit","+8%",tr("ضربة حاسمة","gift")],
+ shield:["ward","−10%",tr("ضرر عليك")]
 };
 export const mostStacks=4;
 // After round 1, round 3 and every fourth round from there. Never after an even round: those may offer an ultimate.
@@ -48,7 +47,7 @@ export function offerBlessing(g){
 // Real players choose. Automated browsers take the first card at once, unless the page asks for the window with ?bless.
 export const wantsCards=(params,robot=false)=>params.has("bless")||!robot;
 export function blessingChips(g){
- return Object.entries(g.blessed||{}).map(([k,n])=>chip(blessings[k][0],"×"+n,say(blessings[k][2],blessings[k][3])));
+ return Object.entries(g.blessed||{}).map(([k,n])=>chip(blessings[k][0],"×"+n,blessings[k][2]));
 }
 export function bindBlessings(g,{ask=true,release=()=>{},chosen=()=>{}}={}){
  const box=document.createElement("dialog"),title=document.createElement("h2"),row=document.createElement("div");
@@ -67,8 +66,8 @@ export function bindBlessings(g,{ask=true,release=()=>{},chosen=()=>{}}={}){
   if(!ask)return settle(options[0]);
   g.reading=true;release();
   row.replaceChildren(...options.map(id=>{
-   const [icon,number,ar,eng]=blessings[id],b=document.createElement("button");
-   b.type="button";b.dataset.blessing=id;dressCard(b,{icon,number},say(ar,eng));
+   const [icon,number,name]=blessings[id],b=document.createElement("button");
+   b.type="button";b.dataset.blessing=id;dressCard(b,{icon,number},name);
    // A thumb still hammering the attack button must not choose by accident.
    b.onclick=()=>{if(performance.now()>=ready)settle(id)};
    return b;

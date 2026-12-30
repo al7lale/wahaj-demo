@@ -3,11 +3,12 @@ import {weaponSeat,weaponShape,cleanFit,isPlain,plainFit,seatFit,unseat} from ".
 import {dyeScythe} from "./arts.js";
 import {We as Standard,ne as Mesh,ie as Color,at as DoubleSide,De as Basic} from "./three-runtime.js";
 import {lit} from "./radiance.js";
+import {tr} from "./locale.js";
 
 // Stable identifiers. Purchased once per profile, mixed independently on every hero.
 export const ranges={
-  hat:["قبعات","Hats"],lens:["نظارات","Eyewear"],mitt:["قفازات","Gloves"],
-  blade:["أسلحة","Weapons"],flash:["ضربات","Strikes"]
+  hat:tr("قبعات"),lens:tr("نظارات"),mitt:tr("قفازات"),
+  blade:tr("أسلحة"),flash:tr("ضربات")
 };
 export const catalog=[
   ["hat","summit","قبعة الرحالة","Wayfarer",25,"#753c25","#ffce67"],

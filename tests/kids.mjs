@@ -117,9 +117,10 @@ test("every tier is a clear step up and a squad always meets more than one hero 
 
 // ------------------------------------------------------------------ 10 story mode
 test("every story stop has a picture, a short name in both languages and a place in the world",async()=>{
- const source=await read("assets/trail.js"),stops=[...source.matchAll(/\[(\d+),(-?[\d.]+),"([\w-]+)","(\w+)","([^"]+)","([^"]+)"\]/g)];
+ const source=await read("assets/trail.js"),stops=[...source.matchAll(/\[(\d+),(-?[\d.]+),"([\w-]+)","(\w+)",tr\("([^"]+)"\)\]/g)],{words}=await import("../assets/words.js");
  assert.equal(stops.length,20);
- for(const [,,x,icon,,ar,eng] of stops){
+ for(const [,,x,icon,,ar] of stops){
+   const eng=words[ar];assert.ok(eng,ar);
    assert.ok(boosts.includes(icon),icon);assert.ok(Math.abs(x)<4.5);assert.match(ar,/[\u0600-\u06ff]/);
    assert.ok(eng.split(" ").length<=3&&ar.split(" ").length<=3,eng);
  }
@@ -150,13 +151,15 @@ test("story pictures are valid and can share one page",()=>{
 test("the old names are gone from every screen",async()=>{
  for(const file of ["index.html",...(await modules()).map(f=>"assets/"+f)])
    assert.doesNotMatch(await read(file),/شظايا الفجر|Dawn shards|Dawn Shards|قصة المسبك|Forge story/,file);
- assert.deepEqual(entries.dawn.slice(2),["طور القصّة","Story Mode"]);
+ assert.deepEqual(entries.dawn.slice(2),["طور القصّة"]);assert.equal((await import("../assets/words.js")).words[entries.dawn[2]],"Story Mode");
 });
 
 // ------------------------------------------------------------------ 11 menu and closed heroes
 test("each home button is one picture and one short name",async()=>{
- const html=await read("index.html"),icons=new Set();
- for(const [id,[,icon,ar,eng]] of Object.entries(entries)){
+ const html=await read("index.html"),icons=new Set(),{words}=await import("../assets/words.js"),menu=await read("assets/menu.js");
+ for(const [id,[,icon,ar]] of Object.entries(entries)){
+   // The English is the form that this very button asks for.
+   const form=menu.match(new RegExp('"'+icon+'",tr\\("'+ar+'"(?:,"(\\w+)")?\\)'))?.[1],eng=words[form?ar+"#"+form:ar];assert.ok(eng,id);
    assert.ok(html.includes('id="'+id+'"'),id);svgOk(boost(icon),icon);icons.add(icon);
    assert.match(ar,/[\u0600-\u06ff]/);assert.ok(ar.length<=14&&eng.length<=13,id);
  }

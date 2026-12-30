@@ -16,21 +16,21 @@ import {en,tr} from "./locale.js";
 const txt=(ar,eng)=>en?eng:ar;
 const label=item=>en?item.en:item.ar;
 const tabs={
-  weapons:["الأسلحة","Weapons","الأسلحة والترقيات","Weapons & Upgrades"],
-  relics:["الآثار","Relics","الآثار والقدرات","Relics & Passives"],
-  potions:["الجرعات","Potions","الجرعات والمستهلكات","Potions & Consumables"],
-  style:["المظهر","Style","الهالات والأزياء","Auras & Cosmetics"],
-  deals:["العروض","Deals","عروض اليوم والصناديق","Featured Deals & Chests"]
+  weapons:[tr("الأسلحة"),tr("الأسلحة والترقيات")],
+  relics:[tr("الآثار"),tr("الآثار والقدرات")],
+  potions:[tr("الجرعات"),tr("الجرعات والمستهلكات")],
+  style:[tr("المظهر"),tr("الهالات والأزياء")],
+  deals:[tr("العروض"),tr("عروض اليوم والصناديق")]
 };
 const stats={
-  atk:["الهجوم","Attack"],hp:["الصحة","Max HP"],crit:["ضربة حاسمة","Crit","%"],speed:["السرعة","Speed"],
-  cd:["انتظار المهارة","Cooldown",tr("\u200eث")],aura:["نبضة الهالة","Aura pulse"],guard:["تخفيف الضرر","Damage guard","%"],leech:["شفاء لكل وحش","Heal per foe","%"]
+  atk:[tr("الهجوم")],hp:[tr("الصحة")],crit:[tr("ضربة حاسمة"),"%"],speed:[tr("السرعة")],
+  cd:[tr("انتظار المهارة"),tr("\u200eث")],aura:[tr("نبضة الهالة")],guard:[tr("تخفيف الضرر"),"%"],leech:[tr("شفاء لكل وحش"),"%"]
 };
-const short={atk:["هجوم","Attack"],hp:["صحة","HP"],crit:["حاسمة","Crit"],speed:["سرعة","Speed"],haste:["انتظار","Cooldown"],guard:["ضرر","Damage"],leech:["شفاء/وحش","Heal/foe"],aura:["نبضة","Pulse"]};
+const short={atk:tr("هجوم"),hp:tr("صحة"),crit:tr("حاسمة","stat"),speed:tr("سرعة"),haste:tr("انتظار","stat"),guard:tr("ضرر"),leech:tr("شفاء/وحش"),aura:tr("نبضة")};
 const ltr=text=>"\u2066"+text+"\u2069";
 const gains=item=>Object.entries(item.stats).map(([k,v])=>{
   const down=k==="haste"||k==="guard";
-  return ltr((down?"−":"+")+(k==="aura"?v:Math.round(v*100)+"%"))+" "+short[k][en?1:0];
+  return ltr((down?"−":"+")+(k==="aura"?v:Math.round(v*100)+"%"))+" "+short[k];
 });
 const el=(parent,tag,cls="",text="")=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=="")n.textContent=text;parent.append(n);return n};
 
@@ -51,15 +51,15 @@ export function setupMarket(game,redraw){
 
   for(const [key,names] of Object.entries(tabs)){
     const button=el(rail,"button");button.type="button";button.dataset.tab=key;
-    button.innerHTML=glyph(key)+"<span></span>";button.lastChild.textContent=names[en?1:0];
-    button.title=names[en?3:2];
+    button.innerHTML=glyph(key)+"<span></span>";button.lastChild.textContent=names[0];
+    button.title=names[1];
     button.onclick=()=>open(key);
   }
   rail.setAttribute("aria-label",tr("أقسام السوق"));
-  const bar=get("fashion-tabs"),groups={suit:["أزياء","Outfits"],aura:["هالات","Auras"],...ranges};
+  const bar=get("fashion-tabs"),groups={suit:tr("أزياء"),aura:tr("هالات"),...ranges};
   bar.setAttribute("aria-label",tr("قسم المظهر"));
   for(const [key,title] of Object.entries(groups)){
-    const button=el(bar,"button","",txt(...title));button.type="button";button.dataset.slot=key;
+    const button=el(bar,"button","",title);button.type="button";button.dataset.slot=key;
     button.onclick=()=>{slot=key;front=true;picked=null;previewId=wallet.equipped(game.discipline,game.progress);paint();main.scrollTop=0};
   }
   get("closet").onclick=()=>open(tab==="quests"?"style":"quests");
@@ -72,11 +72,11 @@ export function setupMarket(game,redraw){
   tune.querySelector("span").textContent=tr("تخصيص");
   const fit=()=>fitOf(wallet.state,game.discipline,detail);
   const limits=key=>{const rule=fitRules[slot];return key==="size"?[70,140]:key==="tilt"?rule.tilt:[-rule.turn,rule.turn]};
-  for(const [key,ar,eng] of [["size","الحجم","Size"],["tilt","الميل","Tilt"],["turn","الدوران","Rotate"]]){
-    const line=el(tools,"div","fit-row");line.dataset.fit=key;el(line,"span","",txt(ar,eng));
+  for(const [key,name] of [["size",tr("الحجم")],["tilt",tr("الميل")],["turn",tr("الدوران")]]){
+    const line=el(tools,"div","fit-row");line.dataset.fit=key;el(line,"span","",name);
     const nudge=sign=>{
       const b=el(line,"button","",sign<0?"−":"+");b.type="button";b.dataset.step=sign;
-      b.setAttribute("aria-label",(key==="size"?sign<0?tr("تصغير"):tr("تكبير"):txt(ar,eng)+(sign<0?" −":" +")));
+      b.setAttribute("aria-label",(key==="size"?sign<0?tr("تصغير"):tr("تكبير"):name+(sign<0?" −":" +")));
       b.onclick=()=>{const now=fit();keepFit({...now,[key]:now[key]+sign*fitSteps[key]})};return b;
     };
     const less=nudge(-1),value=el(line,"output");value.dir="ltr";
@@ -178,17 +178,17 @@ export function setupMarket(game,redraw){
   function compare(change){
     const table=get("fit-stats"),now=current(),next=change?current(change):now;
     table.replaceChildren();table.hidden=false;
-    for(const [key,[ar,eng,unit=""]] of Object.entries(stats)){
+    for(const [key,[name,unit=""]] of Object.entries(stats)){
       const a=now[key],b=next[key];
       if((key==="guard"||key==="leech")&&!a&&!b)continue;
       const row=el(table,"div",a===b?"":(key==="cd"?b<a:b>a)?"up":"down");
       row.dataset.stat=key;
       row.insertAdjacentHTML("beforeend",glyph(key));
-      el(row,"dt","",txt(ar,eng));
+      el(row,"dt","",name);
       const value=el(row,"dd");value.dir="ltr";
       el(value,"span","",a+unit);
       if(a!==b){el(value,"i","","→");el(value,"b","",b+unit)}
-      row.setAttribute("aria-label",txt(ar,eng)+" "+a+unit+(a!==b?tr(" يصبح ")+b+unit:""));
+      row.setAttribute("aria-label",name+" "+a+unit+(a!==b?tr(" يصبح ")+b+unit:""));
     }
   }
 
@@ -287,21 +287,21 @@ export function setupMarket(game,redraw){
     return box;
   }
   function forgeCards(grid){
-    for(const [id,ar,eng,lineAr,lineEn] of [
-      ["weapon","تقوية السلاح","Weapon power","ضرر الفردي +٧٪ لكل رتبة","Solo damage +7% per rank"],
-      ["skill","تسريع المهارة","Skill speed","انتظار المهارة −٦٪ لكل رتبة","Cooldown −6% per rank"]]){
+    for(const [id,name,line] of [
+      ["weapon",tr("تقوية السلاح"),tr("ضرر الفردي +٧٪ لكل رتبة")],
+      ["skill",tr("تسريع المهارة"),tr("انتظار المهارة −٦٪ لكل رتبة")]]){
       const level=s()[id],cost=50+25*level,max=level>=5;
-      const box=card(grid,{key:"forge-"+id,rarity:Math.min(3,Math.floor(level*.8)),icon:forgeIcon(id,level),name:txt(ar,eng)+" "+ltr(level+"/5"),line:txt(lineAr,lineEn),
+      const box=card(grid,{key:"forge-"+id,rarity:Math.min(3,Math.floor(level*.8)),icon:forgeIcon(id,level),name:name+" "+ltr(level+"/5"),line,
         change:max?null:{[id]:level+1},badge:max?[tr("مكتمل"),"on"]:affordable(cost)});
       box.classList.add("forge");
       const pips=el(box.querySelector(".about"),"span","pips");for(let i=0;i<5;i++)el(pips,"i",i<level?"on":"");
       const act=el(box,"button","act-buy");act.type="button";act.dataset.upgrade=id;
       if(max){act.textContent="✓";act.disabled=true;continue}
       price(act,cost);act.disabled=s().coins<cost;
-      act.setAttribute("aria-label",tr("ترقية ")+txt(ar,eng)+" · "+cost+tr(" ذهب"));
+      act.setAttribute("aria-label",tr("ترقية ")+name+" · "+cost+tr(" ذهب"));
       act.onclick=()=>settle(wallet.buy(id,cost),()=>{
         const rank=s()[id];picked="forge-"+id;
-        say(txt(ar,eng)+" "+ltr(rank+"/5"));fanfare(Math.min(3,Math.floor(rank*.8)),forgeIcon(id,rank),txt(ar,eng),[ltr(rank+"/5")]);
+        say(name+" "+ltr(rank+"/5"));fanfare(Math.min(3,Math.floor(rank*.8)),forgeIcon(id,rank),name,[ltr(rank+"/5")]);
       });
     }
   }
@@ -322,7 +322,7 @@ export function setupMarket(game,redraw){
   // --------------------------------------------------------------- sections
   const sections={
     weapons(){
-      heading(tabs.weapons[en?3:2],tr("تعمل مع كل الأبطال في اللعب الفردي"));
+      heading(tabs.weapons[1],tr("تعمل مع كل الأبطال في اللعب الفردي"));
       forgeCards(gridOf());
       const grid=gridOf();for(const item of wares)if(item.kind==="weapon")wareCard(grid,item);
       row(tr("عتاد البطل"),tr("قطع الجولات والصناديق لكل بطل"),tr("العتاد"),()=>{dialog.close();game.openKit(game.discipline)});
@@ -330,12 +330,12 @@ export function setupMarket(game,redraw){
     },
     relics(){
       const wear=wearOf(s());
-      heading(tabs.relics[en?3:2],tr("خانتان · المجهز ")+ltr(wear.relics.filter(Boolean).length+"/2"));
+      heading(tabs.relics[1],tr("خانتان · المجهز ")+ltr(wear.relics.filter(Boolean).length+"/2"));
       const grid=gridOf();for(const item of wares)if(item.kind==="relic")wareCard(grid,item);
       focusItem("relic");
     },
     potions(){
-      heading(tabs.potions[en?3:2],tr("اضغطها من الحزام أثناء القتال الفردي · المفاتيح ١–٥"));
+      heading(tabs.potions[1],tr("اضغطها من الحزام أثناء القتال الفردي · المفاتيح ١–٥"));
       const grid=gridOf();for(const item of wares)if(item.kind==="potion")wareCard(grid,item);
       compare();stage(wearOf(s()));title(classes[game.discipline].name);
     },
@@ -457,10 +457,10 @@ export function setupMarket(game,redraw){
       row(tr("طور القصّة"),tr("أول إتمام لكل فصل • ٤٠ عملة و٢٥ جوهرة"));
       row(tr("أعلى طابق"),state.peak+"/30  ·  "+tr("١٥ عملة لكل زعيم برج، ٥ في المغامرة"));
       row(tr("أكمل مهام اليوم"),(state.daily.bonus?"✓ ":"")+"20 :gem:");
-      for(const [id,ar,eng] of [
-        ["roots","الفصل ٤","Chapter 4"],["tide","الطابق ٥","Floor 5"],["mirror","غابة المرايا","Mirror forest"],
-        ["tayf","مدينة الرماد","Ash city"],["wameed","٤ ذكريات","Four memories"],["madar","الطابق ٣٠","Floor 30"]])
-        row(classes[id].name,txt(ar,eng),available(game,id)?"✓":"🔒");
+      for(const [id,goal] of [
+        ["roots",tr("الفصل ٤")],["tide",tr("الطابق ٥")],["mirror",tr("غابة المرايا")],
+        ["tayf",tr("مدينة الرماد")],["wameed",tr("٤ ذكريات")],["madar",tr("الطابق ٣٠")]])
+        row(classes[id].name,goal,available(game,id)?"✓":"🔒");
       const buy=(id,cost)=>()=>settle(wallet.buy(id,cost),()=>{say(tr("تم الشراء"));game.tone?.(.3,440,1320,"triangle",.09)});
       for(const [id,rule] of [["archer",tr("هدية ٧ أيام أو بالعملات")],["dragon",tr("أكمل الجولة ١٠")],["shadow",tr("أكمل الجولة ١٥ أو بالعملات")]]){
         const cost=prices[id],owned=available(game,id);

@@ -15,8 +15,8 @@ import { classes, tree, price, buy, saveProgress } from "./embers.js";
 import { dayNumber, claimGift, settleGift, giftOwed, daily, costume, icon } from "./journey.js";
 const get = (id) => document.getElementById(id);
 // Picture, number and two words for each branch of the ember tree.
-const gains={heart:["health","+8%","صحة البطل","Hero health"],edge:["attack","+7%","قوة الضربات","Hit damage"],bond:["allyhp","+15%","صحة الحلفاء","Ally health"],
-  forge:["forge","+1","سلاح أسطوري أقوى","Stronger legendary"],echo:["cooldown","−8%","انتظار المهارة","Skill waiting"]};
+const gains={heart:["health","+8%",tr("صحة البطل")],edge:["attack","+7%",tr("قوة الضربات")],bond:["allyhp","+15%",tr("صحة الحلفاء")],
+  forge:["forge","+1",tr("سلاح أسطوري أقوى")],echo:["cooldown","−8%",tr("انتظار المهارة","branch")]};
 export function setupLobby(game, ult, preferences, applyQuality, chime) {
   const state = game.progress;
   for(const row of document.querySelectorAll("#stats [data-pic]"))row.insertAdjacentHTML("afterbegin",boost(row.dataset.pic));
@@ -237,11 +237,11 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
         rank = state.levels[key];
       choice.disabled = cost === null || state.points < cost;
       const needs = [node.requires, node.also].filter((k) => k && !state.levels[k]).map((k) => tree[k].name);
-      const [icon, number, ar, eng] = gains[key];
+      const [icon, number, name] = gains[key];
       dressCard(choice, { icon, number }, node.name);
       choice.title = node.effect;
       const what = document.createElement("small");
-      what.textContent = en ? eng : ar;
+      what.textContent = name;
       const pips = document.createElement("i");
       pips.className = "pips";
       pips.setAttribute("role", "img");

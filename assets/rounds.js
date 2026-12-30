@@ -70,7 +70,7 @@ export function configure(g,n,slot){
  const jump=n>1&&n%5===1;
  const notice=t.mod==="double"?tr("ذهب مضاعف ×٢"):t.mod==="rush"?tr("موجة سريعة"):t.main?tr("زعيم رئيسي"):t.mini?tr("زعيم مصغّر"):"";
  g.banner(tierLabel(t.tier,en)+" · "+n,jump?tr("قفزة صعوبة جديدة!"):g.biomeLabel(n),
-   (jump&&g.squadPlan?g.squadPlan.title[en?1:0]+(notice||t.treasure?" · ":""):"")+(t.treasure?tr("وحش الصندوق · ٢٠ ثانية "):"")+notice,2.4);
+   (jump&&g.squadPlan?g.squadPlan.title+(notice||t.treasure?" · ":""):"")+(t.treasure?tr("وحش الصندوق · ٢٠ ثانية "):"")+notice,2.4);
 }
 const halo=new Torus(.68,.038,5,22);
 const cube=new Box(1,1,1);

@@ -162,13 +162,13 @@ export function bindTrials(g,launch){
 }
 export const colors={dodge:"#7effd8",break:"#ff5884",rank:"#af8aff",champion:"#ffeb72"};
 function tints(g,s){
- const list=[["","لون الزي","Outfit"],["dodge","زمرد","Emerald"],["break","ياقوت","Ruby"],["rank","جمشت","Amethyst"],["champion","ذهبي","Gold"]];
+ const list=[["",tr("لون الزي")],["dodge",tr("زمرد")],["break",tr("ياقوت")],["rank",tr("جمشت")],["champion",tr("ذهبي")]];
  const how={dodge:["dodge","5"],break:["breaker","3"],rank:["medal","A"],champion:["medal","S"]};
  g.narrate(tr("لون سلاحك"),"","",
- list.map(([k,ar,eng])=>{
+ list.map(([k,name])=>{
    const open=!k||!!s.tints?.[k],on=(s.tint||"")===k;
    // A closed colour shows what earns it.
-   return open?[say(ar,eng),()=>g.account.tint(k),{icon:"brush",tint:colors[k]||"#ffc56b",number:on?"✓":""}]
-     :[say(ar,eng),()=>{},{icon:how[k][0],number:how[k][1],note:tr("🔒 حقق المهمة"),disabled:true}];
+   return open?[name,()=>g.account.tint(k),{icon:"brush",tint:colors[k]||"#ffc56b",number:on?"✓":""}]
+     :[name,()=>{},{icon:how[k][0],number:how[k][1],note:tr("🔒 حقق المهمة"),disabled:true}];
  }));
 }

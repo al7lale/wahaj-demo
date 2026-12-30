@@ -9,7 +9,7 @@ import {tier} from "./season.js";
 
 const say=(ar,eng)=>en?eng:ar;
 const make=(parent,tag,cls="",text="")=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
-export const lanes={solo:["solo","فردي","Solo"],team:["team","فريق","Team"]};
+export const lanes={solo:["solo",tr("فردي")],team:["team",tr("فريق")]};
 export const pacers={
  solo:[["الساموراي","Samurai",15],["النينجا","Ninja",8],["الساحر","Mage",3]],
  team:[["النسور","Eagles",18],["الذئاب","Wolves",9],["النمور","Tigers",4]]
@@ -29,7 +29,7 @@ export function laneRows(guest,gear,mode,others=bots(mode)){
 // The small panel on the home screen: where the player stands and the top three, from the lane they do best in.
 export function paintRank(panel,guest,gear){
  const mode=laneBest(guest,gear,"team")>laneBest(guest,gear,"solo")?"team":"solo",rows=laneRows(guest,gear,mode),me=rows.find(r=>r.mine);
- const [icon,ar,eng]=lanes[mode],title=tr("لوحة الصدارة"),lane=say(ar,eng),best=me.round?tr("الجولة ")+me.round:tr("ابدأ اللعب!");
+ const [icon,lane]=lanes[mode],title=tr("لوحة الصدارة"),best=me.round?tr("الجولة ")+me.round:tr("ابدأ اللعب!");
  panel.replaceChildren();panel.dir=en?"ltr":"rtl";panel.dataset.lane=mode;
  const head=make(panel,"span","rank-head");head.innerHTML=boost("cup");make(head,"b","",title);
  const sort=make(head,"small");sort.innerHTML=boost(icon);make(sort,"span","",lane);
@@ -58,9 +58,9 @@ export function bindHomeBoard(g,rename){
  const edit=make(head,"button");edit.type="button";edit.id="guest-edit";edit.innerHTML=pencil;
  edit.setAttribute("aria-label",tr("تغيير الاسم"));edit.setAttribute("aria-haspopup","dialog");
  const body=make(panel,"div","home-lanes"),lists={};
- for(const [mode,[icon,ar,eng]] of Object.entries(lanes)){
+ for(const [mode,[icon,name]] of Object.entries(lanes)){
   const box=make(body,"div","home-lane");box.dataset.lane=mode;
-  const title=make(box,"h3");title.innerHTML=boost(icon);make(title,"span","",say(ar,eng));
+  const title=make(box,"h3");title.innerHTML=boost(icon);make(title,"span","",name);
   lists[mode]=make(box,"ol");
  }
  g.paintHome=()=>{
