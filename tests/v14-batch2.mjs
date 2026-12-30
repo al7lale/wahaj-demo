@@ -3,8 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {run,tick,saved,idle} from "./harness.mjs";
-import v8 from "node:v8";
-import vm from "node:vm";
+import {Session} from "node:inspector";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {readFile} from "node:fs/promises";
@@ -417,20 +416,35 @@ test("a simulation without a page cuts no weapon shapes, and keeps the sockets i
  }
 });
 test("the look of three guardians and their smoke creates no objects per frame",()=>{
- // How many plain numbers the engine boxes depends on everything that ran before, so this measures in a process of its own.
+ // Every allocation is counted by its size, in a process of its own. With the optimizer off the count is exact and the
+ // same on every Node version: how many plain numbers get boxed is the engine's choice, but a box is 16 bytes and the
+ // smallest object is larger, so the boxes drop out and one object is enough to be seen.
  if(!process.env.WAHJ_ALLOC){
   const env={...process.env,WAHJ_ALLOC:"1"};delete env.NODE_TEST_CONTEXT;
-  const out=spawnSync(process.execPath,["--no-warnings","--test-name-pattern=creates no objects per frame",fileURLToPath(import.meta.url)],{env,encoding:"utf8",timeout:60000});
+  const out=spawnSync(process.execPath,["--no-warnings","--no-opt","--no-maglev","--no-sparkplug","--test-name-pattern=creates no objects per frame",fileURLToPath(import.meta.url)],{env,encoding:"utf8",timeout:60000});
   assert.equal(out.status,0,out.stdout+out.stderr);assert.match(out.stdout,/pass 1\b/);return;
  }
  saved.clear();const g=run();for(let i=0;i<3;i++){beat(g);next(g)}const smoke=new ShadowSmoke(new Scene()),allies=g.allies;for(const a of allies)a.joinLeft=0;
- v8.setFlagsFromString("--expose-gc");const gc=vm.runInNewContext("gc"),dt=1/60,frames=n=>{for(let i=0;i<n;i++){for(let k=0;k<3;k++){if(i%50===0)allies[k].flareT=.45;tendShadow(allies[k],dt)}smoke.tend(allies,dt,700)}};
+ const dt=1/60,colour=allies[0].shadow.accent.value;let kept;
+ const framesOf=(n,extra)=>{for(let i=0;i<n;i++){for(let k=0;k<3;k++){if(i%50===0)allies[k].flareT=.45;tendShadow(allies[k],dt)}smoke.tend(allies,dt,700);if(extra)kept=extra(i)}};
  const holders=allies.map(a=>Object.values(a.shadow).flatMap(u=>[u,u.value]).filter(v=>typeof v==="object"));
- // A real leak shows in every window; engine warm-up only in the first ones, so the quietest window counts.
- let grown=Infinity,spent=Infinity;frames(20000);
- for(let w=0;w<8;w++){gc();const before=process.memoryUsage().heapUsed,start=performance.now();frames(10000);spent=Math.min(spent,(performance.now()-start)/10000);const n=(process.memoryUsage().heapUsed-before)/10000;if(n>=0)grown=Math.min(grown,n)}
- // Only the engine's own boxed numbers are left. One colour or vector per guardian would be over 100 bytes a frame more.
- assert.ok(grown<110,"bytes per frame: "+grown);
+ const session=new Session();session.connect();
+ const ask=(method,params)=>{let reply;session.post(method,params,(error,result)=>{if(error)throw error;reply=result});return reply};
+ const objects=(n,extra)=>{
+  ask("HeapProfiler.startSampling",{samplingInterval:1,includeObjectsCollectedByMajorGC:true,includeObjectsCollectedByMinorGC:true});framesOf(n,extra);
+  const {profile}=ask("HeapProfiler.stopSampling"),place=new Map(),found=[];
+  const visit=(node,inside)=>{const {functionName}=node.callFrame;inside||=functionName==="framesOf";if(inside)place.set(node.id,functionName);for(const child of node.children)visit(child,inside)};visit(profile.head,false);
+  assert.ok(profile.samples.some(s=>place.has(s.nodeId)),"the frames were watched");
+  for(const {nodeId,size} of profile.samples)if(place.has(nodeId)&&size>16)found.push(size+" bytes in "+(place.get(nodeId)||"an unnamed function"));
+  return found;
+ };
+ framesOf(2000);const start=performance.now();framesOf(5000);const spent=(performance.now()-start)/5000;
+ const made=objects(1000);assert.ok(made.length<=3,made.length+" objects in 1000 frames: "+[...new Set(made)].join(", "));
+ // The same count does see the smallest leaks: a copied colour, an empty object, an empty list, and one only now and then.
+ for(const [name,leak,wanted] of [["colour",()=>colour.clone(),1000],["object",()=>({}),1000],["list",()=>[],1000],["now and then",i=>i%50?kept:{},20]]){
+  const seen=objects(1000,leak).length;assert.ok(seen>=wanted*.95,name+": "+seen+" of "+wanted+" seen");
+ }
+ session.disconnect();
  allies.forEach((a,i)=>Object.values(a.shadow).flatMap(u=>[u,u.value]).filter(v=>typeof v==="object").forEach((v,k)=>assert.equal(v,holders[i][k])));assert.ok(spent<.5,"a frame costs "+spent+" ms");assert.ok(smoke.points.visible);smoke.dispose();
 });
 test("both languages explain the return of the hero and the locked ally",async()=>{
