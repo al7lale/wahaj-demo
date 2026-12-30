@@ -288,3 +288,37 @@ Known gaps:
 - Do not merge without Abdulrahman's explicit green light.
 
 Ask: review of the looks and the code. Do not merge.
+
+## Audit fixes, stage 4, report for Muse (30 December 2026)
+
+Task: Read-only Codex audit of the stack from 7b952a5 through c428646, then fixes
+Branch: feature/wahj-weapon-attack-identity (local, not pushed). Fix commit: 0254bd3.
+
+Audit result: P0 0, P1 0, P2 3, P3 2. All five were real. All are fixed, except one part of the last (see known gaps).
+
+What changed:
+- P2, second skills: the weapon motion and blade light had also reached the second skills of all 18 heroes. They now have the exact pose they had at 47cd470. Finishers get the plain blade light back too.
+- P2, joined screens: a joined player saw the weapon's ribbon and hit mark, but not the body motion, wrist turn or shot trail. The host now sends the timing of a normal strike, and the weapon, speed and colour of its shot. The joined screen only draws them. Normal shots also move smoothly between two network frames there, and arrows, pulses and seeds point the way they fly.
+- P2, English online: 65 of 174 texts collected from online Power Rounds stayed Arabic on an English screen (arena names, the Eclipse tier, difficulty jump, bonus box, bonus boss, tier cleared). None do now. The translation is on the player's side, so it also works with a server that is not updated.
+- P3, shop preview: the hero is no longer squashed or stretched when the phone is turned with the shop open, in both directions. This closes the known gap of stage 2. Without turning, the picture looks the same.
+- P3, tests: the check that compared a value with itself is replaced. New tests cover the second skill poses, a real host and joined screen, older hosts, and online Power Round texts.
+- Files: assets/combos.js, assets/game.js, assets/party.js, assets/locale.js, sw.js (cache 1414 became 1415), tests.
+
+Balance, hero and boss looks and the performance fixes are not touched. The balance fingerprint test still passes.
+
+Tests:
+- Node: 562 of 562 passed (559 before, plus 3 new), plus ranks. The files of npm test were run as four parallel groups.
+- Browser: 37 suites, two at a time: all 25 of test:browser, the five party suites, and home, bonus, power, gear, legends, finery and raid. 35 passed the first time.
+- t75 failed on sound timing under full load and passed alone.
+- v14-batch2 is unstable. It failed under load, failed twice alone, and passed once alone in full. Its two reasons alone were the memory count (92 then 97) and one wait that ran out. Repeated five times each on c428646 and on the fixed code: the memory check failed once on c428646 (91 then 96) and never on the fixed code, and the other check passed every time on both. So the memory drift is not from these fixes. The wait that ran out was seen once, on the fixed code, and is not explained.
+- A live online Power Round with two English screens: strikes, shot trails and notices were right on both, no console errors.
+
+Known gaps:
+- tests/team-health.mjs, which is not part of npm test, fails one check ("downed host rejoins with one quarter, full on a fifth victory"). It fails the same way on c428646. Not fixed here.
+- The combat part of translation-browser.cjs still does not cover 130% text or online Power Rounds. The online texts are covered by the Node test instead.
+- "موجة سريعة" reads "Rapid wave" offline and "Fast wave" online. Both are English, so it was left.
+- Not checked on the S24 Ultra, iPad or WebKit. Not run: the 30 minute soak, the Android build and tests/podium-browser.cjs.
+- Version stays 1.4.1 with versionCode 10. Closed Testing is untouched.
+- Do not merge without Abdulrahman's explicit green light.
+
+Ask: review. Do not merge.
