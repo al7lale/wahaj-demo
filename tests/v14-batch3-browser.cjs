@@ -51,14 +51,15 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   assert.deepEqual([look.go,look.back],ar?["ابدأ معركة الفريق","رجوع"]:["Start Team Battle","Back"]);assert.equal(await fits(p,"#bot-picker"),"ok",tag);assert.deepEqual(await noTry(p),[]);await shot(p,"team-"+tag);
   await p.tap("#pick-back");
 
-  // Suggestions & Complaints: the mail app or a copy, both one tap away.
+  // Suggestions & Complaints: the player picks what it is about. No address is shown, selectable or offered to copy.
   await p.tap("#feedback-home");await p.waitForSelector("#mail-us:visible");
-  const [link,address]=await Promise.all([p.getAttribute("#mail-us","href"),p.inputValue("#mail-address")]);assert.ok(link.startsWith("mailto:"+address+"?subject="));
-  const subject=decodeURIComponent(link.split("subject=")[1]);assert.ok(subject.includes("وهج Wahj")&&subject.includes(await p.textContent(".home .build-badge")),subject);
-  await p.tap("#copy-mail");await p.waitForSelector("#mail-toast:visible");assert.match(await p.textContent("#mail-toast"),ar?/تم نسخ البريد/:/Email copied/);assert.equal(await p.evaluate(()=>window.copied),address);await shot(p,"mail-"+tag);
-  // A browser that refuses the clipboard leaves the address selected.
-  await p.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error("no")};document.execCommand=()=>false});await p.tap("#copy-mail");
-  await p.waitForFunction(()=>!/✓/.test(document.getElementById("mail-toast").textContent));assert.equal(await p.evaluate(()=>{const e=document.getElementById("mail-address");return e.value.slice(e.selectionStart,e.selectionEnd)}),address);
+  const picked=()=>p.evaluate(()=>[...document.querySelectorAll("#mail-kind label")].map(l=>[l.textContent.trim(),l.querySelector("input").checked]));
+  assert.deepEqual((await picked()).map(([t,on])=>[t.replace(/^\P{L}+/u,""),on]),ar?[["اقتراح",true],["شكوى",false]]:[["Suggestion",true],["Complaint",false]]);
+  await p.locator("#mail-kind label").nth(1).tap();assert.deepEqual((await picked()).map(x=>x[1]),[false,true]);
+  assert.ok(!/\S@\S+\.\S/.test(await p.innerText("#report")));assert.equal(await p.locator("#copy-mail,#mail-address").count(),0);assert.ok(await p.getAttribute("#mail-us","href"));
+  assert.equal(await fits(p,"#report"),"ok",tag);await shot(p,"mail-"+tag);
+  // The problem report can be mailed as soon as something is written.
+  await p.tap("#report-more summary");assert.equal(await p.isVisible("#mail-report"),false);await p.fill("#note","x");assert.equal(await p.isVisible("#mail-report"),true);
   await p.tap("#report header button");await home.tap(p,"#train");await p.waitForFunction(()=>inspectRun().training);
   assert.equal(await p.locator("#practice-picks [data-job]:visible").count(),7,"only heroes that are open");assert.deepEqual(await noTry(p),[]);await p.context().close();
  };

@@ -1,6 +1,8 @@
 // Home screen, hero pickers, suggestions, speech bubbles and recorded voices, without a browser.
 import test from "node:test";
 import assert from "node:assert/strict";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
 import {readFile,readdir,stat} from "node:fs/promises";
 import {heroes,moods,manifest,clipPath,clipsOf,clipPlayer,levelOf,patience} from "../assets/voice-clips.js";
 import {classes} from "../assets/embers.js";
@@ -23,6 +25,19 @@ test("every hero and the boss have all their recorded lines on the device",async
 test("mp3 files are served as sound everywhere",async()=>{
  const [java,site,lan]=await Promise.all(["android/src/main/java/com/wahjstudio/wahj/Duel.java","tools/site-build.mjs","lan.cjs"].map(source));
  for(const [name,text] of Object.entries({java,site,lan}))assert.match(text,/mp3[\s\S]{0,40}audio\/mpeg/,name);
+});
+test("a letter names its kind and the game, asks for words and tells nothing about the player",async()=>{
+ const run=promisify(execFile),read=async lang=>JSON.parse((await run(process.execPath,["--input-type=module","-e",`
+  globalThis.document={documentElement:{dataset:{startLanguage:"${lang}"}}};globalThis.innerWidth=384;globalThis.innerHeight=832;globalThis.window={devicePixelRatio:3};
+  Object.defineProperty(globalThis,"navigator",{value:{userAgent:"Mozilla/5.0 (Linux; Android 16; SM-S928B) Test/1"}});
+  const m=await import("./assets/letter.js");console.log(JSON.stringify({subjects:["idea","complaint","problem"].map(m.letterSubject),empty:m.letterBody(),report:m.letterBody("my words","more"),query:m.letterQuery("complaint")}))`],{cwd:new URL("..",import.meta.url)})).stdout);
+ const {version}=await import("../assets/guest-save.js"),[ar,en]=await Promise.all(["ar","en"].map(read));
+ assert.deepEqual(ar.subjects,["[وهج] اقتراح","[وهج] شكوى","[وهج] مشكلة"]);assert.deepEqual(en.subjects,["[Wahj] Suggestion","[Wahj] Complaint","[Wahj] Problem"]);
+ for(const [l,start,lang] of [[ar,"اكتب رسالتك هنا:","العربية"],[en,"Write your message here:","English"]]){
+  assert.ok(l.empty.startsWith(start));for(const part of [version,"Linux; Android 16; SM-S928B","384x832 @3x","Mozilla/5.0 (Linux; Android 16; SM-S928B) Test/1",lang])assert.ok(l.empty.includes(part),part);
+  assert.ok(l.report.startsWith("my words\n")&&l.report.endsWith("\nmore"));
+  const got=new URLSearchParams(l.query);assert.equal(got.get("subject"),l.subjects[1]);assert.equal(got.get("body"),l.empty.replace(/\n/g,"\r\n"));
+ }
 });
 test("the mail link leaves the app through the mail app only, with no permission",async()=>{
  const [java,xml]=await Promise.all(["android/src/main/java/com/wahjstudio/wahj/Duel.java","android/src/main/AndroidManifest.xml"].map(source));

@@ -820,16 +820,11 @@ export const words={
 "جماعي#co-op":"Co-op",
 "الحساب والحفظ":"Account & Save",
 "راسلنا":"Email us",
-"نسخ البريد":"Copy Email",
-"البريد":"Email",
 "كتابة تقرير عن مشكلة":"Write a problem report",
 "التصنيف":"Category",
 "ملاحظتك":"Your note",
 "بدون بيانات شخصية":"No personal details",
-"بعد النسخ، الصق التقرير في رسالة إلى بريدنا أعلاه أو في صفحة وهج في قوقل بلاي (الملاحظات)":"After copying, paste the report into an email to the address above, or on the Wahj page on Google Play (feedback)",
 "نسخ التقرير للمشاركة":"Copy report to share",
-"✓ تم نسخ البريد":"✓ Email copied",
-"انسخ البريد المحدد":"Copy the selected email",
 "تم النسخ ✓ الصق التقرير لمشاركته":"Copied ✓ Paste to share",
 "انسخ النص المحدد يدوياً":"Copy the selected text manually",
 "لا يوجد":"none",
@@ -959,7 +954,20 @@ export const words={
 "انتظر النور ":"Light in ",
 "المرحلة ":"Act ",
 "أغلق بوابات الظل":"Close the portals",
-"حطّم السلاسل":"Break the chains"
+"حطّم السلاسل":"Break the chains",
+"اقتراح":"Suggestion",
+"شكوى":"Complaint",
+"مشكلة":"Problem",
+"اكتب رسالتك هنا:":"Write your message here:",
+"معلومات عن اللعبة تساعدنا، بدون بيانات شخصية:":"Game details that help us, no personal data:",
+"الإصدار: ":"Version: ",
+"الجهاز: ":"Device: ",
+"المتصفح: ":"Browser: ",
+"اللغة: ":"Language: ",
+"عن ماذا تريد أن تكتب لنا؟":"What would you like to write to us about?",
+"سيفتح تطبيق البريد برسالة جاهزة. اكتب كلامك ثم أرسلها. إن كنت صغيرًا فاطلب المساعدة من أحد والديك.":"Your mail app opens with a letter ready to fill in. Write your words and send it. If you are young, ask a parent to help.",
+"إرسال التقرير بالبريد":"Email the report",
+"لم يفتح البريد؟ انسخ التقرير والصقه في صفحة وهج في قوقل بلاي (الملاحظات)":"Mail did not open? Copy the report and paste it on the Wahj page on Google Play (feedback)"
 };
 // Bosses and monsters keep their Arabic names inside the game and its saves. These are read on the screen only.
 export const guardians={"جلمود":"Boulder","رماد":"Cinder","عاصف":"Gale","سيفار":"Sivar","صقيع":"Rime","غسق":"Dusk","نبراس":"Beacon","حديد":"Ironwing"};

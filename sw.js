@@ -34,6 +34,7 @@ const PRECACHE = [
   "./assets/realms.js",
   "./assets/locale.js",
   "./assets/words.js",
+  "./assets/letter.js",
   "./assets/control-layout.js",
   "./assets/horizon.js",
   "./assets/coop.js",

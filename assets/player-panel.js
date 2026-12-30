@@ -1,6 +1,7 @@
 import {en,tr} from "./locale.js";
 import {latestError} from "./errlog.js";
 import {boost} from "./boost-art.js";
+import {letterKinds,letterSubject} from "./letter.js";
 import {accountAdapter,resetGuest,version} from "./guest-save.js";
 const label=(ar,eng)=>en?eng:ar;
 const get=id=>document.getElementById(id);
@@ -40,32 +41,30 @@ export function setupPanels(game,classes,release){
   for(const badge of document.querySelectorAll(".build-badge"))badge.textContent="v"+version;
   const saveTitle=tr("الحساب والحفظ");
   const report=panel("report",feedback(),`
-    <div id="mail-row">
-      <a id="mail-us" class="primary">${boost("talk")}<span>${tr("راسلنا")}</span></a>
-      <button type="button" id="copy-mail">${boost("done")}<span>${tr("نسخ البريد")}</span></button>
-    </div>
-    <input id="mail-address" dir="ltr" readonly aria-label="${tr("البريد")}">
+    <p id="mail-ask">${tr("عن ماذا تريد أن تكتب لنا؟")}</p>
+    <div id="mail-kind" role="radiogroup" aria-labelledby="mail-ask">${[["idea","💡"],["complaint","💬"]].map(([kind,face])=>`<label><input type="radio" name="mail-kind" value="${kind}"${kind==="idea"?" checked":""}><i aria-hidden="true">${face}</i><span>${letterKinds[kind]}</span></label>`).join("")}</div>
+    <a id="mail-us" class="primary">${boost("talk")}<span>${tr("راسلنا")}</span></a>
+    <p id="mail-help">${tr("سيفتح تطبيق البريد برسالة جاهزة. اكتب كلامك ثم أرسلها. إن كنت صغيرًا فاطلب المساعدة من أحد والديك.")}</p>
     <details id="report-more"><summary>${tr("كتابة تقرير عن مشكلة")}</summary>
     <label>${tr("التصنيف")}<select id="topic">${[["خلل","Bug"],["اقتراح","Suggestion"],["توازن","Balance"],["أخرى","Other"]].map(pair=>"<option>"+label(...pair)+"</option>").join("")}</select></label>
     <label>${tr("ملاحظتك")}<textarea dir="auto" id="note" rows="3" maxlength="1200" autocomplete="off" placeholder="${tr("بدون بيانات شخصية")}"></textarea></label>
     <p id="diagnostics"></p>
-    <p id="feedback-destination">${tr("بعد النسخ، الصق التقرير في رسالة إلى بريدنا أعلاه أو في صفحة وهج في قوقل بلاي (الملاحظات)")}</p>
-    <button id="copy-report" class="primary" disabled>${tr("نسخ التقرير للمشاركة")}</button>
+    <a id="mail-report" class="primary" hidden>${tr("إرسال التقرير بالبريد")}</a>
+    <p id="feedback-destination">${tr("لم يفتح البريد؟ انسخ التقرير والصقه في صفحة وهج في قوقل بلاي (الملاحظات)")}</p>
+    <button type="button" id="copy-report" disabled>${tr("نسخ التقرير للمشاركة")}</button>
     <output role="status"></output>
-    <textarea readonly hidden id="manual-copy" aria-label="${feedback()}" rows="4"></textarea></details>
-    <output id="mail-toast" role="status" hidden></output>`);
-  const note=get("note"),copy=get("copy-report"),status=report.querySelector("details output"),manual=get("manual-copy");
-  const invalidate=()=>{copy.disabled=!note.value.trim();status.textContent="";manual.hidden=true};
-  note.oninput=get("topic").onchange=invalidate;
-  get("mail-us").href=mailLink();get("mail-address").value=mailbox;
-  const toast=get("mail-toast");let toastTimer;
-  get("copy-mail").onclick=async()=>{
-    const copied=await copyText(mailbox,get("mail-address"));
-    toast.textContent=copied?tr("✓ تم نسخ البريد"):tr("انسخ البريد المحدد");
-    toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,2600);
+    <textarea readonly hidden id="manual-copy" aria-label="${feedback()}" rows="4"></textarea></details>`);
+  const note=get("note"),copy=get("copy-report"),send=get("mail-report"),status=report.querySelector("details output"),manual=get("manual-copy");
+  // Both letters are addressed again whenever what they say changes.
+  const address=()=>{
+    get("mail-us").href=mailLink(report.querySelector("[name=mail-kind]:checked").value);
+    send.href=mailLink("problem",[get("topic").value,note.value.trim()].join("\n"),get("diagnostics").textContent);
   };
+  const invalidate=()=>{copy.disabled=send.hidden=!note.value.trim();status.textContent="";manual.hidden=true;address()};
+  get("mail-kind").onchange=address;
+  note.oninput=get("topic").onchange=invalidate;
   copy.onclick=async()=>{
-    const text=[get("diagnostics").textContent,get("topic").value,note.value.trim()].join("\n");
+    const text=[letterSubject("problem"),get("diagnostics").textContent,get("topic").value,note.value.trim()].join("\n");
     copy.disabled=true;
     const copied=await copyText(text,manual);
     manual.hidden=copied;
@@ -85,7 +84,7 @@ export function setupPanels(game,classes,release){
       const rate=get("fps").dataset.rate;
       const round=game.mode==="playing"?game.wave:tr("لا يوجد");
       get("diagnostics").textContent=[tr("وهج")+" v"+version,mode(game),classes[game.discipline].name,tr("الجولة ")+round,"FPS "+(rate||tr("غير متاح")),navigator.userAgent,innerWidth+"x"+innerHeight+" @"+(window.devicePixelRatio||1)+"x",tr("آخر خطأ: ")+(latestError()||tr("لا يوجد"))].join(" · ");
-      invalidate();toast.hidden=true;
+      invalidate();
       get("report-more").open=id!=="feedback-home";report.showModal();report.scrollTop=0;
     };
   }
