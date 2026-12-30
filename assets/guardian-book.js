@@ -85,7 +85,7 @@ const crests=[
  // Dune Sultan: turban and jewel. Echo Lord: rings of sound. Shard Warden: living crystal. Eclipse King: dark sun and crown.
  ()=>path("M10 30Q6 8 32 8Q58 8 54 30Q44 22 32 24Q20 22 10 30Z","#fff2d0")+path("M14 28Q32 18 50 28V44Q42 60 32 61Q22 60 14 44Z","#b9622d")+path("M20 46Q32 40 44 46Q42 60 32 62Q22 60 20 46Z","#3a1c12",2)+line("M12 22Q30 12 52 22","#ffbd54",3)+path("M32 9L38 17L32 25L26 17Z","#ff5a4a",2)+eyes("#ffe08a",37),
  ()=>[30,24].map((r,i)=>'<circle cx="32" cy="34" r="'+r+'" fill="'+["#2a1748","#4a2a7c"][i]+'" stroke="#c786ff" stroke-width="2"/>').join("")+path("M18 34Q18 18 32 18Q46 18 46 34Q46 52 32 56Q18 52 18 34Z","#6a3cb0")+eyes("#f2dcff",34,.9)+'<ellipse cx="32" cy="46" rx="5" ry="6" fill="#120a22" stroke="#c786ff" stroke-width="2"/>',
- ()=>path("M32 0L44 16L54 12L52 34L58 48L42 52L32 64L22 52L6 48L12 34L10 12L20 16Z","#1e8fb0")+path("M32 0L44 16L32 26L20 16Z","#b6fbff",2)+path("M12 34L20 16L32 26L26 46Z","#56f5ff",2)+path("M52 34L44 16L32 26L38 46Z","#38c6e6",2)+path("M26 46L32 26L38 46L32 64Z","#8ff8ff",2)+eyes("#ffffff",38,.95),
+ ()=>path("M32 0L44 16L54 12L52 34L58 48L42 52L32 64L22 52L6 48L12 34L10 12L20 16Z","#0f7a48")+path("M32 0L44 16L32 26L20 16Z","#b8ffd9",2)+path("M12 34L20 16L32 26L26 46Z","#35e893",2)+path("M52 34L44 16L32 26L38 46Z","#1fb86c",2)+path("M26 46L32 26L38 46L32 64Z","#86f7bd",2)+eyes("#ffffff",38,.95),
  ()=>'<circle cx="32" cy="36" r="27" fill="#ff7a2a" opacity=".55"/><circle cx="32" cy="36" r="24" fill="#120a1e" stroke="#ff5030" stroke-width="3.4"/>'+path("M10 24L6 4L20 13L32 0L44 13L58 4L54 24Q32 14 10 24Z","#ffb02e")+path("M32 5L36 11L32 17L28 11Z","#ff3a2a",1.8)+eyes("#ff6a3a",36,1.05)+line("M22 49Q32 43 42 49","#ff5030",2.6)
 ];
 export function bossFace(id,bosses){

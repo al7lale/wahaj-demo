@@ -123,3 +123,48 @@ Known gaps:
 - Do not merge without Abdulrahman's explicit green light.
 
 Ask: review. Do not merge.
+
+
+## Boss batch 2 report for Muse (29 December 2026)
+
+Task: Upgrade Wahj bosses 3D batch 2
+Branch: feature/wahj-boss-identity-batch2
+Approved looks: 4f570aa. Recolor: 281cff5. Audit fixes: 0c4e107. Stacked on feature/wahj-boss-identity-batch1 (05875dd, PR #11). This branch merges only after PR #11.
+
+What changed:
+- New dark, serious 3D identities for the last six bosses: g6 نبراس (Beacon), g7 حديد (Ironwing), m0 سلطان الكثبان (Dune Sultan), m1 سيد الصدى (Echo Lord), m2 حارس الشظية (Shard Warden) and m3 ملك الكسوف (Eclipse King).
+- Abdulrahman approved g6, g7, m1 and m3 at 5561097, and the redesigned m0 (desert warlord) and m2 (emerald armoured guardian) at 4f570aa. All six are approved.
+- Master rule: when a master is on its own body (m0 on g6, m1 on g5, m2 on g1, m3 on g3), it wears the master's own identity. This replaces the boss batch 1 fallback. On another body, the guardian keeps its own look and carries that master's crest.
+- m2's Guardian Book icon and crest are now emerald, matching his approved look.
+- g0-g5 and all 18 heroes are unchanged, except for the intended master identities and m2's crest colour. g2 عاصف and g4 صقيع intentionally keep their original look.
+- Audit fixes: co-op guests see the same Phase II and rage glow as the host for these six; the headless server sends m2's emerald colour; undressing clears washTone; a late matching master crest no longer leaves duplicate eyes.
+- Files: assets/duels.js, assets/game.js, assets/guardian-book.js, assets/insignia.js, assets/party.js, tests/boss-identity.mjs, SUPERVISION.md.
+
+Tests:
+- npm test: 472/472 passed, plus ranks (468 after the recolor, plus 4 audit regression tests).
+- Browser suites on the recolored code, run one at a time: market, finery, gear, v141, v14-batch2, practice and ult passed on the first run.
+- After the audit fixes: tests/coop-combat.cjs passed with four real clients. A Chrome check showed host and guest Phase II and rage looks match.
+- Pixel comparison against 4f570aa: approved 3D looks, g0-g5 and all 18 heroes identical or within 1/255 rendering noise, apart from the requested m2 crest colour.
+
+Laptop FPS, crowded scene, hero plus 8 enemies including Ironwing, 1280x720, laptop only:
+- Before (05875dd): 60 FPS, low 1% 59.5, draw time 7.7 ms.
+- After (recolored code): 60 FPS, low 1% 59.5, draw time 7.7 ms.
+
+Audit:
+- Codex read-only audit of 4f570aa: P0=0, P1=0, P2=1, P3=4.
+- Fixed in 0c4e107: the P2 (co-op guest missed the Phase II armour glow) and three P3s (headless m2 cyan effect, washTone left after undressing, duplicate eyes after a late crest).
+- Left as a known limit, P3: some encounters exceed g0's budget (32 draw calls, 19,516 triangles): m1 in Power rounds 20 and 35 (up to 19,948 triangles), g6 or g7 with m3's crest in solo round 20 (35 draw calls), and the g6 bonus boss (38 draw calls). All six are within budget in the standard measured combat. Reducing them would change approved visible parts.
+- Codex confirmation of 0c4e107: P0=0, P1=0, P2=0, P3=0, excluding that accepted budget note.
+
+Known gaps:
+- S24 QA: check the Echo Lord (m1 سيد الصدى) fight. During development this fight sometimes stuttered on the laptop; the cause was not found.
+- Not checked on the S24 Ultra or iPad.
+- Co-op guests still miss the Phase II glow for g0-g5, as before this batch.
+- When another boss carries m2's crest, only the crest is emerald; that boss's attack effects keep the previous cyan.
+- In the solo adventure, g6 and g7 can carry another master's plain floating crest.
+- Online co-op needs the server updated together with the game for m2's emerald Phase II burst.
+- sw.js cache version not bumped.
+- Closed Testing is untouched.
+- Do not merge without Abdulrahman's explicit green light.
+
+Ask: review. Do not merge.

@@ -8,6 +8,7 @@ import { telegraph, readWarning } from "./danger.js";
 import { available } from "./progression.js";
 import { cues } from "./boss-cues.js";
 import { bonds, shroud, validSlot } from "./shadow.js";
+import { evolveLook } from "./insignia.js";
 import { en } from "./locale.js";
 const idle = () => ({ x: 0, y: 0, ult: -1 });
 const round = (value) => Math.round(value * 100) / 100;
@@ -146,6 +147,8 @@ function applyUnit(unit, view) {
   if(view.hunter)unit.secondsLeft=view.boxTime;
   unit.alive = view.alive;
   unit.art = view.art;
+  // Guardians with signs of their own show their second phase here as on the host, also when they arrive already changed.
+  if (view.evolved && !unit.evolved && unit.identity?.regal) evolveLook(unit);
   unit.evolved = view.evolved;
   unit.team = view.team;
   // An older host sends no slot. Its guardian still gets the look, in the first colour.

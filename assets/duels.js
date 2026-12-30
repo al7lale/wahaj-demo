@@ -9,7 +9,7 @@ export const tempo=b=>b.enraged?rageRate:1;
 export const masters=["سلطان الكثبان","سيد الصدى","حارس الشظية","ملك الكسوف"];
 const titles=["Dune Sultan","Echo Lord","Shard Warden","Eclipse King"];
 export const masterName=(id,english)=>(english?titles:masters)[id];
-const hues=["#ffbd54","#c786ff","#56f5ff","#ff5030"];
+export const hues=["#ffbd54","#c786ff","#56f5ff","#ff5030"];
 const point=(p,a,r)=>new V(p.x+Math.sin(a)*r,0,p.z+Math.cos(a)*r);
 // The name, colour and crest of a master. A recruited master keeps them, also after a restored save.
 export function crown(g,b,id){
