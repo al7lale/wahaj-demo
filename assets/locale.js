@@ -64,6 +64,10 @@ Object.assign(phrases,{
 "سلطان الكثبان":"Dune Sultan","سيد الصدى":"Echo Lord","حارس الشظية":"Shard Warden","ملك الكسوف":"Eclipse King","الجولة ١":"Round 1",
 "الترتيب غير متاح حاليًا":"Rankings are unavailable right now","سجلك على الجهاز":"Your record stays on this device",
 "وهج":"Wahj","اختر رفاقك":"Pick your team","اختيار عشوائي":"Random","ابدأ المغامرة":"Start adventure","خصوم":"Spar","الجولة 1":"Round 1","ناري":"Fire","الوحوش: 0/7":"Enemies: 0/7","✦ الغنائم والعتاد":"✦ Loot & gear","المهام":"Quests","شرارة · الرفيق":"Spark · Companion","ابدأ الفصل من جديد":"Restart chapter","الفئة":"Hero","جرّب قاضية":"Try an ultimate","محادثة صوتية":"Voice chat","تحميل المجسمات":"Loading models","اختر إنشاء غرفة أو أدخل رمز صديقك":"Create a room or enter a friend's code",
+// The online server speaks Arabic only, so every notice of its Power Rounds is translated here.
+"كسوف":"Eclipse","حلبة الكسوف المشتعلة":"Burning Eclipse","أطلال الواحة الغارقة":"Drowned Oasis","معبد الجليد الأسود":"Black Ice Temple","ساحة السماء العائمة":"Floating Sky",
+"قفزة صعوبة جديدة":"Difficulty jump","ذهب مضاعف ×٢":"Double gold","زعيم رئيسي":"Boss","زعيم مصغّر":"Mini boss","وحش الصندوق":"Bonus box",
+"ظهر زعيم المكافأة!":"Bonus boss appeared!","٢٨ ثانية · اربح بطاقة تخطي ٣ جولات":"28s · Earn a +3 skip card","زعيم المكافأة":"Bonus boss","صيّاد الكسوف":"Solar hunter","هرب زعيم المكافأة":"Bonus escaped","أكمل الجولة":"Continue the round",
 "كمين الجناحين":"Twin flank","جدار الحماية":"Shield wall","قطع طريق الهروب":"Cut off retreat","تبادل النيران":"Crossfire","اندفاع مزدوج":"Twin rush","حصار النخبة":"Elite siege","عافية كاملة":"Full health",
 "إغلاق":"Close","وضع الكاميرا":"Camera mode","من جديد":"Restart","الرئيسية":"Home","🎓 درس سريع":"🎓 Quick Lesson","إعدادات الكاميرا":"Camera settings","فائقة":"Ultra"
 });
@@ -85,7 +89,7 @@ function translate(value){
   if(Object.hasOwn(phrases,value))return phrases[value];
   const boss=/^الزعيم: (.*)$/.exec(value);
   if(boss)return "Boss · "+tr(boss[1]);
-  return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.endsWith("!")&&Object.hasOwn(phrases,s.slice(0,-1))?phrases[s.slice(0,-1)]+"!":s.replace(/^الجولة /,"Round ").replace(/^سلسلة (?=\d)/,"Chain ").replace(/^التحوّل$/,"Phase II").replace(/^شفاء الفريق بعد الجولة (?=\d)/,"Team heals after round ")).join(" · ");
+  return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.endsWith("!")&&Object.hasOwn(phrases,s.slice(0,-1))?phrases[s.slice(0,-1)]+"!":s.replace(/^٢٠ ثانية ?(.*)$/,(_,rest)=>rest?"20s "+tr(rest):"20s").replace(/^أنهيت (.+)!$/,(_,tier)=>"You cleared "+tr(tier)+"!").replace(/^الجولة /,"Round ").replace(/^سلسلة (?=\d)/,"Chain ").replace(/^التحوّل$/,"Phase II").replace(/^شفاء الفريق بعد الجولة (?=\d)/,"Team heals after round ")).join(" · ");
 }
 const roles={
  watar:["Watar","Resonance bond","Lyre • Link up to four foes for 4s. Notes echo to the others or hit a lone foe 30% harder."],

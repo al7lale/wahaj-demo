@@ -150,6 +150,7 @@ export function swingFor(job,step){
  const m=moveOf(job,step);
  return {...m,kind:"light",t:0,fx:false,hit:false,gain:0,second:false};
 }
+const shared={};
 // Body language of a strike: wind back, cut through, recover. A spin finishes exactly when the next strike may start.
 export function strikePose(group,swing,job){
  const move=swing.turn?swing:moveOf(job,0),{turn,shift}=move;
@@ -157,7 +158,8 @@ export function strikePose(group,swing,job){
  const prep=Math.sin(Math.PI*Math.min(1,p/Math.max(.01,contact)));
  const after=Math.max(0,(p-contact)/(1-contact)),arc=Math.sin(Math.PI*after);
  // Each weapon is carried in its own way: heavy ones gather and then fall, light ones snap.
- const own=carriage(job),cut=Math.max(0,arc)**(own.snap??1)*(own.cut??1);
+ // Only a normal strike: second skills borrow this pose and keep the shared one.
+ const own=swing.kind==="light"?carriage(job):shared,cut=Math.max(0,arc)**(own.snap??1)*(own.cut??1);
  const draw=cut-.68*(own.wind??1)*prep,side=swing.side??1,back=jolt(after);
  let whirl=0;
  if(swing.spin){const q=Math.min(1,swing.t/Math.max(.01,interval(swing)));whirl=side*swing.spin*2*Math.PI*q*q*(3-2*q)}

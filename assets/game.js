@@ -5811,7 +5811,8 @@ export class Wx {
     const n = h.swing;
     if (n ? n.t < n.wind * .3 || n.t > n.wind + n.active : h.animT > .5) return;
     const shape = weaponShape(h.grip);
-    shape && this.vfx.trail?.(h, shape, this.bladeTint(h), n?.finisher || h.anim === "finisher" || n?.kind === "heavy" ? 1.25 : .85, strokeOf(h.job)?.edge);
+    const normal = h.anim === "attack" && n?.kind === "light";
+    shape && this.vfx.trail?.(h, shape, this.bladeTint(h), n?.finisher || h.anim === "finisher" || n?.kind === "heavy" ? 1.25 : .85, normal ? strokeOf(h.job)?.edge : undefined);
   }
   poseAll(e) {
     this.tickHype();
@@ -9420,21 +9421,25 @@ async function ev(s) {
     let studioTime=0;
     h.pos.set(0,0,0);h.yaw=0;
     const tall=h.job==="heavy",eye=h.heroId==="noura"?1.33:tall?1.95:1.62;
-    const size=Math.min(s.width,s.height);
     const usual=fit.portrait?eye-(tall?.22:job==="ninja"||job==="mirror"||job==="tayf"?.54:.33)+(job==="ninja"&&h.hatted?.42:.1):tall?1.33:1.13;
     const crowned=fit.portrait&&job==="ninja"&&h.hatted,own=fit.portrait&&identityFrame(h);
-    const radius=own?own.distance*h.scale:crowned?3.1:fit.portrait?2.35:tall?4.8:4.1,stretch=Math.max(1,s.height/s.width);
+    const radius=own?own.distance*h.scale:crowned?3.1:fit.portrait?2.35:tall?4.8:4.1;
     const height=own?own.aim*h.scale:usual;
     // The camera is fitted once for the hat at rest and once for the top of its equip bounce (finery.js swells it
     // by .12), then slides between the two.
     const bounce=.12;
-    let calm=null,peak=null,hat=null;
-    cam.aspect=s.width/s.height;cam.fov=39;cam.updateProjectionMatrix();
+    let calm=null,peak=null,hat=null,wide=0,high=0,size=0,stretch=1;
+    // The drawing surface changes shape when the phone is turned with the shop open.
+    const measure=()=>{
+      if(s.width===wide&&s.height===high)return;
+      wide=s.width;high=s.height;size=Math.min(wide,high);stretch=Math.max(1,high/wide);calm=null;
+      cam.aspect=wide/high;cam.fov=39;cam.updateProjectionMatrix();
+    };
     return {
       refit(id,values){refit(h,id,values);calm=null},
       // `turn` moves the hero instead of the camera, so hats and glasses can be seen following the head.
       render(angle,dt,turn=0){
-        h.yaw=turn;br(h,dt);Sr(h,0);At(h);boons.tendWares(h,studioTime+=dt,!preferences.motion);
+        measure();h.yaw=turn;br(h,dt);Sr(h,0);At(h);boons.tendWares(h,studioTime+=dt,!preferences.motion);
         if(!calm){
           hat=hasIdentity(h.job)?wornHat(h):null;
           calm=hatShot(h,height,radius,.28,stretch,0,fit.portrait);peak=hat&&h.shineT>0?hatShot(h,height,radius,.28,stretch,bounce,fit.portrait):calm;
