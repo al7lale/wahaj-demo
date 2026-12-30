@@ -50,3 +50,38 @@ Ask: review / merge approval / blocked on <what>
 3. Multiplayer M11–12: 3–4 client routes with normal movement, disconnect between gates.
 4. Fresh rendered soak after the v1.4.0 changes; recheck the 12 s readiness deadline under load.
 5. M14–16 polish: silhouettes, hit anticipation, captive-spirit rescue visuals.
+
+
+## Batch 3 report for Muse (29 December 2026)
+
+Task: Upgrade Wahj heroes 3D batch 3
+Branch: feature/wahj-char-identity-batch3
+Commit: a7cd7d3d09470c22d2422e498f61a8239a44566f (approved looks). Stacked on feature/wahj-char-identity-batch2 (1858f0c, PR #9).
+
+What changed:
+- Added the last six heroes to the shared IDENTITY system, both Rashid and Noura: tide (راقصة المدّ), mirror (ناسج المرايا), tayf (طيف), wameed (وميض), madar (مدار), watar (وَتَر).
+- Abdulrahman approved these a7cd7d3 looks. A later Tide Dancer refinement (78e9417) was rejected and is kept only on local branch backup/wahj-tide-refine-78e9417. It is not on this branch.
+- Files: assets/insignia.js, assets/arts.js, assets/game.js (one watar line), tests/v14-batch2.mjs.
+
+Tests:
+- npm test: 461/461 passed, plus ranks.
+- Browser suites, run one at a time: mobile, language, practice, camera, arena, realms, objectives, hazards, v11-touch, v111-touch, market, kids, dawn, guest, v13, ult, v13-batch2, v13-batch3, v14-batch1, v14-batch3, v141, finery, gear passed. v14-batch4 passed with assets/game.js temporarily LF.
+- tests/v14-batch2-browser.cjs failed once on the inherited cutaway timeout (memory line itself was 94,45 then 94,45). Rerun passed: memory 96,45 96,45.
+- Party suite passed.
+- Cosmetics sweep rerun: costume sheets and accessory sheets for all six heroes, both variants, errors [].
+
+Known flakiness, inherited, not changed:
+- tests/v14-batch2-browser.cjs sometimes fails its memory-count check, and sometimes times out in cutaway. The same failures occur on Batch 1 (c275139) and Batch 2 (1858f0c). Example on Batch 1: memory 94,45 then 95,63. The test was left unchanged. Do not treat a single failure of these checks as a Batch 3 regression; rerun is allowed.
+
+Audit:
+- Independent read-only Codex audit of a7cd7d3: P0=0, P1=0, P2=0, P3=2.
+- P3-1: Watar circlet pair jewels are duplicated on one side. Left as a note because a fix would change the approved look.
+- P3-2: the Watar rig-reuse regression test does not reuse a rig. Production behaviour was reported correct. Left as a note.
+
+Known gaps:
+- Not checked on the S24 Ultra or iPad.
+- Crowded laptop FPS stayed about 60, with occasional low 1% dips while another job was changing permissions on the laptop.
+- sw.js cache version not bumped.
+- Do not merge without Abdulrahman's explicit green light.
+
+Ask: review. Do not merge.
