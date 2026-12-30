@@ -29,6 +29,7 @@ import {en as english,tr,localize,heroLabel} from "./locale.js";
 import {showFailure} from "./failure.js";
 import { kingdoms,lateIds,mantle,drift } from "./realms.js";
 import { groundHeight, groundWarning } from "./arena.js";
+import { warmup } from "./warmup.js";
 import { arenaSpread, arenaView, challengeLabel, setStage, steer, tickStage } from "./arena.js";
 import { secondSkills, castSecond } from "./second.js";
 import { adorn, flourish, tendFinery, refit } from "./finery.js";
@@ -73,7 +74,7 @@ import {playCue,pitchOf} from "./boss-cues.js";
 import {cleanOptions} from "./guest-save.js";
 import {ribbonOf,strokeOf,strokeShapes,strikeMark,shed} from "./strokes.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
-import {framePacer,freeMaterials,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,setHidden,sharedShadows} from "./steady.js";
+import {framePacer,freeMaterials,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,restShadows,setHidden,sharedShadows} from "./steady.js";
 const preferences = {
   ...tuningDefaults,
   quality: "auto",
@@ -795,7 +796,8 @@ export function portraitStudio(bake) {
       keepPrograms(renderer);
     } finally {
       renderer.toneMappingExposure = outside;
-      parent.add(hero.root);
+      hero.root.removeFromParent();
+      parent?.add(hero.root);
       hero.marker.visible = true;
       if (hero.blob) hero.blob.visible = grounded;
       hero.root.rotation.y = hero.yaw;
@@ -803,6 +805,12 @@ export function portraitStudio(bake) {
   };
   // The studio is a scene of its own, so nothing else frees what the drawing surface holds for it.
   // `done` holds what the arena has let go of already: the soft shadow stamp and the guardians' eyes belong to both.
+  // Links the programs of the studio for this hero without drawing.
+  draw.compile = (renderer, camera, hero) => {
+    const parent = hero.root.parent;
+    studio.add(hero.root);
+    try { renderer.compile(studio, camera); } finally { hero.root.removeFromParent(); parent?.add(hero.root); }
+  };
   draw.dispose = (done = new Set()) => {
     const resources = graphicsResources(studio);
     for (const map of [studio.environment, studio.background]) if (map) resources.add(map);
@@ -1121,6 +1129,13 @@ function v_(s, stone) {
           M.material.bumpMap = bump;
           M.material.needsUpdate = true;
         }
+      },
+      herald: () => horizon.herald(),
+      sun: a,
+      // The floor has a program of its own without the carved relief. Links it ahead of a drop in quality.
+      plainFloor(link) {
+        const bump = M.material.bumpMap;
+        for (const map of [bump ? null : reliefMap, bump]) { M.material.bumpMap = map; M.material.needsUpdate = true; link(M); }
       },
       drawArena: ((draw)=>game=>{
         const road=!!game.shard?.road;
@@ -9260,7 +9275,41 @@ async function ev(s) {
   // CSS fits the surface to the window. Projection still uses the live aspect.
   const fixedSurface = /^Win/.test(navigator.platform) && navigator.vendor==="Apple Computer, Inc.";
   let fixedSide=0;
-  let warmedShadows;
+  let warmedShadows, shaded = true;
+  // What a fight, its guardians and the shop draw, one piece at a time. See warmup.js.
+  const warming=warmup({renderer:()=>e,keep:keepPrograms,steps:()=>{
+    if(Na.get("safe")==="1")return [];
+    const eye=n.clone();eye.position.set(9,11,9);eye.lookAt(0,0,0);
+    const scene=(build,...extra)=>({
+      build,
+      compile:units=>{for(const u of units){At(u);e.compile(u.root,eye,t)}for(const root of extra)e.compile(root(),eye,t)},
+      draw:units=>{
+        const roots=[...units.map(u=>u.root),...extra.map(root=>root()).filter(root=>root!==t)];
+        t.add(...roots);
+        try{drawCharacters.still(t);e.render(t,eye)}finally{for(const root of roots)root.removeFromParent()}
+      },
+      free:units=>units.forEach(wr)
+    });
+    const place=(u,k)=>{u.pos.set(2.4*Math.sin(k*2.1),0,2.4*Math.cos(k*2.1));return u};
+    let gate;
+    const herald=()=>gate??=i.herald();
+    const boss=(k,master=null)=>()=>{const u=On(1,a.lib,k);const crest=master??k%4;u.hue=new ie(hues[crest]);a.emblem(u,crest);return [place(u,0)]};
+    // The hero as chosen now, in full dress. It takes no part in the game.
+    const player=()=>{const u=partyAPI(a).hero(a.discipline,I);dress(u,a.account.equipped(a.discipline,a.progress));adorn(u,a.account.state);
+      boons.dressWares(u,wearOf(a.account.state));applyGear(a,u);rimLight(u);u.pos.set(0,0,0);br(u,.015);Sr(u,0);At(u);u.root.removeFromParent();return u};
+    return [
+      scene(()=>[player(),...["swarmer","brute","caster"].map((kind,k)=>{const u=xx(kind,a.lib);Mx(u,y_(kind),k===0);return place(u,k)})],()=>t,()=>o.warm,herald),
+      {compile:()=>i.plainFloor(floor=>e.compile(floor,eye,t))},
+      {
+        build:player,
+        compile:u=>(studio??=portraitStudio(drawCharacters.still)).compile(e,eye,u),
+        draw:u=>studio?.(e,eye,u,0),
+        free:wr
+      },
+      ...[0,1,2,3,4,5,6,7].map(k=>scene(boss(k))),
+      ...masterBodies.map((body,id)=>scene(boss(body,id)))
+    ];
+  }});
   function applyQuality() {
     expose();
     const ultra=preferences.quality==="ultra";
@@ -9276,7 +9325,10 @@ async function ev(s) {
         e.setSize(fixedSide,fixedSide,false);
       }
     } else if(e.getPixelRatio()!==dpr)e.setPixelRatio(dpr);
-    e.shadowMap.enabled = level !== "low" && preferences.shadows;
+    // The programs stay as they are. Only the shadows rest, so a slow moment never links everything again.
+    e.shadowMap.enabled = Na.get("safe") !== "1";
+    shaded = level !== "low" && preferences.shadows;
+    restShadows(e, i.sun, !shaded);
     i.setQuality(level);
     o.scorch.capacity = level === "low" || !preferences.effects ? 5 : o.scorch.count;
     o.limit = level === "low" || !preferences.effects ? 9 : ultra ? 20 : 16;
@@ -9288,7 +9340,7 @@ async function ev(s) {
       pool.geo.setDrawRange(0,pool.capacity);
       for(let j=pool.capacity;j<pool.parts.length;j++) pool.parts[j].life=0;
     }
-    if(warmedShadows!==e.shadowMap.enabled){warmedShadows=e.shadowMap.enabled;o.prime(e);keepPrograms(e)}
+    if(warmedShadows!==e.shadowMap.enabled){warmedShadows=e.shadowMap.enabled;o.prime(e);keepPrograms(e);warming.restart()}
     sampleStart = frames = 0;
     governor.reset();
   }
@@ -9780,6 +9832,7 @@ async function ev(s) {
       // Also on the menu and while paused, where it falls silent.
       score(a);
       fightBus.hold(halted(a));
+      if (a.mode !== "title") warming.stop();
       if (a.mode === "title") {
         sampleStart = frames = 0;
         if (!a.booted) {
@@ -9788,6 +9841,7 @@ async function ev(s) {
           if (Na.has("debug")) ov(a);
         }
         if(view.preview())renderPreview(Re);
+        else warming.tick(Z);
         u.endFrame();
         return;
       }
@@ -9817,7 +9871,7 @@ async function ev(s) {
         i.update(Z / 1e3, a.phase, a.phase==='boss' ? a.enemies.find(v=>v.alive && v.enemyKind==='boss')?.pos : null),
         o.update(te ? 0 : X),
         i.illuminate(o.arts, o.limit),
-        contact(a,!e.shadowMap.enabled),
+        contact(a,!shaded||!e.shadowMap.enabled),
         a.prepareBoss(e,n),
         a.inspecting ? drawCharacters.watch(a.active()) : drawCharacters(t, a.active()),
         a.inspecting ? inspectHero(a,n,e,studio ??= portraitStudio(drawCharacters.still)) : view.render(X, t),

@@ -56,6 +56,15 @@ function lend(renderer,object,camera,shadowCamera,geometry,depth){
 }
 // It outlives every body and every drawing surface, so whoever retires a surface has to release it there.
 export const sharedShadows=()=>skinned?[skinned]:[];
+// Every lit program is written for a number of shadows. Turning shadows off in the renderer would link all of them
+// again, in the middle of the fight and just when the device is already struggling. So a light rests instead: its
+// shadow is no longer drawn, and its place in the shadow map lies outside the map, where the shader stops at once.
+export function restShadows(renderer,light,on){
+  if(on&&light.shadow.matrix.elements[12]!==2)light.shadow.matrix.set(0,0,0,2, 0,0,0,2, 0,0,0,2, 0,0,0,1);
+  if(renderer.shadowMap.autoUpdate!==on)return;
+  renderer.shadowMap.autoUpdate=!on;
+  if(!on)renderer.shadowMap.needsUpdate=true;
+}
 // Frees the materials under these roots. The parts of one piece often share a material, so each is let go once.
 export function freeMaterials(roots,mine=()=>true){
  const own=new Set();
