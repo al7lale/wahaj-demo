@@ -85,12 +85,15 @@ function fighter(game, hero) {
   return controller;
 }
 
-function disposeEffects(group) {
-  group.removeFromParent();
+// Together, because the groups may share a shape or a material. Each is released once.
+function disposeEffects(groups) {
   const shapes = new Set();
-  group.traverse((child) => child.geometry && shapes.add(child.geometry));
+  for (const group of groups) {
+    group.removeFromParent();
+    group.traverse((child) => child.geometry && shapes.add(child.geometry));
+  }
   for (const shape of shapes) shape.dispose();
-  freeMaterials([group]);
+  freeMaterials(groups);
 }
 function unitView(unit) {
   return {
@@ -977,10 +980,7 @@ export class Party {
     g.vfx.relay = null;
     for (const { hero, controller } of g.remoteFighters) {
       this.api.dispose(hero);
-      if (controller) {
-        disposeEffects(controller.vortex);
-        for (const m of controller.meteors) disposeEffects(m.mesh);
-      }
+      if (controller) disposeEffects([controller.vortex, ...controller.meteors.map((m) => m.mesh)]);
     }
     for (const mark of this.marks.values()) mark.dispose();
     this.marks.clear();

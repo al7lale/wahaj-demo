@@ -192,6 +192,16 @@ test("a restart clears meteors a bot had in the air",()=>{
  const {g,party}=team(["warrior","lancer","mage"]),c=party.players[1].controller;c.launchMeteor(0,0,50);assert.ok(c.meteors.some(m=>m.on));
  g.startRun();assert.ok(c.meteors.every(m=>!m.on&&!m.mesh.visible));
 });
+test("closing a party releases what its meteors share once, and nothing is left in the scene",()=>{
+ const {g,party}=team(["warrior","lancer","mage"]),bots=party.players.slice(1).map(p=>p.controller),count=new Map();
+ for(const c of bots){
+  assert.equal(c.meteors.length,8);const parts=[];
+  for(const root of [c.vortex,...c.meteors.map(m=>m.mesh)])root.traverse(o=>{for(const x of [o.geometry,o.material].flat())if(x)parts.push(x)});
+  for(const x of new Set(parts)){count.set(x,0);x.addEventListener("dispose",()=>count.set(x,count.get(x)+1))}
+ }
+ party.close();assert.ok(count.size>=4);assert.deepEqual([...new Set(count.values())],[1]);
+ for(const c of bots)for(const m of c.meteors)assert.equal(m.mesh.parent,null);
+});
 test("a heavy swing without a side keeps every hero's numbers finite",()=>{
  for(const job of jobs){const g=run(job),h=g.active();g.startHeavy();for(let i=0;i<40;i++){calm(g);tick(g,1);assert.ok(finite(h),job)}}
 });
