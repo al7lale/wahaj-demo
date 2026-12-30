@@ -8,7 +8,7 @@ import {sheet} from "./wares.js";
 import {en,tr} from "./locale.js";
 import {boost,dressCard,chip} from "./boost-art.js";
 import {rich} from "./chest-art.js";
-import {dressMenu,tile,bindUnlock,bindHome,unlockPlan} from "./menu.js";
+import {dressMenu,resumeCard,tile,bindUnlock,bindHome,unlockPlan} from "./menu.js";
 import {bindPickers,heroButton} from "./picker.js";
 import {heroFace} from "./portraits.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
@@ -176,8 +176,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       get("suits").append(button);
     }
     const save = game.checkpoint();
-    get("continue").hidden = !save;
-    if (save) tile("continue",classes[save.job].name + " · " + save.wave).setAttribute("aria-label",tr("تابع ","continue") + classes[save.job].name + tr(" · الجولة ") + save.wave);
+    resumeCard(save,save && classes[save.job].name);
   }
   get("claim").onclick = () => {
     claimGift(state,game.account,saveProgress);

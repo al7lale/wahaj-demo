@@ -24,7 +24,6 @@ export const entries={
  "open-tree":["kit","ember",tr("التطوير")],
  "open-gifts":["gift","gift",tr("هدية اليوم","home")],
  "open-league":["fame","crown",tr("نتائجي","home")],
- continue:["resume","play",tr("تابع اللعب")]
 };
 const starts={start:["solo",tr("لعب فردي")],"open-room":["team",tr("لعب جماعي","home")]};
 // The slim bar at the foot of the home screen: picture and short name.
@@ -98,6 +97,16 @@ export function nextHero(game){
   if(!best||near>best.near||near===best.near&&plan.goal<best.plan.goal)best={key,plan,near};
  }
  return best&&{key:best.key,...best.plan};
+}
+// The card of a saved run, the only thing in the game called "Resume": the hero, the mode and the round it goes on
+// from. Without a saved run there is no card.
+export function resumeCard(save,name){
+ const btn=by("continue");btn.hidden=!save;btn.replaceChildren();if(!save)return;
+ const where=modeOf("start")[1]+tr(" · الجولة ")+save.wave;
+ btn.append(heroFace(save.job));
+ const words=make(btn,"span","resume-words");make(words,"b","",tr("استئناف"));make(words,"small","",name);make(words,"small","resume-round",where);
+ btn.insertAdjacentHTML("beforeend",boost("play"));
+ btn.setAttribute("aria-label",tr("استئناف")+": "+name+" · "+where);
 }
 // The sun over the Story button and the next hero to open, both redrawn with the menu.
 export function bindHome(game,classes){

@@ -24,7 +24,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.evaluate(()=>{const g=inspectRun();g.beginBoss();const b=g.enemies.find(x=>x.enemyKind==="boss");g.kill(b,g.active());g.advanceRound()});
  const original=await saved();assert.equal(JSON.parse(original).wave,2);
  await reload();await tap("start");await modal();
- assert.equal(await p.textContent("#chron-actions button"),"Continue Saved Run");
+ assert.equal(await p.textContent("#chron-actions button"),"Resume Saved Run");
  await back();assert.equal(await saved(),original);
  await tap("start");await modal();await p.tap("#chron-actions button");
  await p.waitForFunction(()=>inspectRun().wave===2&&inspectRun().mode==="playing");

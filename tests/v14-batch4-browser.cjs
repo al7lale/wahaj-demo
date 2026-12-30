@@ -117,7 +117,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const p=await open(w,h,lang),ar=lang==="ar",tag="pause-"+w+"-"+lang;await home.tap(p,"#start");await p.waitForSelector("body.playing");await p.waitForTimeout(300);
   await p.keyboard.down("KeyD");await p.waitForTimeout(150);await p.tap("#btn-pause");await p.waitForSelector("#pause.on");await p.waitForTimeout(120);
   const still=()=>p.evaluate(()=>{const g=inspectRun();return [g.simClock,g.fightTime,g.active().pos.x,g.ultCharge[0]]}),was=await still();await p.waitForTimeout(500);assert.deepEqual(await still(),was);
-  const names=await p.evaluate(()=>[...document.querySelectorAll(".pause-main button")].map(e=>e.querySelector("span").textContent));assert.deepEqual(names,ar?["متابعة اللعب","الصوت","الأصوات","من جديد","الرئيسية"]:["Resume","Sound","Voices","Restart","Home"]);
+  const names=await p.evaluate(()=>[...document.querySelectorAll(".pause-main button")].map(e=>e.querySelector("span").textContent));assert.deepEqual(names,ar?["العودة للعب","الصوت","الأصوات","من جديد","الرئيسية"]:["Back to Game","Sound","Voices","Restart","Home"]);
   // All five are on the screen without scrolling, and thumb-sized.
   assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll(".pause-main button")].filter(e=>{const r=e.getBoundingClientRect(),at=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return r.height<48||r.width<100||r.bottom>innerHeight||r.top<0||!e.contains(at)||e.scrollWidth>e.clientWidth+1}).map(e=>e.id)),[]);await shot(p,tag);
   const state=id=>p.getAttribute(id,"aria-pressed");

@@ -59,7 +59,7 @@ import {conductor,trackFor,hold,ducker,pausable} from "./music.js";
 import { setupLobby } from "./lobby.js";
 import {answers,boastGap,callGap,lineOf,lowHealth,praise,shuffler,talk,voiceNotes,women} from "./hype.js";
 import {clipPlayer,voiceTurns} from "./voice-clips.js";
-import {closeSheets} from "./menu.js";
+import {closeSheets,modeOf} from "./menu.js";
 import {bindCutIn,stripTime} from "./cutin.js";
 import {bindTakeover} from "./takeover.js";
 import {returnRound} from "./party.js";
@@ -6656,7 +6656,7 @@ export class Wx {
     this.blessDue = v.blessDue === v.wave - 1 && dueAfter(v.blessDue) ? v.blessDue : 0;
     if (!this.offerId) this.fillMobs();
     this.hintT = 0;
-    this.banner("متابعة الرحلة", "الجولة " + this.wave, this.biomeLabel(this.wave), 1.6);
+    this.banner("استئناف الجولة", "الجولة " + this.wave, this.biomeLabel(this.wave), 1.6);
     if (!this.offerId) offerBlessing(this);
     return true;
   }
@@ -9215,7 +9215,7 @@ async function ev(s) {
         start:job=>begin(job,()=>{a.freshTower=fresh;a.startRun(false,false,true)})});
       if(floor===1)return climb(false);
       a.narrate(tr("برج الزعماء"),"30 · "+tr("مدار"),tr("اختر نقطة الانطلاق"),[
-        [tr("تابع ")+floor,()=>climb(false),{icon:"play",number:floor+"/30"}],[tr("من البداية","floor-one"),()=>climb(true),{icon:"replay",number:"1"}],[tr("عودة"),()=>{},{icon:"back",small:true}]]);
+        [tr("من الطابق ")+floor,()=>climb(false),{icon:"play",number:floor+"/30"}],[tr("من البداية","floor-one"),()=>climb(true),{icon:"replay",number:"1"}],[tr("عودة"),()=>{},{icon:"back",small:true}]]);
     }),
     ge("#story").addEventListener("click",()=>{
       a.pickHero({mode:"story",start:job=>begin(job,()=>a.startRun(false,true))});
@@ -9362,12 +9362,13 @@ async function ev(s) {
   function confirmSolo(start,solo=true){
     const save=solo&&a.checkpoint();
     if(!save)return start();
-    a.narrate(tr("جولة محفوظة"),
-      classes[save.job].name+tr(" · الجولة ")+save.wave,
-      tr("التقدّم الجديد سيستبدل هذا الحفظ من الجولة الثانية."),[
-        [tr("إكمال الجولة المحفوظة"),resumeSolo,{icon:"play"}],
-        [tr("بدء جولة جديدة"),start,{icon:"replay"}],
-        [tr("إلغاء"),()=>{},{icon:"back",small:true}]
+    // A new run writes over the saved one, so the player sees what would be lost and decides. "Back" changes nothing.
+    a.narrate(tr("انتبه! عندك جولة محفوظة"),
+      classes[save.job].name+" · "+modeOf("start")[1]+tr(" · الجولة ")+save.wave,
+      tr("إذا بدأت جولة جديدة ووصلت إلى الجولة 2، ستختفي جولتك المحفوظة."),[
+        [tr("استئناف الجولة المحفوظة"),resumeSolo,{icon:"play",hero:save.job,tint:"#5fe08f"}],
+        [tr("بدء جولة جديدة"),start,{icon:"replay",tint:"#ff9a5c"}],
+        [tr("رجوع"),()=>{},{icon:"back",small:true}]
       ]);
   }
   ge("#continue").onclick = resumeSolo;

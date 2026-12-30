@@ -6,6 +6,7 @@ import {en,tr} from "./locale.js";
 import {plate} from "./dawn-scenes.js";
 import {boost,chip,dressCard} from "./boost-art.js";
 import {rich} from "./chest-art.js";
+import {heroFace} from "./portraits.js";
 import {arenaSpread} from "./arena.js";
 export const chapters=[
  ["gold",0,"rectangle","escort","القرية الخافتة","أعد النور والطفلة إلى القرية.","Dim village","Bring back the light and the girl."],
@@ -159,7 +160,8 @@ export function bindDawn(game,start){
    by("chron-goal").replaceChildren(...Array.isArray(goal)?goal.map(x=>chip(...x)):goal?[goal]:[]);
    by("chron-actions").replaceChildren(...options.map(([label,fn,look])=>{
      const b=document.createElement("button");
-     if(look){dressCard(b,look,label);b.classList.toggle("small",!!look.small);b.disabled=!!look.disabled}
+     // `hero` shows the face of a hero in place of the picture.
+     if(look){dressCard(b,look,label);if(look.hero)b.firstElementChild.replaceWith(heroFace(look.hero));b.classList.toggle("small",!!look.small);b.disabled=!!look.disabled}
      else b.textContent=label;
      b.onclick=()=>{if(page===current)settle(fn)};return b;
    }));
