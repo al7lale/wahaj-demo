@@ -195,12 +195,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     const ready=game.account.mastery(game.discipline);
     if(ready.cost&&ready.xp>=ready.cost)get("points").textContent+=tr(" · خبرة ↑");
   }
-  function redraw() {
-    game.account.refresh();
-    game.paintHome?.();
-    game.paintSun();
-    game.paintBook?.();
-    game.paintNext();
+  game.paintHeroCards = () => {
     for(const card of get("classes").children){
       const id=card.dataset.key;
       const open=available(game,id),old=card.querySelector(".lock-goal");
@@ -214,6 +209,14 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       const count=document.createElement("b");count.dir="ltr";count.textContent=plan.have+"/"+plan.goal;goal.append(count);
       card.append(goal);card.setAttribute("aria-label",classes[id].name+tr(" · مقفل · ")+plan.text+" · "+plan.have+"/"+plan.goal);
     }
+  };
+  function redraw() {
+    game.account.refresh();
+    game.paintHome?.();
+    game.paintSun();
+    game.paintBook?.();
+    game.paintNext();
+    game.paintHeroCards();
     gifts();
     showPoints();
     get("wallet").replaceChildren(chip("ember",state.points,tr("جمرة")));

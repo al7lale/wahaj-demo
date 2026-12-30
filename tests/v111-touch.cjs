@@ -31,19 +31,32 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    await p.waitForFunction(mode=>inspectRun()[mode]&&inspectRun().mode==="playing",mode);
    assert.equal(await p.locator("dialog[open]").count(),0);
    await shot(origin+"-battle");
-   await p.tap("#btn-pause");
+   await p.tap("#btn-pause");await p.tap("#resume");
+   await p.evaluate(mode=>{
+     const g=inspectRun();
+     if(mode==="tower"){
+       for(let floor=1;floor<=5;floor++)g.account.towerWin(floor);
+       g.defeatHero();
+     }else{
+       g.wave=3;g.phase="celebrate";g.advanceRound();
+     }
+   },mode);
+   await p.tap("#change-heroes");
+   const card=p.locator('#classes [data-key="'+job+'"]');
+   assert.equal(await card.evaluate(e=>e.matches(".locked,[aria-label]")||!!e.querySelector(".lock-goal")),false,job);
+   await card.tap();assert.equal(await card.getAttribute("aria-pressed"),"true");
+   await shot(job+"-unlocked");
    if(mode==="tower"){
-     await p.tap("#retitle");await ready();
+     await p.tap("#hero-back");await p.tap("#home");await ready();
    }else{
-     await p.tap("#resume");
-     await p.evaluate(()=>inspectRun().defeatHero());
-     await p.tap("#change-heroes");await p.tap("#classes [data-key=archer]");await p.tap("#lock-go");
+     await p.tap("#classes [data-key=archer]");await p.tap("#lock-go");
      await p.waitForSelector("#gifts[open] #claim");await shot("results-gifts");
      await p.tap("#gifts .accept");await ready();
      assert.equal(await p.locator("dialog[open]").count(),0);
    }
  }
  console.log("PASS market and tree unlock shortcuts leave battle controls usable");
+ console.log("PASS results show newly earned Tide and Gunner and open Daily Gift for Archer");
  await tap("start");
  await p.evaluate(()=>{const g=inspectRun();g.beginBoss();const b=g.enemies.find(x=>x.enemyKind==="boss");g.kill(b,g.active());g.advanceRound()});
  const original=await saved();assert.equal(JSON.parse(original).wave,2);

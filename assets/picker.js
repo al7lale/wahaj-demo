@@ -60,6 +60,9 @@ function bindSolo(game,owns,jobs){
  // "no" there loses nothing, and closes with all the others when the fight begins.
  game.pickHero=({mode,note="",label=goText,icon="swords",start,back})=>{
   if(box.open)return;
+  // Results can unlock a hero without a trip back through the lobby.
+  game.account.refresh();
+  game.paintHeroCards();
   plan={start,back};flow=pickFlow({open:owns});
   sign(by("hero-mode"),mode,note);fill(go,icon,label);draw();
   box.showModal();
