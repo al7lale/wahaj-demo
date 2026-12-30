@@ -6,6 +6,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  try{
  const p=await b.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"});
  const errors=[];p.on("pageerror",e=>{errors.push(e.message);console.error(e.stack.slice(0,220))});
+ p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+ const shot=name=>process.env.SHOT_DIR&&p.screenshot({path:process.env.SHOT_DIR+"/"+name+".png"});
  p.setDefaultTimeout(18000);
  await p.route("**/assets/game.js*",async route=>{
    const response=await route.fetch();
@@ -20,7 +22,19 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    if(e.dispatchEvent(new Event("cancel",{cancelable:true})))e.close();
  });
  await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&seed=2026&lang=en");
- await ready();await tap("start");
+ await ready();
+ for(const [origin,button,job,mode] of [["market","fit-hero","tide","tower"],["tree","tree-hero","gunner","story"]]){
+   await tap("open-"+origin);await p.tap("#"+button);
+   await p.tap('#classes [data-key="'+job+'"]');await p.tap("#lock-go");
+   assert.deepEqual(await p.locator("dialog[open]").evaluateAll(list=>list.map(e=>e.id)),["hero-picker"],origin);
+   await home.hero(p);
+   await p.waitForFunction(mode=>inspectRun()[mode]&&inspectRun().mode==="playing",mode);
+   assert.equal(await p.locator("dialog[open]").count(),0);
+   await shot(origin+"-battle");
+   await p.tap("#btn-pause");await p.tap("#retitle");await ready();
+ }
+ console.log("PASS market and tree unlock shortcuts leave battle controls usable");
+ await tap("start");
  await p.evaluate(()=>{const g=inspectRun();g.beginBoss();const b=g.enemies.find(x=>x.enemyKind==="boss");g.kill(b,g.active());g.advanceRound()});
  const original=await saved();assert.equal(JSON.parse(original).wave,2);
  await reload();await tap("start");await modal();

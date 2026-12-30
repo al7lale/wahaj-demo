@@ -63,7 +63,7 @@ export function dressMenu(){
 }
 // A window left open behind a fight would block every touch, so each way into play closes them all.
 export function closeSheets(){
- for(const id of ["modes-sheet","board-sheet","guardian-book","tales","power-hub","hero-picker","bot-picker","unlock-card"]){const box=by(id);if(box?.open)box.close()}
+ for(const id of ["modes-sheet","board-sheet","guardian-book","tales","power-hub","market","tree","hero-picker","bot-picker","unlock-card"]){const box=by(id);if(box?.open)box.close()}
 }
 const digits=n=>{let c=0;for(;n;n>>=1)c+=n&1;return c};
 // What opens each closed hero: picture, home button, goal, progress, words.
