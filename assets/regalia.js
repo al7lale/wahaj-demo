@@ -1,4 +1,4 @@
-import {forge} from "./insignia.js";
+import {forge,plateSeat} from "./insignia.js";
 import {colors,loadout,bag,plateGuard} from "./gear.js";
 import {weaponSeat} from "./seats.js";
 import {We as Standard,ne as Mesh,at as DoubleSide,on as Torus,De as Basic} from "./three-runtime.js";
@@ -65,10 +65,12 @@ export function strip(unit){
 }
 export function attach(unit,parts){
  strip(unit);
- const place=(mesh,parent,slot)=>{
+ const place=(mesh,parent,slot,closed=false)=>{
    mesh.name="gear-"+slot;
    // Worn a little high and tipped back, so a helm never hides the eyes or a pair of glasses.
-   if(slot===0){mesh.position.y=.12;mesh.rotation.x=-.1}mesh.material.userData.owned=true;
+   if(slot===0){mesh.position.y=.12;mesh.rotation.x=-.1;mesh.userData.closed=closed}
+   const seat=slot===1&&plateSeat(unit.job);if(seat)mesh.position.set(0,...seat);
+   mesh.material.userData.owned=true;
    parent.add(mesh);unit.gearMeshes.push(mesh);
  };
  for(const p of parts)if(p){
@@ -77,7 +79,7 @@ export function attach(unit,parts){
      if(p.slot===4&&!parent)continue;
      const mat=lit(new Standard({vertexColors:true,side:DoubleSide,emissive:colors[p.rank],emissiveIntensity:.07+p.rank*.082+(p.level>=7?.25:0)}),
        "metal",{roughness:.38-p.rank*.032,metalness:.78+p.rank*.024});
-     place(new Mesh(shape(p,p.slot===0&&!!unit.hatted),mat),parent,p.slot);
+     place(new Mesh(shape(p,p.slot===0&&!!unit.hatted),mat),parent,p.slot,p.set===2);
    }
  }
  const mythic=parts.some(p=>p?.rank===5);
