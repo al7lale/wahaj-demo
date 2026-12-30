@@ -262,7 +262,7 @@ body.calm .pick-hint{animation:none}
 /* ---- Suggestions and complaints ---- */
 #report #mail-ask{margin:6px 0 8px;font-size:17px;font-weight:700;text-align:center}
 #report #mail-kind{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px}
-#report #mail-kind label{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-width:0;min-height:54px;margin:0;padding:5px 8px;border-radius:17px;border:2px solid #8ba8dc;background:#223a6b;color:#fff;font:900 18px/1.2 Cairo,system-ui,sans-serif;cursor:pointer}
+#report #mail-kind label{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 8px;box-sizing:border-box;min-width:0;min-height:54px;margin:0;padding:5px 8px;border-radius:17px;border:2px solid #8ba8dc;background:#223a6b;color:#fff;font:900 18px/1.2 Cairo,system-ui,sans-serif;cursor:pointer}
 #report #mail-kind label:has(:checked){border-color:#ffdf8a;background:#3b5596;box-shadow:0 0 0 2px #ffc13d}
 #report #mail-kind label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}
 #report #mail-kind input{position:absolute;width:1px;height:1px;min-height:0;margin:0;opacity:0}

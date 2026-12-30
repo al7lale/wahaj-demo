@@ -58,6 +58,9 @@ const fault=f=>/^(ARABIC|LATIN|BROKEN|SPILL|CLIP|DIALOG|BUTTON|OFFSCREEN)/.test(
   await p.reload();await p.waitForSelector("#start:enabled");await p.evaluate(text,zoom);
   const look=async name=>{for(const [width,height] of sizes){await p.setViewportSize({width,height});await p.waitForTimeout(70);looks++;
    for(const f of await p.evaluate(scan,{ar:lang==="ar"}))if(fault(f))faults.push([lang,zoom,name,width+"x"+height,f].join(" "));
+   // The two kinds of letter stay inside their buttons.
+   const spilt=await p.evaluate(()=>[...document.querySelectorAll("#report[open] #mail-kind label")].filter(l=>{const r=document.createRange(),b=l.getBoundingClientRect();r.selectNodeContents(l.lastChild);const t=r.getBoundingClientRect();return t.left<b.left+4||t.right>b.right-4||t.bottom>b.bottom}).map(l=>l.textContent));
+   if(spilt.length)faults.push([lang,zoom,name,width,"SPILL",spilt].join(" "));
    if(dir)await p.screenshot({path:dir+"/"+[lang,zoom,name,width].join("-")+".png"})}};
   const shut=()=>p.evaluate(()=>{for(const d of [...document.querySelectorAll("dialog[open]")].reverse())d.close()});
   const tap=async(name,...targets)=>{for(const t of targets)await p.evaluate(t=>document.querySelector(t).click(),t);await p.waitForTimeout(120);await look(name)};
