@@ -71,6 +71,7 @@ import {bindBook} from "./guardian-book.js";
 import {inSight,lookAngle,onScreen,sight} from "./aim.js";
 import {playCue,pitchOf} from "./boss-cues.js";
 import {cleanOptions} from "./guest-save.js";
+import {ribbonOf,strokeOf,strokeShapes,strikeMark,shed} from "./strokes.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
 import {framePacer,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,setHidden,sharedShadows} from "./steady.js";
 const preferences = {
@@ -2158,6 +2159,28 @@ function drawKatana(h){
   swordAxis.set(Math.sin(a),.27+.14*sweep,Math.cos(a)).normalize().applyQuaternion(bodyRotation);
   slot.quaternion.setFromUnitVectors(bladeUp,swordAxis).premultiply(handRotation.invert()).multiply(handRotation.copy(blade.quaternion).invert());
 }
+// A thrown or stabbing weapon turns in the hand while it strikes, and is back in its grip when the strike ends.
+const wristTurn=new an();
+function turnWrist(h){
+  const slot=h.grip,way=strokeOf(h.job)?.wrist,shape=way&&weaponShape(slot);
+  if(!shape||!slot.parent)return;
+  const swing=h.anim==="attack"&&h.swing?.kind==="light"?h.swing:null;
+  const p=swing?Math.min(1,swing.t/Math.max(.01,swing.end)):0;
+  slot.quaternion.identity();
+  if(!(p>0&&p<1))return;
+  if(way==="twirl"){
+    // Whole turns about the weapon's own face.
+    swordAxis.set(0,0,1).applyQuaternion(shape.quaternion);
+    slot.quaternion.setFromAxisAngle(swordAxis,(swing.side??1)*2*Math.PI*p*p*(3-2*p));
+    return;
+  }
+  h.pose.getWorldQuaternion(bodyRotation);
+  slot.parent.getWorldQuaternion(handRotation);
+  const sweep=swing.arc<1.1||swing.arc>4?0:(swing.side??1)*.55*Math.cos(Math.PI*p);
+  swordAxis.set(Math.sin(sweep),.06,Math.cos(sweep)).normalize().applyQuaternion(bodyRotation);
+  wristTurn.setFromUnitVectors(bladeUp,swordAxis).premultiply(handRotation.invert()).multiply(handRotation.copy(shape.quaternion).invert());
+  slot.quaternion.slerp(wristTurn,Math.min(1,2.2*Math.sin(Math.PI*p)));
+}
 function Ax(s) {
   accentPose(s);
   if(s.cells){
@@ -2169,6 +2192,7 @@ function Ax(s) {
     }
   }
   if(s.job==="samurai")drawKatana(s);
+  else if(s.kind==="hero")turnWrist(s);
   const e = Ex(s),
     t = s.vel.lengthSq() > 0.35,
     n = s.anim === "attack" || s.anim === "skill" || s.anim === "heavy";
@@ -3982,12 +4006,13 @@ export class Wx {
         }
       }
       if (((n.t += t), (e.animT = n.t), !n.fx && n.t >= n.wind)) {
+        const own=n.kind==="light"?e.job:null; // a normal strike carries the shape of its weapon
         ((n.fx = !0),
-          e.job==="samurai"&&this.vfx.slash(e.pos,e.yaw+.15*n.side,new ie("#fff1c7"),n.arc*.92,n.range*.93,n.side>0?0:1),
-          e.job==="tide"&&this.vfx.whip(e.pos,e.yaw,this.attackTone(e),n.range,n.step),
-          !["mage", "ninja","gunner","archer","wameed","roots","tide","watar"].includes(e.job) &&
-            this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.side < 0 ? 1 : 0, n.tilt),
-          (n.twin||n.back)&&this.vfx.slash(e.pos,n.back?e.yaw+Math.PI:e.yaw,this.attackTone(e),Math.min(4.6,n.arc),n.range,n.side<0?0:1,n.tilt||.3),
+          e.job==="samurai"&&this.vfx.slash(e.pos,e.yaw+.15*n.side,new ie("#fff1c7"),n.arc*.92,n.range*.93,n.side>0?0:1,.12,own),
+          !own&&e.job==="tide"&&this.vfx.whip(e.pos,e.yaw,this.attackTone(e),n.range,n.step),
+          (own||!ranged.has(e.job)&&e.job!=="tide") &&
+            this.vfx.slash(e.pos, e.yaw, this.bladeTint(e), n.arc, n.range, n.side < 0 ? 1 : 0, n.tilt, own),
+          (n.twin||n.back)&&this.vfx.slash(e.pos,n.back?e.yaw+Math.PI:e.yaw,this.attackTone(e),Math.min(4.6,n.arc),n.range,n.side<0?0:1,n.tilt||.3,own),
           n.wave&&this.vfx.shockwave(e.pos,this.attackTone(e),Math.min(3.2,n.range)),
           e.job==="watar"
             ? this.pluck(n.step)
@@ -4243,7 +4268,9 @@ export class Wx {
       speed = kind==="note"?20:kind==="pulse"?22:kind==="seed"?19:kind === "star" ? 19 : kind==="crystal"?16:14;
     const pos = hero.pos.clone().setY(kind==="crystal"?1.35:1);
     pos.x += sx; pos.z += sz;
-    if(kind==="crystal")this.vfx.ring(pos,this.attackTone(hero),.08,.57,.16);
+    const normal=hero.swing?.kind==="light"&&hero.anim==="attack";
+    // The seal of the staff already marks a normal cast.
+    if(kind==="crystal"&&!normal)this.vfx.ring(pos,this.attackTone(hero),.08,.57,.16);
     mesh.position.copy(pos);
     this.scene.add(mesh);
     this.projectiles.push({
@@ -4262,6 +4289,7 @@ export class Wx {
       power: swing.power,
       accent: this.bladeTint(hero),
       bond: shrouded(hero) ? hero.shadowSlot : null,
+      weapon: normal ? hero.job : null,
       pierce: swing.pierce || 0,
       finisher: !!swing.finisher,
       // Every shot of one swing shares this, so the whole volley lands its weight once.
@@ -4284,6 +4312,7 @@ export class Wx {
           this.damage(f,Math.round(t.dmg*.52),copy.pos,.35,.1,1,0,this.attackTone(e),null,true,true,e);
     }
     if (t.quake) this.vfx.element("quake", e.pos, e.pos);
+    this.strikeWeapon = t.kind === "light" ? e.job : null;
     for (const n of this.enemies) {
       if (!n.alive || e.hitSet.has(n.uid)) continue;
       const i = n.pos.x - e.pos.x,
@@ -4313,6 +4342,7 @@ export class Wx {
         e.kind === "hero" || e.driven,
       );
     }
+    this.strikeWeapon = null;
   }
   radialHit(e, t, n, i, r, o, a) {
     for (const l of this.enemies)
@@ -4470,7 +4500,7 @@ export class Wx {
         p > 1
           ? this.vfx.popup(vt(e.pos, 1.8 * e.scale), "فعّال!")
           : p < 1 && this.vfx.popup(vt(e.pos, 1.8 * e.scale), "ضعيف"),
-        this.vfx.impact?this.vfx.impact(e.pos,Math.atan2(_,m),!!(y||g),kind,l?.getHex?.()):this.vfx.burst(e.pos,impactAmber,5,4));
+        this.vfx.impact?this.vfx.impact(e.pos,Math.atan2(_,m),!!(y||g),kind,l?.getHex?.(),u?this.strikeWeapon??null:null):this.vfx.burst(e.pos,impactAmber,5,4));
       if(u&&source?.forgeLevel>=2&&preferences.motion&&(g||y)){
         this.vfx.ring(e.pos,this.bladeTint(source),.13,.52*source.forgeLevel,.18);
       }
@@ -5523,7 +5553,7 @@ export class Wx {
         if(i.kind==="arrow"||i.kind==="pulse"||i.kind==="seed")i.mesh.rotation.y=Math.atan2(i.vel.x,i.vel.z);
         else i.mesh.rotation.y += e * (i.kind === "star" ? 25 : 8);
         i.mesh.rotation.x = i.kind==="crystal"?i.mesh.rotation.x+dt*8:(i.kind==="arrow"||i.kind==="pulse"||i.kind==="seed")?0:i.kind === "star" ? 0.35 : e * 6;
-        this.vfx.spark(i.pos, i.accent);
+        i.weapon ? this.vfx.wake?.(i, dt) : this.vfx.spark(i.pos, i.accent);
         if(i.kind==="shell" && (first||i.life<=0||Math.hypot(i.pos.x,i.pos.z)>this.arenaRadius()+.4)){
           const owner=this.remoteFighters?.find(p=>p.hero.uid===i.owner)?.controller??this;
           this.vfx.shockwave(i.pos,i.accent,2.45);
@@ -5533,8 +5563,10 @@ export class Wx {
             if(!foe.alive||foe.team==="ally")continue;
             const d=this.dist(foe.pos,i.pos);
             if(foe!==first && d>2.45+foe.radius*.5)continue;
+            owner.strikeWeapon=foe===first?i.weapon:null;
             owner.damage(foe,foe===first?i.dmg:Math.round(i.dmg*.6),i.pos,i.knock,.17,i.power,0,i.accent,null,true,true,owner.active(),i.technique,i.hand);
           }
+          owner.strikeWeapon=null;
         }else if (first) {
           const attacker =
             this.remoteFighters?.find((player) => player.hero.uid === i.owner)?.controller ?? this;
@@ -5553,7 +5585,9 @@ export class Wx {
           if(i.kind==="seed"&&first.boundUntil>this.simClock)i.dmg=Math.round(i.dmg*1.25);
           const linked=i.kind==="note"&&shooter.job==="watar"?resonate(attacker,shooter,first,i):null;
           const before=first.hp,landed=attacker.landed||0;
+          attacker.strikeWeapon=i.weapon;
           attacker.damage(first, i.dmg, i.pos, i.knock, 0.14, i.power, 0, i.accent, null, true, true,shooter,i.technique,i.hand);
+          attacker.strikeWeapon=null;
           if(i.blow&&!i.blow.spent&&(attacker.landed||0)>landed){i.blow.spent=true;attacker.punch(first.pos,i.accent,1.7,.055,.1)}
           if(linked&&first.hp<before)echoNote(attacker,shooter,first,before-first.hp,linked,i.hand);
           if(i.kind==="crystal" && first.alive && first.team!=="ally"){
@@ -5777,7 +5811,7 @@ export class Wx {
     const n = h.swing;
     if (n ? n.t < n.wind * .3 || n.t > n.wind + n.active : h.animT > .5) return;
     const shape = weaponShape(h.grip);
-    shape && this.vfx.trail?.(h, shape, this.bladeTint(h), n?.finisher || h.anim === "finisher" || n?.kind === "heavy" ? 1.25 : .85);
+    shape && this.vfx.trail?.(h, shape, this.bladeTint(h), n?.finisher || h.anim === "finisher" || n?.kind === "heavy" ? 1.25 : .85, strokeOf(h.job)?.edge);
   }
   poseAll(e) {
     this.tickHype();
@@ -8321,7 +8355,7 @@ export class Qx {
   }
   // Shared shapes and pooled materials that no scene holds between two uses.
   resting() {
-    return [...Object.values(energy), ...Object.values(Kt), ...artShapes(), this.circleGeo, this.ringGeo, this.bladeGeo, ...this.bands,
+    return [...Object.values(energy), ...strokeShapes(), ...Object.values(Kt), ...artShapes(), this.circleGeo, this.ringGeo, this.bladeGeo, ...this.bands,
       ...[...this.ribbons.spare, ...this.shocks.spare].map(mesh => mesh.material)];
   }
   time = 0;
@@ -8410,21 +8444,28 @@ export class Qx {
   }
   // A new stage has a clean floor.
   settle() { this.scorch.clear(); this.blades.clear(); }
-  trail(owner, shape, tint, power) {
-    if (preferences.motion && preferences.effects) this.blades.follow(owner, shape, tint, power);
+  trail(owner, shape, tint, power, root) {
+    if (preferences.motion && preferences.effects) this.blades.follow(owner, shape, tint, power, root);
   }
   // `roll` tips the blade path: 0 is level, about 1 is a rising or falling cut.
-  slash(e, t, n, i, r, o, roll = 0) {
-    this.relay?.("slash", [e.x, e.z], n.getHex(), t, o, i, r, roll);
-    const thrust = i < 1.1,
-      spin = i > 4,
+  // `weapon` names the hero whose weapon shapes a normal strike. Skills and guardians keep the plain ribbon.
+  slash(e, t, n, i, r, o, roll = 0, weapon = null) {
+    this.relay?.("slash", [e.x, e.z], n.getHex(), t, o, i, r, roll, weapon);
+    const own = ribbonOf(weapon, i), stroke = strokeOf(weapon);
+    if (own && i <= 4) roll += stroke.swing?.roll || 0;
+    if (stroke?.shot) return this.launchMark(e, t, n, own, stroke.shot.size, o === 1 ? -1 : 1);
+    const flat = own && stroke.swing.flat,
+      // Of the shapes made for a thrust only the spear's points along its own length.
+      thrust = i < 1.1 && (!own || own === ribbonOf("lancer", 0)),
+      spin = i > 4 && !flat,
       sign = o === 1 ? -1 : 1;
-    const h = this.ribbons.take(thrust ? energy.thrust : spin ? energy.spin : energy.sweep),
+    const h = this.ribbons.take(own ?? (thrust ? energy.thrust : spin ? energy.spin : energy.sweep)),
       c = h.material.uniforms;
     c.tint.value.copy(n);
     c.seed.value = Math.random() * 40;
     c.flip.value = !thrust && sign < 0 ? 1 : 0;
-    const length = Math.min(4, r);
+    const length = Math.min(flat ? 5.4 : 4, r), lift = (own && stroke.swing.lift) || 0,
+      sway = (own && !spin && stroke.swing.sway) || 0.8;
     const x = e.x,
       z = e.z,
       l = t;
@@ -8438,17 +8479,17 @@ export class Qx {
         h.rotation.set(0, t, 0);
         h.scale.set(2.1 - u, 2.1 - u, length * (0.72 + 0.4 * u));
       } else {
-        h.position.set(x, 0.92 + roll * 0.3 + groundHeight(this.scene, x) + 0.18 * Math.sin(p * Math.PI), z);
+        h.position.set(x, 0.92 + lift + roll * 0.3 + groundHeight(this.scene, x) + 0.18 * Math.sin(p * Math.PI), z);
         h.rotation.set(
           -Math.PI / 2 + (spin ? 0.04 : sign * (0.17 + roll)),
-          t - Math.PI / 2 + sign * (u - 0.5) * (spin ? 3.4 : 0.8),
+          t - Math.PI / 2 + sign * (u - 0.5) * (spin ? 3.4 : sway),
           0,
         );
         h.scale.setScalar(length * (0.72 + 0.3 * u));
       }
     };
     tick(0);
-    const life = spin ? 0.42 : thrust ? 0.24 : 0.28;
+    const life = (own && !spin && stroke.swing.life) || (spin ? 0.42 : thrust ? 0.24 : 0.28);
     this.items.push({ life, max: life, tick, dispose: () => this.ribbons.give(h) });
     const d = n;
     for (let p = 0; p < 4; p++) {
@@ -8465,6 +8506,25 @@ export class Qx {
         color: d,
       });
     }
+  }
+  // The shape a shot leaves at the hand: the seal of a staff, the bend of a bow. One pooled ribbon.
+  launchMark(e, t, n, shape, size, sign) {
+    const h = this.ribbons.take(shape), c = h.material.uniforms, x = e.x + Math.sin(t) * .75, z = e.z + Math.cos(t) * .75;
+    c.tint.value.copy(n);c.seed.value = Math.random() * 40;c.flip.value = 0;
+    h.rotation.order = "YXZ";
+    const y = 1.05 + groundHeight(this.scene, x), tick = (p) => {
+      const u = 1 - (1 - p) ** 2;
+      c.progress.value = p;
+      h.position.set(x + Math.sin(t) * .3 * u, y, z + Math.cos(t) * .3 * u);
+      h.rotation.set(0, t, sign * .9 * u);
+      h.scale.setScalar(size * (.62 + .5 * u));
+    };
+    tick(0);
+    this.items.push({ life: .3, max: .3, tick, dispose: () => this.ribbons.give(h) });
+  }
+  // What a normal shot sheds on its way.
+  wake(shot, dt) {
+    if (preferences.effects) shed(this.sparks, shot, shot.weapon, shot.mesh.position.y, dt, !preferences.motion || this.limit === 9);
   }
   ring(e, t, n, i, r) {
     const a = this.shocks.take(),
@@ -8561,11 +8621,13 @@ export class Qx {
       });
     }
   }
-  impact(p,angle,heavy,kind="blade",tint=null){
-    this.relay?.("impact",[p.x,p.z],angle,heavy,kind,tint);
+  impact(p,angle,heavy,kind="blade",tint=null,weapon=null){
+    this.relay?.("impact",[p.x,p.z],angle,heavy,kind,tint,weapon);
     impactTint.copy(impactAmber);
     if(Number.isFinite(tint))impactTint.setHex(tint);
-    strikeBurst(this.sparks,p,angle,{kind,tint:impactTint,heavy,calm:!preferences.motion||this.limit===9&&!heavy});
+    const calm=!preferences.motion||this.limit===9&&!heavy,own=!!strokeOf(weapon);
+    strikeBurst(this.sparks,p,angle,{kind,tint:impactTint,heavy,calm,few:own});
+    if(own)strikeMark(this.sparks,p.x,p.y,p.z,angle,weapon,impactTint,{heavy,calm});
     if(heavy)this.halo(p,impactTint,2.4,.2);
     const count=preferences.motion?(heavy?6:3):2;
     for(let j=0;j<count;j++){
