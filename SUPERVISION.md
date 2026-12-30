@@ -374,7 +374,7 @@ Tests after the audit fixes, on 9780cc8:
 - Party: 5 of 5 passed (included in the 37).
 - First-run failures: mobile, objectives, v11-touch, v13-browser, v13-batch2-browser, v14-batch1-browser, v13-batch3-browser, v14-batch2-browser-1of2, v14-batch4-browser, t75-browser-2of4. The laptop was heavily loaded during this run and briefly went offline.
 - Node 24.24.0, on the box: the guardian allocation test and all 11 team-health tests passed.
-- Separate reruns, one at a time: objectives exit 0; v11-touch exit 0; v13-browser exit 0; v13-batch2-browser exit 0; v13-batch3-browser exit 0; v14-batch1-browser exit 0. Reruns of v14-batch4-browser, mobile, t75-browser part 2 and v14-batch2-browser part 1 were still pending when this report was written.
+- Separate reruns, one at a time: objectives exit 0; v11-touch exit 0; v13-browser exit 0; v13-batch2-browser exit 0; v13-batch3-browser exit 0; v14-batch1-browser exit 0; v14-batch4-browser exit 0; mobile exit 0; t75-browser-2of4 exit 0; v14-batch2-browser-1of2 exit 0.
 
 DeepSeek third review (deepseek-v4-pro, max effort), on 6579780 in parallel with the Codex audit:
 The request with the full diff used its whole output limit on reasoning and returned no final answer. The same full diff was then reviewed in four parts, all of which returned an answer (14 findings together).
