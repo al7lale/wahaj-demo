@@ -30,6 +30,8 @@ const gem = new Gem(1, 0),
   corona = new Cylinder(0.13, 0.38, 6.6, 12, 1, true),
   halo = new Ring(0.86, 1, 36),
   arc = new Ring(0.89, 1, 30, 1, 0, Math.PI * 1.23);
+// Shared by every effect and kept for good, so a retired drawing surface has to release them by name.
+export const artShapes = () => [gem, spike, box, shaft, orb, funnel, corona, halo, arc, hollow, star, head, crescent];
 function surface(vertices) {
   const mesh = new Geometry();
   mesh.setAttribute("position", new Attribute(new Float32Array(vertices), 3));
@@ -280,7 +282,7 @@ export function signatureWeapon(hero, weapon) {
   }else if(identity==="pulse-cannon"){
     // Silver plates around a navy core, gold bands, and the pulse shining from the muzzle and three windows.
     dark.color.set("#2a3a86");dark.emissive.set("#142058");steel.color.set("#c4cbe4");steel.emissive.set("#3a4670");steel.emissiveIntensity=.3;steel.metalness=.45;
-    const band=metal("#f6bc48","#8a5608",.3),pulse=glowing("#52dcff");
+    const band=metal("#f6bc48","#8a5608",.3,"metal"),pulse=glowing("#52dcff");
     carve(shape,dark,kit=>{
       kit.tube([[0,-.12,0],[0,.0,0],[0,.95,0],[0,1.1,0]],[.12,.25,.25,.24],0,{sides:8});
       // Two rings and eight spokes before the light.
@@ -314,7 +316,7 @@ export function signatureWeapon(hero, weapon) {
   }else if(identity==="wave-lash"){
     // A stream of water that swings out of a gold-bound grip and breaks in a curl of foam.
     grip(.6,0);dark.color.set("#1c4cb4");dark.emissive.set("#0c2a70");steel.color.set("#58c8ff");steel.emissive.set("#1c80dc");steel.emissiveIntensity=.4;steel.roughness=.2;
-    const band=metal("#ffca5a","#8a5a10",.3),foam=glowing("#dcf8ff");
+    const band=metal("#ffca5a","#8a5a10",.3,"metal"),foam=glowing("#dcf8ff");
     const line=[[0,.28,0],[.16,.52,0],[.1,.8,.03],[-.14,1.02,0],[-.1,1.34,-.03],[.16,1.56,0],[.44,1.5,0],[.46,1.24,0],[.28,1.2,0],[.27,1.33,0]];
     carve(shape,steel,kit=>{
       pipe(kit,line,24,[.055,.1,.115,.105,.115,.125,.105,.08,.055,.02],{sides:7,flat:.6,out:[0,0,1]});
@@ -330,7 +332,7 @@ export function signatureWeapon(hero, weapon) {
   }else if(identity==="mirror-fan"){
     // Five mirrors in gold frames, spread from one hinge. Every other one is violet.
     grip(.62,0);steel.color.set("#f4c45c");steel.emissive.set("#8a5a14");steel.emissiveIntensity=.28;steel.metalness=.5;dark.color.set("#8a4ce0");dark.emissive.set("#4a1c9c");
-    const glass=metal("#eadcff","#a884ea",.42);glass.roughness=.12;
+    const glass=metal("#eadcff","#a884ea",.42,"metal");glass.roughness=.12;glass.metalness=.36;
     const leaf=(j,k)=>{const a=j*.4,s=Math.sin(a),c=Math.cos(a),long=1-.05*Math.abs(j);return [[0,.2],[.13,.62],[.15,.92],[0,1.3],[-.15,.92],[-.13,.62]].map(([x,y])=>{const u=x*k,v=(mix(.74,y,k))*long;return [u*c+v*s,.12+v*c-u*s,0]})};
     const mix=(a,b,t)=>a+(b-a)*t,fan=(kit,list,k,rise)=>{for(const j of list)kit.plate(leaf(j,k),{out:[0,0,1],both:true,rise,bevel:.3,tint:0})};
     carve(shape,steel,kit=>{fan(kit,[-2,-1,0,1,2],1,.035);for(const z of [-.05,.05])kit.jewel(0,.2,z,.14,.14,.07,0);loop(kit,[0,-.38,0],.08,.024,9,5)});

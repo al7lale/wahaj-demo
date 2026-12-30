@@ -168,3 +168,44 @@ Known gaps:
 - Do not merge without Abdulrahman's explicit green light.
 
 Ask: review. Do not merge.
+
+## Pre-release integration, stage 1, report for Muse (30 December 2026)
+
+Task: Combine the approved work and PR #7 on one branch
+Branch: feature/wahj-prerelease-integration (local, not pushed)
+Commit: bea330a (merge of 34008dd into 7b952a5)
+
+What was combined:
+- Hero and boss 3D identities, PR #8 to #12 (b83b6c5).
+- PBR surfaces, realm lighting and exposure, PR #5 (b2cbc82, merged at 894a84d).
+- S24 fixes: hero switch shading and preview fallback, boss name clearance, steady frame times, drawing surface cleanup (df7a8fd, 0c695d2, 4c91dc2, 7b952a5). The test-only scene menu 6d775c3 is not included.
+- PR #7: varied Arabic and English combat voices, empty Solo and Team hero pickers, boss arena voices (34008dd).
+
+Conflicts, four files, none in game code:
+- sw.js: only the cache suffix. 145 and 1411 became 1412, the next number above both. The precache list has 485 entries with no duplicate or missing file, including all 338 voice clips and assets/steady.js.
+- package.json: both sides' test lists are kept (boss-identity, pbr-lighting, steady and t75; t75-browser).
+- tests/guest.mjs and tests/v14-batch4.mjs: the expected cache suffix is 1412.
+- assets/game.js merged without a conflict. Every line added by either side under assets/ (scripts and styles) and in index.html is still present.
+
+Fixed after the merge, tests only:
+- tests/v141.mjs, tests/t75-browser.cjs and tests/v14-batch4-browser.cjs compare source text and expected Unix line endings. They now accept a Windows checkout as well. Three Node tests failed before this.
+
+Frame cost of the PR #7 page writes:
+- The picker hints are written on taps only. A speech bubble measures the page once per spoken line, as before, not once per frame. No page-wide :has rule was added.
+- Team fight, 20 seconds, laptop, two runs each, ultimates forced: 2.01 and 2.01 style passes per frame before, 2.01 and 1.99 after. Layouts 0.50 and 0.51 before, 0.55 and 0.54 after. No console errors.
+
+Tests:
+- Node: 545 of 545 passed, plus ranks. The files of npm test were run as four parallel groups.
+- Browser: all 24 suites of test:browser passed, plus home, layout-stage, legends, power, team-camera, finery, gear, rooms, and the five party suites (coop-combat, coop with 4 players, coop-latency, rescue-latency, coop-routes). 37 suites in total.
+- Reruns: in the first pass eight runs from seven suites failed (t75 both halves, ult, v13, v13-batch3, v14-batch2, v14-batch4, language) while software-rendered suites used every core. On a quieter machine all passed unchanged, v14-batch2 only after one more failure.
+- v14-batch2, first half: the rerun failed its memory count once (91 then 95, limit +3), then passed three times in a row. 7b952a5 drifts by up to 3 in the same check and failed one of four runs on a timeout. Known flakiness, see the batch 3 report.
+- Screenshots of pickers, voice bubble, results and four boss realms were looked at.
+
+Known gaps:
+- This merged build was not checked on the S24 Ultra or iPad. How the voices sound was not judged by ear.
+- tests/voice.cjs (microphone chat) was not run: it needs the package "peer", which is not installed. It cannot start on 7b952a5 either.
+- WebKit, the 30 minute soak and the other standalone suites in tests/ were not run.
+- Version stays 1.4.1 with versionCode 10. No Android build was made.
+- Do not merge without Abdulrahman's explicit green light.
+
+Ask: review. Do not merge.

@@ -25,7 +25,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
     return connect.call(this,to,...more);
    };
   });
-  await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=await s.text(),out=t.replace("  requestAnimationFrame(de);\n  if(wantsGuide","  window.inspectRun=()=>a;\n  requestAnimationFrame(de);\n  if(wantsGuide");assert.notEqual(out,t);await r.fulfill({response:s,body:out})});
+  await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=(await s.text()).replace(/\r\n/g,"\n"),out=t.replace("  requestAnimationFrame(de);\n  if(wantsGuide","  window.inspectRun=()=>a;\n  requestAnimationFrame(de);\n  if(wantsGuide");assert.notEqual(out,t);await r.fulfill({response:s,body:out})});
   await p.goto(url+"?"+query+"&lang="+lang);await p.waitForSelector("#start:enabled",{state:"attached"});await p.waitForFunction(()=>window.inspectRun);return p;
  };
  const fits=(p,box)=>p.evaluate(box=>{const r=document.querySelector(box).getBoundingClientRect();if(!r.width||r.top<0||r.left<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)return "offscreen "+JSON.stringify(r);return [...document.querySelectorAll(box+" button")].filter(e=>e.offsetParent&&(e.scrollWidth>e.clientWidth+2||e.getBoundingClientRect().height<43.5)).map(e=>e.id+":"+e.textContent).join()||"ok"},box);

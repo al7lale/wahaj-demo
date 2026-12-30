@@ -14,10 +14,15 @@ import {portraitStudio,partyAPI,rimLight} from "../assets/game.js";
 import {attach} from "../assets/regalia.js";
 import {rh as ACES,We as Standard,De as Basic,M0 as Scene,ie as Color} from "../assets/three-runtime.js";
 
-// The stamp is painted on a canvas. Only the calls are needed here, not the pixels.
+// The stamp is painted on a canvas, and so are the heroes' faces. Only the calls are needed here, not the pixels.
+// The stamp is the one picture with a round gradient from the middle of a 64-pixel canvas.
 let canvases=0;
 const stops=[];
-globalThis.document??={createElement:()=>{canvases++;return {getContext:()=>({fillRect(){},createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop:(at,color)=>stops.push([at,color])})})}}};
+const pen=()=>new Proxy({},{get:(own,key)=>key in own?own[key]:key==="createRadialGradient"?(...at)=>{
+ const stamp=at.join()==="32,32,0,32,32,32";if(stamp)canvases++;
+ return {addColorStop:(at,color)=>{if(stamp)stops.push([at,color])}};
+}:key==="createLinearGradient"?()=>({addColorStop(){}}):()=>{}});
+globalThis.document??={createElement:()=>({getContext:pen})};
 const read=file=>readFile(new URL("../"+file,import.meta.url),"utf8");
 const parts=unit=>{const list=[];unit.root.traverse(m=>{if(m.isMesh)for(const x of [m.material].flat())if(x.isMeshStandardMaterial)list.push([m.name,x])});return list};
 const within=(v,[lo,hi],label)=>assert.ok(v>=lo&&v<=hi,label+" "+v);
@@ -174,7 +179,7 @@ test("a lost drawing surface frees the portrait studio and its reflections",asyn
  }
  const game=await read("assets/game.js"),from=game.indexOf("function releaseGraphics(){"),body=game.slice(from,game.indexOf("function watchSurface(",from));
  assert.match(body,/studio\?\.dispose\(\);\s*studio=undefined;/);
- assert.equal(game.match(/portraitStudio\(\)/g).length-1,game.match(/studio ?\?\?= ?portraitStudio\(\)/g).length,"always built on demand");
+ assert.equal(game.match(/portraitStudio\(/g).length-1,game.match(/studio ?\?\?= ?portraitStudio\(drawCharacters\.still\)/g).length,"always built on demand");
 });
 test("equipment in the previews takes the hero's rim colour",async()=>{
  saved.clear();const g=run(),hero=partyAPI(g).hero("warrior",g.lib);
@@ -185,7 +190,7 @@ test("equipment in the previews takes the hero's rim colour",async()=>{
  // Each preview binds the colour after the last piece is on and before the first picture.
  const game=await read("assets/game.js");
  for(const [start,last,bind,first] of [
-  ["a.previewOutfit=(","boons.dressWares(unit","rimLight(unit)","portraitStudio()"],
+  ["a.previewOutfit=(","boons.dressWares(unit","rimLight(unit)","portraitStudio("],
   ["a.gearStudio=(","attach(h,parts)","rimLight(h)","return {"],
   ["function renderPreview(dt){","applyGear(a,standIn)","rimLight(standIn)","view.render("],
  ]){

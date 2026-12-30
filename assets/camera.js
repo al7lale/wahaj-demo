@@ -2,6 +2,7 @@ import {R as Vec} from "./three-runtime.js";
 import {dangerLevel} from "./danger.js";
 import {createHands} from "./viewmodel.js";
 import {halfView} from "./aim.js";
+import {setHidden} from "./steady.js";
 const modes=["classic","third","first"], start=Math.PI/4;
 // 100% on the zoom slider, per view. Saved zooms are measured from it, so it never moves.
 const unit={classic:13,third:6,first:0};
@@ -305,16 +306,16 @@ export function cameraRig(game,cam,renderer,input,debug,preferences) {
     game.camDist=p.distance;
     if(cam.fov!==p.fov){cam.fov=p.fov;cam.updateProjectionMatrix()}
     game.viewHalf=halfView(cam.fov,cam.aspect);
-    get("reticle").hidden=!first||!p.crosshair;
+    setHidden(get("reticle"),!first||!p.crosshair);
     const danger=mode!=="classic" && game.mode==="playing" && !game.paused ? dangerLevel(game,hero):-1;
-    cue.hidden=!(danger>=0);
+    setHidden(cue,!(danger>=0));
     if(!cue.hidden)cue.style.setProperty("--impact",Math.max(.05,danger).toFixed(2));
     const arrow=get("hit-bearing");
     hitTime-=dt;
     const threat=!standIn&&mode!=="classic"&&game.nearestFoe(pos,7);
     const bearing=threat ? p.yaw-Math.atan2(pos.x-threat.pos.x,pos.z-threat.pos.z) : 0;
     const outside=threat && Math.cos(bearing)<Math.cos(game.viewHalf);
-    arrow.hidden=mode==="classic"||(!outside&&hitTime<=0);
+    setHidden(arrow,mode==="classic"||(!outside&&hitTime<=0));
     if(!arrow.hidden){
       arrow.classList.toggle("nearby",hitTime<=0);
       arrow.style.transform="rotate("+(hitTime>0?p.yaw-hitAngle:bearing)+"rad)";

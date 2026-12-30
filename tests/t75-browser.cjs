@@ -30,7 +30,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   });
   await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=await s.text(),out=t.replace("window.__WAHAJ = {","window.inspectRun=()=>s;window.__WAHAJ = {");assert.notEqual(out,t);await r.fulfill({response:s,body:out})});
   // One page alone can stand in for a joined screen: it draws what it is sent and simulates nothing.
-  await p.route("**/assets/rooms.js*",async r=>{const s=await r.fetch(),t=await s.text(),parts=t.split(/(?<=if \(|send\()session\.host(?=\) \{\n      game\.update| \? game\.party\.snapshot)/);assert.equal(parts.length,3);await r.fulfill({response:s,body:parts.join("(session.host&&!window.asGuest)")})});
+  await p.route("**/assets/rooms.js*",async r=>{const s=await r.fetch(),t=(await s.text()).replace(/\r\n/g,"\n"),parts=t.split(/(?<=if \(|send\()session\.host(?=\) \{\n      game\.update| \? game\.party\.snapshot)/);assert.equal(parts.length,3);await r.fulfill({response:s,body:parts.join("(session.host&&!window.asGuest)")})});
   await p.goto(url+"?debug=1&seed=5&lang="+lang);await ready(p);return p;
  };
  const ready=async p=>{await p.waitForSelector("#start:enabled");await p.waitForFunction(()=>window.inspectRun)};

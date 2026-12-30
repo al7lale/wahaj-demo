@@ -9,7 +9,8 @@ import {run} from "./harness.mjs";
 import {Party} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
 import {seals} from "../assets/marks.js";
-const source=f=>readFile(new URL("../"+f,import.meta.url),"utf8");
+// The same text whether the checkout has Windows or Unix line endings.
+const source=async f=>(await readFile(new URL("../"+f,import.meta.url),"utf8")).replace(/\r\n/g,"\n");
 const marksOf=/[\u064b-\u0652]/g;
 
 // CAST in the generator: hero, two voices, the shared lines of three moods, and the ultimate.

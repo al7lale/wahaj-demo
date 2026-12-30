@@ -5,7 +5,9 @@ import {
   Et as Geometry, yt as Attribute, We as Standard, ie as Color,
   at as DoubleSide, Ot as BackSide, $t as Additive, De as Basic, ne as Mesh, hi as CanvasTexture, gt as SRGB, R as Vec
 } from "./three-runtime.js";
-import {lit} from "./radiance.js";
+import {ownShadow} from "./steady.js";
+import {lit as surfaced} from "./radiance.js";
+import {finish} from "./surfaces.js";
 
 const gold=0xfab44c, light=0xffedbf, steel=0x38405e, deep=0x17152c;
 const guilds={
@@ -425,7 +427,7 @@ function mount(parent,name,key,build,accent,forged=false){
     previous.removeFromParent();
   }
   if(!shapes.has(key))shapes.set(key,build());
-  const material=lit(new Standard({
+  const material=surfaced(new Standard({
     vertexColors:true, side:DoubleSide, emissive:accent, emissiveIntensity:.08
   }),name==="guild-locks"?"leather":name==="guild-thread"?"cloth":"metal");
   material.userData[forged?"forged":"owned"]=true;
@@ -2853,13 +2855,17 @@ function grimLight(material,job,part=""){
       #include <opaque_fragment>`);
   };
   patch.edge=true;patch.aim=()=>{};
-  material.onBeforeCompile=patch;material.customProgramCacheKey=()=>"wahaj-grim-7";material.needsUpdate=true;
+  material.onBeforeCompile=patch;material.customProgramCacheKey=()=>"wahaj-grim-7";material.roughnessMap=null;relight(material);
 }
+// The renderer remembers each program a material was drawn with and the values that went with it. Back on a known one it
+// would show the last hero's shade and grain, so the material lets go of all of them and is read afresh. The programs stay.
+function relight(material){material.dispose();material.needsUpdate=true}
 // The cape and the body outlive a change of hero on the same rig, so theirs is taken off again.
-const plainLight=material=>{delete material.onBeforeCompile;delete material.customProgramCacheKey;material.needsUpdate=true};
+const plainLight=material=>{delete material.onBeforeCompile;delete material.customProgramCacheKey;finish(material,material.userData.surface);relight(material)};
 // The contour already draws the silhouette. The edge light on top of it would bleach these soft dark surfaces.
 const plainPatch=()=>{};plainPatch.edge=true;plainPatch.aim=()=>{};
-const inked=material=>{material.onBeforeCompile=plainPatch;material.roughness=.82;material.metalness=.04};
+// These pieces keep their painted, matte finish, so the surface picture and its program go as well: only the lamps change.
+const inked=material=>{material.onBeforeCompile=plainPatch;delete material.customProgramCacheKey;material.roughnessMap=null;material.roughness=.82;material.metalness=.04};
 // The plate, the painted faces and the hulls are shared by the heroes on screen. The wardrobe closes one preview
 // before it opens the next, so the last few that nobody wears stay ready. Older ones are freed.
 const lent=new Map(),sparesKept=12;
@@ -2912,7 +2918,7 @@ function dressIdentity(unit){
     if(!map)face.material.color.set(looks.skin[1]),face.material.emissive.set(0);
     inked(face.material);face.name="identity-face";head.add(face);
     // Listed with the body's materials, so a hit lights the painted face as it did the skull underneath.
-    Object.assign(face.material.userData,{owned:true,face:true,baseEm:face.material.emissive.clone(),baseEmI:face.material.emissiveIntensity});
+    Object.assign(face.material.userData,{owned:true,face:true,surface:"skin",baseEm:face.material.emissive.clone(),baseEmI:face.material.emissiveIntensity});
     unit.mats.push(face.material);
   }
   // Everything a darker hero stands in shares one light, the cloth of the body and the cape included.
@@ -3001,7 +3007,7 @@ export function dressGuardian(unit,id,tone=null){
   });
   if(weapon)gone.push(weapon);
   const own=[],look={long:false},forgeOn=(name,geometry)=>{
-    const material=new Standard({vertexColors:true,side:DoubleSide,emissive:unit.accent,emissiveIntensity:spec.glow,roughness:spec.metal[0],metalness:spec.metal[1]});
+    const material=surfaced(new Standard({vertexColors:true,side:DoubleSide,emissive:unit.accent,emissiveIntensity:spec.glow}),"metal",{roughness:spec.metal[0],metalness:spec.metal[1]});
     if(tone)material.color.lerp(tone,.3);
     material.userData.fury=spec.fury??.3;   // so much metal would drown in the full red glow
     if(spec.regal)material.userData.wash=.045;
@@ -3016,11 +3022,11 @@ export function dressGuardian(unit,id,tone=null){
   // Named as the eyes of every guardian are, so a recruit's eyes take the colour of its bond.
   const [flare,power]=spec.flare??[0xff3c08,1.15],eyes=fit("Guardian_Eyes",keepShape("gaze-"+id,()=>assemble(spec.gaze,look,.55)),new Standard({vertexColors:true,side:DoubleSide,emissive:flare,emissiveIntensity:power,roughness:1}));
   eyes.material.userData.face=eyes.material.userData.steady=true;eyes.castShadow=false;head.add(eyes);
-  if(spec.core){const core=fit("Guardian_Core",keepShape("core-"+id,()=>assemble(spec.core,look,.55)),new Standard({vertexColors:true,emissive:flare,emissiveIntensity:power*.3,roughness:.4}));core.material.userData.face=core.material.userData.steady=true;core.castShadow=false;chest.add(core)}
+  if(spec.core){const core=fit("Guardian_Core",keepShape("core-"+id,()=>assemble(spec.core,look,.55)),surfaced(new Standard({vertexColors:true,emissive:flare,emissiveIntensity:power*.3}),"skin",{roughness:.4}));core.material.userData.face=core.material.userData.steady=true;core.castShadow=false;chest.add(core)}
   if(body){
     // The copy shares the live skeleton, like the contour of a hero.
     const limbs=body.clone(false),armour=forgeOn("Guardian_Limbs",keepShape("limbs-"+id,()=>limbShape(body,id)));
-    limbs.name=armour.name;limbs.geometry=armour.geometry;limbs.material=armour.material;limbs.castShadow=limbs.receiveShadow=true;body.parent.add(limbs);own.push(limbs);
+    limbs.name=armour.name;limbs.geometry=armour.geometry;limbs.material=armour.material;limbs.castShadow=limbs.receiveShadow=true;ownShadow(limbs);body.parent.add(limbs);own.push(limbs);
   }
   const back=gone.map(part=>[part,part.parent,unit.mats.includes(part.material)]);
   for(const part of gone){part.removeFromParent();const at=unit.mats.indexOf(part.material);if(at>=0)unit.mats.splice(at,1);part.material.dispose()}
@@ -3067,7 +3073,7 @@ export function undressIdentity(unit){
   own.head.scale.setScalar(1);if(own.guardian)return;if(own.skull)own.skull.visible=true;
   const listed=unit.mats.indexOf(own.face.material);if(listed>=0)unit.mats.splice(listed,1);
   for(const part of [own.face,own.halo,own.contour])if(part){part.removeFromParent();part.material.dispose()}
-  for(const m of own.cloths)plainLight(m);
+  if(!unit.disposed)for(const m of own.cloths)plainLight(m);   // one that leaves for good has no next hero
   for(const key of [own.plate,own.halo&&"halo-"+unit.job,own.paint,own.key])if(key)giveBack(key);
 }
 
