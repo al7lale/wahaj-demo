@@ -9,6 +9,7 @@ import { available } from "./progression.js";
 import { cues } from "./boss-cues.js";
 import { bonds, shroud, validSlot } from "./shadow.js";
 import { evolveLook } from "./insignia.js";
+import { freeMaterials } from "./steady.js";
 import { en } from "./locale.js";
 import { swingFor } from "./combos.js";
 import { strokeOf } from "./strokes.js";
@@ -86,10 +87,10 @@ function fighter(game, hero) {
 
 function disposeEffects(group) {
   group.removeFromParent();
-  group.traverse((child) => {
-    child.geometry?.dispose();
-    child.material?.dispose();
-  });
+  const shapes = new Set();
+  group.traverse((child) => child.geometry && shapes.add(child.geometry));
+  for (const shape of shapes) shape.dispose();
+  freeMaterials([group]);
 }
 function unitView(unit) {
   return {

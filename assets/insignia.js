@@ -5,7 +5,7 @@ import {
   Et as Geometry, yt as Attribute, We as Standard, ie as Color,
   at as DoubleSide, Ot as BackSide, $t as Additive, De as Basic, ne as Mesh, hi as CanvasTexture, gt as SRGB, R as Vec
 } from "./three-runtime.js";
-import {ownShadow} from "./steady.js";
+import {freeMaterials,ownShadow} from "./steady.js";
 import {lit as surfaced} from "./radiance.js";
 import {finish} from "./surfaces.js";
 
@@ -2881,12 +2881,14 @@ function giveBack(key){
 }
 export const identitySpares=()=>[...lent].filter(([,{users}])=>!users).map(([key])=>key);
 // Frees the oldest spares beyond `keep`. Without a number all of them go, as when the drawing surface is lost.
-export function clearIdentitySpares(keep=0){
+// `done` lists what that release has let go of already, here and in releaseShapes(), so nothing is released twice.
+export function clearIdentitySpares(keep=0,done=new Set()){
   const spares=identitySpares();
-  for(const key of spares.slice(0,Math.max(0,spares.length-keep))){lent.get(key).item?.dispose();lent.delete(key)}
+  for(const key of spares.slice(0,Math.max(0,spares.length-keep))){free(lent.get(key).item,done);lent.delete(key)}
 }
 // The cached shapes outlive the hero who wore them. Lets go of the lost surface's buffers and keeps the arrays to draw from again.
-export function releaseShapes(){for(const shape of shapes.values())shape.dispose()}
+export function releaseShapes(done=new Set()){for(const shape of shapes.values())free(shape,done)}
+function free(item,done){if(item&&!done.has(item)){done.add(item);item.dispose()}}
 // A shape another file cuts from the same kit, kept and let go together with these.
 export function keepShape(key,make){if(!shapes.has(key))shapes.set(key,make());return shapes.get(key)}
 export const identityLoans=()=>[...lent].filter(([,{users}])=>users).map(([key,{users}])=>[key,users]);
@@ -3039,8 +3041,9 @@ export function undressGuardian(unit){
   unit.identity=null;was.head.scale.setScalar(1);
   for(const part of was.own){
     part.removeFromParent();part.cpuSkin?.geometry.dispose();part.cpuSkin?.material.dispose();part.cpuSkin?.removeFromParent();
-    const at=unit.mats.indexOf(part.material);if(at>=0)unit.mats.splice(at,1);part.material.dispose();
+    const at=unit.mats.indexOf(part.material);if(at>=0)unit.mats.splice(at,1);
   }
+  freeMaterials(was.own);   // the limbs share theirs with the piece they were cut from
   for(const [part,parent,flashes] of was.back){parent.add(part);if(flashes)unit.mats.push(part.material)}
   for(const [material,color,roughness] of was.dyed){material.color.copy(color);material.roughness=roughness;delete material.userData.wash;delete material.userData.washTone}
   return true;

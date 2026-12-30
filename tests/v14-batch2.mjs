@@ -331,7 +331,7 @@ test("a renewed surface leaves no listener on the cached head and collar of a cl
   api.dispose(again);
  }finally{if(was===undefined)delete globalThis.document;else globalThis.document=was}
  // Both ways a surface goes, lost or replaced, pass through the same release.
- const code=await readFile(new URL("../assets/game.js",import.meta.url),"utf8"),body=code.match(/function releaseGraphics\(\)\{[\s\S]*?\r?\n  \}/)[0];assert.match(body,/releaseShapes\(\);/);
+ const code=await readFile(new URL("../assets/game.js",import.meta.url),"utf8"),body=code.match(/function releaseGraphics\(\)\{[\s\S]*?\r?\n  \}/)[0];assert.match(body,/releaseShapes\(resources\);/);
 });
 const six=["archer","dragon","shadow","gunner","falcon","roots"];
 // A page without a 2D canvas, for as long as the work takes.

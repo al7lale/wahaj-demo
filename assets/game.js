@@ -73,7 +73,7 @@ import {playCue,pitchOf} from "./boss-cues.js";
 import {cleanOptions} from "./guest-save.js";
 import {ribbonOf,strokeOf,strokeShapes,strikeMark,shed} from "./strokes.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
-import {framePacer,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,setHidden,sharedShadows} from "./steady.js";
+import {framePacer,freeMaterials,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,setHidden,sharedShadows} from "./steady.js";
 const preferences = {
   ...tuningDefaults,
   quality: "auto",
@@ -793,11 +793,12 @@ export function portraitStudio(bake) {
     }
   };
   // The studio is a scene of its own, so nothing else frees what the drawing surface holds for it.
-  draw.dispose = () => {
+  // `done` holds what the arena has let go of already: the soft shadow stamp and the guardians' eyes belong to both.
+  draw.dispose = (done = new Set()) => {
     const resources = graphicsResources(studio);
     for (const map of [studio.environment, studio.background]) if (map) resources.add(map);
     studio.environment = studio.background = null;
-    for (const resource of resources) resource.dispose();
+    for (const resource of resources) if (!done.has(resource)) { done.add(resource); resource.dispose(); }
   };
   return draw;
 }
@@ -1484,13 +1485,10 @@ function ko(s, e, t) {
     }));
   const n = s.rig.getObjectByName("handslotr");
   if (!n) return;
-  for (const slot of [n, s.rig.getObjectByName("handslotl")]) {
-    const old = slot?.getObjectByName("chosen-weapon");
-    old?.traverse((child) => {
-      if (child.material?.userData.forged) child.material.dispose();
-    });
-    old?.removeFromParent();
-  }
+  // A pair of weapons shares its materials between the two hands.
+  const old = [n, s.rig.getObjectByName("handslotl")].map((slot) => slot?.getObjectByName("chosen-weapon"));
+  freeMaterials(old, (m) => m.userData.forged);
+  for (const weapon of old) weapon?.removeFromParent();
   const i = new Qe();
   i.name = "chosen-weapon";
   i.add(trimWeapon(signatureWeapon(s, e), e));
@@ -1566,7 +1564,7 @@ function outfit(hero, job, lib, levels, girl) {
 function dress(hero, index) {
   hero.suit = index;hero.cape.material.emissiveIntensity=.07;hero.cape.material.emissive?.set(hero.accent);hero.trail=index<=-7?new ie(costume(index).trim):null;
   const previous = hero.root.getObjectByName("ceremony");
-  previous?.traverse((part) => part.material?.dispose());
+  freeMaterials([previous]);
   previous?.removeFromParent();
   // A second outfit is dyed onto the bare cloth, not on top of the first one.
   for(const [mat,color,glow,power] of hero.plain||[]){mat.color.copy(color);mat.emissive.copy(glow);mat.emissiveIntensity=power}
@@ -2503,7 +2501,7 @@ function masterLook(s, id) {
   for (const name of ["boss-kit", "boss-orbit"]) {
     const kit = s.pose.getObjectByName(name);
     if (!kit) continue;
-    kit.traverse((part) => part.isMesh && part.material.dispose());
+    freeMaterials([kit]);
     kit.removeFromParent();
   }
   s.kitRing = null;
@@ -6982,13 +6980,8 @@ export class Wx {
     Ye.heal();
   }
   disposePotion(e) {
-    (e.removeFromParent(),
-      e.traverse((t) => {
-        const n = t;
-        if (!n.isMesh) return;
-        const i = Array.isArray(n.material) ? n.material : [n.material];
-        for (const r of i) r.userData.owned && r.dispose();
-      }));
+    e.removeFromParent();
+    freeMaterials([e], (m) => m.userData.owned);
   }
   clearPotions() {
     for (const e of this.potions) this.disposePotion(e.group);
@@ -7296,13 +7289,8 @@ export class Wx {
     dyeScythe(weaponShape(hero.grip), { element: i });
   }
   disposeDrop(e) {
-    (e.removeFromParent(),
-      e.traverse((t) => {
-        const n = t;
-        if (!n.isMesh) return;
-        const i = Array.isArray(n.material) ? n.material : [n.material];
-        for (const r of i) r.dispose();
-      }));
+    e.removeFromParent();
+    freeMaterials([e]);
   }
   clearDrops() {
     for (const e of this.drops) this.disposeDrop(e.group);
@@ -9619,6 +9607,7 @@ async function ev(s) {
       standIn.yaw=sn;
       standIn.root.visible=true;
       previewTime=0;
+      contact.rest();
       i.drawArena(a);
     }
     previewTime+=dt;
@@ -9682,10 +9671,11 @@ async function ev(s) {
     for(const resource of [...sharedShadows(),...o.resting()])resources.add(resource);
     if(t.environment)resources.add(t.environment);
     for(const resource of resources)resource.dispose();
-    clearIdentitySpares();
-    releaseShapes();
+    // From here on `resources` is the list of what has been released.
+    clearIdentitySpares(0,resources);
+    releaseShapes(resources);
     // The portrait studio is built again the next time it is needed.
-    studio?.dispose();
+    studio?.dispose(resources);
     studio=undefined;
   }
   function watchSurface(canvas){
