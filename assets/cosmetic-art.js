@@ -315,8 +315,8 @@ const builders={
   },free(){for(const cuff of cuffs)cuff.removeFromParent();lights.free()}};
  },
  "glow-steps"(hero,item,show){
-  // The marks stay where they were left, so this mesh is placed in the arena and not on the hero.
-  const prints=12,lights=new Lights(item.sparks,hero.root.parent??hero.root),mesh=lights.mesh;
+  // Follow the hero between scenes and inherit visibility. The fixed identity world matrix keeps marks on the floor.
+  const prints=12,lights=new Lights(item.sparks,hero.root),mesh=lights.mesh;
   mesh.name="flair-steps";mesh.renderOrder=1;mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=false;
   for(let i=0;i<item.sparks;i++)lights.paint(i,tint.set(i<prints||i%2?item.base:item.trim));
   const last=new Vec(),life=new Float32Array(prints),span=show?2.6:1.7;let known=false,gone=0,foot=1,next=0,turn=0,wait=0;

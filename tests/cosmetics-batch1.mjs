@@ -1,6 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {run,saved,tick} from "./harness.mjs";
+import {M0 as Scene,Qe as Group,R as Vec} from "../assets/three-runtime.js";
+import {dressCosmetics,tendCosmetics,shedCosmetics} from "../assets/cosmetic-art.js";
 import {SHIP_COSMETICS_BATCH1,cosmetics,cosmeticsOn,shelf,wornCosmetics,wearsCosmetic,tidyCosmetics} from "../assets/cosmetics.js";
 import {profile} from "../assets/progression.js";
 import {catalog} from "../assets/finery.js";
@@ -50,6 +52,29 @@ test("preview shows exactly the six new pieces, including through the address fl
  finally{delete globalThis.__wahjPreviewCosmetics}
  globalThis.location={search:"?previewCosmetics=1"};
  try{assert.equal(cosmeticsOn(),true);assert.equal(shelf().length,6)}finally{delete globalThis.location}
+});
+
+test("footprints follow the hero into the studio and hide with the body without moving old marks",()=>{
+ globalThis.__wahjPreviewCosmetics=true;
+ try{
+  const arena=new Scene(),studio=new Scene(),root=new Group(),hero={root,rig:root,job:"warrior"};
+  arena.add(root);
+  dressCosmetics(hero,{},"glow-steps");
+  tendCosmetics(hero,.016);
+  const marks=arena.getObjectByName("flair-steps");
+  assert.ok(marks.geometry.attributes.look.getY(0)>0);
+  const corner=()=>new Vec().fromBufferAttribute(marks.geometry.attributes.position,0).applyMatrix4(marks.matrixWorld);
+  const before=corner();
+  studio.add(root);
+  assert.ok(studio.getObjectByName("flair-steps")===marks);
+  assert.equal(arena.getObjectByName("flair-steps"),undefined);
+  root.rotation.y=.6;root.position.set(3,0,-2);studio.updateMatrixWorld(true);
+  assert.deepEqual(corner(),before);
+  arena.add(root);root.visible=false;
+  arena.traverseVisible(part=>assert.notEqual(part,marks));
+  shedCosmetics(hero);
+  assert.equal(arena.getObjectByName("flair-steps"),undefined);
+ }finally{delete globalThis.__wahjPreviewCosmetics}
 });
 
 test("gold buys once, equipment is independent per hero, and saves survive a reload",()=>{
