@@ -31,7 +31,17 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    await p.waitForFunction(mode=>inspectRun()[mode]&&inspectRun().mode==="playing",mode);
    assert.equal(await p.locator("dialog[open]").count(),0);
    await shot(origin+"-battle");
-   await p.tap("#btn-pause");await p.tap("#retitle");await ready();
+   await p.tap("#btn-pause");
+   if(mode==="tower"){
+     await p.tap("#retitle");await ready();
+   }else{
+     await p.tap("#resume");
+     await p.evaluate(()=>inspectRun().defeatHero());
+     await p.tap("#change-heroes");await p.tap("#classes [data-key=archer]");await p.tap("#lock-go");
+     await p.waitForSelector("#gifts[open] #claim");await shot("results-gifts");
+     await p.tap("#gifts .accept");await ready();
+     assert.equal(await p.locator("dialog[open]").count(),0);
+   }
  }
  console.log("PASS market and tree unlock shortcuts leave battle controls usable");
  await tap("start");

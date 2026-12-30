@@ -155,6 +155,8 @@ export function bindUnlock(game,{classes,sigil,face,bought}){
   go.setAttribute("aria-label",tr("اذهب إلى ")+plan.mode);
   go.onclick=()=>{
    closeSheets();
+   // Daily Gift lives inside the title screen, which is hidden behind results.
+   if(plan.target==="open-gifts"&&game.mode!=="title")by("home").click();
    by(plan.target).click();
   };
   buy.hidden=!plan.price;
