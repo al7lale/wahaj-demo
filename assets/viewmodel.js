@@ -1,7 +1,14 @@
 import {M0 as Scene,kt as Camera,Qe as Group,ne as Mesh,Dt as Box,We as Metal,H0 as Sky,Nr as Sun} from "./three-runtime.js";
 import {lit} from "./radiance.js";
-import {signatureWeapon} from "./arts.js";
+import {dyeScythe,signatureWeapon} from "./arts.js";
+import {weaponShape} from "./seats.js";
 
+// The scythe in these hands is a second one: it takes the skin and element of the one the hero carries, when they change.
+function followDye(weapon,hero){
+  if(weapon.name!=="eclipse-scythe")return;
+  const worn=weaponShape(hero.grip)?.userData.dye,mine=weapon.userData.dye,skin=worn?.skin??null,element=worn?.element??null;
+  if(skin!==(mine?.skin??null)||element!==(mine?.element??null))dyeScythe(weapon,{skin,element});
+}
 // Separate depth buffer. Never reparent a socket or mutate a combat rig.
 export function createHands() {
   const scene = new Scene(), camera = new Camera(62,1,0.02,5);
@@ -39,6 +46,7 @@ export function createHands() {
       weapon.scale.setScalar(style==="staff"?.22:style==="star"?.55:.29);
       arm.add(weapon);
     }
+    followDye(weapon,hero);
     if(camera.aspect!==aspect){camera.aspect=aspect;camera.updateProjectionMatrix()}
     const attack=hero.swing, spear=style==="spear", axe=style==="axe";
     const t=attack?.t??hero.animT, peak=attack?.wind??.18, end=attack?.end??.52;

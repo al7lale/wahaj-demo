@@ -3,7 +3,7 @@
 // as individual hero loadouts, relics and boss variants tint independently.
 import {
   Et as Geometry, yt as Attribute, We as Standard, ie as Color,
-  at as DoubleSide, Ot as BackSide, De as Basic, ne as Mesh, hi as CanvasTexture, gt as SRGB, R as Vec
+  at as DoubleSide, Ot as BackSide, $t as Additive, De as Basic, ne as Mesh, hi as CanvasTexture, gt as SRGB, R as Vec
 } from "./three-runtime.js";
 import {lit} from "./radiance.js";
 
@@ -435,7 +435,7 @@ function mount(parent,name,key,build,accent,forged=false){
 }
 
 // The party server poses heroes but never draws them, so theirs carry an empty shape instead of painted parts.
-const drawn=()=>!!globalThis.document;
+export const drawn=()=>!!globalThis.document;
 const unseen=()=>{const g=new Geometry();g.setAttribute("position",new Attribute(new Float32Array(0),3));return g};
 export function equipInsignia(unit,job){
   if(!Object.hasOwn(guilds,job))return;
@@ -448,6 +448,8 @@ export function equipInsignia(unit,job){
     if(painted)dressIdentity(unit);   // its contour waits for the first pose, when hat and armour are on too
   }
   if(unit.cape)mount(unit.cape,"guild-thread","thread-"+job,()=>embroidery(job),unit.accent);
+  const thread=unit.identity&&identityOf(job).thread&&unit.cape?.getObjectByName("guild-thread");
+  if(thread){thread.material.color.set(identityOf(job).thread);thread.material.emissiveIntensity=.03;thread.material.roughness=.8;grimLight(thread.material,job)}
 }
 
 // Re-cut the hair around a wardrobe hat or glasses, so the head never wears two hats at once.
@@ -515,6 +517,7 @@ export function trimWeapon(shape,style){
 //          plated   a forged breastplate is worn; its emblem and pauldrons need the room
 //          padded   the costume brings its own shoulder pieces
 //          dressed  any costume is worn
+//          long     the hero is the woman of the pair; for the head only
 //          helmed   a forged helm is worn: its ring and emblem take the brow; `domed` when it also closes over the top
 //   loose  hair that gathers in under a costume, down to this share of its width, to leave the pieces their room
 //   tuck   this shell draws in a little under a forged helm; aside moves a part out of the helm's way
@@ -522,6 +525,8 @@ export function trimWeapon(shape,style){
 //   bare   flat, and without a contour line; these come last
 // Colours: dye tints the body cloth, outline the contour. view is the portrait: the height it looks at and its
 // distance, both in head units. seat moves a forged breastplate down and forward, out from under a mask or beard. A hero without a view keeps the usual studio picture.
+// A hooded hero has `eyes` instead of a painted face: two burning slits in a darkness no lamp reaches. grim is a darker hero's own stepped
+// light with an edge light, wear how much the cut facets differ in tone, metal the [roughness, metalness] of the plates, thread the tone of the cape's embroidery.
 const silver=0xcfcbe6, silverDim=0x8f86bd, steelLit=0xd5daea, steelMid=0xa9b1ca, goldDeep=0xc47a1c, goldLit=0xffd877;
 const mix=(a,b,t)=>a+(b-a)*t;
 // A face frame shared by every fringe: [root x, tip x, tip height, width, layer].
@@ -538,12 +543,22 @@ const guard=(tint,low,open=1.3)=>[[-.02,.6,-.03,open,low],[.03,.62,-.02,open,low
 const bowl=tint=>[[.6,.713,0,0,tint],[.77,.7,0,0,tint],[.92,.615,0,0,tint],[1.05,.46,0,0,tint],[1.13,.25,0,0,tint],[1.16,0,0,0,tint]];
 const shine=[[-.75,.2,.75],[-.42,.1,.4],[1.05,.16,.4],[2.4,.2,.35]];
 // A scarf of closed rings, [x, height, z, radius, half thickness, colour].
+// Tips a hat back around the nape, so that the eyes show from the height of the combat camera.
+const tipped=(angle,parts)=>{
+  const c=Math.cos(angle),s=Math.sin(angle),turn=([x,y,z])=>[x,.6+(y-.6)*c+(z+.84)*s,-.84+(z+.84)*c-(y-.6)*s];
+  return parts.map(part=>({...part,...Object.fromEntries(["from","bend","to","at"].filter(k=>part[k]).map(k=>[k,turn(part[k])])),
+    ...(Array.isArray(part.points)?{points:part.points.map(turn)}:{}),...(part.cols?{cols:part.cols.map(col=>col.map(turn))}:{})}));
+};
 const wrap=(wide,close,shade)=>[{kind:"rings",skip:"plated",turns:wide,shade},{kind:"rings",only:"plated",turns:close,shade}];
 
 // The mage's brim, short enough to leave the face in the light.
 const brim=drop=>[[.72,.55,0,0,0x17307c],[.7,.8,-.03,0,0x17307c],[.69,.94,-.04,0,0x1c3f9c],[.715,.97,-.04,0,0x9fd8ff],[.74,.94,-.04,0,0x58a6f6],[.77,.78,-.03,0,0x2a62d4],[.8,.65,-.02,0,0x2a62d4]].map(([y,...rest])=>[y-drop,...rest]);
 const crown=[[.94,.545,-.03,0,0x2353c0],[1.08,.4,-.05,0,0x2a62d4],[1.23,.275,-.09,0,0x3a7ce8,-.02],[1.37,.185,-.13,0,0x2a62d4,-.08],[1.47,.125,-.17,0,0x3a7ce8,-.17],[1.49,.08,-.2,0,0x58a6f6,-.29],[1.42,0,-.23,0,0x9fd8ff,-.42]];
 
+// Worn black steel, dusk cloth and lilac hair.
+const iron=0x443c5c, ironLit=0x5f5480, ironDeep=0x29233f, scuff=0x9a8dba, dusk=0x5e3596, duskDeep=0x371f5c, violet=0x7647b4, violetLit=0xa27cd8, hood=0x3b2562, hoodLit=0x4d327c, hoodDeep=0x371c4f, lilac=0x8f7fb8, lilacLit=0xc6b9e6, lilacDeep=0x5b4d85;
+// Forest cloth and leaves, wine-red felt, linen, teal silk, brown hair.
+const forest=0x235a2b, forestLit=0x2f7038, leafDeep=0x2c6226, leaf=0x4a9a2c, leafLit=0x7cc436, wine=0x9c1626, wineLit=0xb82230, wineDeep=0x5c0c18, linen=0xe2d6c4, linenLit=0xf6eee0, linenDeep=0xb8a68e, teal=0x149a92, tealLit=0x24bcae, tealDeep=0x0c6a68, bark=0x4e3024, barkLit=0x5f3c2e;
 const IDENTITY={
   ninja:{
     headRatio:1.28,seat:[-.1,.04],dye:"#8874b4",outline:0x0d0719,
@@ -809,6 +824,377 @@ const IDENTITY={
       {kind:"lathe",at:[0,-.4,.005],depth:.95,count:18,rows:[[-.08,.39,0x3a2012],[-.075,.44,0x3a2012],[-.05,.455,goldDeep],[-.03,.45,0x5a3420],[.05,.45,0x5a3420],[.07,.44,goldDeep],[.08,.39,0x3a2012],[-.08,.39,0x3a2012]]},
       {kind:"star",flat:true,skip:"plated",at:[0,-.4,.43],r:.15,thick:.045,points:8,waist:.8,tints:[goldLit,goldDeep],core:gold}
     ]
+  },
+
+  // The archer: a deep green hood drawn to a point, broad gold piping, a white feather in a gold star, brown hair over sharp green eyes.
+  archer:{
+    headRatio:1.28,seat:[-.08,.03],dye:"#5f9a62",cape:"#1f5a2c",thread:"#c9b04a",glow:.015,outline:0x06140b,view:[.55,3.55],
+    grim:{shade:0x86a294,edge:0xe6e88a,lit:1.12,stain:.1,power:.7,rim:.26,fill:.34},
+    face:{
+      jaw:.5,skin:["#b87648","#f4bd8c","#eaa876"],temple:"#3a2416",
+      eye:{shape:"hawk",socket:"#8a4c2c",white:"#fbfff4",iris:["#1c5a12","#58b82c","#c8ff7a"],ring:"#123c0a",pupil:"#08200a",glow:"#e2ffa8",shade:"#0f2a0a66",lash:"#1f120b",lid:"#6b3820"},
+      brow:{shape:"angled",tint:"#3a2012"},nose:"#9a5834",cut:"#cc8252",mouth:{shape:"calm",tint:"#5a2816"},line:"#4a2412"
+    },
+    her:{jaw:.46,eye:{shape:"bold"},brow:{shape:"arched",tint:"#4a2816"},mouth:{shape:"lips",tint:"#6a2a1c",lips:"#cc7458"}},
+    head:[
+      {kind:"cap",slim:true,tints:[0x4a2a1a,0x5f3824]},
+      {kind:"shell",skip:"covered",tuck:true,lining:0x0c2412,edge:0x14401f,fold:.016,hem:.6,rim:[gold,0xe39c34],pipe:.058,rows:[
+        [-.22,.5,-.05,1.24,leafDeep],[-.07,.63,-.03,1.2,forest],[.14,.71,-.01,1.14,forest],[.36,.735,.01,1.06,forest],[.54,.735,.03,.92,forest],[.69,.72,.045,.72,forest],
+        [.81,.69,.055,.5,forest],[.91,.65,.06,.26,forest],[.99,.59,.05,0,forest],[1.1,.47,0,0,forestLit],[1.23,.3,-.1,0,forestLit],[1.34,.13,-.22,0,forest],[1.4,0,-.35,0,forest]]},
+      // The star clasp on the rim and the white feather it holds.
+      {kind:"strand",skip:"covered",aside:[.02,.06,-.06],from:[.44,.84,.62],bend:[.7,1.24,.62],to:[1.3,1.34,.4],w:.15,t:.026,tint:0xf1ecf4,tip:0xffffff,out:[.2,.1,1],root:.55,steps:8},
+      ...[[.62,1.04,.95,1.02],[.74,1.14,1.12,1.12],[.86,1.21,1.26,1.2]].map(([x,y,u,v])=>({kind:"strand",skip:"covered",aside:[.02,.06,-.06],from:[x,y,.6],bend:[x+.16,y+.02,.6],to:[u,v,.5],w:.065,t:.02,tint:0xd9d2e2,tip:0xf1ecf4,out:[.2,.1,1],steps:4})),
+      {kind:"tube",skip:"covered",aside:[.02,.06,-.06],points:[[.42,.82,.67],[.62,1.08,.655],[.98,1.27,.55]],steps:5,radii:[.022,.018,0],tint:goldDeep,sides:4},
+      {kind:"fringe",locks:fringe,tints:[0x4a2818,0x7a4628,0xa5663c]},
+      ...[[[.2,.9,.44],[.1,.72,.74],[-.07,.4,.62],.1,1],[[.02,.92,.44],[-.2,.8,.72],[-.42,.5,.52],.11,0],[[.16,.92,.42],[.3,.78,.7],[.44,.48,.5],.11,0],[[-.1,.9,.42],[-.4,.76,.6],[-.62,.44,.44],.09,1],[[.26,.88,.4],[.48,.7,.56],[.64,.4,.42],.09,1]].map(([from,bend,to,w,k])=>({kind:"strand",skip:"covered",from,bend,to,w,t:.04,tint:k?0x7a4628:0x5f3620,tip:0xa5663c})),
+      {kind:"strand",pair:true,from:[.42,.68,.32],bend:[.58,.42,.42],to:[.55,.1,.4],sink:.1,w:.085,t:.045,tint:0x5f3620,tip:0x8a5432},
+      {kind:"strand",pair:true,from:[.45,.6,.22],bend:[.64,.36,.32],to:[.68,.18,.36],w:.075,t:.04,tint:0x7a4628,tip:0xa5663c},
+      {kind:"strand",pair:true,from:[.46,.4,.1],bend:[.6,.1,.2],to:[.52,-.08,.26],w:.08,t:.045,tint:0x4a2818,tip:0x7a4628},
+      ...nape([0x4a2818,0x7a4628]),
+      // Noura's plait hangs in front of the shoulder, tied with gold.
+      {kind:"plait",only:"long",skip:"plated",points:[[-.5,.28,.34],[-.6,.02,.48],[-.56,-.3,.6],[-.5,-.62,.6]],knots:8,w:.125,tint:0x5f3620,tip:0x8a5030},
+      {kind:"strand",only:"long",skip:"plated",from:[-.5,-.6,.6],bend:[-.5,-.78,.64],to:[-.44,-.96,.58],w:.09,t:.06,tint:0x7a4628,tip:0xa5663c},
+      {kind:"tube",only:"long",skip:"plated",points:[[-.51,-.57,.6],[-.5,-.68,.6]],steps:1,radii:[.09,.09],tint:gold,sides:7},
+      {kind:"star",flat:true,skip:"covered helmed",at:[.4,.8,.7],r:.23,thick:.07,turn:.12,tints:[goldLit,goldDeep],core:gold,waist:.42},
+      {kind:"jewel",bare:true,skip:"covered helmed",at:[.4,.8,.765],size:[.07,.11,.06],tint:0x22c04a},
+      {kind:"jewel",bare:true,skip:"covered helmed",at:[.39,.825,.81],size:[.026,.045,.03],tint:0xd8ffe0}
+    ],
+    chest:[
+      // Hooded mantle with gold hems, open at the throat.
+      {kind:"shell",skip:"plated padded",n:20,lining:0x0c2412,edge:gold,rim:[goldLit,gold],pipe:.03,rows:[[-.2,.56,0,.42,gold],[-.165,.555,0,.4,goldLit],[-.13,.545,0,.38,forest],[.05,.47,0,.3,forestLit],[.17,.37,0,.22,forest],[.22,.35,0,.2,forestLit],[.3,.33,0,.3,forest]]},
+      {kind:"rings",only:"plated padded",turns:[[0,.23,-.01,.32,.05,forest],[0,.285,-.01,.32,.03,gold]],shade:0x0c2412},
+      // Quiver on the back, over the left shoulder of the picture.
+      {kind:"tube",skip:"dressed",points:[[-.1,-.42,-.42],[-.42,.02,-.52],[-.72,.4,-.6]],steps:4,radii:[.12,.15,.165],tint:0x5a3420,stripe:0x6b4028,sides:8},
+      {kind:"tube",skip:"dressed",points:[[-.67,.337,-.585],[-.74,.43,-.6]],steps:1,radii:[.195,.195],tint:gold,sides:8},
+      {kind:"tube",skip:"dressed",points:[[-.17,-.32,-.44],[-.22,-.25,-.455]],steps:1,radii:[.15,.15],tint:gold,sides:8},
+      ...[[-.08,.02],[.03,-.05],[.08,.07]].flatMap(([x,z],i)=>[
+        {kind:"tube",skip:"dressed",points:[[-.7+x,.38,-.6+z],[-.96+x,.8,-.62+z]],steps:1,radii:[.018,.018],tint:0xb9853f,sides:4},
+        {kind:"strand",skip:"dressed",from:[-.82+x,.56,-.6+z],bend:[-.94+x,.76,-.6+z],to:[-1.08+x,1.0-i*.05,-.62+z],w:.085,t:.02,tint:0xe9e4ee,tip:0xffffff,out:[.3,.1,1],steps:5}]),
+      // Baldric, tabard and belt.
+      {kind:"flap",skip:"plated",cols:[[[-.36,-.36,.27],[-.28,-.3,.36]],[[-.02,-.16,.455],[.05,-.08,.45]],[[.27,.02,.38],[.33,.12,.32]]],thick:.05,tint:0x5a3420,edge:gold,pipe:.016},
+      {kind:"flap",cols:[[[-.17,-.72,.42],[-.19,-.4,.41]],[[0,-.84,.45],[0,-.4,.45]],[[.17,-.72,.42],[.19,-.4,.41]]],thick:.03,tint:forest,other:forestLit,edge:gold,pipe:.018},
+      {kind:"lathe",at:[0,-.4,.005],depth:.93,count:18,rows:[[-.075,.39,0x3a2012],[-.07,.435,0x3a2012],[-.045,.45,0x5a3420],[.045,.45,0x6b4028],[.07,.435,0x5a3420],[.08,.39,0x3a2012],[-.075,.39,0x3a2012]]},
+      {kind:"jewel",flat:true,at:[0,-.4,.43],size:[.1,.1,.05],tint:gold},
+      // Gold leaves around the clasp.
+      ...[[[.06,-.03,.47],[.2,.06,.56],[.38,.06,.44]],[[.06,-.07,.47],[.18,-.08,.54],[.31,-.14,.44]]].map(([from,bend,to])=>({kind:"strand",flat:true,skip:"plated",pair:true,from,bend,to,w:.055,t:.022,tint:gold,tip:goldLit,out:[0,.2,1],steps:5})),
+      {kind:"jewel",flat:true,skip:"plated",at:[0,-.05,.48],size:[.125,.18,.06],tint:goldLit},
+      {kind:"jewel",bare:true,skip:"plated",at:[0,-.05,.52],size:[.075,.12,.055],tint:0x22c04a},
+      {kind:"jewel",bare:true,skip:"plated",at:[0,-.025,.565],size:[.026,.045,.025],tint:0xd8ffe0}
+    ]
+  },
+
+  // The dragon pirate: a crimson three-cornered hat with a gold dragon on its front, wild red hair, amber eyes and a crooked smile.
+  dragon:{
+    headRatio:1.28,seat:[-.06,.02],dye:"#8a4a4e",cape:"#8a1420",thread:"#e0a63c",glow:.015,outline:0x18060a,view:[.58,3.95],
+    grim:{shade:0xa07a90,edge:0xffa04a,lit:1.12,stain:.1,power:.75,rim:.32,fill:.34},
+    face:{
+      jaw:.52,skin:["#b46c44","#f2b486","#e8a070"],temple:"#5a1a18",
+      eye:{shape:"hawk",socket:"#8a3a26",white:"#fffaf2",iris:["#8a2408","#e8741a","#ffd65a"],ring:"#4a1206",pupil:"#1c0602",glow:"#fff0a0",shade:"#3a0c0a66",lash:"#1f0a0a",lid:"#6b2a1c"},
+      brow:{shape:"fierce",tint:"#6a1214"},nose:"#9a5232",cut:"#c87850",mouth:{shape:"grin",tint:"#4a1612"},scars:[[96,352,166,300,7],[112,300,150,356,7]],scar:"#a8322a",line:"#4a1c12"
+    },
+    her:{jaw:.47,eye:{shape:"bold"},mouth:{shape:"grin",tint:"#5a1614",lips:"#c8503c"}},
+    head:[
+      {kind:"cap",slim:true,tints:[0x8a1216,0xa81a1c]},
+      {kind:"shell",skip:"covered domed",tuck:true,shine:[[-.8,.2,.16]],rows:[[.68,.7,0,0,wineDeep],[.8,.73,0,0,wine],[1.0,.68,0,0,wine],[1.16,.52,0,0,wineLit],[1.26,.3,0,0,wineLit],[1.3,0,0,0,wineLit]]},
+      {kind:"shell",only:"domed",skip:"covered",rows:[[.56,.7,0,0,wineDeep],[.64,.72,0,0,wine],[.7,.6,0,0,wine]]},
+      ...tipped(.09,[
+      // The brim, folded up three ways: a broad front between two low corners, and two sides that meet behind.
+      {kind:"flap",skip:"covered helmed",thick:.06,tint:wine,other:0x86121f,edge:gold,pipe:.034,cols:[
+        [[-1.0,.74,.16],[-1.08,.9,.14]],[[-.8,.63,.44],[-.9,.85,.45]],[[-.56,.595,.65],[-.66,.98,.71]],[[-.29,.59,.77],[-.36,1.18,.84]],[[0,.6,.81],[0,1.28,.9]],
+        [[.29,.59,.77],[.36,1.18,.84]],[[.56,.595,.65],[.66,.98,.71]],[[.8,.63,.44],[.9,.85,.45]],[[1.0,.74,.16],[1.08,.9,.14]]]},
+      {kind:"flap",skip:"covered helmed",pair:true,thick:.05,tint:0x86121f,other:wine,edge:gold,pipe:.03,cols:[
+        [[1.0,.74,.16],[1.08,.9,.14]],[[.82,.63,-.26],[.92,.96,-.3]],[[.52,.58,-.64],[.6,1.1,-.74]],[[0,.6,-.84],[0,1.14,-.98]]]},
+      // The plume behind the right corner.
+      ...[[[1.0,1.5,-.12],[1.42,1.06,-.2],.17,0xd8242c],[[.8,1.62,-.2],[1.36,1.36,-.34],.16,0xb8182c],[[.9,1.3,-.2],[1.3,.76,-.36],.14,0x9c1440],[[.62,1.6,-.3],[1.02,1.6,-.5],.13,0x8a1450]].map(([bend,to,w,tint])=>
+        ({kind:"strand",skip:"covered helmed",from:[.5,.98,-.1],bend,to,w,t:.045,tint,tip:0xf0443c,out:[.2,.2,1],steps:8}))
+      ]),
+      {kind:"fringe",locks:fringe,tints:[0x9c1418,0xd42a26,0xf4553c]},
+      {kind:"strand",from:[.14,.72,.52],bend:[.06,.6,.7],to:[-.07,.4,.61],w:.08,t:.035,tint:0xd42a26,tip:0xf4553c},
+      // Wild hair blown out to both sides.
+      ...[[[.42,.62,.3],[.72,.52,.4],[.86,.36,.34],.085],[[.44,.52,.24],[.7,.3,.4],[.72,.06,.4],.1],[[.46,.42,.1],[.84,.26,.18],[.98,.06,.12],.11],[[.42,.4,-.1],[.86,.06,-.06],[.86,-.22,-.02],.13],
+        [[.34,.4,-.3],[.74,-.02,-.5],[.78,-.3,-.56],.15],[[.14,.4,-.42],[.3,-.04,-.78],[.26,-.4,-.84],.17]].map(([from,bend,to,w],i)=>
+        ({kind:"strand",pair:true,loose:.8,sink:i>2?.22:.03,from,bend,to,w,t:.055,tint:i%2?0xd42a26:0xa8181c,tip:0xf4553c,steps:7})),
+      ...nape([0x9c1418,0xd42a26]),
+      // One thin plait with gold rings, and the hoop in the ear beside it.
+      {kind:"plait",skip:"plated",points:[[-.54,.36,.28],[-.68,.08,.44],[-.68,-.24,.52]],knots:6,w:.075,tint:0x8a1218,tip:0xc4221f},
+      {kind:"strand",skip:"plated",from:[-.68,-.24,.5],bend:[-.72,-.42,.54],to:[-.6,-.62,.52],w:.1,t:.06,tint:0xd42a26,tip:0xf4553c},
+      ...[[-.655,.1,.4],[-.68,-.2,.49]].map(([x,y,z])=>({kind:"tube",skip:"plated",points:[[x+.006,y+.05,z-.012],[x-.004,y-.05,z+.012]],steps:1,radii:[.075,.075],tint:gold,stripe:goldLit,sides:7})),
+      {kind:"tube",points:Array.from({length:9},(_,i)=>{const a=i*tau/8;return [-.555+.075*Math.sin(a),.1+.1*Math.cos(a),.33]}),steps:12,radii:[.022,.022],tint:goldLit,stripe:gold,sides:4,out:[0,0,1]},
+      {kind:"tube",only:"long",points:Array.from({length:9},(_,i)=>{const a=i*tau/8;return [.555+.075*Math.sin(a),.1+.1*Math.cos(a),.33]}),steps:12,radii:[.022,.022],tint:goldLit,stripe:gold,sides:4,out:[0,0,1]},
+      ...tipped(.09,[
+      // The gold dragon: neck, swept horns, brow, open jaws. It looks to the right of the picture.
+      ...[[[-.44,.72,.8],[-.3,.7,.95],[-.05,.86,.98],.075],[[-.04,1.02,.97],[-.24,1.2,1.0],[-.5,1.13,.88],.045],[[0,1.08,.97],[-.1,1.34,1.0],[-.33,1.36,.93],.045],[[-.08,.96,.97],[-.3,1.02,1.0],[-.52,.96,.86],.038],[[-.1,.88,.97],[-.32,.88,.98],[-.47,.84,.84],.034],[[.05,1.1,.98],[.06,1.3,1.0],[-.1,1.38,.95],.036]].map(([from,bend,to,w])=>
+        ({kind:"strand",flat:true,skip:"covered helmed",from,bend,to,w,t:.035,tint:gold,tip:goldLit,out:[0,0,1],root:.9,steps:6})),
+      ...[[goldLit,[[-.12,.95],[-.05,1.1],[.1,1.12],[.18,1.0],[.1,.86],[-.04,.84]]],[goldLit,[[.08,1.08],[.24,1.06],[.37,1.05],[.4,.97],[.3,.94],[.1,.95]]],[gold,[[-.02,.9],[.1,.9],[.32,.8],[.27,.74],[.04,.78]]]].map(([tint,p])=>
+        ({kind:"plate",flat:true,skip:"covered helmed",out:[.05,.05,1],rise:.07,bevel:.3,tint,edge:goldDeep,points:p.map(([x,y])=>[x,y,.965-.12*Math.abs(x)])})),
+      {kind:"jewel",bare:true,skip:"covered helmed",at:[.1,1.03,1.0],size:[.045,.025,.045],tint:0xd8141c},
+      ...[[.21,.925],[.28,.92],[.35,.925]].map(([x,y])=>({kind:"jewel",bare:true,skip:"covered helmed",at:[x,y,.955],size:[.017,.036,.018],tint:0xfff6dc})),
+      {kind:"strand",flat:true,skip:"covered helmed",from:[.33,1.04,.95],bend:[.42,1.08,.95],to:[.42,1.16,.93],w:.03,t:.025,tint:gold,tip:goldLit,out:[0,0,1],steps:4}
+      ])
+    ],
+    chest:[
+      // A white shirt collar inside a black one, both standing open.
+      {kind:"flap",skip:"plated",pair:true,cols:[[[.03,-.2,.43],[.1,.1,.36]],[[.17,-.02,.44],[.27,.2,.36]]],thick:.03,tint:0xf2eef4,edge:0xc4bccb,pipe:.012},
+      {kind:"flap",skip:"plated padded",pair:true,cols:[[[.13,-.3,.43],[.24,.12,.41]],[[.31,-.16,.4],[.44,.24,.3]],[[.42,.0,.2],[.52,.3,.08]],[[.36,.02,-.2],[.42,.32,-.24]],[[0,.04,-.36],[0,.34,-.4]]],thick:.04,tint:0x241a24,other:0x33242e,edge:gold,pipe:.024},
+      {kind:"rings",only:"plated padded",turns:[[0,.22,-.01,.33,.05,wine],[0,.28,-.01,.33,.03,gold]],shade:wineDeep},
+      // Coat fronts and tails.
+      {kind:"flap",pair:true,cols:[[[.1,-.8,.42],[.12,-.42,.41]],[[.28,-.76,.38],[.32,-.42,.32]],[[.46,-.72,.16],[.44,-.42,.1]],[[.44,-.76,-.2],[.4,-.42,-.18]],[[.1,-.84,-.42],[.1,-.42,-.38]]],thick:.03,tint:wine,other:0x86121f,edge:gold,pipe:.018},
+      ...[[.38,.02,1],[.36,.115,.78]].map(([x,y,k])=>({kind:"lathe",skip:"plated padded",pair:true,at:[x,y,0],depth:1.15,count:12,
+        rows:[[-.09,0,wineDeep],[-.08,.21*k,goldDeep],[-.05,.235*k,gold],[-.02,.23*k,goldLit],[-.01,.21*k,wine],[.06,.165*k,wineLit],[.11,.08*k,wineLit],[.125,0,wineLit]]})),
+      {kind:"lathe",at:[0,-.38,.005],depth:.93,count:18,rows:[[-.075,.39,0x1c1218],[-.07,.44,0x1c1218],[-.045,.455,0x2c1c22],[.045,.455,0x3a262c],[.07,.44,0x2c1c22],[.08,.39,0x1c1218],[-.075,.39,0x1c1218]]},
+      {kind:"jewel",flat:true,at:[0,-.38,.44],size:[.12,.11,.05],tint:gold},
+      {kind:"jewel",bare:true,at:[0,-.38,.475],size:[.06,.06,.04],tint:0xd8141c},
+      ...[-.05,-.17,-.28].map(y=>({kind:"jewel",flat:true,skip:"plated",pair:true,at:[.25,y,.44],size:[.03,.03,.03],tint:goldLit}))
+    ]
+  },
+
+  // The gunner: a leather flying cap, brass goggles pushed up, ear cups, white fur and a copper beard in two ringed plaits.
+  gunner:{
+    headRatio:1.28,seat:[-.17,.07],dye:"#8a7468",cape:"#5a3420",thread:"#d89a34",glow:.015,outline:0x160c08,view:[.46,3.8],
+    grim:{shade:0x988a98,edge:0xffb45a,lit:1.12,stain:.14,power:.75,rim:.34,fill:.34},
+    face:{
+      jaw:.66,skin:["#c07a5c","#fac09c","#f0aa88"],temple:"#6a3018",
+      eye:{shape:"hawk",socket:"#7c3d2a",white:"#f8f6f2",iris:["#123c78","#2f8ee0","#a8e6ff"],ring:"#0c2850",pupil:"#061430",glow:"#d8f6ff",shade:"#2a100877",lash:"#2c120a",lid:"#7a3a26"},
+      brow:{shape:"heavy",tint:"#b04a10",lit:"#f08a34"},planes:{shade:"#9a5236",light:"#ffd2b4"},mouth:{shape:"firm",tint:"#4a1a12",lips:"#b06a52",beard:"#b04c10"},
+      scars:[[104,300,168,330,6],[120,332,156,300,5]],scar:"#b0503a",line:"#5a2414"
+    },
+    her:{jaw:.48,eye:{shape:"bold"},brow:{shape:"fierce",tint:"#a8440e",lit:null},planes:null,scars:null,nose:"#a8603e",cut:"#d08a62",mouth:{shape:"grin",tint:"#5a1e14",lips:"#d06a50"},line:"#5a2414"},
+    head:[
+      {kind:"cap",slim:true,only:"long",tints:[0xb0440e,0xc8560f]},
+      {kind:"cap",skip:"long",tints:[0xb0440e,0xc8560f]},
+      {kind:"shell",skip:"covered",tuck:true,shine:[[-.8,.2,.12],[1.0,.14,.08]],rows:bowl(0x4f362c)},
+      {kind:"shell",skip:"covered",lining:0x1c100c,edge:0x6b4a38,n:16,rim:[0x8a6248,0x6b4a38],rows:[[.02,.66,-.03,1.42,0x3a2620],[.16,.69,-.02,1.4,0x4a3228],[.4,.71,0,1.36,0x4a3228],[.63,.715,0,1.36,0x4f362c]]},
+      // Seams over the cap, the goggles' strap and its buckles.
+      ...[0,1.1].map((a,i)=>({kind:"tube",skip:"covered helmed",pair:i>0,points:[[.72,.72],[.66,.92],[.46,1.08],[.1,1.17]].map(([r,y])=>[r*Math.sin(a),y,r*1.03*Math.cos(a)]),steps:5,radii:[.022,.022],tint:0x7a5a48,sides:3})),
+      {kind:"panel",skip:"covered helmed",r:.755,thick:.05,tint:0x2a1c1a,edge:0x7a5a48,cols:Array.from({length:15},(_,i)=>{const a=(i-7)/7*Math.PI;return [a,.62+.06*(1+Math.cos(a)),.74+.06*(1+Math.cos(a))]})},
+      {kind:"panel",skip:"covered helmed",pair:true,r:.79,thick:.04,tint:gold,edge:goldLit,cols:[[.98,.67,.84],[1.2,.65,.82]]},
+      // Ear cups in dark iron and brass.
+      ...[[.66,.8,.225,0x2a2228,0x3c3238],[.8,.85,.19,gold,goldDeep]].map(([x,u,r,tint,stripe])=>({kind:"tube",skip:"covered",pair:true,aside:[.03,0,0],points:[[x,.33,.06],[(x+u)/2,.33,.06],[u,.33,.06]],steps:2,radii:[r*.94,r,r*.94],tint,stripe,sides:10})),
+      {kind:"jewel",skip:"covered",pair:true,aside:[.03,0,0],at:[.87,.33,.06],size:[.045,.09,.1],tint:goldLit},
+      ...[[[.45,.52,.24],[.62,.36,.36],[.62,.12,.38],.085],[[.44,.4,.1],[.66,.1,.2],[.72,-.06,.22],.1],[[.4,.3,-.2],[.62,.02,-.3],[.68,-.14,-.36],.12],[[.16,.3,-.42],[.26,-.02,-.66],[.22,-.2,-.72],.14]].map(([from,bend,to,w],i)=>
+        ({kind:"strand",pair:true,loose:.86,sink:.12,from,bend,to,w,t:.055,tint:i%2?0xe0641a:0xb8480e,tip:0xff8a34})),
+      {kind:"fringe",locks:fringe.filter((_,i)=>i<6),tints:[0xb8480e,0xe0641a,0xff9440]},
+      ...nape([0xb8480e,0xe0641a]),
+      // Rashid's beard, broad at the jaw, gathered into two plaits with silver rings.
+      ...[["plated long","",1],["long","plated",.5]].flatMap(([skip,only,k])=>[
+        ...[[1.25,.28,.54,.02,.1],[.98,.16,.48,-.18,.13],[.66,.06,.44,-.34,.15],[.3,.0,.18,-.36,.15]].map(([a,y,x,tip,w],i)=>
+          ({kind:"strand",skip,only,pair:true,loose:i<2?.8:1,from:[.5*Math.sin(a),y+.05,.47*Math.cos(a)],bend:[.7*Math.sin(a),y-.12*k,.68*Math.cos(a)+.04],to:[x,mix(-.02,tip,k),.6*Math.cos(a)+.03],w,t:.08,tint:i%2?0xe0641a:0xc24c10,tip:0xff8a34,steps:5})),
+        ...[[.5,.02,.34,-.2,.12],[.18,-.0,.1,-.28,.12]].map(([a,y,x,tip,w],i)=>
+          ({kind:"strand",skip,only,pair:true,from:[.5*Math.sin(a),y+.02,.52*Math.cos(a)],bend:[.62*Math.sin(a),y-.1*k,.76*Math.cos(a)],to:[x,mix(-.04,tip,k),.64*Math.cos(a)],w,t:.07,tint:i?0xf27a24:0xe0641a,tip:0xffa24c,steps:5}))]),
+      {kind:"strand",skip:"plated long",pair:true,from:[.1,-.06,.56],bend:[.16,-.34,.78],to:[.2,-.52,.64],w:.12,t:.08,tint:0xe0641a,tip:0xf27a24,root:.9,steps:6},
+      {kind:"strand",skip:"plated long",pair:true,from:[.19,-.4,.68],bend:[.24,-.66,.76],to:[.2,-.84,.62],w:.125,t:.09,tint:0xf27a24,tip:0xffa24c,steps:7},
+      {kind:"lathe",skip:"plated long",pair:true,at:[.195,-.45,.68],depth:.95,count:9,rows:[[-.055,.05,0x6a6a78],[-.05,.095,steelLit],[0,.1,steelMid],[.05,.095,steelLit],[.055,.05,0x6a6a78]]},
+      {kind:"strand",skip:"long",pair:true,from:[-.03,.21,.51],bend:[.24,.24,.64],to:[.52,.06,.46],w:.085,t:.06,tint:0xf27a24,tip:0xffa24c,out:[.2,0,1],steps:7},
+      // Noura wears the plaits and the rings in her hair.
+      {kind:"plait",pair:true,only:"long",skip:"plated",points:[[.5,.2,.34],[.62,-.06,.48],[.52,-.34,.62],[.44,-.58,.6]],knots:7,w:.13,tint:0xc8520f,tip:0xf07a22},
+      {kind:"strand",pair:true,only:"long",skip:"plated",from:[.44,-.56,.6],bend:[.46,-.78,.64],to:[.4,-.96,.56],w:.11,t:.07,tint:0xf27a24,tip:0xffa24c},
+      {kind:"tube",pair:true,only:"long",skip:"plated",points:[[.455,-.55,.6],[.44,-.65,.6]],steps:1,radii:[.1,.1],tint:steelMid,stripe:steelLit,sides:8},
+      // The goggles: two brass rings around amber glass.
+      ...tipped(.08,[
+      ...[[.25,.76,.85,.26]].flatMap(([x,y,z,turn])=>[
+        {kind:"tube",skip:"covered helmed",pair:true,points:Array.from({length:11},(_,i)=>{const a=i*tau/10,u=.172*Math.sin(a);return [x+u*Math.cos(turn),y+.142*Math.cos(a),z-u*Math.sin(turn)]}),steps:14,radii:[.042,.042],tint:gold,stripe:goldLit,sides:5},
+        {kind:"tube",skip:"covered helmed",pair:true,points:Array.from({length:11},(_,i)=>{const a=i*tau/10,u=.185*Math.sin(a);return [x+u*Math.cos(turn)-.02,y+.155*Math.cos(a),z-.06-u*Math.sin(turn)]}),steps:10,radii:[.05,.05],tint:0x2a1c1a,sides:4}]),
+      {kind:"jewel",skip:"covered helmed",at:[0,.77,.86],size:[.08,.045,.05],tint:goldLit},
+      {kind:"star",bare:true,skip:"covered helmed",pair:true,at:[.25,.76,.85],r:.155,thick:.04,points:5,waist:.93,tints:[0xe8821a,0xf2941f],core:0xffb648},
+      {kind:"jewel",bare:true,skip:"covered helmed",at:[-.3,.8,.895],size:[.05,.022,.012],tint:0xfff2c4},{kind:"jewel",bare:true,skip:"covered helmed",at:[.2,.8,.895],size:[.05,.022,.012],tint:0xfff2c4}
+      ])
+    ],
+    chest:[
+      // Grey-white fur over both shoulders, in two tufted layers.
+      ...[[.5,.05,.66,-.12,0xb9ac9c],[.42,.17,.6,.03,0xe9e2d6]].flatMap(([r,y,reach,low,tint],row)=>Array.from({length:12},(_,i)=>{
+        const a=(i+row*.5)*tau/12,s=Math.sin(a),c=Math.cos(a),wide=1+.32*Math.abs(s);
+        return {kind:"strand",skip:"plated padded",from:[r*.72*s,y+.1,r*.68*c],bend:[r*1.14*wide*s,y+.09,r*c],to:[reach*1.08*wide*s,low-.04*(i%2),reach*.95*c],w:.15,t:.05,tint,tip:row?0xffffff:0xe0d8ca,out:[s,.6,c],steps:4};
+      })),
+      {kind:"rings",only:"plated padded",turns:[[0,.23,-.01,.34,.055,0xb9ac9c],[0,.285,-.01,.32,.035,0xe9e2d6]],shade:0x8a7c6c},
+      // Harness straps with brass buckles, belt and leather skirts.
+      {kind:"flap",skip:"plated",pair:true,cols:[[[.3,-.38,.32],[.2,-.36,.4]],[[.36,-.1,.33],[.24,-.1,.42]],[[.36,.1,.3],[.24,.12,.36]]].reverse().map(([a,b])=>[b,a]),thick:.04,tint:0x4a3028,edge:0x7a5a48,pipe:.012},
+      {kind:"plate",flat:true,skip:"plated",pair:true,out:[.35,0,1],rise:.04,bevel:.3,tint:0x3a2620,edge:gold,points:[[.2,-.06,.445],[.4,-.06,.36],[.4,-.24,.36],[.2,-.24,.445]]},
+      {kind:"flap",pair:true,cols:[[[.06,-.7,.44],[.05,-.42,.44]],[[.3,-.74,.36],[.3,-.42,.33]],[[.46,-.7,.1],[.44,-.42,.08]]],thick:.035,tint:0x5a3a2c,other:0x4a3028,edge:goldDeep,pipe:.018},
+      {kind:"lathe",at:[0,-.39,.005],depth:.95,count:18,rows:[[-.085,.39,0x2a1a14],[-.08,.445,0x2a1a14],[-.055,.46,goldDeep],[-.035,.455,0x4a3028],[.05,.455,0x4a3028],[.07,.445,goldDeep],[.085,.39,0x2a1a14],[-.085,.39,0x2a1a14]]},
+      {kind:"plate",flat:true,out:[0,0,1],rise:.05,bevel:.3,tint:0x3a2620,edge:goldLit,points:[[-.13,-.29,.45],[.13,-.29,.45],[.13,-.5,.45],[-.13,-.5,.45]]},
+      {kind:"plate",flat:true,skip:"plated padded",pair:true,out:[1,.35,.2],rise:.06,bevel:.26,tint:gold,edge:goldLit,points:[[.5,.06,.2],[.56,.05,-.2],[.62,-.14,-.2],[.58,-.16,.2]]}
+    ]
+  },
+
+  // The eclipse falcon: a full white turban striped with gold, a falcon with raised wings around a dark sun, black hair, teal scarf.
+  falcon:{
+    headRatio:1.28,seat:[-.08,.03],dye:"#efe0c4",cape:"#e8dcc4",thread:"#2a9a94",glow:.015,outline:0x14100c,view:[.52,3.55],
+    grim:{shade:0xa29aae,edge:0xffe2b0,lit:1.08,stain:.06,power:.6,rim:.2,fill:.3},
+    face:{
+      jaw:.52,skin:["#a86436","#eda56c","#e09258"],temple:"#2a1a1a",
+      eye:{shape:"hawk",socket:"#7a3c1e",white:"#fffaf0",iris:["#8a4a08","#e8a41c","#ffe67a"],ring:"#4a2404",pupil:"#1c0c02",glow:"#fff6b0",shade:"#2a140a66",lash:"#120c10",lid:"#5a2c18"},
+      brow:{shape:"angled",tint:"#17121a"},nose:"#8a4c28",cut:"#bc7040",mouth:{shape:"calm",tint:"#4a2012"},goatee:"#1c1518",line:"#3a1c10"
+    },
+    her:{jaw:.46,eye:{shape:"bold"},brow:{shape:"arched"},goatee:null,mouth:{shape:"lips",tint:"#5a2014",lips:"#b8593c"}},
+    head:[
+      {kind:"cap",slim:true,tints:[0x17131a,0x241d28]},
+      // Folds of cloth that part over the brow, gold stripes laid in two of them. Under a forged helm only the lowest remain.
+      {kind:"turban",skip:"covered helmed",drop:.2,lean:.07,rows:[[.6,.64,linenDeep],[.6,.74,linenDeep],[.66,.8,linen],[.74,.81,linenLit],[.8,.775,linen],[.815,.79,gold],[.85,.79,gold],[.86,.77,linenDeep],[.89,.81,linen],[.97,.82,linenLit],[1.05,.76,linen],[1.065,.765,gold],[1.095,.75,gold],[1.1,.725,linenDeep],[1.13,.74,linen],[1.2,.67,linenLit],[1.26,.55,linen],[1.27,.51,linenDeep],[1.31,.48,linen],[1.37,.28,linenLit],[1.39,0,linenLit]]},
+      {kind:"turban",only:"helmed",skip:"covered",drop:.1,lean:.03,rows:[[.56,.62,linenDeep],[.58,.7,linenDeep],[.64,.72,linen],[.7,.68,linenLit],[.8,.64,linen],[.92,.42,linen],[.97,0,linenLit]]},
+      {kind:"strand",skip:"covered helmed",from:[-.6,.7,.44],bend:[-.2,.7,.92],to:[.34,1.08,.72],w:.085,t:.04,tint:linenLit,tip:linen,out:[-.1,.1,1],steps:6},
+      // The end of the cloth hangs down behind.
+      ...[[[-.3,.66,-.62],[-.9,.3,-.66],[-.78,-.56,-.5],.24],[[.3,.66,-.62],[.84,.24,-.7],[.72,-.38,-.6],.2],[[0,.7,-.74],[-.1,.2,-1.08],[-.12,-.62,-.86],.26]].map(([from,bend,to,w],i)=>({kind:"strand",skip:"covered",loose:.8,from,bend,to,w,t:.05,tint:i===1?linen:linenLit,tip:i===2?linenDeep:linen,steps:8})),
+      {kind:"fringe",locks:fringe,tints:[0x17131a,0x2c2632,0x4a4252]},
+      {kind:"strand",from:[.12,.72,.52],bend:[.06,.58,.68],to:[-.08,.38,.6],w:.08,t:.035,tint:0x2c2632,tip:0x4a4252},
+      ...[[[.42,.64,.32],[.62,.5,.46],[.72,.42,.48],.075],[[.44,.56,.24],[.68,.36,.4],[.72,.14,.42],.095],[[.46,.46,.12],[.76,.3,.24],[.86,.14,.24],.09],[[.44,.42,-.02],[.74,.06,.06],[.68,-.12,.14],.12],[[.36,.4,-.26],[.66,.04,-.4],[.64,-.16,-.46],.14],[[.14,.4,-.4],[.24,0,-.68],[.2,-.2,-.74],.15]].map(([from,bend,to,w],i)=>
+        ({kind:"strand",pair:true,loose:.82,sink:i>2?.24:.04,from,bend,to,w,t:.05,tint:i%2?0x2c2632:0x17131a,tip:0x4a4252})),
+      ...nape([0x17131a,0x2c2632]),
+      // Noura: long black locks to the chest, and gold drops.
+      {kind:"strand",only:"long",skip:"plated",pair:true,loose:.85,from:[.46,.34,.26],bend:[.74,-.1,.5],to:[.52,-.74,.52],w:.13,t:.055,tint:0x241d28,tip:0x4a4252,steps:8},
+      {kind:"jewel",flat:true,only:"long",pair:true,at:[.6,.06,.44],size:[.05,.12,.04],tint:goldLit},
+      // The falcon: three feathers a side, the ring of the eclipse, head and tail.
+      ...[[.24,.84,.57,1.26,.062],[.22,.81,.56,1.12,.058],[.2,.78,.5,.99,.05],[.18,.76,.4,.87,.042]].map(([bx,by,x,y,w],i)=>
+        ({kind:"strand",flat:true,skip:"covered helmed",pair:true,from:[.07,.86-i*.03,.95],bend:[bx+.12,by,.99],to:[x,y,.86],w,t:.03,tint:i%2?gold:goldLit,tip:i%2?goldLit:0xffeaa8,out:[.15,0,1],root:.85,steps:6})),
+      {kind:"tube",flat:true,skip:"covered helmed",points:Array.from({length:11},(_,i)=>{const a=i*tau/10;return [.115*Math.sin(a),.87+.115*Math.cos(a),1.0]}),steps:14,radii:[.035,.035],tint:goldLit,stripe:gold,sides:5},
+      {kind:"jewel",flat:true,skip:"covered helmed",at:[0,.68,.97],size:[.065,.14,.04],tint:gold},
+      {kind:"plate",flat:true,skip:"covered helmed",out:[0,.05,1],rise:.06,bevel:.28,tint:goldLit,edge:goldDeep,points:[[-.09,.98,.97],[-.08,1.12,.95],[0,1.2,.94],[.1,1.18,.94],[.12,1.08,.95],[.08,.98,.97]]},
+      {kind:"plate",flat:true,skip:"covered helmed",out:[0,.05,1],rise:.045,bevel:.3,tint:gold,edge:goldDeep,points:[[.08,1.16,.95],[.18,1.12,.95],[.2,1.04,.95],[.1,1.08,.95]]},
+      {kind:"star",bare:true,skip:"covered helmed",at:[0,.87,.995],r:.1,thick:.02,points:5,waist:.92,tints:[0x100a10,0x1c1218],core:0x100a10},
+      {kind:"jewel",bare:true,skip:"covered helmed",at:[.055,1.12,1.0],size:[.016,.016,.02],tint:0x2a1408}
+    ],
+    chest:[
+      // Teal scarf in heavy folds, a gold-edged end across the chest.
+      ...wrap([[0,.08,.01,.43,.09,tealDeep],[.012,.17,.02,.42,.085,teal],[-.01,.255,.01,.38,.07,tealLit]],[[0,.215,-.01,.33,.05,tealDeep],[-.01,.275,-.01,.335,.055,teal]],0x0a4644),
+      {kind:"strand",skip:"plated",from:[-.32,.17,.27],bend:[-.02,.04,.56],to:[.32,-.2,.36],w:.15,t:.055,tint:teal,tip:tealLit,out:[0,.25,1],steps:7},
+      {kind:"strand",skip:"plated",from:[.32,.2,.26],bend:[.12,.05,.54],to:[-.16,-.14,.42],w:.12,t:.05,tint:tealLit,tip:teal,out:[0,.25,1],steps:7},
+      {kind:"flap",skip:"plated",cols:[[[-.4,-.02,.24],[-.34,.1,.28]],[[-.14,-.2,.44],[-.06,-.07,.47]],[[.14,-.38,.45],[.22,-.24,.44]]],thick:.04,tint:tealDeep,other:teal,edge:gold,pipe:.02},
+      // Domed white and gold shoulder plates.
+      ...[[.39,.0,1],[.365,.105,.8]].map(([x,y,k])=>({kind:"lathe",skip:"plated padded",pair:true,at:[x,y,0],depth:1.15,count:12,
+        rows:[[-.1,0,goldDeep],[-.09,.215*k,goldDeep],[-.055,.24*k,gold],[-.015,.235*k,goldLit],[-.005,.215*k,linen],[.06,.17*k,linenLit],[.11,.09*k,linenLit],[.125,0,gold]]})),
+      {kind:"star",flat:true,skip:"plated padded",pair:true,at:[.45,.03,.25],r:.11,thick:.035,tints:[goldLit,goldDeep],core:gold,waist:.42},
+      // Sash and a white tabard with gold hems.
+      {kind:"flap",cols:[[[-.18,-.74,.42],[-.2,-.4,.41]],[[0,-.86,.45],[0,-.4,.45]],[[.18,-.74,.42],[.2,-.4,.41]]],thick:.03,tint:linenLit,other:linen,edge:gold,pipe:.02},
+      {kind:"lathe",at:[0,-.4,.005],depth:.93,count:18,rows:[[-.08,.39,tealDeep],[-.075,.435,tealDeep],[-.05,.452,gold],[-.03,.448,teal],[.045,.448,teal],[.065,.438,gold],[.08,.39,tealDeep],[-.08,.39,tealDeep]]},
+      {kind:"jewel",flat:true,at:[0,-.4,.44],size:[.1,.11,.05],tint:goldLit},
+      {kind:"jewel",bare:true,at:[0,-.4,.475],size:[.05,.065,.04],tint:0x18b0a4}
+    ]
+  },
+
+  // The warden of the roots: a crown of antlers and leaves around a green stone, waves of brown hair, two pale strokes on each cheek.
+  roots:{
+    headRatio:1.28,seat:[-.08,.03],dye:"#6f8f5a",cape:"#2f6a26",thread:"#c8a848",glow:.015,outline:0x0e140a,view:[.62,3.9],
+    grim:{shade:0x9c968a,edge:0xf2e0a0,lit:1.12,stain:.1,power:.65,rim:.24,fill:.34},
+    face:{
+      jaw:.52,skin:["#a26440","#e6a272","#d88e5e"],temple:"#3a2018",
+      eye:{shape:"hawk",socket:"#74402a",white:"#fbfff4",iris:["#1a6a10","#5cc82a","#ccff80"],ring:"#0e3c08",pupil:"#062006",glow:"#e6ffa8",shade:"#10240a66",lash:"#1c100c",lid:"#5a2e1c"},
+      brow:{shape:"straight",tint:"#3a2016"},nose:"#84482a",cut:"#b46e48",marks:"#f2dfae",mouth:{shape:"calm",tint:"#4a2014"},line:"#3a1c10"
+    },
+    her:{jaw:.47,eye:{shape:"bold"},brow:{shape:"arched"},mouth:{shape:"lips",tint:"#5a2016",lips:"#c06a4c"}},
+    head:[
+      {kind:"cap",slim:true,tints:[0x3a2219,0x4e3024]},
+      // Bare hair above the crown, combed back from the brow.
+      {kind:"shell",skip:"covered",tuck:true,n:14,lining:0x22130d,edge:bark,rows:[[.2,.6,-.03,1.35,bark],[.46,.65,-.03,1.25,bark],[.6,.655,-.02,.95,barkLit],[.72,.66,-.02,0,barkLit],[.84,.62,-.03,0,bark],[.97,.47,-.05,0,barkLit],[1.06,.26,-.08,0,bark],[1.08,0,-.1,0,barkLit]]},
+      {kind:"part",locks:[[.06,.5,.3,.125,0],[.1,.42,.5,.12,1],[-.02,.17,.52,.09,0],[-.04,-.06,.43,.1,1],[-.08,-.36,.5,.125,0],[-.12,-.52,.3,.125,1]],tints:[0x3a2219,0x5a382a,0x855844]},
+      // Waves past the shoulders for Noura; Rashid's stop at the jaw.
+      ...[[[.42,.66,.3],[.74,.44,.44],[.62,.06,.46],.12],[[.46,.56,.18],[.88,.34,.26],[.76,-.06,.32],.13],[[.44,.5,0],[.94,.14,.04],[.78,-.2,.06],.14],[[.36,.46,-.26],[.8,.04,-.44],[.66,-.26,-.5],.16],[[.14,.46,-.42],[.32,0,-.8],[.24,-.32,-.8],.18]].map(([from,bend,to,w],i)=>
+        ({kind:"strand",pair:true,skip:"long",loose:.8,from,bend,to:[to[0],to[1]+.08,to[2]],w:w*.9,t:.06,tint:i%2?0x5a382a:0x43281e,tip:0x855844,steps:7})),
+      ...[[[.42,.66,.3],[.84,.4,.46],[.6,-.04,.5],.13],[[.46,.58,.18],[1.0,.3,.26],[.84,-.34,.34],.15],[[.44,.5,0],[1.06,.06,.0],[.9,-.6,.06],.17],[[.36,.46,-.26],[.86,-.04,-.5],[.74,-.72,-.5],.19],[[.14,.46,-.42],[.34,-.1,-.88],[.26,-.84,-.84],.21]].map(([from,bend,to,w],i)=>
+        ({kind:"strand",pair:true,only:"long",loose:.76,from,bend,to,w,t:.065,tint:i%2?0x5a382a:0x43281e,tip:0x855844,steps:6})),
+      ...nape([0x43281e,0x5a382a]),
+      {kind:"plait",only:"long",skip:"plated",points:[[.54,.08,.44],[.66,-.22,.58],[.56,-.5,.65],[.5,-.76,.6]],knots:8,w:.135,tint:0x4a2c20,tip:0x74493a},
+      {kind:"strand",only:"long",skip:"plated",from:[.5,-.74,.6],bend:[.5,-.92,.62],to:[.44,-1.06,.54],w:.09,t:.06,tint:0x5a382a,tip:0x855844},
+      ...[[.645,-.2,.55],[.51,-.74,.61]].map(([x,y,z])=>({kind:"tube",only:"long",skip:"plated",points:[[x+.01,y+.05,z-.01],[x-.01,y-.05,z+.01]],steps:1,radii:[.115,.115],tint:gold,stripe:goldLit,sides:8})),
+      // Antlers of old wood, forked twice.
+      {kind:"tube",skip:"covered helmed",pair:true,points:[[.4,.74,.24],[.6,1.0,.22],[.76,1.14,.2],[1.02,1.2,.16],[1.2,1.42,.14],[1.2,1.6,.12]],steps:12,radii:[.105,.095,.08,.065,.045,0],tint:0xa8744a,stripe:0xc08c5c,sides:6},
+      {kind:"tube",skip:"covered helmed",pair:true,points:[[.6,1.0,.22],[.58,1.26,.2],[.7,1.48,.18],[.66,1.66,.16]],steps:7,radii:[.075,.065,.045,0],tint:0xa8744a,stripe:0xc08c5c,sides:6},
+      {kind:"tube",skip:"covered helmed",pair:true,points:[[.98,1.18,.17],[1.2,1.16,.17],[1.38,1.28,.16]],steps:4,radii:[.055,.04,0],tint:0xc08c5c,stripe:0xa8744a,sides:5},
+      // Leaves at the temples.
+      ...[[[.86,1.0,.46],[1.14,.98,.38],.1,leafLit],[[.94,.84,.5],[1.24,.74,.4],.11,leaf],[[.86,.68,.56],[1.12,.46,.46],.11,leafLit],[[.72,.62,.62],[.84,.32,.56],.09,leaf]].map(([bend,to,w,tint],i)=>
+        ({kind:"strand",skip:"covered helmed",pair:true,from:[.56,.72,.48],bend,to,w,t:.022,tint,tip:0xb8e04a,out:[.3,.25,1],root:.5,steps:6})),
+      ...[[[.3,1.0,.5],[.4,1.24,.42],.08,leaf],[[.44,.94,.52],[.6,1.12,.5],.07,leafLit]].map(([bend,to,w,tint])=>({kind:"strand",skip:"covered helmed",pair:true,from:[.24,.8,.66],bend,to,w,t:.022,tint,tip:0xb8e04a,out:[.2,.1,1],root:.5,steps:5})),
+      // The gold band rises to each side and meets in a point between the brows.
+      {kind:"panel",skip:"covered helmed",r:.735,rLow:.72,thick:.05,tint:gold,shine:[[-.5,.2,.35]],edge:goldLit,cols:[[-Math.PI,.7,.76],[-2.2,.7,.76],[-1.3,.7,.77],[-.85,.76,.84],[-.42,.74,.82],[0,.58,.7],[.42,.74,.82],[.85,.76,.84],[1.3,.7,.77],[2.2,.7,.76],[Math.PI,.7,.76]]},
+      {kind:"jewel",flat:true,pair:true,skip:"covered glasses",at:[.575,.12,.42],size:[.035,.045,.035],tint:goldLit},
+      {kind:"jewel",flat:true,pair:true,skip:"covered glasses",at:[.58,-.03,.44],size:[.06,.13,.045],tint:0x2cc84a},
+      {kind:"star",flat:true,skip:"covered helmed",at:[-.6,.66,.66],r:.17,thick:.035,points:5,waist:.52,turn:.3,tints:[0xffffff,0xfbeef2],core:gold},
+      {kind:"jewel",flat:true,skip:"covered helmed",at:[0,.9,.77],size:[.16,.28,.08],tint:goldLit},
+      {kind:"jewel",bare:true,skip:"covered helmed",at:[0,.91,.82],size:[.108,.2,.07],tint:0x22c04a},
+      {kind:"jewel",bare:true,skip:"covered helmed",at:[0,.95,.875],size:[.04,.07,.03],tint:0xd8ffe0}
+    ],
+    chest:[
+      // Standing collar with gold hems and a stone at the throat.
+      {kind:"shell",skip:"plated padded",n:18,lining:0x12301c,edge:gold,rim:[goldLit,gold],rows:[[.04,.43,0,.2,gold],[.07,.42,0,.2,gold],[.09,.41,0,.2,0x1f5a34],[.2,.35,0,.26,0x1f5a34],[.28,.35,0,.34,gold],[.31,.35,0,.36,gold]]},
+      {kind:"rings",only:"plated padded",turns:[[0,.23,-.01,.32,.05,0x1f5a34],[0,.285,-.01,.32,.03,gold]],shade:0x12301c},
+      // Leaves layered over the shoulders, a curling vine on top.
+      ...[[.54,-.2,.19,leafDeep],[.5,-.05,.18,leaf],[.44,.08,.16,leafLit]].flatMap(([r,low,w,tint],row)=>[-.6,0,.6].map((q,i)=>{
+        const s=Math.cos(q),c=Math.sin(q);
+        return {kind:"strand",skip:"plated padded",pair:true,from:[.2+.06*s,.17,.12*c],bend:[(r+.06)*s+.02,.2-row*.01,r*c],to:[(r+.16)*s+.02,low-.03*(i%2),(r+.12)*c],w,t:.022,tint,tip:row?0xb8e04a:leafLit,out:[s*.6,.8,c*.6],root:.5,steps:4};
+      })),
+      {kind:"tube",skip:"plated padded",pair:true,points:[[.12,.1,.4],[.34,.22,.34],[.56,.18,.2],[.62,.04,.26],[.52,-.02,.34],[.46,.06,.36]],steps:10,radii:[.03,.036,.032,.024,.012],tint:0xa8b83c,stripe:0xc4d050,sides:4},
+      // Bodice of overlapping leaves, belt, and a skirt of leaves.
+      ...[[.08,.3,-.1,.13],[.2,.42,-.22,.12],[.06,.1,-.3,.12]].map(([x,to,y,w],i)=>({kind:"strand",skip:"plated",pair:true,from:[x*.4,.08-i*.09,.38],bend:[x+.04,.02-i*.1,.52],to:[to*.8,y-.02,.4],w,t:.022,tint:i%2?leaf:leafDeep,tip:leafLit,out:[.2,.1,1],steps:5})),
+      ...Array.from({length:10},(_,i)=>{const a=(i+.5)*tau/10,s=Math.sin(a),c=Math.cos(a);return {kind:"strand",from:[.38*s,-.36,.36*c],bend:[.56*s,-.5,.53*c],to:[.52*s,-.8+.05*(i%2),.5*c],w:.155,t:.025,tint:i%2?leaf:leafDeep,tip:leafLit,out:[s,.1,c],root:.8,steps:4}}),
+      {kind:"lathe",at:[0,-.38,.005],depth:.93,count:18,rows:[[-.06,.39,0x4a2e1c],[-.055,.435,0x4a2e1c],[-.035,.45,gold],[.035,.45,goldLit],[.055,.435,0x4a2e1c],[.06,.39,0x4a2e1c],[-.06,.39,0x4a2e1c]]},
+      {kind:"jewel",flat:true,skip:"plated",at:[0,-.04,.47],size:[.12,.17,.06],tint:goldLit},
+      {kind:"jewel",bare:true,skip:"plated",at:[0,-.04,.51],size:[.072,.115,.055],tint:0x22c04a},
+      {kind:"jewel",flat:true,at:[0,-.38,.44],size:[.09,.1,.05],tint:goldLit},
+      {kind:"jewel",bare:true,at:[0,-.38,.475],size:[.045,.055,.04],tint:0x22c04a}
+    ]
+  },
+
+  // The dark knight: a tall faceted hood, a brow that comes down in a wedge under one violet stone, and nothing in it but two eyes.
+  shadow:{
+    headRatio:1,seat:[-.08,.03],dye:"#75659c",glow:.02,outline:0x07040e,wear:.3,metal:[.6,.2],thread:"#9382c4",
+    grim:{shade:0x8a6cae,edge:0x9a86f0,lit:1.25,stain:.28,power:.95,fill:.8},
+    eyes:{core:0xffffff,rim:0x5fd0ff,halo:0x1f8dff},
+    head:[
+      // Noura's hair falls out of the hood on both sides and down the back.
+      {kind:"strand",pair:true,only:"long",loose:.85,from:[.6,.1,.5],bend:[.88,-.2,.66],to:[.64,-.9,.5],w:.18,t:.06,tint:lilac,tip:lilacLit,steps:7},
+      {kind:"strand",pair:true,only:"long",loose:.8,from:[.66,.04,.34],bend:[.98,-.3,.38],to:[.84,-.72,.26],w:.14,t:.05,tint:lilacDeep,tip:lilac,steps:7},
+      {kind:"strand",pair:true,only:"long",loose:.75,from:[.3,-.05,-.6],bend:[.42,-.4,-.95],to:[.3,-1.02,-.78],w:.16,t:.06,tint:lilacDeep,tip:lilac,steps:7},
+      {kind:"shell",flat:true,skip:"covered",n:14,lining:0x05030a,edge:duskDeep,rows:[
+        [-.23,.44,-.015,.78,ironDeep],[-.075,.833,-.015,.8,hoodDeep],[.42,.86,-.015,.79,hoodDeep],[.6,.862,-.015,.76,hoodDeep],[.78,.82,-.015,.66,hoodDeep],[.95,.745,-.015,.5,hood],
+        [1.27,.462,-.015,0,hood],[1.62,0,-.015,0,hoodLit]]},
+      {kind:"shell",flat:true,only:"covered",n:14,lining:0x05030a,edge:duskDeep,rows:[
+        [-.23,.44,-.015,.78,ironDeep],[-.075,.833,-.015,.8,hoodDeep],[.42,.835,-.015,.79,hoodDeep],[.56,.8,-.015,.6,hoodDeep],[.7,.68,-.015,0,hood],[.8,0,-.015,0,hood]]},
+      // The roof over the brow, then the brow with its worn rim, reaching out over the eyes.
+      {kind:"facets",flat:true,skip:"covered",pair:true,list:[
+        [hoodLit,[0,.95,1.02],[0,1.64,.14],[.64,1.09,.39],[.83,.8,.42],[.87,.55,.42],[.765,.47,.67]],
+        [silverDim,[0,.985,1.02],[.785,.475,.675],[.765,.415,.69],[0,.9,1.045]],
+        [ironLit,[0,.9,1.045],[.765,.415,.69],[.63,.47,.7],[0,.71,.97]]]},
+      {kind:"facets",flat:true,only:"covered",pair:true,list:[
+        [silverDim,[0,.82,1.0],[.785,.475,.675],[.765,.415,.69],[0,.74,1.03]],
+        [ironLit,[0,.74,1.03],[.765,.415,.69],[.63,.45,.7],[0,.6,.97]]]},
+      // Cheek guards down to the point of the chin.
+      {kind:"facets",flat:true,pair:true,list:[
+        [iron,[.765,.415,.69],[.7,-.08,.7],[.56,.02,.7],[.63,.47,.7]],
+        [iron,[.7,-.08,.7],[0,-.22,1.03],[0,-.07,.93],[.56,.02,.7]],
+        [ironDeep,[.785,.475,.675],[.82,.5,.38],[.79,-.06,.36],[.7,-.08,.7]],
+        [ironDeep,[.7,-.08,.7],[.79,-.06,.36],[.44,-.22,.3],[0,-.22,1.03]]]},
+      {kind:"plate",flat:true,pair:true,out:[.5,0,1],rise:.035,bevel:.25,tint:ironLit,edge:silverDim,points:[[.0,-.225,1.04],[.0,-.06,.95],[.2,-.035,.88],[.34,-.13,.89]]},
+      // Rashid: swept steel fins at the temples. Noura: a soft peak that droops back.
+      {kind:"plate",flat:true,skip:"covered long",aside:[.05,0,-.1],pair:true,both:true,out:[1,.2,.45],rise:.05,bevel:.28,tint:ironLit,edge:silverDim,points:[[.8,.4,.42],[.84,.64,.36],[.98,.93,-.24],[.93,.58,-.16],[.84,.36,.1]]},
+      {kind:"tube",flat:true,skip:"covered domed",only:"long",sides:6,steps:3,radii:[.34,.27,.17,.08,0],tint:hood,stripe:hoodLit,points:[[0,1.3,-.1],[0,1.56,-.36],[0,1.5,-.78],[0,1.24,-1.06]]},
+      // A pale seam and a stone on the back, for the chase camera.
+      {kind:"facets",flat:true,skip:"covered",pair:true,list:[[silverDim,[0,.42,-.93],[.56,.74,-.74],[.53,.81,-.73],[0,.53,-.93]]]},
+      {kind:"jewel",flat:true,skip:"covered",at:[0,.52,-.915],size:[.15,.25,.06],tint:silverDim},
+      {kind:"jewel",bare:true,skip:"covered",at:[0,.52,-.955],size:[.085,.155,.045],tint:0xa348e8},
+      {kind:"lathe",flat:true,at:[0,0,0],depth:1.1,count:12,rows:[[-.27,.45,ironDeep],[-.157,.7,dusk],[-.09,.735,violet],[-.052,.7,duskDeep]]},
+      {kind:"jewel",flat:true,skip:"covered helmed",at:[0,.925,1.05],size:[.2,.31,.085],tint:silverDim},
+      {kind:"jewel",bare:true,skip:"covered helmed",at:[0,.925,1.125],size:[.12,.205,.07],tint:0xae34ff}
+    ],
+    chest:[
+      // A cowl worn down on the shoulders, and its torn ends over the cape.
+      {kind:"rings",turns:[[0,.13,-.02,.38,.075,duskDeep],[.01,.21,-.03,.35,.06,dusk]],shade:0x120b1c,skip:"plated"},
+      {kind:"rings",turns:[[0,.215,-.01,.33,.05,duskDeep],[-.01,.275,-.01,.32,.045,dusk]],shade:0x120b1c,only:"plated"},
+      ...[[-.36,-.5,-.26,.13],[-.17,-.24,-.16,.14],[.02,.03,-.1,.13],[.19,.26,-.17,.14],[.37,.5,-.24,.13]].map(([x,to,y,w],i)=>
+        ({kind:"strand",from:[x*.8,.2,-.26],bend:[x*1.15,.12,-.5],to:[to,y,-.5],w,t:.03,tint:i%2?violet:dusk,tip:i%2?violetLit:violet,out:[0,.2,-1],steps:6})),
+      // Breastplate: two beaten halves on a keel, narrow lames below.
+      {kind:"plate",flat:true,skip:"plated",pair:true,out:[.45,.1,1],rise:.075,bevel:.16,tint:iron,edge:scuff,points:[[.012,.1,.44],[.26,.12,.35],[.38,-.03,.25],[.3,-.2,.32],[.012,-.24,.47]]},
+      {kind:"panel",flat:true,skip:"plated",r:.45,rLow:.44,thick:.04,tint:ironDeep,edge:ironLit,cols:[[-.8,-.3,-.18],[-.4,-.33,-.2],[0,-.37,-.24],[.4,-.33,-.2],[.8,-.3,-.18]]},
+      {kind:"plate",flat:true,skip:"plated",pair:true,out:[.3,.1,-1],rise:.05,bevel:.18,tint:ironDeep,edge:ironLit,points:[[.01,.12,-.37],[.3,.1,-.3],[.34,-.1,-.28],[.01,-.3,-.4]]},
+      // Shoulders: three overlapping blades, the upper one drawn out to a point.
+      ...[[.43,-.09,.2,ironDeep,ironLit],[.41,.01,.225,iron,scuff]].map(([x,y,r,tint,edge])=>({kind:"lathe",flat:true,skip:"plated padded",pair:true,at:[x,y,0],depth:1.2,count:6,
+        rows:[[-.075,0,ironDeep],[-.07,r,edge],[-.035,r*1.04,edge],[.03,r*.86,tint],[.1,r*.45,tint],[.115,0,tint]]})),
+      {kind:"plate",flat:true,skip:"plated padded",pair:true,out:[.25,1,.1],rise:.09,thick:.06,bevel:.24,tint:ironLit,edge:scuff,points:[[.2,.17,.2],[.46,.12,.27],[.78,.27,-.02],[.48,.12,-.27],[.2,.17,-.22]]},
+      // Belt, and plates over the hips.
+      {kind:"lathe",flat:true,at:[0,-.41,.005],depth:.92,count:12,rows:[[-.075,.4,0x120e18],[-.07,.45,0x1a1520],[-.045,.465,ironLit],[-.03,.455,0x241c26],[.05,.455,0x241c26],[.065,.44,ironLit],[.08,.4,0x120e18],[-.075,.4,0x120e18]]},
+      {kind:"plate",flat:true,pair:true,out:[.75,.15,.7],rise:.05,bevel:.2,tint:iron,edge:scuff,points:[[.19,-.44,.45],[.42,-.43,.24],[.47,-.58,.26],[.37,-.76,.36],[.23,-.6,.47]]},
+      {kind:"plate",flat:true,pair:true,out:[.9,.15,-.45],rise:.045,bevel:.2,tint:ironDeep,edge:ironLit,points:[[.45,-.43,.16],[.4,-.44,-.24],[.42,-.62,-.3],[.52,-.72,-.08],[.52,-.6,.14]]},
+      {kind:"plate",flat:true,out:[0,.1,1],rise:.05,bevel:.25,tint:ironLit,edge:scuff,points:[[-.1,-.37,.43],[.1,-.37,.43],[.12,-.44,.43],[0,-.54,.45],[-.12,-.44,.43]]},
+      {kind:"jewel",flat:true,skip:"plated",at:[0,.06,.47],size:[.09,.11,.06],tint:scuff},
+      {kind:"jewel",bare:true,skip:"plated",at:[0,.06,.505],size:[.05,.065,.05],tint:0x8a4fd0}
+    ]
   }
 };
 const identityOf=job=>Object.hasOwn(IDENTITY,job)?IDENTITY[job]:null;
@@ -881,7 +1267,7 @@ function tailor(){
   }
   // A turned shell with real thickness and, where a row asks for it, an opening in front. Lining null leaves it solid.
   // Rows are [height, radius, shift back, half-width of the opening in radians, colour].
-  function shell(rows,{n=22,lining=null,edge=0,fold=0,hem=0,rim=null,shine=null,wave=0,lift=0}){
+  function shell(rows,{n=22,lining=null,edge=0,fold=0,hem=0,rim=null,pipe=.024,shine=null,wave=0,lift=0}){
     const layer=inset=>rows.map(([y,r,shift,open,,lean=0])=>Array.from({length:n+1},(_,k)=>{
       const a=open+k/n*(tau-2*open),pleat=1+fold*Math.cos(a*7)*(y<.8?1:0),q=Math.max(0,r*pleat-inset);
       const climb=Math.max(0,.14-y)*hem*(1-Math.cos(a))/2,brim=Math.max(0,r-.72)/.48;
@@ -907,7 +1293,7 @@ function tailor(){
     const shut=rows.findIndex(r=>!r[3]),top=shut<0?rows.length-1:shut;
     for(const end of [0,n])for(let i=1;i<=top;i++){
       const push=p=>[p[0]*1.015,p[1],p[2]+.012],from=push(outer[i-1][end]),to=push(outer[i][end]);
-      const w=.024,side=end?-1:1;
+      const w=pipe,side=end?-1:1;
       const ring=p=>[[p[0]+side*w,p[1],p[2]],[p[0],p[1],p[2]+w*1.2],[p[0]-side*w,p[1],p[2]],[p[0],p[1],p[2]-w]];
       const low=ring(from),high=ring(to);
       for(let k=0;k<4;k++){
@@ -921,9 +1307,17 @@ function tailor(){
   function panel(cols,{r,rLow=r,thick,tint,edge=null,shine=null}){
     const at=(a,y,q)=>[q*Math.sin(a),y,q*1.03*Math.cos(a)];
     const row=cut=>cols.map(([a,lo,hi])=>[at(a,lo,rLow-cut),at(a,hi,r-cut)]);
-    const front=row(0),back=row(thick),end=cols.length-1;
+    board(row(0),row(thick),i=>paler(tint,shine?lit(shine,(cols[i][0]+cols[i+1][0])/2):0),tint,edge);
+  }
+  // A folded piece of cloth or felt, given corner by corner: columns of [lower point, upper point], from left to right as seen from outside.
+  function flap(cols,{thick=.04,tint,other=tint,edge=null,pipe}){
+    const inner=([x,y,z])=>{const l=Math.hypot(x,z)||1;return [x-x/l*thick,y,z-z/l*thick]};
+    board(cols,cols.map(c=>c.map(inner)),i=>i%2?other:tint,tint,edge,pipe);
+  }
+  function board(front,back,shade,tint,edge,pipe=.024){
+    const end=front.length-1;
     for(let i=0;i<end;i++){
-      const [a,b]=[front[i],front[i+1]],[c,d]=[back[i],back[i+1]],color=paler(tint,shine?lit(shine,(cols[i][0]+cols[i+1][0])/2):0);
+      const [a,b]=[front[i],front[i+1]],[c,d]=[back[i],back[i+1]],color=shade(i);
       kit.quad(a[0],b[0],b[1],a[1],color);kit.quad(d[0],c[0],c[1],d[1],color);
       kit.quad(a[1],b[1],d[1],c[1],color);kit.quad(c[0],d[0],b[0],a[0],color);
     }
@@ -934,12 +1328,27 @@ function tailor(){
     // One closed frame with mitred corners, so the contour runs around it without a break.
     const n=out.length,step=(p,q)=>unitOf([0,1,2].map(k=>q[k]-p[k])),frame=out.map((at,i)=>{
       const face=unitOf([at[0],0,at[2]]),come=unitOf(cross(step(out[(i+n-1)%n],at),face)),go=unitOf(cross(step(at,out[(i+1)%n]),face));
-      const side=unitOf(come.map((v,k)=>v+go[k])),w=.024/Math.max(.6,side[0]*go[0]+side[1]*go[1]+side[2]*go[2]);
-      return [[side,w],[face,.024],[side,-w],[face,-.024]].map(([v,s])=>at.map((q,k)=>q+v[k]*s));
+      const side=unitOf(come.map((v,k)=>v+go[k])),w=pipe/Math.max(.6,side[0]*go[0]+side[1]*go[1]+side[2]*go[2]);
+      return [[side,w],[face,pipe],[side,-w],[face,-pipe]].map(([v,s])=>at.map((q,k)=>q+v[k]*s));
     });
     for(let i=0;i<n;i++)for(let k=0;k<4;k++){const a=frame[i],b=frame[(i+1)%n],j=(k+1)%4;kit.quad(a[k],b[k],b[j],a[j],edge)}
   }
-  return {...kit,strand,star,tube,shell,panel};
+  // A hammered plate: any convex outline, a bevel all around it and a raised middle. `both` cuts the back like the front.
+  function plate(points,{out,rise=.05,thick=.025,bevel=.22,tint,edge=tint,both=false}){
+    const n=points.length,way=unitOf(out),c=[0,1,2].map(k=>points.reduce((sum,p)=>sum+p[k],0)/n);
+    const lift=(p,h)=>p.map((v,k)=>v+way[k]*h),middle=lift(c,both?0:(rise-thick)/2);
+    // Every facet is turned to look away from the middle.
+    const facet=(a,b,d,color)=>{
+      const face=cross(b.map((v,k)=>v-a[k]),d.map((v,k)=>v-a[k])),side=[0,1,2].reduce((sum,k)=>sum+face[k]*((a[k]+b[k]+d[k])/3-middle[k]),0);
+      side<0?kit.triangle(a,d,b,color):kit.triangle(a,b,d,color);
+    };
+    for(const d of both?[1,-1]:[1]){
+      const inner=points.map(p=>lift(p.map((v,k)=>mix(v,c[k],bevel)),d*rise*.7)),top=lift(c,d*rise);
+      for(let i=0;i<n;i++){const j=(i+1)%n;facet(points[i],points[j],inner[i],edge);facet(points[j],inner[j],inner[i],edge);facet(inner[i],inner[j],top,tint)}
+    }
+    if(!both)for(let i=0;i<n;i++)facet(points[i],points[(i+1)%n],lift(c,-thick),tint);
+  }
+  return {...kit,strand,star,tube,shell,panel,flap,plate};
 }
 const aside=(p,q,{helmed})=>helmed&&p.aside?q.map((v,k)=>v+p.aside[k]):q;
 // Each kind of part. `d` is -1 or 1 on a mirrored part, `look` tells what else the hero wears.
@@ -955,12 +1364,42 @@ const craft={
   star:(kit,p,d)=>kit.star(p.at[0]*d,p.at[1],p.at[2],p.r,p.thick,(p.turn||0)*d,p),
   shell:(kit,p,d,{helmed})=>kit.shell(p.tuck&&helmed?p.rows.map(([y,r,...rest])=>y>.6?[.6+(y-.6)*.9,r*.9,...rest]:[y,r,...rest]):p.rows,p),
   panel(kit,p,d){kit.panel(d<0?p.cols.map(([a,...y])=>[-a,...y]).reverse():p.cols,p)},
+  flap(kit,p,d){kit.flap(d<0?p.cols.map(c=>c.map(q=>flip(q,d))).reverse():p.cols,p)},
+  plate:(kit,p,d,look)=>kit.plate(p.points.map(q=>flip(aside(p,q,look),d)),{...p,out:flip(p.out,d)}),
+  // Flat pieces given corner by corner, each [colour, ...corners], turned to look away from the middle of the head.
+  facets(kit,p,d){
+    for(const [tint,...corners] of p.list){
+      const q=corners.map(c=>flip(c,d));
+      for(let i=2;i<q.length;i++){
+        const [a,b,c]=[q[0],q[i-1],q[i]],face=cross(b.map((v,k)=>v-a[k]),c.map((v,k)=>v-a[k]));
+        face[0]*a[0]+face[1]*(a[1]-.4)+face[2]*a[2]<0?kit.triangle(a,c,b,tint):kit.triangle(a,b,c,tint);
+      }
+    }
+  },
   tube:(kit,p,d,look)=>kit.tube(curveThrough(p.points.map(q=>flip(aside(p,q,look),d)),p.steps),p.radii,p.tint,{...p,out:flip(p.out,d)}),
   strand(kit,p,d,look){
     const to=flip(aside(p,p.to,look),d);if(look.long)to[1]-=p.sink||0;
     const bend=flip(aside(p,p.bend,look),d);
     if(look.dressed&&p.loose){to[0]*=p.loose;bend[0]*=(1+p.loose)/2}
     kit.strand(flip(aside(p,p.from,look),d),bend,to,p.w,p.t,p.tint,{tip:p.tip,out:flip(p.out,d),root:p.root,steps:p.steps});
+  },
+  // Wound cloth: rings [height, radius, colour] that sink towards the back by `drop`, so the folds part over the brow.
+  turban(kit,{rows,n=20,drop,lean=0}){
+    const rings=rows.map(([y,r],i)=>Array.from({length:n},(_,k)=>{const a=(k+.5)*tau/n-Math.PI,q=1-i/(rows.length-1);return [r*Math.sin(a),y-drop*q*(1-Math.cos(a))/2+lean*q*Math.sin(a),r*1.03*Math.cos(a)-.01]}));
+    for(let i=1;i<rows.length;i++)for(let k=0;k<n;k++){
+      const j=(k+1)%n;
+      kit.triangle(rings[i-1][k],rings[i-1][j],rings[i][k],rows[i][2]);
+      if(rows[i][1])kit.triangle(rings[i-1][j],rings[i][j],rings[i][k],rows[i][2]);
+    }
+  },
+  // Plaited hair: locks that cross from side to side down a bent line, thinner towards the end.
+  plait(kit,p,d){
+    const n=p.knots,line=curveThrough(p.points.map(q=>flip(q,d)),n+1);
+    for(let i=0;i<n;i++){
+      const k=i%2?1:-1,a=line[i],b=line[Math.min(n+1,i+2)],w=p.w*(1-.3*i/n),way=unitOf(b.map((v,j)=>v-a[j])),out=unitOf([a[0]*.5,0,Math.abs(a[2])+.2]),side=cross(way,out).map(v=>v*k*w*.8);
+      const at=(q,m,f)=>q.map((v,j)=>v+side[j]*m+out[j]*f*w);
+      kit.strand(at(a,1.1,-.1),at(a.map((v,j)=>mix(v,b[j],.45)),.9,.9),at(b,-.7,.05),w*.82,w*.62,i%2?p.tint:p.tip,{tip:p.tint,out,root:1,steps:3});
+    }
   },
   // Turns of cloth around the neck, each a closed ring.
   rings(kit,p){
@@ -1000,7 +1439,8 @@ const craft={
 const worn=(words,look)=>!!words&&words.split(" ").some(word=>look[word]);
 const wanted=(part,look)=>!worn(part.skip,look)&&(!part.only||worn(part.only,look));
 // Builds one bone's parts into one mesh. Soft parts are lit as cloth; what follows the first flat part keeps its cuts.
-function assemble(parts,look,limit){
+// `wear` gives the cut facets slightly different tones, like metal that was beaten back into shape.
+function assemble(parts,look,limit,wear=0){
   const kit=tailor();let soft=null,plain=null;
   kit.bare=()=>{plain??=kit.count()};
   for(const part of parts){
@@ -1010,6 +1450,13 @@ function assemble(parts,look,limit){
     for(const d of part.pair?[-1,1]:[1])craft[part.kind](kit,part,d,look);
   }
   const total=kit.count(),g=soften(kit.finish(),limit,total-(soft??total));
+  if(wear){
+    const c=g.attributes.color;
+    for(let i=soft??total;i<(plain??total);i+=3){
+      const roll=Math.sin(i*12.9898)*43758.5453,k=1-wear*(roll-Math.floor(roll));
+      for(let j=i;j<i+3;j++)c.setXYZ(j,c.getX(j)*k,c.getY(j)*k,c.getZ(j)*k);
+    }
+  }
   // A line around inner stones would cover them.
   g.userData.unlined=total-(plain??total);
   return g;
@@ -1035,7 +1482,7 @@ function shapeFor(job,bone,look){
   const parts=IDENTITY[job][bone];
   const marks=situations.filter(word=>look[word]&&(bone==="head"&&(word==="covered"||word==="glasses")||parts.some(p=>(p.skip+" "+p.only).split(" ").includes(word)||word==="helmed"&&(p.tuck||p.aside)||word==="dressed"&&p.loose)));
   const key=[bone==="head"?"locks-"+job+look.long:"collar-"+job,...marks].join("-");
-  if(!shapes.has(key))shapes.set(key,assemble(parts,look,bone==="head"?.25:.55));
+  if(!shapes.has(key))shapes.set(key,assemble(parts,look,bone==="head"?.25:.55,IDENTITY[job].wear));
   return {key,geometry:shapes.get(key)};
 }
 
@@ -1052,6 +1499,37 @@ function plateShape(jaw){
   g.setAttribute("uv",new Attribute(new Float32Array(uv),2));
   g.setIndex(index);g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
+// The inside of a hood: a hollow of flat darkness and two narrow slanted eyes, all unlit, so no lamp and no edge light finds a face.
+// Eye outlines run [x, y] from the inner corner along the lower lid and back over the straight upper one.
+const eyeSlit=[[.09,.262],[.17,.232],[.29,.262],[.41,.345],[.535,.475],[.33,.408],[.18,.34]],eyeMiddle=[.29,.325];
+const eyeDepth=x=>.875-.3*Math.abs(x);
+function hollowShape({core,rim}){
+  const {triangle,finish}=forge(),dark=0x010103;
+  const fan=(list,middle,tint)=>{for(let i=0;i<list.length;i++){const a=list[i],b=list[(i+1)%list.length],n=cross(a.map((v,k)=>v-middle[k]),b.map((v,k)=>v-middle[k]));n[2]<0?triangle(middle,b,a,tint):triangle(middle,a,b,tint)}};
+  fan([[0,.74,.955],[.66,.49,.68],[.6,-.02,.68],[0,-.1,.93],[-.6,-.02,.68],[-.66,.49,.68]],[0,.32,.7],dark);
+  for(const d of [-1,1])for(const [size,lift,tint] of [[1,0,rim],[.62,.006,core]]){
+    const at=([x,y])=>{const u=mix(eyeMiddle[0],x,size),v=mix(eyeMiddle[1],y,size);return [u*d,v,eyeDepth(u)+lift]};
+    fan(eyeSlit.map(at),at(eyeMiddle),tint);
+  }
+  return finish();
+}
+// A soft light around each eye. It is added to what lies behind and fades to nothing, so it needs no picture.
+function haloShape({halo}){
+  const {finish}=forge(),full=new Color(halo),steps=[[0,1],[.22,.72],[.45,.33],[.7,.1],[1,0]],n=16,slant=.5;
+  const tint=k=>full.clone().multiplyScalar(k);
+  const spots=[],shades=[];
+  for(const d of [-1,1]){
+    const at=(r,a)=>{const u=Math.cos(a)*r*.35,v=Math.sin(a)*r*.185,x=eyeMiddle[0]+.02+u*Math.cos(slant)-v*Math.sin(slant),y=eyeMiddle[1]+.02+u*Math.sin(slant)+v*Math.cos(slant);return [x*d,y,eyeDepth(x)+.03]};
+    const put=(p,q,s,i,j,k)=>{for(const [v,c] of d<0?[[p,i],[s,k],[q,j]]:[[p,i],[q,j],[s,k]]){spots.push(...v);const t=tint(c);shades.push(t.r,t.g,t.b)}};
+    for(let i=1;i<steps.length;i++)for(let k=0;k<n;k++){
+      const [r,p]=steps[i-1],[s,q]=steps[i],a=k*tau/n,b=(k+1)*tau/n;
+      put(at(r,a),at(s,a),at(s,b),p,q,q);if(r)put(at(r,a),at(s,b),at(r,b),p,q,p);
+    }
+  }
+  const g=finish();
+  g.setAttribute("position",new Attribute(new Float32Array(spots),3));g.setAttribute("color",new Attribute(new Float32Array(shades),3));
+  g.computeBoundingSphere();return g;
+}
 // Eye outlines for one side of a 512 square, x growing outwards from the nose. Each list starts at a point and goes
 // on in curves (control point, end point). The iris is always centred at 86,238, where glasses are made to sit.
 const eyeShapes={
@@ -1063,6 +1541,11 @@ const eyeShapes={
   // Round and tall, with two upturned lashes.
   soft:{white:[30,254,38,196,90,186,138,182,150,228,150,276,112,290,52,298,30,254],socket:[24,258,46,188,92,176,150,172,160,226,156,286,112,298,48,304,24,258],
     lash:[[20,256,34,186,92,172,142,166,164,204,154,204,152,218,136,194,92,194,50,200,32,250],[142,192,166,186,180,168,176,202,152,216],[148,214,170,212,186,200,176,226,150,234]],lid:[56,290,98,302,136,280]},
+  // Half shut under a straight thick lid that climbs outwards. `bold` is the same look with long outer lashes.
+  hawk:{white:[24,266,48,232,94,212,136,200,152,222,150,264,114,282,58,292,24,266],socket:[18,270,54,212,96,188,150,176,166,214,158,276,114,292,56,300,18,270],
+    lash:[[12,272,38,218,92,192,142,172,182,186,168,198,162,216,140,212,94,222,52,238,26,266]],lid:[60,287,102,294,140,268]},
+  bold:{white:[24,264,48,216,94,196,136,184,152,212,150,264,114,282,58,292,24,264],socket:[18,268,54,200,96,178,150,166,166,206,158,276,114,292,56,300,18,268],
+    lash:[[12,270,38,206,92,180,142,162,186,170,168,188,162,206,140,198,94,206,52,222,26,264],[140,184,168,174,196,150,184,190,156,206],[150,206,180,200,198,184,184,214,154,224]],lid:[60,287,102,294,140,268]},
   // Narrow under a heavy brow, with a level lower lid.
   stern:{white:[30,262,50,222,92,212,134,206,148,228,146,264,112,276,60,284,30,262],socket:[22,268,54,208,94,196,150,188,164,226,154,278,112,292,56,298,22,268],
     lash:[[18,266,44,212,92,200,140,190,168,222,154,218,150,230,134,214,94,218,56,228,34,262]],lid:[56,284,98,292,138,268]}
@@ -1071,6 +1554,8 @@ const browShapes={
   angled:[18,212,70,164,160,136,172,138,166,150,84,180,26,226],
   straight:[20,196,74,160,158,148,172,152,164,164,84,180,26,212],
   gentle:[40,168,86,140,150,152,160,158,152,162,88,152,44,178],
+  fierce:[14,226,66,174,158,132,178,130,170,150,86,192,22,240],
+  arched:[30,204,72,152,136,136,168,146,178,158,120,152,36,214],
   heavy:[10,236,58,176,150,158,188,166,180,190,96,194,22,254]
 };
 const mouths={
@@ -1087,6 +1572,20 @@ const mouths={
     c.fillStyle=lips;c.beginPath();c.moveTo(212,392);c.quadraticCurveTo(238,384,256,392);c.quadraticCurveTo(274,384,300,392);c.quadraticCurveTo(256,434,212,392);c.fill();
     c.strokeStyle=tint;c.lineWidth=5;c.beginPath();c.moveTo(202,386);c.quadraticCurveTo(256,418,310,386);c.stroke();
     c.fillStyle="#ffffff88";c.beginPath();c.ellipse(262,411,14,4,0,0,7);c.fill();
+  },
+  // One corner up, a narrow glint of teeth on that side.
+  grin(c,{tint,lips}){
+    c.fillStyle="#fff8ee";c.beginPath();c.moveTo(212,394);c.quadraticCurveTo(272,404,338,372);c.quadraticCurveTo(318,414,268,418);c.quadraticCurveTo(230,416,212,394);c.fill();
+    c.strokeStyle=tint;c.lineWidth=7;c.beginPath();c.moveTo(192,388);c.quadraticCurveTo(268,408,344,366);c.stroke();
+    c.lineWidth=5;c.beginPath();c.moveTo(212,395);c.quadraticCurveTo(230,417,268,419);c.quadraticCurveTo(318,414,338,374);c.stroke();
+    c.beginPath();c.moveTo(338,356);c.quadraticCurveTo(352,364,352,376);c.stroke();
+    if(lips){c.strokeStyle=lips;c.lineWidth=8;c.beginPath();c.moveTo(226,422);c.quadraticCurveTo(268,440,316,418);c.stroke()}
+    c.strokeStyle=tint;c.globalAlpha=.35;c.lineWidth=5;c.beginPath();c.moveTo(246,442);c.quadraticCurveTo(268,449,290,441);c.stroke();c.globalAlpha=1;
+  },
+  // Full closed lips with a sure curl at both ends.
+  lips(c,{tint,lips}){
+    c.fillStyle=lips;c.beginPath();c.moveTo(196,394);c.quadraticCurveTo(232,378,248,386);c.quadraticCurveTo(256,390,264,386);c.quadraticCurveTo(284,378,322,388);c.quadraticCurveTo(262,440,196,394);c.fill();
+    c.strokeStyle=tint;c.lineWidth=6;c.beginPath();c.moveTo(186,386);c.quadraticCurveTo(214,404,256,400);c.quadraticCurveTo(300,402,334,378);c.stroke();
   },
   // Shut, with the beard closing in under the lower lip.
   firm(c,{tint,lips,beard}){
@@ -1138,7 +1637,7 @@ const masks={
     c.strokeStyle=dark;c.lineWidth=6;c.beginPath();c.moveTo(216,480);c.quadraticCurveTo(256,466,296,480);c.stroke();
   }
 };
-function paintFace({skin:tones,temple,eye,brow,nose,planes,mouth,mask,blush,scars,scar,line}){
+function paintFace({skin:tones,temple,eye,brow,nose,cut,planes,mouth,goatee,marks,mask,blush,scars,scar,line}){
   const canvas=globalThis.document?.createElement?.("canvas"),c=canvas?.getContext?.("2d");
   if(!c)return null;   // simulation without a page
   canvas.width=canvas.height=512;
@@ -1175,6 +1674,12 @@ function paintFace({skin:tones,temple,eye,brow,nose,planes,mouth,mask,blush,scar
     c.restore();
   }
   c.lineCap="round";
+  if(cut){
+    // Hard-edged shade as on a drawn portrait: under the hair, beside the nose, below the cheekbones and the lip.
+    c.fillStyle=cut;c.globalAlpha=.5;path(256,250,268,300,284,330,268,344,250,338,262,300,256,250);c.fill();
+    for(const x of [0,512]){const d=x?-1:1;path(x,250,x+d*70,280,x+d*84,352,x+d*96,430,x+d*170,512,x+d*60,512,x,512,x,380,x,250);c.fill()}
+    c.globalAlpha=1;
+  }
   if(planes){
     // A weathered face: hollow cheeks, a lit cheekbone, and a straight broad nose modelled in light and shade.
     for(const d of [-1,1]){
@@ -1188,6 +1693,8 @@ function paintFace({skin:tones,temple,eye,brow,nose,planes,mouth,mask,blush,scar
     c.strokeStyle=planes.shade;c.lineWidth=6;c.beginPath();c.moveTo(214,334);c.quadraticCurveTo(222,350,242,344);c.quadraticCurveTo(256,354,270,344);c.quadraticCurveTo(290,350,298,334);c.stroke();
   }else if(nose){c.strokeStyle=nose;c.lineWidth=5;c.beginPath();c.moveTo(262,292);c.quadraticCurveTo(274,330,268,338);c.quadraticCurveTo(258,344,246,338);c.stroke()}
   if(scars){c.strokeStyle=scar;for(const [x,y,tx,ty,w] of scars){c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke()}}
+  if(marks){c.fillStyle=marks;for(const d of [-1,1]){c.save();c.translate(256,0);c.scale(d,1);path(92,322,140,300,186,304,140,316,92,322);c.fill();path(112,348,140,322,168,320,140,338,112,348);c.fill();c.restore()}}
+  if(goatee){c.fillStyle=goatee;path(222,470,242,464,256,438,270,464,290,470,296,492,284,512,256,512,228,512,216,492,222,470);c.fill()}
   if(mouth)mouths[mouth.shape](c,mouth);
   if(mask)masks[mask.style](c,path,mask);
   if(line){c.strokeStyle=line;c.lineWidth=14;c.beginPath();c.moveTo(0,512);c.lineTo(512,512);c.stroke()}   // the jaw's own contour
@@ -1224,6 +1731,48 @@ function contourShape(body,parts){
   out.setAttribute("skinWeight",new Attribute(new Float32Array(weights),4));
   out.computeBoundingSphere();return out;
 }
+// The light of a darker hero, on that hero's own materials only: the lamps' light falls in three steps into a cold shade,
+// scratches and stains lie on the surface, and one hard edge light cuts the figure out of its surroundings.
+// What a surface gives off by itself is left alone, so hits and buffs flash as on everyone else.
+const grimLooks=new Map();
+function grimLight(material,job,part=""){
+  const {grim}=IDENTITY[job],key=job+part;
+  const core=grim.rim?[0,0,0,0]:part==="head"?[0,.5,0,1]:part==="chest"?[0,-.12,0,1]:[0,0,0,0];
+  if(!grimLooks.has(key))grimLooks.set(key,{grimFill:{value:grim.fill},grimRim:{value:grim.rim??.45},grimCore:{value:{x:core[0],y:core[1],z:core[2],w:core[3]}},grimShade:{value:new Color(grim.shade)},grimEdge:{value:new Color(grim.edge)},grimTune:{value:new Vec(grim.lit,grim.stain,grim.power)}});
+  const look=grimLooks.get(key),patch=shader=>{
+    Object.assign(shader.uniforms,look);
+    shader.vertexShader="varying vec3 vRest, vRound;\nuniform vec4 grimCore;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvRest=position;vRound=normalMatrix*((position-grimCore.xyz)*vec3(1.0,.8,1.0));");
+    shader.fragmentShader="varying vec3 vRest, vRound;\nuniform vec4 grimCore;\nuniform float grimFill, grimRim;\nuniform vec3 grimShade, grimEdge, grimTune;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",`
+      const vec3 weigh = vec3(.2126,.7152,.0722);
+      vec3 given = outgoingLight-totalEmissiveRadiance;
+      float lamp = dot(reflectedLight.directDiffuse,weigh)/max(dot(material.diffuseColor,weigh),.003);
+      // Two hard steps of the lamps' light, and one of the figure's own key from the upper left of the picture, so its
+      // planes part from each other even where no lamp reaches.
+      float key = smoothstep(.3,.36,dot(normal,vec3(-.5,.68,.54)));
+      float step3 = .38*smoothstep(.14,.18,lamp)+.32*smoothstep(.36,.41,lamp)+.3*key;
+      given *= mix(grimShade,vec3(grimTune.x),step3);
+      // A little light of his own, so the darkest arena never swallows him: cold on turned-away planes, fuller on the key's.
+      given += material.diffuseColor*mix(vec3(.2,.16,.3),vec3(.62,.6,.7),key)*grimFill*(1.0-.75*smoothstep(.1,.5,lamp));
+      // The stains fade with distance, before they could shimmer.
+      float near = grimTune.y*clamp(7.0/max(length(vViewPosition),.001)-.35,0.0,1.0);
+      float stain = sin(vRest.y*23.0+2.5*sin(vRest.x*19.0+vRest.z*7.0))*sin(vRest.x*27.0+2.0*sin(vRest.z*21.0+vRest.y*5.0));
+      float scratch = smoothstep(.93,1.0,sin(vRest.x*61.0+vRest.y*88.0+4.0*sin(vRest.z*17.0)))*smoothstep(.1,.7,stain);
+      given *= 1.0+near*(stain*.55+scratch*1.6);
+      // The cold rim, from behind on both sides and strongest from above.
+      float edge = 1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
+      float side = clamp(.6+.35*normal.y+.35*normal.x,.35,1.0);
+      // On cut plates a whole facet would light up at once. The round of the head or chest under it keeps the rim a line.
+      float turn = 1.0-abs(dot(normalize(vRound+vec3(0.0,0.0,1e-5)),normalize(vViewPosition)));
+      float rim = mix(smoothstep(.58,.68,edge),smoothstep(.54,.62,turn)*smoothstep(.22,.34,edge),grimCore.w);
+      given = mix(given,grimEdge*grimTune.z,rim*side*grimRim);
+      outgoingLight = given+totalEmissiveRadiance;
+      #include <opaque_fragment>`);
+  };
+  patch.edge=true;patch.aim=()=>{};
+  material.onBeforeCompile=patch;material.customProgramCacheKey=()=>"wahaj-grim-7";material.needsUpdate=true;
+}
+// The cape and the body outlive a change of hero on the same rig, so theirs is taken off again.
+const plainLight=material=>{delete material.onBeforeCompile;delete material.customProgramCacheKey;material.needsUpdate=true};
 // The contour already draws the silhouette. The edge light on top of it would bleach these soft dark surfaces.
 const plainPatch=()=>{};plainPatch.edge=true;plainPatch.aim=()=>{};
 const inked=material=>{material.onBeforeCompile=plainPatch;material.roughness=.82;material.metalness=.04};
@@ -1248,7 +1797,16 @@ export function clearIdentitySpares(keep=0){
 }
 // The cached shapes outlive the hero who wore them. Lets go of the lost surface's buffers and keeps the arrays to draw from again.
 export function releaseShapes(){for(const shape of shapes.values())shape.dispose()}
+// A shape another file cuts from the same kit, kept and let go together with these.
+export function keepShape(key,make){if(!shapes.has(key))shapes.set(key,make());return shapes.get(key)}
 export const identityLoans=()=>[...lent].filter(([,{users}])=>users).map(([key,{users}])=>[key,users]);
+// Most heroes share one painted face. `her` lists what differs on the woman of the pair.
+function faceOf({face,her},heroId){
+  if(!her||heroId!=="noura")return face;
+  const own={...face};
+  for(const key in her)own[key]=her[key]&&face[key]&&her[key].constructor===Object?{...face[key],...her[key]}:her[key];
+  return own;
+}
 function dressIdentity(unit){
   const spec=IDENTITY[unit.job],head=unit.rig.getObjectByName("head"),chest=unit.rig.getObjectByName("chest"),hair=head?.getObjectByName("guild-locks");
   let body=null,skull=null;
@@ -1257,14 +1815,27 @@ function dressIdentity(unit){
   hair.castShadow=true;
   const collar=chest.getObjectByName("guild-collar");
   for(const part of [hair,collar]){inked(part.material);if(spec.glow!==undefined)part.material.emissiveIntensity=spec.glow}
-  const {jaw=.74}=spec.face,plate="face-plate-"+jaw,paint="face-paint-"+unit.job,map=borrow(paint,()=>paintFace(spec.face));
-  const face=new Mesh(borrow(plate,()=>plateShape(jaw)),new Standard({map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.34,roughness:.85}));
-  if(!map)face.material.color.set(spec.face.skin[1]),face.material.emissive.set(0);
-  inked(face.material);face.name="identity-face";head.add(face);
-  // Listed with the body's materials, so a hit lights the painted face as it did the skull underneath.
-  Object.assign(face.material.userData,{owned:true,face:true,baseEm:face.material.emissive.clone(),baseEmI:face.material.emissiveIntensity});
-  unit.mats.push(face.material);
-  unit.identity={head,chest,hair,collar,skull,body,face,plate,paint,ratio:spec.headRatio,outline:spec.outline,contour:null,key:"",stale:true,
+  let face,plate,paint=null,halo=null;
+  if(spec.eyes){
+    plate="hollow-"+unit.job;
+    face=new Mesh(borrow(plate,()=>hollowShape(spec.eyes)),new Basic({vertexColors:true,toneMapped:false,fog:false}));
+    face.name="identity-face";face.material.userData.owned=true;head.add(face);
+    halo=new Mesh(borrow("halo-"+unit.job,()=>haloShape(spec.eyes)),new Basic({vertexColors:true,toneMapped:false,fog:false,transparent:true,depthWrite:false,blending:Additive}));
+    halo.name="identity-halo";halo.material.userData.owned=true;halo.renderOrder=2;head.add(halo);
+  }else{
+    const looks=faceOf(spec,unit.heroId),{jaw=.74}=looks;plate="face-plate-"+jaw;paint="face-paint-"+unit.job+(looks===spec.face?"":"-her");const map=borrow(paint,()=>paintFace(looks));
+    face=new Mesh(borrow(plate,()=>plateShape(jaw)),new Standard({map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.34,roughness:.85}));
+    if(!map)face.material.color.set(looks.skin[1]),face.material.emissive.set(0);
+    inked(face.material);face.name="identity-face";head.add(face);
+    // Listed with the body's materials, so a hit lights the painted face as it did the skull underneath.
+    Object.assign(face.material.userData,{owned:true,face:true,baseEm:face.material.emissive.clone(),baseEmI:face.material.emissiveIntensity});
+    unit.mats.push(face.material);
+  }
+  // Everything a darker hero stands in shares one light, the cloth of the body and the cape included.
+  const cloths=spec.grim?[...new Set([...unit.mats.filter(m=>m.isMeshStandardMaterial&&!m.userData.face),unit.cape?.material].filter(Boolean))]:[];
+  if(spec.grim)for(const [m,part] of [...cloths.map(m=>[m]),[hair.material,"head"],[collar.material,"chest"]])grimLight(m,unit.job,part);
+  if(spec.metal)for(const m of [hair.material,collar.material])[m.roughness,m.metalness]=spec.metal;
+  unit.identity={head,chest,hair,collar,skull,body,face,halo,plate,paint,cloths,ratio:spec.headRatio,outline:spec.outline,contour:null,key:"",stale:true,
     look:{long:unit.heroId==="noura",covered:false,glasses:false,plated:false,padded:false,dressed:false,helmed:false,domed:false}};
   // How high the marker over the hero floats. Worked out once, it is read on every frame.
   const tall=spec.view&&outlineOf(unit);
@@ -1321,11 +1892,13 @@ export function undressIdentity(unit){
   unit.identity=null;
   own.head.scale.setScalar(1);if(own.skull)own.skull.visible=true;
   const listed=unit.mats.indexOf(own.face.material);if(listed>=0)unit.mats.splice(listed,1);
-  for(const part of [own.face,own.contour])if(part){part.removeFromParent();part.material.dispose()}
-  for(const key of [own.plate,own.paint,own.key])if(key)giveBack(key);
+  for(const part of [own.face,own.halo,own.contour])if(part){part.removeFromParent();part.material.dispose()}
+  for(const m of own.cloths)plainLight(m);
+  for(const key of [own.plate,own.halo&&"halo-"+unit.job,own.paint,own.key])if(key)giveBack(key);
 }
 
 // ---- what the rest of the game needs to know about the larger heads
+export const identityCape=job=>identityOf(job)?.cape;
 export const identityDye=job=>identityOf(job)?.dye;
 export const hasIdentity=job=>!!identityOf(job);
 export const plateSeat=job=>identityOf(job)?.seat;

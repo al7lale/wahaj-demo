@@ -18,7 +18,12 @@ import {edgeLight} from "../assets/radiance.js";
 import {ringColors,ringShapes} from "../assets/rings.js";
 import {mantle} from "../assets/realms.js";
 import {crown} from "../assets/duels.js";
-import {releaseShapes} from "../assets/insignia.js";
+import {hasIdentity,releaseShapes} from "../assets/insignia.js";
+import {signatureWeapon} from "../assets/arts.js";
+import {createHands} from "../assets/viewmodel.js";
+import {adorn,catalog} from "../assets/finery.js";
+import {weaponShape} from "../assets/seats.js";
+import {classes} from "../assets/embers.js";
 import {M0 as Scene,We as Standard,De as Basic,Qe as Group,ne as Mesh,Tn as Sphere,ie as Color} from "../assets/three-runtime.js";
 
 const beat=(g,wave=g.wave)=>{g.wave=wave;g.applyRound(wave);g.phase="hunt";g.beginBoss();const b=g.enemies.find(u=>u.enemyKind==="boss"&&u.alive);b.shields=0;g.kill(b,g.active());return b};
@@ -311,20 +316,89 @@ test("a renewed surface leaves no listener on the cached head and collar of a cl
  const was=globalThis.document;globalThis.document={};
  try{
   saved.clear();const g=run(),api=partyAPI(g),shapes=new Map();
-  for(const job of ["warrior","ninja","samurai","mage","lancer","heavy"]){
+  for(const job of ["warrior","ninja","samurai","mage","lancer","heavy","shadow","archer","dragon","gunner","falcon","roots"]){
    const h=api.hero(job,false);for(const name of ["guild-locks","guild-collar"]){const {geometry}=h.rig.getObjectByName(name);assert.ok(geometry.attributes.position.count>0,job+" "+name);shapes.set(geometry,geometry.attributes.position.array)}
    api.dispose(h);
   }
-  assert.equal(shapes.size,12);
+  assert.equal(shapes.size,24);
   // Each surface registers once per shape it draws and steps back when the shape is disposed, as the renderer does.
   let held=0;const draw=()=>{for(const shape of shapes.keys()){const free=()=>{shape.removeEventListener("dispose",free);held--};shape.addEventListener("dispose",free);held++}};
-  for(let i=0;i<4;i++){draw();assert.equal(held,12,"surface "+i);releaseShapes();assert.equal(held,0,"surface "+i)}
+  for(let i=0;i<4;i++){draw();assert.equal(held,24,"surface "+i);releaseShapes();assert.equal(held,0,"surface "+i)}
   const again=api.hero("lancer",false),{geometry}=again.rig.getObjectByName("guild-locks");
   assert.ok(shapes.has(geometry),"the same shape is worn again");for(const [shape,array] of shapes)assert.equal(shape.attributes.position.array,array);
   api.dispose(again);
  }finally{if(was===undefined)delete globalThis.document;else globalThis.document=was}
  // Both ways a surface goes, lost or replaced, pass through the same release.
  const code=await readFile(new URL("../assets/game.js",import.meta.url),"utf8"),body=code.match(/function releaseGraphics\(\)\{[\s\S]*?\r?\n  \}/)[0];assert.match(body,/releaseShapes\(\);/);
+});
+const six=["archer","dragon","shadow","gunner","falcon","roots"];
+// A page without a 2D canvas, for as long as the work takes.
+const onPage=work=>{const was=globalThis.document;globalThis.document={};try{return work()}finally{if(was===undefined)delete globalThis.document;else globalThis.document=was}};
+const points=root=>{let n=0;root.traverse(m=>{if(m.isMesh)n+=m.geometry.attributes.position.count});return n};
+test("the six painted heroes wear their own identity, both variants",()=>onPage(()=>{
+ saved.clear();const g=run(),api=partyAPI(g),heads=new Set();
+ for(const job of six){
+  assert.ok(hasIdentity(job),job);
+  for(const girl of [false,true]){
+   const h=api.hero(job,girl),part=n=>h.rig.getObjectByName(n),name=job+(girl?" f":" m");
+   assert.equal(h.heroId==="noura",girl,name);assert.ok(h.identity,name+" is dressed");
+   assert.ok(part("guild-locks").geometry.attributes.position.count>300,name+" head");assert.ok(part("guild-collar").geometry.attributes.position.count>0,name+" chest");
+   assert.equal(part("crest").visible,false,name+" leaves the old crest off");heads.add(part("guild-locks").geometry);
+   const shape=weaponShape(h.grip);assert.ok(points(shape)>300,name+" weapon");
+   api.dispose(h);
+  }
+ }
+ assert.equal(heads.size,12,"twelve heads, none shared");
+}));
+test("the first-person scythe follows the skin and element of the one the hero carries",()=>onPage(()=>{
+ saved.clear();const g=run(),api=partyAPI(g),hands=createHands();let seen=null;
+ const renderer={autoClear:true,clearDepth(){},render(scene){seen=scene}},look=h=>{hands(renderer,h,16/9);return seen};
+ const scythe=root=>root.getObjectByName("eclipse-scythe"),h=api.hero("shadow",false),carried=weaponShape(h.grip);
+ const state=id=>({unlockStyle:id?{[id]:true}:{},styles:id?{shadow:{blade:id}}:{}}),glows=[];
+ const same=(why,hero=h)=>{
+  const a=weaponShape(hero.grip),b=scythe(look(hero));assert.notEqual(a,b);
+  for(const n of ["scythe-body","scythe-fire","scythe-light"])assert.equal(b.getObjectByName(n).geometry,a.getObjectByName(n).geometry,why+" "+n);
+  const [m,o]=[a,b].map(x=>x.getObjectByName("scythe-body").material);assert.notEqual(m,o);
+  assert.equal(o.emissive.getHex(),m.emissive.getHex(),why);assert.equal(o.color.getHex(),m.color.getHex(),why);assert.equal(o.emissiveIntensity,m.emissiveIntensity,why);
+  glows.push(o.emissive.getHexString());return b;
+ };
+ const held=same("plain"),plain=held.getObjectByName("scythe-body").geometry;
+ assert.equal(glows[0],"7a0818");assert.equal(held.userData.dye,undefined,"a plain scythe is never dyed");
+ // The camera stays in first person all along: the same weapon in the hands changes its colours.
+ for(const {id} of catalog.filter(i=>i.slot==="blade")){adorn(h,state(id));assert.equal(same(id),held)}
+ for(const element of ["fire","bolt","ice"]){g.tintHeldWeapon(h,{element});assert.equal(same(element),held)}
+ assert.equal(new Set(glows).size,8,"red, four skins and three elements: "+glows);
+ // Nothing is dyed again while nothing changes.
+ const body=held.getObjectByName("scythe-body");let writes=0,shape=body.geometry;
+ Object.defineProperty(body,"geometry",{configurable:true,get:()=>shape,set:v=>{writes++;shape=v}});
+ for(let i=0;i<60;i++)look(h);assert.equal(writes,0);
+ adorn(h,state("fin"));same("a skin under an element");
+ // A freshly dressed hero carries a red scythe again, and so do the hands.
+ const next=api.hero("shadow",true);same("next hero",next);assert.equal(glows.at(-1),"7a0818");assert.equal(shape,plain);assert.ok(writes>0);
+ // Nobody else's weapon is touched.
+ for(const job of six.filter(j=>j!=="shadow")){
+  const other=api.hero(job,false),mark=()=>{const all=[];look(other).traverse(m=>{if(m.isMesh)all.push(m.geometry.uuid,m.material.uuid,m.material.color?.getHex(),m.material.emissive?.getHex())});return all};
+  const before=mark();adorn(other,{unlockStyle:{sun:true},styles:{[job]:{blade:"sun"}}});g.tintHeldWeapon(other,{element:"ice"});assert.deepEqual(mark(),before,job);api.dispose(other);
+ }
+ assert.ok(carried.userData.dye);api.dispose(h);api.dispose(next);
+}));
+test("a simulation without a page cuts no weapon shapes, and keeps the sockets it plays with",()=>{
+ assert.equal(globalThis.document,undefined);
+ const frame=shape=>({name:shape.name,at:shape.position.toArray(),turn:shape.rotation.toArray(),parts:shape.children.map(m=>[m.name,m.type,!!m.material.userData.enamel,!!m.material.userData.forged,m.material.color.getHex(),m.position.toArray(),m.scale.toArray()])});
+ const make=job=>signatureWeapon({job,accent:new Color(classes[job].color)},classes[job].weapon);
+ // A cached shape hears releaseShapes(); a shared primitive or an empty one does not.
+ const kept=shape=>{const heard=new Set(),list=new Set();shape.traverse(m=>{if(m.isMesh)list.add(m.geometry)});const hear=e=>heard.add(e.target);for(const x of list)x.addEventListener("dispose",hear);releaseShapes();for(const x of list)x.removeEventListener("dispose",hear);return heard.size};
+ for(const job of six){
+  const bare=make(job),full=onPage(()=>make(job));
+  assert.ok(kept(full)>=2,job+" is cached on a page");assert.equal(kept(bare),0,job+" is not without one");
+  assert.ok(bare.children.filter(m=>m.geometry.attributes.position.count===0).length>=2,job);
+  assert.deepEqual(frame(bare),frame(full),job);
+ }
+ // They fight on in a party without a page.
+ for(const roster of [six.slice(0,4),["falcon","roots","shadow","archer"]]){
+  saved.clear();const {g,party}=team(roster);step(g,240,{...idle,light:true});
+  for(const {hero} of party.players){assert.ok(hero.grip?.parent,hero.job);assert.equal(weaponShape(hero.grip).name,make(hero.job).name);assert.ok(Number.isFinite(hero.pos.x+hero.pos.z));assert.equal(kept(weaponShape(hero.grip)),0,hero.job)}
+ }
 });
 test("the look of three guardians and their smoke creates no objects per frame",()=>{
  // How many plain numbers the engine boxes depends on everything that ran before, so this measures in a process of its own.

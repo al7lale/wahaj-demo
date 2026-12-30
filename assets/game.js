@@ -37,7 +37,7 @@ import * as boons from "./boons.js";
 import { soften, wearOf } from "./wares.js";
 import { potionBelt } from "./belt.js";
 import { tuningDefaults, setupTuning, secondKey, qualityGovernor, renderRatio, smoothEdges } from "./tuning.js";
-import { clearIdentitySpares, costumeBerth, crownTop, enemyMark, equipInsignia, harness, hasIdentity, identityDye, identityFrame, identityPose, identityWear, releaseShapes, trimWeapon, undressIdentity } from "./insignia.js";
+import { clearIdentitySpares, costumeBerth, crownTop, enemyMark, equipInsignia, harness, hasIdentity, identityCape, identityDye, identityFrame, identityPose, identityWear, releaseShapes, trimWeapon, undressIdentity } from "./insignia.js";
 import { cameraRig } from "./camera.js";
 import { createHorizon } from "./horizon.js";
 import { rigFor, carvedRelief, carvedFloor, carvedKerb, ambientMotes } from "./atmosphere.js";
@@ -50,7 +50,7 @@ import { boost, boosts, boostTint, chip } from "./boost-art.js";
 import { rich } from "./chest-art.js";
 import { setupRooms } from "./rooms.js";
 import {profile,available,award} from "./progression.js";
-import { emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
+import { dyeScythe, emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
 import {setupPanels} from "./player-panel.js";
 import {guestProfile,cleanName} from "./guest-save.js";
 import {bindHomeBoard,noteRun} from "./home-board.js";
@@ -1518,7 +1518,8 @@ function outfit(hero, job, lib, levels, girl) {
   const cape = hero.root.getObjectByName("cape-sway");
   cape.visible = job !== "ninja";
   const cloth=({lancer:"#068755",shadow:"#371950",watar:"#c31c4d"})[job];
-  if(cloth)cape.material.color.set(cloth);
+  const cloak=cloth??identityCape(job);
+  if(cloak)cape.material.color.set(cloak);
   else cape.material.color.copy(hero.accent);
   const head = hero.rig.getObjectByName("head");
   const old = head.getObjectByName("crest");
@@ -7081,11 +7082,12 @@ export class Wx {
       o = new Qe(),
       a = signatureWeapon(this.active(), this.heroWeapon);
     a.traverse((mesh) => {
-      if (mesh.isMesh) {
+      if (mesh.isMesh && mesh.material.emissive) {   // an unlit glowing edge keeps its own colour
         mesh.material.emissive.set(r);
         mesh.material.emissiveIntensity = 0.8;
       }
     });
+    dyeScythe(a, { element: r });
     const chest=this.soloAdventure();
     a.position.y = chest?1.33:0.85;
     a.scale.setScalar(chest?.57:.85);
@@ -7192,7 +7194,7 @@ export class Wx {
     const seen = new Set();
     n.traverse((r) => {
       const o = r;
-      if (!o.isMesh || !o.material?.userData?.forged || seen.has(o.material)) return;
+      if (!o.isMesh || !o.material?.userData?.forged || seen.has(o.material) || o.name.startsWith("scythe-")) return;
       seen.add(o.material);
       const a = Array.isArray(o.material) ? o.material : [o.material];
       if (
@@ -7210,6 +7212,7 @@ export class Wx {
         o.material = l;
       }
     });
+    dyeScythe(weaponShape(hero.grip), { element: i });
   }
   disposeDrop(e) {
     (e.removeFromParent(),
