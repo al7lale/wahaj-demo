@@ -3,7 +3,7 @@ import { voiceChat } from "./voice.js";
 import { ledger, alias, flag } from "./season.js";
 import { classes } from "./embers.js";
 import { strength } from "./gear.js";
-import { notReached, sayFloor } from "./floor-hub.js";
+import { notReached, powerRule, sayFloor } from "./floor-hub.js";
 import { partyLabel } from "./picker.js";
 import { Party, controls, validRoster } from "./party.js";
 
@@ -204,7 +204,7 @@ export function setupRooms(game, api, startUi, unlock) {
     let from = route ? Number(route.slice(5)) : 0;
     const open = (job) => strength(game.account.state, job).open;
     game.pickTeam({
-      mode: route ? "power-mode" : "open-room", note: route ? sayFloor(from) : "", lead,
+      mode: route ? "power-mode" : "open-room", note: route ? sayFloor(from) : "", rule: route ? powerRule : "", lead,
       // Another hero may not have come this far. The window then asks: that hero's own floor, or another hero.
       gate: route ? (job) => open(job) < from ? { text: notReached(from), label: sayFloor(open(job)), use: () => sayFloor(from = open(job)) } : null : null,
       friends: route || again ? null : (job) => { game.lendHero(job); showRoom(); },

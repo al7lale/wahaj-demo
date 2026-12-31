@@ -321,6 +321,7 @@ export function setupMarket(game,redraw){
     const badge=on?[tr("مجهز"),"on"]:owned?[tr("مملوك"),"own"]:offer?.sold?null:full?null:affordable(cost);
     const box=card(grid,{key:item.id,rarity:item.rarity,icon:wareIcon(item.id),name:label(item)+(offer?.count>1?" ×"+offer.count:""),line:item.line[en?1:0],
       chips:gains(item),change:potion?undefined:{wear:on?removed(wear,item.id):fitted(wear,item.id)},badge});
+    if(offer&&!potion)el(box.querySelector(".about"),"small","scope",wareScope);
     if(offer&&!offer.sold)el(box,"mark","off",ltr("−"+offer.off+"%"));
     if(potion&&!offer)el(box,"mark","stock",ltr("×"+n));
     const act=el(box,"button","act-buy");act.type="button";
@@ -337,7 +338,8 @@ export function setupMarket(game,redraw){
     return box;
   }
   // Where an upgrade rests, said beside its price.
-  const forgeScope={weapon:tr("لا تعمل في القوة والتحدي ولا في اللعب الجماعي"),skill:tr("لا تعمل في اللعب الجماعي")};
+  const forgeScope=tr("لا تعمل في القوة والتحدي ولا في اللعب الجماعي"),wareScope=tr("لا تقوّيك في القوة والتحدي ولا في اللعب الجماعي");
+  const scope=text=>el(main,"small","scope",text);
   function forgeCards(grid){
     for(const [id,name,line] of [
       ["weapon",tr("تقوية السلاح"),tr("ضرر الفردي +٧٪ لكل رتبة")],
@@ -346,12 +348,12 @@ export function setupMarket(game,redraw){
       const box=card(grid,{key:"forge-"+id,rarity:Math.min(3,Math.floor(level*.8)),icon:forgeIcon(id,level),name:name+" "+ltr(level+"/5"),line,
         change:max?null:{[id]:level+1},badge:max?[tr("مكتمل"),"on"]:affordable(cost)});
       box.classList.add("forge");
-      el(box.querySelector(".about"),"small","scope",forgeScope[id]);
+      el(box.querySelector(".about"),"small","scope",forgeScope);
       const pips=el(box.querySelector(".about"),"span","pips");for(let i=0;i<5;i++)el(pips,"i",i<level?"on":"");
       const act=el(box,"button","act-buy");act.type="button";act.dataset.upgrade=id;
       if(max){act.textContent="✓";act.disabled=true;continue}
       price(act,cost);act.disabled=s().coins<cost;
-      act.setAttribute("aria-label",tr("ترقية ")+name+" · "+cost+tr(" ذهب")+" · "+forgeScope[id]);
+      act.setAttribute("aria-label",tr("ترقية ")+name+" · "+cost+tr(" ذهب")+" · "+forgeScope);
       act.onclick=()=>settle(wallet.buy(id,cost),()=>{
         const rank=s()[id];picked="forge-"+id;
         say(name+" "+ltr(rank+"/5"));fanfare(Math.min(3,Math.floor(rank*.8)),forgeIcon(id,rank),name,[ltr(rank+"/5")]);
@@ -392,19 +394,19 @@ export function setupMarket(game,redraw){
     weapons(){
       heading(tr("ترقيات كل الأبطال"));
       forgeCards(gridOf());
-      heading(tabs.weapons[0],tr("تعمل مع كل الأبطال في اللعب الفردي"));
+      heading(tabs.weapons[0],tr("تعمل مع كل الأبطال في اللعب الفردي"));scope(wareScope);
       const grid=gridOf();for(const item of wares)if(item.kind==="weapon")wareCard(grid,item);
       row(tr("عتاد البطل"),tr("قطع الطوابق والصناديق لكل بطل"),tr("العتاد"),()=>{dialog.close();game.openKit(game.discipline)});
       focusItem("weapon");
     },
     relics(){
       const wear=wearOf(s());
-      heading(tabs.relics[1],tr("خانتان · المجهز ")+ltr(wear.relics.filter(Boolean).length+"/2"));
+      heading(tabs.relics[1],tr("خانتان · المجهز ")+ltr(wear.relics.filter(Boolean).length+"/2"));scope(wareScope);
       const grid=gridOf();for(const item of wares)if(item.kind==="relic")wareCard(grid,item);
       focusItem("relic");
     },
     potions(){
-      heading(tabs.potions[1],tr("اضغطها من الحزام أثناء القتال الفردي · المفاتيح ١–٥"));
+      heading(tabs.potions[1],tr("اضغطها من الحزام أثناء القتال الفردي · المفاتيح ١–٥"));scope(tr("تعمل في اللعب الفردي وفي القوة والتحدي وحدك، لا في اللعب الجماعي"));
       const grid=gridOf();for(const item of wares)if(item.kind==="potion")wareCard(grid,item);
       compare();stage(wearOf(s()));title(classes[game.discipline].name);
     },
@@ -448,7 +450,7 @@ export function setupMarket(game,redraw){
       const job=game.discipline,legacy=game.progress,state=s();
       get("fit-stats").hidden=true;
       if(slot==="aura"){
-        heading(tr("هالات قتالية"),tr("تظهر حول بطلك وتنبض على الخصوم القريبين"));
+        heading(tr("هالات قتالية"),tr("تظهر حول بطلك وتنبض على الخصوم القريبين"));scope(wareScope);
         const grid=gridOf();for(const item of wares)if(item.kind==="aura")wareCard(grid,item);
         return focusItem("aura");
       }
@@ -571,7 +573,7 @@ export function setupMarket(game,redraw){
       for(const id of ["weapon","skill"]){
         const level=state[id],cost=50+25*level;
         row((id==="weapon"?tr("تقوية السلاح"):tr("تسريع المهارة"))+"  "+level+"/5",
-          (id==="weapon"?tr("ضرر الفردي +٧٪ لكل رتبة"):tr("انتظار المهارة −٦٪ لكل رتبة"))+" · "+forgeScope[id],
+          (id==="weapon"?tr("ضرر الفردي +٧٪ لكل رتبة"):tr("انتظار المهارة −٦٪ لكل رتبة"))+" · "+forgeScope,
           level===5?"✓":cost+" :coin:",level<5&&state.coins>=cost?()=>settle(wallet.buy(id,cost)):null);
       }
     }

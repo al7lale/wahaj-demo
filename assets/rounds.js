@@ -36,11 +36,17 @@ export function armed(g,h){
  if(g.memberStrength)return g.memberStrength(player?.index??0);
  return strength(g.account.state,h.job);
 }
-// The All-Hero Upgrades for damage and health rest in this mode, for the player and every teammate. Nothing in the
-// save changes: every other mode reads the same levels in full.
-export const heroLevels=g=>g.trial?.power?{...g.progress.levels,edge:0,heart:0}:g.progress.levels;
-export const treeBlade=g=>g.trial?.power?0:.07*g.progress.levels.edge;
-export const shopBlade=g=>g.party||g.trial?.power?1:1+.07*g.account.state.weapon;
+// Everything bought or trained for the whole account rests in this mode: the ember tree and its hidden talent, the
+// shop's upgrades and worn wares, and skill training. Potions still work. Nothing in the save changes, and every
+// other mode reads the same numbers in full. `powerRoom` is set while an online room is built, before its trial.
+export const resting=g=>!!(g.trial?.power||g.powerRoom);
+const none=Object.freeze({heart:0,edge:0,bond:0,forge:0,echo:0});
+export const heroLevels=g=>resting(g)?none:g.progress.levels;
+export const treeBlade=g=>.07*heroLevels(g).edge;
+export const shopBlade=g=>g.party||resting(g)?1:1+.07*g.account.state.weapon;
+export const shopHaste=g=>g.teamRun||resting(g)?1:1-.06*g.account.state.skill;
+export const trained=(g,job)=>g.teamRun||g.authoritative||resting(g)?0:g.account.mastery(job).rank;
+export const talent=g=>g.progress.secret&&!resting(g);
 // In this mode sword and shield decide alone what a blow does. Health, speed, skills and dodges keep their gear.
 export function fit(g,h){
  if(!g.trial?.power||!h?.bonus)return;

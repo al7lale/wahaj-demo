@@ -21,6 +21,8 @@ export const sayFloor=n=>fillIn(tr("الطابق {n}"),{n});
 export const notReached=n=>fillIn(tr("لم يصل هذا البطل إلى الطابق {n} بعد"),{n});
 // The strength a floor asks for, written beside the hero's own number.
 export const advice=n=>fillIn(tr("المقترح {n}"),{n:Math.round(suggested(n))});
+// One rule for the whole mode, in view wherever its heroes are chosen.
+export const powerRule=tr("هني بس سيف بطلك ودرعه يقوّونك، والجرعات تساعدك");
 export const statNames=[tr("السيف"),tr("الدرع"),tr("أعلى طابق")];
 export const statArt=["blade","guard","keep"];
 const numbers=s=>[s.sword,s.shield,s.best];
@@ -77,8 +79,7 @@ export function bindFloorHub(g,launch){
   act(stage,"route-solo","play",fillIn(text,{n}),()=>launch("power"+n,hero),"go").dataset.floor=n;
   if(now.open>1&&!choosing)act(stage,"hub-other","keep",tr("اختر طابقًا آخر"),()=>{choosing=true;draw()},"pill wide");
  }
- // One rule for the whole mode, in view before every fight.
- const sayRule=()=>node(side,"p",tr("هنا يقوّيك سيف بطلك ودرعه فقط."),"hub-rule");
+ const sayRule=()=>node(side,"p",powerRule,"hub-rule");
  function drawHeroes(){
   const top=side.querySelector(".hub-grid")?.scrollTop??0,held=side.contains(document.activeElement)?document.activeElement.dataset?.hero:null;
   side.replaceChildren();

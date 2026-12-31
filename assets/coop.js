@@ -278,7 +278,11 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       game.arenaSize = "large";
       game.discipline = msg.roster[msg.slot].job;
       game.avatarIndex = msg.roster[msg.slot].girl ? 2 : 0;
-      const team = new Party(game, api, msg.roster.map(p => p.job), msg.slot, false, true, msg.roster);
+      // The trial itself starts after the team exists, so its heroes are built by the rules of the mode first.
+      game.powerRoom = !!msg.power;
+      let team;
+      try { team = new Party(game, api, msg.roster.map(p => p.job), msg.slot, false, true, msg.roster); }
+      finally { game.powerRoom = false; }
       for (const p of team.players) p.hero.name = msg.roster[p.index].nick;
       if(msg.power)s.raid=raidView(game,api,msg,packet=>transmit(s,packet));
       s.job = game.discipline;

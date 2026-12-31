@@ -212,6 +212,18 @@ body.calm .pick-hint{animation:none}
  #pick-stage{grid-area:5/3/6/4;width:clamp(150px,22vw,290px);box-sizing:border-box}
  #bot-picker>footer{grid-area:6/1/7/-1}
 }
+/* The rule of Power & Challenge, one quiet line under the team. */
+#pick-rule{flex:none;margin:0;color:#ffe7a5;text-align:center;font:800 clamp(13px,1.6vw,18px)/1.3 Cairo,system-ui,sans-serif}
+#pick-rule[hidden]{display:none}
+@media(orientation:landscape) and (min-width:561px){
+ #bot-picker.ruled[open]{grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto}
+ #pick-rule{grid-area:3/1/4/-1}
+ .ruled #pick-hint{grid-area:4/1/5/-1}.ruled #pick-warning{grid-area:5/1/6/-1}
+ .ruled #pick-grid{grid-area:6/1/7/-1}#bot-picker.ruled[data-step=lead] #pick-grid{grid-area:6/1/7/3}
+ .ruled #pick-stage{grid-area:6/3/7/4}#bot-picker.ruled>footer{grid-area:7/1/8/-1}
+}
+/* A wide phone has the team beside the title, so the line takes the empty row below them. */
+@media(orientation:landscape) and (max-height:470px) and (min-width:700px){#pick-rule{grid-area:2/1/3/-1;font-size:13px;line-height:1.2}}
 #bot-picker{--me:#ff2f3f;--ally:#27d45f}
 #bot-picker>header{display:flex;align-items:center;justify-content:center;gap:9px;flex:none;font-size:clamp(18px,2.8vw,26px);line-height:1.2}
 #pick-step{width:30px;height:30px;border-radius:50%;background:var(--me);color:#fff;font:900 19px/30px system-ui}

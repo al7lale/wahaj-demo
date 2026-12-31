@@ -3,6 +3,7 @@
 import {wearOf,totals,ware} from "./wares.js";
 import {en,tr} from "./locale.js";
 import {weaponShape} from "./seats.js";
+import {resting} from "./rounds.js";
 import {
   Et as Geometry, yt as Attribute, Yn as Shader, ne as Mesh, Qe as Group, ie as Color, R as Vec,
   at as DoubleSide, $t as Additive
@@ -191,7 +192,8 @@ export function equipWares(g,hero){
   if(!solo(g))return;
   const wear=wearOf(g.account.state);
   dressWares(hero,wear);
-  const t=hero.boons=totals(wear);
+  // In Power & Challenge the wares are only worn for show. The empty sheet stays, because potions use it.
+  const t=hero.boons=totals(resting(g)?null:wear);
   hero.maxHp=Math.round(hero.maxHp*(1+t.hp));hero.speed*=1+t.speed;hero.cdMax*=1-t.haste;
 }
 

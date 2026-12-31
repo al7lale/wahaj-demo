@@ -3140,8 +3140,8 @@ export class Wx {
     ((e.name = this.heroName),
       outfit(e, this.discipline, this.lib, rounds.heroLevels(this), this.avatarIndex===2),
       (e.drainEnd=0),
-      (e.masteryRank=this.teamRun||this.authoritative?0:this.account.mastery(e.job).rank),
-      (e.cdMax*=this.teamRun?1:(1-.06*this.account.state.skill)*(1-.03*e.masteryRank)),
+      (e.masteryRank=rounds.trained(this,e.job)),
+      (e.cdMax*=rounds.shopHaste(this)*(1-.03*e.masteryRank)),
       dress(e, this.account.equipped(this.discipline,this.progress)),
       adorn(e,this.account.state),
       boons.equipWares(this,e),
@@ -4960,7 +4960,7 @@ export class Wx {
       this.award(3);
       this.banner("سرّ مكتشف", "رجع الزمن", "التفادي المثالي يعيد المهارة ويعزّز الضرر", 2);
     }
-    if (this.progress.secret) {
+    if (rounds.talent(this)) {
       this.pilot().cd = 0;
       this.pilot().secondCd = 0;
       this.buffT = 2.5;
@@ -6806,7 +6806,7 @@ export class Wx {
     e.radius = Math.min(0.79, e.radius);
     e.speed = Math.min(5.4, e.speed * 1.35);
     e.hp = e.maxHp = Math.round(
-      this.active().maxHp * (this.isRanged(e) ? 1.22 : 1.38) * (1 + this.progress.levels.bond * 0.15),
+      this.active().maxHp * (this.isRanged(e) ? 1.22 : 1.38) * (1 + rounds.heroLevels(this).bond * 0.15),
     );
   }
   notify(message) {
@@ -7299,7 +7299,7 @@ export class Wx {
   dropLegend(e) {
     if (this.drops.length > 0) this.clearDrops();
     const n = ["fire", "bolt", "ice"][this.legendDrops % 3],
-      i = Math.min(12, 1 + Math.floor(this.legendDrops / 3) + this.progress.levels.forge);
+      i = Math.min(12, 1 + Math.floor(this.legendDrops / 3) + rounds.heroLevels(this).forge);
     this.legendDrops += 1;
     const r = Gt[n],
       o = new Qe(),
