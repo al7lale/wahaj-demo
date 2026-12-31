@@ -35,7 +35,7 @@ const old=()=>[
 
 test("release 1.4.6-playtest is one number everywhere, with every new file on the device and no permission",async()=>{
  const [pack,gradle,sw,html,policy,xml]=await Promise.all(["package.json","android/build.gradle","sw.js","index.html","PRIVACY_1_6_DRAFT.html","android/src/main/AndroidManifest.xml"].map(source));
- assert.equal(version,"1.4.6-playtest");assert.equal(JSON.parse(pack).version,version);assert.match(gradle,/versionCode 15\b/);assert.match(sw,/CACHE = PREFIX \+ "1425"/);assert.ok(policy.includes(version));
+ assert.equal(version,"1.4.6-playtest");assert.equal(JSON.parse(pack).version,version);assert.match(gradle,/versionCode 15\b/);assert.match(sw,/CACHE = PREFIX \+ "1426"/);assert.ok(policy.includes(version));
  for(const f of ["aim.js","boss-cues.js","blessings.js","coach.js","guardian-book.js","guardian.css"])assert.ok(sw.includes('"./assets/'+f+'"'),f);
  assert.match(html,/assets\/guardian\.css/);assert.doesNotMatch(xml,/uses-permission/);
 });
