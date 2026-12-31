@@ -49,6 +49,11 @@ const profile={version:1,coins:321,gems:12,daily:{},unlocks:{},chapter:1,floor:1
   await home.tap(p,"#power-mode");
   const floor=()=>p.getAttribute("#route-solo","data-floor");
   assert.equal(await floor(),"23");
+  // Only looking at the floors asks for none: the number still follows the hero.
+  await p.tap("#hub-other");await p.tap("#hub-back");await p.tap('.hub-card[data-hero="ninja"]');
+  assert.equal(await floor(),"9");await p.tap('.hub-card[data-hero="warrior"]');assert.equal(await floor(),"23");
+  await p.tap("#hub-other");await p.tap('#power-hub [data-step="-1"]');await p.tap('#power-hub [data-step="1"]');await p.tap("#hub-back");
+  await p.tap('.hub-card[data-hero="ninja"]');assert.equal(await floor(),"9");await p.tap('.hub-card[data-hero="warrior"]');
   await p.tap("#hub-other");await p.tap('#power-hub [data-step="-1"]');await p.tap("#hub-back");
   await p.tap('.hub-card[data-hero="ninja"]');
   assert.equal(await p.locator("#route-solo").count(),0);

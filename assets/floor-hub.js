@@ -75,7 +75,7 @@ export function bindFloorHub(g,launch){
   // A floor below the hero's own is a new start; the hero's own floor goes on.
   const text=now.best&&n===now.open?tr("تابع من الطابق {n}"):tr("ابدأ من الطابق {n}");
   act(stage,"route-solo","play",fillIn(text,{n}),()=>launch("power"+n,hero),"go").dataset.floor=n;
-  if(now.open>1&&!choosing)act(stage,"hub-other","keep",tr("اختر طابقًا آخر"),()=>{choosing=true;want=n;draw()},"pill wide");
+  if(now.open>1&&!choosing)act(stage,"hub-other","keep",tr("اختر طابقًا آخر"),()=>{choosing=true;draw()},"pill wide");
  }
  function drawHeroes(){
   const top=side.querySelector(".hub-grid")?.scrollTop??0,held=side.contains(document.activeElement)?document.activeElement.dataset?.hero:null;
@@ -108,7 +108,8 @@ export function bindFloorHub(g,launch){
  // Another floor: ten steps or one, or straight to the first floor of a level.
  function drawFloors(){
   const now=own(),n=floor(),b=peek(g.account.state,hero),need=Math.round(suggested(n)),held=document.activeElement?.dataset?.step;
-  const go=to=>{want=Math.max(1,Math.min(now.open,to));draw()};
+  // Back on the hero's own floor nothing is asked for any more.
+  const go=to=>{want=to<now.open?Math.max(1,to):null;draw()};
   side.replaceChildren();
   const steps=node(side,"div","","hub-steps");
   for(const by of [-10,-1]){const btn=button(steps,by===-1?"−1":"−10",()=>go(floor()+by),n===1);btn.dataset.step=by;btn.dir="ltr"}
