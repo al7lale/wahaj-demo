@@ -435,8 +435,8 @@ Tests:
 Balance numbers outside the new file: They belong to one move, one animation or one screen, so moving them would separate them from the code that gives them meaning.
 
 - **Blows and skills:** weight, timing, reach, knockback and stagger of each blow (`combos.js`); skill radii, timings and safe moments (`game.js`, hero files); 1.3 and 45% of the resonance hero (`dawn-heroes.js`).
-- **Boss patterns:** damage and timing of each scripted pattern (`duels.js`), and of ground dangers and round tasks (`arena.js`, `hazards.js`, `tasks.js`, the shelter in `coop-server.cjs`).
-- **Special targets:** health of shields and crystals, and of the mirror double.
+- **Boss patterns:** damage and timing of each scripted pattern (`duels.js`, for example 17, 8, 9, 15, 13, 11 and 12), and of ground dangers and round tasks (`arena.js`, `hazards.js`, `tasks.js`, the shelter in `coop-server.cjs`).
+- **Special targets:** health of shields and crystals, the mirror double (24), and the 1.35 health of an objective's champion (`arena.js`).
 - **Helpers and monsters:** AI timings, the 68% cover share in `squad.js`, and which monster appears next.
 - **Small gains in a fight:** ultimate charge for a perfect dodge and similar, potion drop chances and effects, recruit and soul values, coaching for beginners, story healing, status times.
 - **Outside normal play:** the training dummy, debug damage, prices of preview-only looks, chest places, login gifts of the season.
