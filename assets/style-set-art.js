@@ -308,9 +308,13 @@ function place(group,item,hero,boneName,bone){
   const tiny=/chin|mouth guard|face paint|face charm|cheek crystals|monocle|crown mask/.test(text),lower=/muzzle|half mask|lower.face|mouth|chin|breath|smile|veil|beak/.test(text),brow=/brow/.test(text),full=/full.face|full head|oni mask|fox mask|ice queen/.test(text);
   const headWidth=1.08,target=headWidth*(tiny?.48:full?.94:.78);scale=target/Math.max(.005,raw.x);
   const depth=/beak/.test(text)?.38:.22;scaleZ=Math.min(scale,depth/Math.max(.005,raw.z));
-  const y=brow?.54:lower?.24:.4,front=hero.job==="shadow"?.895:.505;
+  const y=brow?.54:lower?.24:.4,front=hero.job==="shadow"?.87:.505;
   const aside=tiny&&/cheek|paint|charm|monocle/.test(text)?.25:0;
-  base.set(aside-middle.x*scale,y-middle.y*scale,front+.025-real.min.z*scaleZ);
+  base.set(aside-middle.x*scale,y-middle.y*scale,front-real.min.z*scaleZ);
+  if(item.id==="ninja-face-01")base.z-=.065;
+  if(item.id==="ninja-face-06"&&hero.job==="shadow")base.z-=.03;
+  if(item.id==="ice-face-07")base.z-=.035;
+  if(item.id==="samurai-face-10")base.z-=.035;
  }else if(item.slot==="neck_back"){
   const target=Math.max(.72,size.x)*(/necklace/.test(text)? .78:1.12);scale=target/Math.max(.005,raw.x);
   base.set(-middle.x*scale,.33-real.max.y*scale,center.z-middle.z*scale);
