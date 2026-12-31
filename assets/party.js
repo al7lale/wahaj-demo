@@ -842,8 +842,8 @@ export class Party {
     }
     // The voices of this frame, in the order things happened: the ultimates above, a bonus boss, the boss of the round.
     // One frame may hold the end of the first and the arrival of the second. The cheers come after every scream.
-    for (const [type] of frame.events) if (type === "laugh" || type === "cry") this.api.bossVoice?.(type === "cry", frame.wave);
-    if (bossTurn) this.api.bossVoice?.(frame.phase === "celebrate", frame.wave);
+    for (const [type] of frame.events) if (type === "laugh" || type === "cry") this.api.bossVoice?.(type === "cry", frame.wave, frame.units);
+    if (bossTurn) this.api.bossVoice?.(frame.phase === "celebrate", frame.wave, frame.units);
     // The host says who beat a boss, and only when it was a person. The first frame just sets the count.
     const [count, star] = Array.isArray(frame.cheer) ? frame.cheer : [];
     if (Number.isSafeInteger(count)) {

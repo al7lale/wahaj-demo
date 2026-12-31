@@ -106,11 +106,17 @@ export function teamWords(chatter){
  const falls=new Map();let armed=true,next=0,calling=null;
  return {
   tick({now,self,team,free}){
-   const others=team.filter(p=>p.hero!==self);
+   let due=null,near=null;
    for(const p of team){
-    if(p.hero.alive||!p.open){falls.delete(p.hero);continue}
+    if(p.hero.alive||!p.open){
+     falls.delete(p.hero);
+     if(p.hero!==self&&p.hero.alive&&(!near||p.far<near.far))near=p;
+     continue;
+    }
     // The hero the player steers has no call of its own, but its fall counts from the moment it fell.
     if(!falls.has(p.hero))falls.set(p.hero,{at:now+helpWait,left:helpMost});
+    const fall=falls.get(p.hero);
+    if(p.hero!==self&&!p.helped&&fall.left&&fall.at<=now&&(!due||fall.at<falls.get(due.hero).at))due=p;
    }
    for(const hero of falls.keys())if(!team.some(p=>p.hero===hero))falls.delete(hero);
    // Somebody has come, or the hero stands again: a call that is still heard ends at once.
@@ -122,13 +128,11 @@ export function teamWords(chatter){
    if(!free||hush)return {hush,line:null};
    const say=(unit,mood)=>{const take=chatter.next(unit.job,mood);return {hush,line:{unit,mood,take,text:spokenLine(unit.job,mood,take)}}};
    // A call for help goes first. The one who has waited longest calls.
-   const due=others.filter(p=>!p.helped&&falls.get(p.hero)?.left>0&&falls.get(p.hero).at<=now).sort((a,b)=>falls.get(a.hero).at-falls.get(b.hero).at)[0];
    if(due){
     const fall=falls.get(due.hero);fall.left--;fall.at=now+helpGap;calling={hero:due.hero,until:now+extraTalk.down};
     return say(due.hero,"down");
    }
    if(armed&&self?.alive&&share<redBelow&&now>=next){
-    const near=others.filter(p=>p.hero.alive).sort((a,b)=>a.far-b.far)[0];
     if(near){armed=false;next=now+courageGap;return say(near.hero,"encourage")}
    }
    return {hush,line:null};

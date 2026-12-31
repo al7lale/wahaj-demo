@@ -1,4 +1,4 @@
-// The recording that is really played for an ultimate, in the page: the hero's own power by name, any other without one.
+// The recording that is really played for an ultimate, in the page: the hero's own power by its special name, any other by its plain one.
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),server=require("../lan.cjs")(),home=require("./home.cjs");
 (async()=>{
  await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
@@ -30,7 +30,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
     return out;
    },job);
    assert.deepEqual(own,["vc-"+job+"-ult-"+lang+".mp3"],job+" names the own power");
-   assert.equal(other.length,1,job);assert.match(other[0],new RegExp("^vc-"+job+"-hype-"+lang+"(-2)?\\.mp3$"),job+" names no power");
+   assert.equal(other.length,1,job);assert.match(other[0],new RegExp("^vc-"+job+"-ult-(fire|ice)-"+lang+"\\.mp3$"),job+" names the power that was fired");
   }
   await c.close();
  }

@@ -5,6 +5,7 @@ import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {readFile,readdir,stat} from "node:fs/promises";
 import {heroes,moods,manifest,clipPath,clipsOf,clipPlayer,levelOf,patience} from "../assets/voice-clips.js";
+import {extraManifest} from "../assets/voice-extra.js";
 import {classes} from "../assets/embers.js";
 import {ducker,ducked} from "../assets/music.js";
 import {available} from "../assets/progression.js";
@@ -19,8 +20,8 @@ test("every hero and the boss have all their recorded lines on the device",async
  const sizes=await Promise.all(manifest.map(f=>stat(new URL("../"+f,import.meta.url)).then(s=>s.size)));
  assert.ok(sizes.every(n=>n>500));
  const kept=(await readdir(new URL("../assets/",import.meta.url))).filter(f=>/^vc-.*\.mp3$/.test(f));
- assert.deepEqual(kept.sort(),manifest.map(f=>f.slice(9)).sort(),"no file without a speaker");
- const sw=await source("sw.js");for(const f of [...manifest,"./assets/voice-clips.js","./assets/picker.js","./assets/picker.css"])assert.ok(sw.includes('"'+f+'"'),f);
+ assert.deepEqual(kept.sort(),[...manifest,...extraManifest].map(f=>f.slice(9)).sort(),"no file without a speaker");
+ const sw=await source("sw.js");for(const f of [...manifest,...extraManifest,"./assets/voice-extra.js","./assets/voice-clips.js","./assets/picker.js","./assets/picker.css"])assert.ok(sw.includes('"'+f+'"'),f);
 });
 test("mp3 files are served as sound everywhere",async()=>{
  const [java,site,lan]=await Promise.all(["android/src/main/java/com/wahjstudio/wahj/Duel.java","tools/site-build.mjs","lan.cjs"].map(source));

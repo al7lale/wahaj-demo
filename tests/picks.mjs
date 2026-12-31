@@ -5,7 +5,7 @@ import {readFile} from "node:fs/promises";
 import {run,saved} from "./harness.mjs";
 import {pickFlow,seats} from "../assets/picks.js";
 import {bag} from "../assets/gear.js";
-import {entry} from "../assets/rounds.js";
+import {canEnter} from "../assets/rounds.js";
 import {available} from "../assets/progression.js";
 
 const source=file=>readFile(new URL("../"+file,import.meta.url),"utf8");
@@ -49,11 +49,11 @@ test("random never picks a closed lead or the same hero twice",()=>{
   f.choose(allies[0]);f.random(jobs,rng);assert.equal(f.team.length,2,"rolls the same number again");
  }
 });
-test("a hero that has not come that far begins at its own floor, never silently at floor 1",()=>{
+test("a request above the hero’s floor is refused, never silently lowered",()=>{
  saved.clear();const g=run();const b=bag(g.account.state,"warrior");b.checkpoint=11;b.highest=14;
- const at=n=>{g.trial={id:"power"+n};return entry(g)};
- assert.deepEqual([1,9,14,21,31].map(at),[1,9,14,14,14]);
- g.discipline="ninja";assert.equal(at(21),1,"nothing reached yet");
+ const at=n=>canEnter(g,"power"+n);
+ assert.deepEqual([1,9,14,21,31].map(at),[true,true,true,false,false]);
+ g.discipline="ninja";assert.equal(at(21),false,"nothing reached yet");
  saved.clear();
 });
 test("every battle mode asks for a hero, and only the big button saves it",async()=>{

@@ -210,6 +210,8 @@ export function setupRooms(game, api, startUi, unlock) {
       friends: route || again ? null : (job) => { game.lendHero(job); showRoom(); },
       start: ({ lead, allies }) => game.beforeBattle(() => {
         if (session || game.party) { close(); game.backToTitle(); }
+        game.account.refresh();
+        if(route&&open(lead)<from)return game.openPower(lead,from);
         game.chooseHero(lead);
         unlock();
         session = { host: true, bots: true, route: route && "power" + from, links: [], size: game.arenaSize };

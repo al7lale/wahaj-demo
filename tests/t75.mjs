@@ -1,6 +1,7 @@
 // Line variety, teammates who announce their ultimates, the three moments of a boss, and pickers that open empty.
 import test from "node:test";
 import assert from "node:assert/strict";
+import {extraManifest,spokenLine,talkOf} from "../assets/voice-extra.js";
 import {readFile} from "node:fs/promises";
 import {run,tick} from "./harness.mjs";
 import {Party} from "../assets/party.js";
@@ -23,7 +24,7 @@ test("every pool is bilingual, short, free of doubles, and every hero has three 
 });
 test("each line has its own file in both languages, and the worker keeps them all",async()=>{
  const sw=await source("sw.js"),listed=[...sw.matchAll(/"(\.\/assets\/vc-[^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual([...listed].sort(),[...manifest].sort(),"nothing missing, nothing twice, nothing left over");
+ assert.deepEqual([...listed].sort(),[...manifest,...extraManifest].sort(),"nothing missing, nothing twice, nothing left over");
  assert.equal(clipPath("mage","call","ar"),"./assets/vc-mage-call-ar.mp3");assert.equal(clipPath("mage","call","ar",2),"./assets/vc-mage-call-ar-3.mp3");
  for(const lang of langs)assert.deepEqual(clipsOf("boss",lang).length,7);
 });
@@ -88,16 +89,16 @@ const fight=(job="warrior")=>{const g=run(job),said=[];g.onBossLine=x=>said.push
 const moments=said=>said.map(x=>x.moment);
 test("a boss laughs once on arrival, is defiant once when nearly beaten, and screams once at the end",()=>{
  const {g,said,boss}=fight();assert.deepEqual(moments(said),["enter"]);
- tick(g,130);boss.hp=1000*lowHealth+5;tick(g,30);assert.deepEqual(moments(said),["enter"],"not yet");
+ tick(g,190);boss.hp=1000*lowHealth+5;tick(g,30);assert.deepEqual(moments(said),["enter"],"not yet");
  boss.hp=1000*lowHealth;tick(g,3);assert.deepEqual(moments(said),["enter","low"]);
  boss.hp=900;tick(g,5);boss.hp=100;tick(g,200);assert.deepEqual(moments(said),["enter","low"],"once, even after healing");
  g.kill(boss,g.active());assert.deepEqual(moments(said),["enter","low","fall"]);
- for(const x of said){assert.match(x.text,/^[\u0600-\u06ff !]+$/,"only the language of the page");assert.equal(x.text,lineOf("boss",x.moment,x.take)[0])}
+ for(const x of said){assert.match(x.text,/^[\u0600-\u06ff !.]+$/,"only the language of the page");assert.equal(x.text,spokenLine(x.job,x.moment,x.take)[0])}
 });
 test("the next boss has all three moments again, with another laugh",()=>{
- const {g,said,boss}=fight();tick(g,130);boss.hp=200;tick(g,3);g.kill(boss,g.active());
+ const {g,said,boss}=fight();tick(g,190);boss.hp=200;tick(g,3);g.kill(boss,g.active());
  g.phase="hunt";calm(g);g.beginBoss();assert.ok(said.at(-1).wait>0,"the laugh waits for the scream");assert.notEqual(said.at(-1).take,said[0].take);
- const next=g.enemies.find(e=>e.enemyKind==="boss"&&e.alive&&e.team==="foe");next.hp=next.maxHp=1000;tick(g,300);next.hp=100;tick(g,3);
+ const next=g.enemies.find(e=>e.enemyKind==="boss"&&e.alive&&e.team==="foe");next.hp=next.maxHp=1000;tick(g,400);next.hp=100;tick(g,3);
  assert.deepEqual(moments(said),["enter","low","fall","enter","low"]);
 });
 test("a boss beaten in one blow never says the low-health line",()=>{
@@ -114,7 +115,7 @@ test("every realm and every way to fight a boss has the three moments",()=>{
  const seen=new Set();
  for(let wave=1;wave<=14;wave++){
   const g=run(),said=[];g.onBossLine=x=>said.push(x.moment);g.wave=wave;g.applyRound(wave);seen.add(g.realm);g.active().hp=g.active().maxHp=99999;calm(g);g.beginBoss();
-  const boss=g.enemies.find(e=>e.enemyKind==="boss"&&e.alive&&e.team==="foe");tick(g,130);boss.hp=boss.maxHp*.1;tick(g,3);g.kill(boss,g.active());assert.deepEqual(said,["enter","low","fall"],g.realm+" "+wave);
+  const boss=g.enemies.find(e=>e.enemyKind==="boss"&&e.alive&&e.team==="foe");tick(g,190);boss.hp=boss.maxHp*.1;tick(g,3);g.kill(boss,g.active());assert.deepEqual(said,["enter","low","fall"],g.realm+" "+wave);
  }
  assert.ok(seen.size>=5,[...seen].join());
 });
@@ -273,7 +274,7 @@ test("an ultimate in the last scream keeps the laugh of the next boss, in a towe
   // Twice: the second one does not lose it either, and the name of the power is said once.
   for(let i=0;i<2;i++){g.offerId=null;g.ultCharge[0]=100;g.stormT=0;g.tryUlt(0)}
   assert.deepEqual(g.lines.map(x=>x.moment??"ult"),["ult","enter"],way);assert.deepEqual([g.lines[1].take,g.lines[1].wave],[laugh.take,laugh.wave]);
-  assert.ok(Math.abs(g.lines[1].left-g.lines[0].left-talk.ult)<1e-6,"after the name of the power");assert.ok(Math.abs(g.floor-g.held-talk.enter)<1e-6,"the team waits for the laugh");
+  assert.ok(Math.abs(g.lines[1].left-g.lines[0].left-talk.ult)<1e-6,"after the name of the power");assert.ok(Math.abs(g.floor-g.held-talkOf(laugh.job,"enter"))<1e-6,"the team waits for the laugh");
   g.active().hp=g.active().maxHp=99999;const order=[];for(let i=0;i<600&&g.lines.length;i++){const next=g.lines[0];tick(g,1);if(g.lines[0]!==next)order.push(next.moment??"ult")}assert.deepEqual(order,["ult","enter"],way);
  }
 });
@@ -365,9 +366,9 @@ test("a take that was called off while loading is the next one, and the one hear
 });
 test("an ultimate keeps the laugh of a boss that is still loading, and the low-health line is said after it",()=>{
  // Loading: the line has begun, its file is not there. Hushing it gives the take back, as the player does.
- const loading=g=>{g.bossLoading=()=>{delete g.bossLoading;const x=g.bossLine;g.chatter.unsay("boss",x.moment,x.take);return x}},ult=g=>{g.offerId=null;g.ultCharge[0]=100;g.stormT=0;g.tryUlt(0)};
+ const loading=g=>{g.bossLoading=()=>{delete g.bossLoading;const x=g.bossLine;g.chatter.unsay(x.job,x.moment,x.take);return x}},ult=g=>{g.offerId=null;g.ultCharge[0]=100;g.stormT=0;g.tryUlt(0)};
  const {g,said,boss}=fight();boss.hp=boss.maxHp=1e6;const laugh=g.bossLine;assert.equal(laugh.moment,"enter");loading(g);ult(g);
- assert.deepEqual(g.lines.map(x=>[x.moment,x.take,x.wave]),[["enter",laugh.take,laugh.wave]]);assert.ok(Math.abs(g.lines[0].left-talk.ult)<1e-6);assert.ok(Math.abs(g.floor-g.simClock-talk.ult-talk.enter)<1e-6);
+ assert.deepEqual(g.lines.map(x=>[x.moment,x.take,x.wave]),[["enter",laugh.take,laugh.wave]]);assert.ok(Math.abs(g.lines[0].left-talk.ult)<1e-6);assert.ok(Math.abs(g.floor-g.simClock-talk.ult-talkOf(laugh.job,"enter"))<1e-6);
  g.bossLine=null;tick(g,240);assert.equal(g.lines.length,0);assert.equal(g.bossLine.moment,"enter","said after the power");assert.deepEqual(moments(said),["enter"]);
  boss.hp=1e5;while(said.length<2)tick(g,1);const low=said[1].take;loading(g);ult(g);assert.equal(g.bossWarned,false);tick(g,240);assert.deepEqual(moments(said),["enter","low","low"]);assert.equal(said[2].take,low);
  ult(g);tick(g,240);assert.equal(said.length,3,"one that was heard is not said again");

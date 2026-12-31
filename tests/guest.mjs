@@ -189,7 +189,7 @@ test("automated pages start on the menu and can still ask for the guide",()=>{
 });
 test("release 1.4.6-playtest ships every new file",async()=>{
  const [sw,gradle,html]=await Promise.all(["sw.js","android/build.gradle","index.html"].map(source));
- assert.equal(version,"1.4.6-playtest");assert.match(gradle,/versionCode 15\b/);assert.match(sw,/PREFIX \+ "1424"/);
+ assert.equal(version,"1.4.6-playtest");assert.match(gradle,/versionCode 15\b/);assert.match(sw,/PREFIX \+ "1425"/);
  for(const f of ["home-board.js","guide.js","home.css","sun.js","music.js","seats.js"])assert.ok(sw.includes('"./assets/'+f+'"'),f);
  assert.match(html,/id="home-board"/);assert.match(html,/assets\/home\.css/);
 });

@@ -61,7 +61,8 @@ import {bindHomeBoard,noteRun} from "./home-board.js";
 import {bindGuide,wantsGuide} from "./guide.js";
 import {conductor,trackFor,hold,ducker,pausable} from "./music.js";
 import { setupLobby } from "./lobby.js";
-import {answers,boastGap,callGap,lineOf,lowHealth,praise,shuffler,talk,voiceNotes,women} from "./hype.js";
+import {answers,boastGap,callGap,lowHealth,praise,shuffler,voiceNotes,women} from "./hype.js";
+import {bossVoiceOf,extras,spokenLine,spokenLines,talkOf,teamWords,ultMood,wanted} from "./voice-extra.js";
 import {clipPlayer,voiceTurns} from "./voice-clips.js";
 import {closeSheets,modeOf} from "./menu.js";
 import {bindCutIn,stripTime} from "./cutin.js";
@@ -278,11 +279,11 @@ function xt(s, e, t, n, i, r = 0, level=preferences.effectsLevel, out=null) {
 const tagOf = moment => moment === "fall" ? "scream" : "boss";
 // One of the boss's three moments: the recording, or the drawn roar when the file cannot be played.
 // `dropped` is told when the line was called off before it began.
-function bossVoice(moment, take, wave, clock, dropped) {
+function bossVoice(moment, take, wave, clock, dropped, job = "boss") {
   if (moment === "enter" && nn?.state === "suspended") {
     // The first tap of a visit has only just woken the audio. The laugh follows a moment later, unless it was hushed by then.
     const mine = waking = { dropped };
-    nn.resume().then(() => { if (waking === mine) { waking = null; bossVoice(moment, take, wave, clock, dropped); } }).catch(() => {});
+    nn.resume().then(() => { if (waking === mine) { waking = null; bossVoice(moment, take, wave, clock, dropped, job); } }).catch(() => {});
     return;
   }
   if (!mayShout()) return;
@@ -290,7 +291,7 @@ function bossVoice(moment, take, wave, clock, dropped) {
   // which stands still meanwhile, so the opening laugh of a tower or a rush is not dropped.
   // The last blow of a run may already have won it. That scream is still heard.
   const allowed = moment === "fall" ? () => mayShout() && !!fight && screamFits(fight) : inFight, tag = tagOf(moment);
-  turns.ask(tag, () => voiceClips().play("boss", moment, { take, tag, clock, allowed, dropped, late: moment === "low" ? undefined : 1.5, synth: () => bossRoar(moment, wave) }), { allowed, dropped });
+  turns.ask(tag, () => voiceClips().play(job, moment, { take, tag, clock, allowed, dropped, late: moment === "low" ? undefined : 1.5, synth: () => bossRoar(moment, wave) }), { allowed, dropped });
 }
 // A pair of detuned vocal folds, filtered into vowel bands. Keep voices on the mute bus.
 function bossRoar(moment, wave) {
@@ -368,7 +369,7 @@ function musicOut() {
 }
 function voiceClips() {
   return shouts ??= clipPlayer({
-    audio: nn, lang: english ? "en" : "ar", out: fightOut, volume: () => preferences.effectsLevel / 100,
+    audio: nn, extra: extras, lang: english ? "en" : "ar", out: fightOut, volume: () => preferences.effectsLevel / 100,
     allowed: inFight,
     duck: (from, to) => { musicOut(); duckMusic(from, to); },
     unduck: at => duckMusic?.release(at),
@@ -390,7 +391,11 @@ const speaking = tag => mayShout() && (heard(tag) || turns.waiting(tag));
 // and a boss who opens the fight is speaking by now.
 function warmVoices(game) {
   fight = game;
-  if (nn && preferences.voices) voiceClips().preload([...(game.party ? game.party.players.map(p => p.hero.job) : [game.active()?.job ?? game.discipline]), "boss"]);
+  if (!nn || !preferences.voices) return;
+  // The names of the powers everybody carries now, the calls for help, and one encouragement each.
+  const cast = game.party ? game.party.players.map(p => ({ job: p.hero.job, loadout: p.controller?.loadout })) : [{ job: game.active()?.job ?? game.discipline, loadout: game.loadout }];
+  const more = wanted(cast.map(x => ({ ...x, own: classes[x.job]?.ult })), null).filter(([, mood]) => game.party || mood.startsWith("ult-"));
+  voiceClips().preload([...cast.map(x => x.job), "boss"], more);
 }
 // One short shout: the hero's recording, or the drawn voice of hype.js when the file cannot be played.
 function heroVoice(hero, mood, tag = "", take = 0, dropped) {
@@ -2812,7 +2817,7 @@ export function partyAPI(a) {
     },
     sound: artSound,
     lootSound:xt,
-    bossVoice: (defeated) => a.shoutBoss(defeated),
+    bossVoice: a.shoutBoss,
     // Opens or closes the way out of the fight at once, not with the next picture.
     hearing: () => fightBus.hold(halted(a)),
     dress,
@@ -2947,8 +2952,16 @@ export class Wx {
   bossLine = null;
   // `heard`: the words of the last teammate who spoke.
   heard = null;
-  chatter = shuffler(english ? "en" : "ar", () => (this.hypeRandom ?? Math.random)());
-  shoutBoss = (defeated) => this.bossSays(defeated ? "fall" : "enter");
+  chatter = shuffler(english ? "en" : "ar", () => (this.hypeRandom ?? Math.random)(), spokenLines);
+  // Calls for help and encouragement. `bossJob`: whose voice the boss of now speaks with.
+  words = teamWords(this.chatter);
+  listeners = [];
+  bossJob = "boss";
+  // On a joined screen: `units` are those of the host's frame, because the boss itself is only built after this.
+  shoutBoss = (defeated, wave, units) => {
+    const view = defeated ? null : units?.find((u) => u.kind === "boss" && u.team === "foe" && u.alive && !u.prize), at = view ? bn.findIndex((b) => b.kit === view.kit) : -1;
+    this.bossSays(defeated ? "fall" : "enter", at < 0 ? null : { originBoss: view.body ?? at, name: view.name ?? bn[at].name });
+  };
   onSize = () => {};
   onEclipse = () => {};
   onGlow = () => {};
@@ -3112,6 +3125,9 @@ export class Wx {
     this.lines = [];
     this.faint = null;
     this.bossWarned = false;
+    this.words.reset();
+    this.listeners.length = 0;
+    this.bossJob = "boss";
     this.caster = null;
     this.lastEcho = null;
     this.earned = 0;
@@ -3657,7 +3673,7 @@ export class Wx {
     const team = this.party, own = !team || index === team.lead.index, hero = own ? this.pilot() : team.players[index].hero;
     const native = slot === 0 && classes[hero.job]?.ult === kind;
     this.onUltimate({ own, index, kind, native, job: hero.job, name: native ? marks[hero.job][english ? 1 : 0] : Bn(kind).name });
-    if (!own) return this.allyShout(team.players[index], native);
+    if (!own) return this.allyShout(team.players[index], ultMood(kind, native));
     this.cutT = stripTime / 1000;
     // Nobody talks over the player's own hero. Only the last scream of a boss is heard to its end first.
     const scream = this.screaming(), wait = scream ? Math.max(0, this.held - this.simClock) : 0;
@@ -3668,17 +3684,17 @@ export class Wx {
     else hushVoices();
     // The next boss may have arrived during that scream. Its laugh is still to come, after the name of the power.
     // Hushed while loading, its take went back into the bag and is drawn again.
-    const laugh = this.lines.find((x) => x.moment === "enter") ?? (cut?.moment === "enter" ? { ...cut, take: this.chatter.next("boss", "enter") } : null);
+    const laugh = this.lines.find((x) => x.moment === "enter") ?? (cut?.moment === "enter" ? { ...cut, take: this.chatter.next(cut.job, "enter") } : null);
     // The low-health line is said after this, if the boss still stands.
     if (cut?.moment === "low") this.bossWarned = false;
     this.lines = this.lines.filter((x) => x.moment === "fall");
-    const spoken = native ? "ult" : "hype", turn = wait + talk[spoken];
+    const spoken = ultMood(kind, native), turn = wait + talkOf(hero.job, spoken);
     this.floor = this.held = this.simClock + turn;
     if (scream) this.lines.push({ hero, spoken, left: wait });
     else this.nameUlt(hero, spoken);
     if (laugh) {
       this.lines.push({ ...laugh, left: turn });
-      this.floor += talk.enter;
+      this.floor += talkOf(laugh.job, "enter");
     }
     // A cheer for a beaten boss is never replaced by an ordinary callout.
     if (!team || this.simClock < this.nextHype || this.hypes.some((h) => h.mood === "cheer")) return;
@@ -3699,29 +3715,32 @@ export class Wx {
     this.boast = null;
   }
   saying(unit, mood, take, at) {
-    return { unit, mood, take, at, text: lineOf(unit.job, mood, take) };
+    return { unit, mood, take, at, text: spokenLine(unit.job, mood, take) };
   }
-  // The recordings name only the hero's own power. With any other power the hero calls out a general line of their own,
-  // so nobody ever hears the name of a power that is not on the screen.
+  // The recording names the power that was fired: the hero's own by its special name, any other by its plain one. A power
+  // without a recording, from a newer host, gets a general line, so nobody ever hears a name that is not on the screen.
   nameUlt(hero, spoken) {
-    if (spoken === "ult") return heroVoice(hero, "ult");
+    if (spoken !== "hype") return heroVoice(hero, spoken);
     const take = this.chatter.next(hero.job, "hype", this.heard ? [this.heard] : []);
-    this.heard = lineOf(hero.job, "hype", take);
+    this.heard = spokenLine(hero.job, "hype", take);
     heroVoice(hero, "hype", "", take, () => this.chatter.unsay(hero.job, "hype", take));
   }
   // A teammate the game plays names their ultimate and adds a line of their own. One at a time, never into another voice,
   // and with a pause between two of them. People in a room are left alone: their own device speaks for them.
-  allyShout({ bot, hero }, native = true) {
+  allyShout({ bot, hero }, spoken = "ult") {
     if (!this.party.bots || !bot || !hero.alive || this.simClock < this.nextBoast || this.simClock < this.floor || this.boast || this.hypes.length || this.faint || this.lines.length || speaking()) return;
     this.nextBoast = this.simClock + boastGap;
-    // With a power that is not their own, only the general line is said.
-    const named = native ? talk.ult : 0;
-    this.floor = this.simClock + named + talk.hype;
+    // A power without a recorded name gets only the general line.
+    const named = spoken === "hype" ? 0 : talkOf(hero.job, spoken);
+    this.floor = this.simClock + named + talkOf(hero.job, "hype");
     this.boast = this.saying(hero, "hype", this.chatter.reserve(hero.job, "hype"), this.simClock + named);
-    if (native) heroVoice(hero, "ult", "team");
+    if (named) heroVoice(hero, spoken, "team");
   }
   // The boss speaks: "enter", "low" or "fall". Teammates make way, the player's own shout is waited for.
-  bossSays(moment) {
+  bossSays(moment, unit = null) {
+    // A joined screen hears of a defeat when the boss is gone already, so the voice of its entrance is kept.
+    if (moment === "enter" || unit) this.bossJob = bossVoiceOf(unit ?? this.enemies.find((u) => u.alive && u.team === "foe" && u.enemyKind === "boss" && !u.prize), moment);
+    const job = moment === "low" ? "boss" : this.bossJob;
     if (moment !== "low") {
       this.bossWarned = moment === "fall";
       this.faint = null;
@@ -3730,21 +3749,23 @@ export class Wx {
     // Callouts wait behind the low-health line. An arrival or a defeat makes them pointless, a cheer never is.
     this.planHypes(this.hypes.filter((h) => h.mood === "cheer" || moment === "low"));
     hushVoices("team");
-    const wait = Math.max(0, this.held - this.simClock), take = this.chatter.next("boss", moment);
+    const wait = Math.max(0, this.held - this.simClock), take = this.chatter.next(job, moment);
     // A laugh or a low line gives way even when it has not begun. A scream and the player's own shout are waited for.
     hushVoices("boss");
     this.lines = this.lines.filter((x) => x.hero || x.moment === "fall");
-    this.floor = this.simClock + wait + talk[moment];
+    this.floor = this.simClock + wait + talkOf(job, moment);
     if (moment === "fall") this.held = this.screamT = this.floor;
-    this.onBossLine({ moment, take, wait, text: lineOf("boss", moment, take)[english ? 1 : 0] });
+    this.onBossLine({ job, moment, take, wait, text: spokenLine(job, moment, take)[english ? 1 : 0] });
     // The host's frame that stops the fight may bring a boss too. Those words wait for the end of the pause.
-    if (!wait && !this.lines.length && !halted(this) && !speaking()) return this.sayBoss({ moment, take, wave: this.wave });
-    this.lines.push({ moment, take, wave: this.wave, left: wait });
-    if (mayShout()) voiceClips().warm("boss", moment, take);
+    if (!wait && !this.lines.length && !halted(this) && !speaking()) return this.sayBoss({ job, moment, take, wave: this.wave });
+    this.lines.push({ job, moment, take, wave: this.wave, left: wait });
+    if (mayShout()) voiceClips().warm(job, moment, take);
   }
-  sayBoss({ moment, take, wave }) {
-    this.bossLine = { moment, take, wave };
-    bossVoice(moment, take, wave, () => this.simClock, () => this.chatter.unsay("boss", moment, take));
+  sayBoss({ job, moment, take, wave }) {
+    this.bossLine = { job, moment, take, wave };
+    bossVoice(moment, take, wave, () => this.simClock, () => this.chatter.unsay(job, moment, take), job);
+    // The words of the defeat are read long before they are needed.
+    if (moment === "enter" && mayShout()) for (let i = 0; i < spokenLines(job, "fall").length; i++) voiceClips().warm(job, "fall", i);
   }
   // The laugh or low-health line that was begun, but whose recording is not there yet.
   bossLoading() {
@@ -3785,7 +3806,7 @@ export class Wx {
     }
     this.lines.shift();
     if (next.moment === "fall" ? !screamFits(this) : this.mode !== "playing" || next.hero && !next.hero.alive) return;
-    const end = this.simClock + talk[next.moment ?? next.spoken];
+    const end = this.simClock + (next.hero ? talkOf(next.hero.job, next.spoken) : talkOf(next.job, next.moment));
     this.floor = Math.max(this.floor, end);
     if (next.moment === "fall") this.screamT = Math.max(this.screamT, end);
     if (next.hero || next.moment === "fall") this.held = Math.max(this.held, end);
@@ -3800,10 +3821,13 @@ export class Wx {
   }
   speak({ unit, mood, take: planned }) {
     // Only now is the line used up. One that was called off has gone back, and then this one may have to change.
-    const before = this.heard, take = this.chatter.spend(unit.job, mood, planned, before), text = this.heard = lineOf(unit.job, mood, take);
+    const before = this.heard, take = this.chatter.spend(unit.job, mood, planned, before), text = this.heard = spokenLine(unit.job, mood, take);
+    this.voiceLine(unit, mood, take, text, before);
+  }
+  voiceLine(unit, mood, take, text, before) {
     // The words stand beside the teammate's health, never over the arena.
     this.onHype({ unit, text: text[english ? 1 : 0], proud: mood === "cheer" });
-    this.floor = Math.max(this.floor, this.simClock + talk[mood]);
+    this.floor = Math.max(this.floor, this.simClock + talkOf(unit.job, mood));
     // Called off while the recording was still loading: nobody heard it, so it is not used up after all.
     heroVoice(unit, mood, "team", take, () => {
       this.chatter.unsay(unit.job, mood, take);
@@ -3834,6 +3858,31 @@ export class Wx {
       if (next.unit.alive && this.mode === "playing") return this.speak(next);
       this.chatter.release(next.unit.job, next.mood, next.take);
     }
+  }
+  // A fallen teammate calls for help, the nearest one encourages a player in the red. Both come after everything that is planned.
+  tickWords() {
+    const team = this.party;
+    if (!team || this.training || this.mode !== "playing" || this.phase === "celebrate" || halted(this)) return;
+    const self = this.pilot(), listeners = this.listeners;
+    // Reuse the party slots in the render loop. Distance matters only when choosing an encourager.
+    for (let i = 0; i < team.players.length; i++) {
+      const p = team.players[i], slot = listeners[i] ??= {};
+      slot.hero = p.hero;
+      slot.open = !p.rescued && !team.waits(p);
+      slot.helped = p.aid > 0;
+      slot.far = self.pos.distanceToSquared(p.hero.pos);
+    }
+    listeners.length = team.players.length;
+    const { hush, line } = this.words.tick({
+      now: this.simClock, self,
+      free: this.simClock >= this.floor && !this.lines.length && !this.boast && !this.faint && !this.hypes.length && !speaking(),
+      team: listeners,
+    });
+    if (hush) hushVoices("team");
+    if (!line) return;
+    const before = this.heard;
+    this.heard = line.text;
+    this.voiceLine(line.unit, line.mood, line.take, line.text, before);
   }
   // A boss went down. The team is proud only when a person started the last blow: with their own hero,
   // or with the teammate they were steering. A bot's kill, a spirit's or the arena's is never cheered.
@@ -5899,6 +5948,7 @@ export class Wx {
   }
   poseAll(e) {
     this.tickHype();
+    this.tickWords();
     ringTime=(ringTime+e)%3600;
     const t = (n) => {
       n.orbit && (n.orbit.rotation.y += e * 1.35);
@@ -6247,7 +6297,7 @@ export class Wx {
     rimLight(i);
     this.book?.meet(i);
     const r = this.biomeLabel(this.wave);
-    (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), this.bossSays("enter"));
+    (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), this.bossSays("enter", i));
   }
   showRecruit(unit){
     if(unit.joinShown||unit.team!=="ally"||!unit.alive)return;
@@ -6278,7 +6328,7 @@ export class Wx {
       const j=this.trial;
       const rank=grade((j.time-j.bossAt)*4,(j.damage-j.harmAt)*4);
       if(["A","S"].includes(rank))this.bounty("rank");
-      this.vfx.finisher(e.pos,e.accent);this.bossSays("fall");finishWave(this);return;
+      this.vfx.finisher(e.pos,e.accent);this.bossSays("fall",e);finishWave(this);return;
     }
     if(!this.tower&&!this.shard?.peace)award(this,"boss");
     if(this.tower){
@@ -6291,7 +6341,7 @@ export class Wx {
       this.towerSaved=this.account.towerWin(this.wave,this.towerReward);
       if(this.towerSaved)this.showReward(this.towerReward);
       this.banner(this.towerSaved?"+15":"!",this.towerSaved?tr("اجتزت الطابق"):tr("تعذّر حفظ التقدّم"),this.wave+"/30",1.4,this.towerSaved?"cup":"");
-      this.bossSays("fall");return;
+      this.bossSays("fall",e);return;
     }
     // Every beaten boss screams. A new ally gets the bond chime as well.
     if (this.party) {
@@ -6331,7 +6381,7 @@ export class Wx {
       this.cancelThreats(e.uid),
       (this.enemies = this.enemies.filter((n) => n !== e)));
     for (const n of this.enemies) n.alive && ((n.alive = !1), (n.hp = 0), (n.anim = "dead"), (n.dying = 0));
-    if(!this.shard?.peace)this.bossSays("fall");
+    if(!this.shard?.peace)this.bossSays("fall",e);
     if (retained) {
       e.alive = false;
       wr(e);
@@ -9239,8 +9289,7 @@ async function ev(s) {
       a.chooseHero(job);
       Mr();
       a.setProfile(I, M.value, E, A);
-      run();
-      f();
+      if(run()!==false)f();
     });
   const f = () => {
       closeSheets();
