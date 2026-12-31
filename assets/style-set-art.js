@@ -316,11 +316,25 @@ function place(group,item,hero,boneName,bone){
   if(item.id==="ice-face-07")base.z-=.035;
   if(item.id==="samurai-face-10")base.z-=.035;
  }else if(item.slot==="neck_back"){
-  const target=Math.max(.72,size.x)*(/necklace/.test(text)? .78:1.12);scale=target/Math.max(.005,raw.x);
-  base.set(-middle.x*scale,.33-real.max.y*scale,center.z-middle.z*scale);
-  const back=/cape|cloak|back|standard/.test(text)||item.geometry.offset_h[2]<-.025,front=!back&&/sash|holster|breastplate/.test(text);
-  if(back)base.z=body.min.z-.055-real.max.z*scale;
-  else if(front)base.z=body.max.z+.055-real.min.z*scale;
+  const cape=/cape|cloak|mantle|drape|horo/.test(text),standard=/standard/.test(text),shoulder=/pauldron|epaulette|shoulder|sode|coif/.test(text),collar=/collar|necklace|choker|scarf|chain|rope/.test(text);
+  const back=/cape|cloak|back|standard|coif/.test(text)||item.geometry.offset_h[2]<-.025,front=!back&&/sash|holster|breastplate/.test(text);
+  const target=/necklace|choker/.test(text)?.62:shoulder?.96:cape?.9:.78;
+  const height=standard?1.05:cape?1.1:shoulder?.42:collar?.42:.72,depth=collar||/feather mantle/.test(text)?.85:/cloak|horo/.test(text)?.65:.42;
+  scale=Math.min(target/Math.max(.005,raw.x),height/Math.max(.005,raw.y),depth/Math.max(.005,raw.z));
+  base.set(-middle.x*scale,.35-real.max.y*scale,clamp(center.z,-.12,.08)-middle.z*scale);
+  if(back)base.z=Math.max(body.min.z,/^(?:heavy|dragon|gunner)$/.test(hero.job)?-.43:-.5)-.035-real.max.z*scale;
+  else if(front)base.z=Math.min(body.max.z,.45)+.035-real.min.z*scale;
+  if(item.id==="sunknight-neck_back-08")base.z=Math.min(body.max.z,.45)+.035-real.min.z*scale;
+  if(item.id==="ice-neck_back-02")base.z=Math.max(body.min.z,-.5)+.03-real.max.z*scale;
+  if(item.id==="samurai-neck_back-01"&&/^(?:heavy|dragon|gunner)$/.test(hero.job))base.z+=.025;
+  if(back)base.z+=.065;else if(front)base.z-=.065;
+  if(/^(?:samurai-neck_back-01|ice-neck_back-09)$/.test(item.id))base.z+=.075;
+  else if(/^(?:samurai-neck_back-09|samurai-neck_back-10)$/.test(item.id))base.z+=.05;
+  if(item.id==="ice-neck_back-03"&&/^(?:lancer|dragon|falcon|roots|mirror|wameed|madar)$/.test(hero.job))base.z+=.05;
+  if(/^(?:falcon|tide|mirror)$/.test(hero.job)&&item.id==="ice-neck_back-09")base.z+=.04;
+  if(hero.job==="tide"&&/^(?:sunknight-neck_back-07|samurai-neck_back-02|samurai-neck_back-07)$/.test(item.id))base.z+=item.id==="samurai-neck_back-07"?.09:.05;
+  if(hero.job==="tide"&&item.id==="samurai-neck_back-05")base.z+=.04;
+  if(hero.job==="tide"&&item.id==="samurai-neck_back-10")base.z-=.1;
  }else if(item.slot==="hands"){
   const target=Math.max(.24,size.x)*1.16;scale=target/Math.max(.005,raw.x);base.set(center.x-middle.x*scale,center.y-middle.y*scale,center.z-middle.z*scale);
  }else if(item.slot==="feet"){
