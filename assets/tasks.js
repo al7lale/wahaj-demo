@@ -2,6 +2,7 @@
 // one small kit of props: plain coloured triangles, no extra lights and never more than three shades.
 //   1 carry a flame past shades     2 turn mirrors, find the real guardian
 //   3 lead people through the fire  4 sun and shadow, dusk portals, then the chains
+import {crowd} from "./rounds.js";
 import {R as Vec} from "./three-runtime.js";
 import {tr} from "./locale.js";
 import {batch,materials} from "./trail-world.js";
@@ -54,8 +55,10 @@ const portalArt=b=>{for(let i=0;i<18;i++){const a=i*tau/18,c=(i+1)*tau/18,p=(q,j
 
 // ------------------------------------------------------------- shared rules
 const foes=g=>g.enemies.filter(e=>e.alive&&!e.node&&e.team!=="ally"&&e.enemyKind!=="boss").length;
+// A floor of Power & Challenge never holds more monsters than its limit, whoever calls them.
+const room=g=>!g.trial?.power||foes(g)<crowd(g.wave,g.calmCrowd);
 function shade(g,p,cap=maxShades){
- if(foes(g)>=cap)return null;
+ if(foes(g)>=cap||!room(g))return null;
  const foe=g.spawnEnemy("swarmer",p.x,p.z,"flanker");
  foe.vel.set(0,0,0);foe.stagger=.9;g.vfx.ring(foe.pos,foe.accent,.2,1.5,.5);
  return foe;
@@ -317,7 +320,7 @@ export function arenaTick(g,dt){
   }
   if(a.t>=a.next){
    a.next=a.t+4.6;
-   if(raiders.length<maxShades){const w=a.cycle++*2.4,p=new Vec(m.p.x+Math.sin(w)*7.5*reachSpread,0,m.p.z+Math.cos(w)*7.5*reachSpread);g.clampPos(p,.8);const u=g.spawnEnemy("swarmer",p.x,p.z);u.raider=a.bait;u.stagger=.8;g.vfx.ring(u.pos,u.accent,.2,1.6,.5)}
+   if(raiders.length<maxShades&&room(g)){const w=a.cycle++*2.4,p=new Vec(m.p.x+Math.sin(w)*7.5*reachSpread,0,m.p.z+Math.cos(w)*7.5*reachSpread);g.clampPos(p,.8);const u=g.spawnEnemy("swarmer",p.x,p.z);u.raider=a.bait;u.stagger=.8;g.vfx.ring(u.pos,u.accent,.2,1.6,.5)}
   }
   if(a.life>0){
    const biting=raiders.filter(e=>e.pos.distanceTo(m.p)<2.3).length;

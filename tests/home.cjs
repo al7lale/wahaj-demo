@@ -26,7 +26,9 @@ async function tap(p,target,how="tap"){
   // The tree and practice show the hero of the last fight, and have a way of their own to another one.
   if(id==="open-tree"&&wanted.has(p))await other(p,"#tree-hero",how);
   if(id==="train"&&wanted.has(p)){await p.waitForSelector("body.playing",{state:"attached"});await p.evaluate(job=>{const b=document.getElementById("practice-class");if(b.value!==job){b.value=job;b.dispatchEvent(new Event("change"))}},wanted.get(p))}
-  if(["power-mode","tower","story"].includes(id)&&await isOpen(p,"hero-picker"))await hero(p,how);
+  // Power & Challenge opens with the hero of the last fight. The hero the test asked for is one tap away.
+  if(id==="power-mode"){await p.waitForSelector("#power-hub[open]");if(wanted.has(p))await p[how]('.hub-card[data-hero="'+wanted.get(p)+'"]')}
+  if(["tower","story"].includes(id)&&await isOpen(p,"hero-picker"))await hero(p,how);
   return;
  }
  await clear(p,"",how);

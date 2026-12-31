@@ -48,10 +48,10 @@ test("an online Power Round sends no notice, boss name or title that an English 
   go(4);const b=g.enemies.find(u=>u.alive&&u.enemyKind==="boss");if(b){b.shields=0;g.kill(b)}go(4);g.party.close();
  }
  // The probe really met each kind of notice.
- for(const part of ["قفزة صعوبة","ظهر زعيم المكافأة","هرب زعيم المكافأة","ربحتم","وحش الصندوق","ذهب مضاعف","زعيم رئيسي","زعيم مصغّر","أنهيت","كسوف · 31"])assert.ok([...seen].some(t=>t.includes(part)),part);
+ for(const part of ["الطابق 31","ظهر زعيم المكافأة","هرب زعيم المكافأة","ربحتم","وحش الصندوق","ذهب مضاعف","زعيم رئيسي","زعيم مصغّر","أنهيت"])assert.ok([...seen].some(t=>t.includes(part)),part);
  const left=await english('const {tr}=await import("./assets/locale.js");console.log(JSON.stringify(JSON.parse(process.argv[1]).map(t=>[t,tr(t)])))',JSON.stringify([...seen]));
  assert.deepEqual(left.filter(([,e])=>arabic.test(e)),[]);
- const say=Object.fromEntries(left);assert.equal(say["أنهيت المستوى البرونزي!"],"You cleared Bronze!");assert.equal(say["كسوف · 31"],"Eclipse · 31");assert.equal(say["قفزة صعوبة جديدة!"],"Difficulty jump!");
+ const say=Object.fromEntries(left);assert.equal(say["أنهيت المستوى البرونزي!"],"You cleared Bronze!");assert.equal(say["الطابق 31"],"Floor 31");
 });
 test("two allies in resonance are named in English for every pair of bosses",async()=>{
  const names=await english(`const {tr}=await import("./assets/locale.js"),{resonance}=await import("./assets/embers.js"),kits=["pauldrons","runes","wind","halo","ice","crescent","sun","wings"];

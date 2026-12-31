@@ -3,7 +3,7 @@
 const {randomBytes}=require("node:crypto");
 const {profile}=require("./assets/progression.js");
 const {applyGear}=require("./assets/regalia.js");
-const {readKit,checkpoint}=require("./assets/raid.js");
+const {readKit,checkpoint,readFloors,climb,memberPoints}=require("./assets/raid.js");
 const {controls}=require("./assets/party.js");
 
 function prepare(room,g){
@@ -12,6 +12,7 @@ function prepare(room,g){
  for(const m of room.members){
    m.run=randomBytes(12).toString("hex");m.due=[];m.serial=0;
    m.kit??=[null,null,null,null];
+   m.floors=readFloors(m.floors);
  }
  const put=(m,kind)=>{
    m.due.push({run:m.run,seq:++m.serial,wave:g.wave,tier:g.trial.tier,kind,double:g.trial.mod==="double"});
@@ -19,7 +20,8 @@ function prepare(room,g){
  g.personalDrop=(_,kind)=>{
    for(const m of room.members)if(m.token!==null)put(m,kind);
  };
- g.payRound=()=>{for(const m of room.members)if(m.token!==null)put(m,"clear")};
+ g.memberStrength=i=>memberPoints(room.members[i]);
+ g.payRound=()=>{for(const m of room.members){m.floors=climb(m.floors,g.wave);if(m.token!==null)put(m,"clear")}};
  g.roundSummary=advance=>{
    room.advance=advance;
    for(const m of room.members)if(m.token!==null){

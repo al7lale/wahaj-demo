@@ -35,7 +35,7 @@ export function tokenBar(parent,state){
 }
 // Every way to earn a token, with what one win pays.
 const ways={
- flags:[["tower",pays.tower,tr("زعيم في البرج")],["rush",pays.hunt,tr("صيد إضافي")],["team",pays.team,tr("معركة مع فريق")]],
+ flags:[["tower",pays.tower,tr("زعيم في برج الزعماء")],["rush",pays.hunt,tr("صيد إضافي")],["team",pays.team,tr("معركة مع فريق")]],
  skulls:[["solo",pays.round,tr("جولة وحدك")],["boss",pays.boss,tr("زعيم وحدك")],["dodge",pays.dodge,tr("تفاديان متقنان")],["hammer",pays.forge,tr("فصل في المسبك")]],
  stars:[["book",pays.chapter,tr("فصل من القصة")],["shards",pays.memory,tr("ذكرى مخفية")],["chest",pays.chest,tr("صندوق")],["bolt",pays.skill,tr("مهارتك ٣ مرات")],["gift",pays.gift,tr("هدية اليوم","way")]]
 };

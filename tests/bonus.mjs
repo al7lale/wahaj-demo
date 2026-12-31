@@ -5,7 +5,7 @@ import {Party} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
 import {odds,seconds} from "../assets/bonus.js";
 import {skipCount,generate,bag} from "../assets/gear.js";
-import {combatSpec} from "../assets/rounds.js";
+import {spec} from "../assets/rounds.js";
 function play(bots=0,n=1){
  saved.clear();
  const g=run();g.bonusRandom=()=>0;
@@ -28,7 +28,7 @@ test("chance responds to clear speed and damage; no fixed round, either outcome 
    g.wave=n;g.bonusRandom=()=>.999;g.applyRound(n);assert.equal(g.trial.encounter.pending,false);
    g.bonusRandom=()=>0;g.applyRound(n);assert.equal(g.trial.encounter.pending,true);
  }
- assert.ok(combatSpec(5,1).hit>combatSpec(1,1).hit);
+ assert.ok(spec(5,1).hit>spec(1,1).hit);
 });
 test("bonus encounter, real simulation, countdown and pause; winner keeps card across reload",()=>{
  const g=play();tick(g,160);

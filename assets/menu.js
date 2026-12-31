@@ -67,7 +67,7 @@ export function closeSheets(){
 }
 // The suggested task of each closed hero: picture, the button that leads there and words. The price is in tokens.js.
 export const unlocks={
- tide:["tower","tower",tr("اهزم زعيمًا في البرج")],
+ tide:["tower","tower",tr("اهزم زعيمًا في برج الزعماء")],
  falcon:["rush","power-mode",tr("أكمل صيدًا إضافيًا")],
  madar:["team","open-room",tr("فز بمعركة مع فريق")],
  dragon:["boss","start",tr("اهزم زعيمًا وحدك")],

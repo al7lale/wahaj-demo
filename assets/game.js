@@ -4448,7 +4448,7 @@ export class Wx {
         t*=.92;
     }
     if (u && d) {
-      const stacked=rounds.efficiency(this,source) * boons.boonAttack(this) * blessAttack(this) * (1+((source?.bonus??this.active().bonus)?.atk||0)) *
+      const stacked=boons.boonAttack(this) * blessAttack(this) * (1+((source?.bonus??this.active().bonus)?.atk||0)) *
         (this.party?1:1+.07*this.account.state.weapon) *
         (1+.07*this.progress.levels.edge+.05*(this.legend?.tier||0)) * (this.buffT>0?1.25:1);
       // Keep all upgrades meaningful while reducing marginal damage at high stacks.
@@ -4711,7 +4711,8 @@ export class Wx {
     }
   }
   returnCue(named = false) {
-    return (named ? tr("بطلك يرجع بعد الجولة ") : tr("يرجع بعد الجولة ")) + returnRound(this.wave);
+    const floor = this.trial?.power;
+    return (named ? floor ? tr("بطلك يرجع بعد الطابق ") : tr("بطلك يرجع بعد الجولة ") : floor ? tr("يرجع بعد الطابق ") : tr("يرجع بعد الجولة ")) + returnRound(this.wave);
   }
   offerSoul(e) {
     const t = this.allies.filter((n) => n.alive);
@@ -4757,7 +4758,7 @@ export class Wx {
       (i.anim = "dead"),
       (i.swing = null),
       i.vel.set(0, 0, 0),
-      this.banner("روح الزعيم", n.name, "أكمل هذه الجولة", 1.3));
+      this.banner("روح الزعيم", n.name, this.trial?.power ? "أكمل هذا الطابق" : "أكمل هذه الجولة", 1.3));
   }
   // `reason` is a short sentence in the player's language. The end screen repeats it.
   defeatHero(reason = "") {
@@ -4772,8 +4773,17 @@ export class Wx {
       this.saveRecord(),
       (this.mode = "defeat"),
       (this.endDelay = 0.7),
-      this.banner("سقوط", "انتهت الجولة", reason, reason ? 2.6 : 1.2),
+      this.banner("سقوط", this.trial?.power ? "انتهت المحاولة" : "انتهت الجولة", reason, reason ? 2.6 : 1.2),
       Ye.lose());
+    this.loseFloor();
+  }
+  // Two losses in a row on one floor bring a small gift for the weaker side.
+  loseFloor() {
+    this.helpNote = "";
+    if (!this.trial?.power || this.authoritative) return;
+    if (!this.account.gear(this.discipline, { type: "loss", wave: this.wave })) return;
+    const gift = rounds.giftOf(this);
+    if (gift) this.helpNote = gift.kind === "help" ? tr("هذا الطابق أسهل الآن حتى تفوز به") : gift.side === "sword" ? tr("هدية مساعدة: سيفك أقوى") : tr("هدية مساعدة: درعك أقوى");
   }
   // The fight is torn down while a spirit is borrowed or being chosen. No reward and no quarter of health.
   dropSoul() {
@@ -5849,7 +5859,6 @@ export class Wx {
     if(this.trial?.power&&(squad||role==="squad")){
       const t=this.trial,idx=t.spawned++;
       if(!squad)role=["flanker","charger","caster"][idx%3];
-      if(t.tier>=2&&idx%3===0){i.veteran=true;rounds.mark(i,false);i.hp=i.maxHp=Math.round(i.hp*1.34);i.speed*=1.06}
     }
     if(e!=="boss"&&role&&(!this.party||this.trial?.power||squad))enlist(this,i,role==="squad"?null:role);
     return (this.scene.add(i.root), this.enemies.push(i), At(i), i);
@@ -5914,7 +5923,7 @@ export class Wx {
     if (n) this.watchBoss(n);
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.trial?.power?tr("الجولة ")+this.wave:this.trial?.loot?tr("الموجة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):tr("الموجة ")+this.wave):this.tower?tr("الطابق ")+this.wave+"/30":this.dawn?tr("الفصل ")+this.wave+"/4":this.story?tr("الفصل ")+this.wave+"/3":`الجولة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?.power?tr("الطابق ")+this.wave:this.trial?.loot?tr("الموجة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):tr("الموجة ")+this.wave):this.tower?tr("الطابق ")+this.wave+"/30":this.dawn?tr("الفصل ")+this.wave+"/4":this.story?tr("الفصل ")+this.wave+"/3":`الجولة ${this.wave}`),
       (this.hud.heroName = c === this ? e.name : classes[e.job].name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -5963,8 +5972,9 @@ export class Wx {
       (this.hud.win = this.mode==="victory"),
       (this.hud.time = this.fightTime),
       (this.hud.endTitle = this.trial&&this.hud.win?"✦ "+this.trial.grade:this.hud.win&&this.dawn?tr("عاد التوازن"):this.hud.win&&this.tower?tr("بطل البرج"):this.hud.win?tr("تحرّر المسبك"):"هزيمة"),
-      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?tr("تعذّر حفظ بعض الغنائم"):tr("مفتاح · ")+[2,4,8,14][this.trial.tier]+tr(" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?this.wave+" · "+seconds(this.trial.time)+" · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?tr("تعذّر الحفظ"):this.ending==="share"?tr("في كل بيت شعلة، وفي ظلها ذكرى."):tr("صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?tr("٣٠ / ٣٠ · أنهيت البرج!"):tr("تعذّر الحفظ")):this.hud.win?(this.storySaved?tr("أنهيت المسبك!"):tr("تعذّر الحفظ")):`الجولة ${this.wave}`));
-    if (this.mode === "defeat" && this.defeatReason) this.hud.endSub = this.defeatReason + " · " + this.hud.endSub;
+      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?tr("تعذّر حفظ بعض الغنائم"):tr("مفتاح · ")+[2,4,8,14][this.trial.tier]+tr(" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?(this.trial.power?tr("الطابق "):"")+this.wave+" · "+seconds(this.trial.time)+" · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?tr("تعذّر الحفظ"):this.ending==="share"?tr("في كل بيت شعلة، وفي ظلها ذكرى."):tr("صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?tr("٣٠ / ٣٠ · أنهيت برج الزعماء!"):tr("تعذّر الحفظ")):this.hud.win?(this.storySaved?tr("أنهيت المسبك!"):tr("تعذّر الحفظ")):`الجولة ${this.wave}`));
+    if (this.mode === "defeat" && this.helpNote && this.trial?.power) this.hud.endSub = this.helpNote;
+    else if (this.mode === "defeat" && this.defeatReason) this.hud.endSub = this.defeatReason + " · " + this.hud.endSub;
   }
   // The local player's own hero while the camera looks through its eyes. Teammates, bots and other players never.
   looks(hero) {
@@ -6090,14 +6100,14 @@ export class Wx {
     }
     if (this.phase !== "hunt") return;
     rounds.fillHunter(this,xt);
-    const e = this.enemies.filter((a) => a.alive&&!a.node&&!a.hunter&&!a.prize).length,
+    const e = this.enemies.filter((a) => a.alive&&!a.node&&(this.trial?.power||!a.hunter&&!a.prize)).length,
       t = this.dawn&&this.wave===1?3-this.kills:this.dawn&&this.wave===3?Math.min(6,2+Math.floor((this.challenge?.elapsed||0)/4)):this.killGoal - this.kills,
       n = this.roundMod === "assault" ? 2 : 0,
       i = this.arenaSize === "large" ? 2 : this.arenaSize === "mid" ? 1 : 0,
       // Larger parties face one earlier reinforcement, within the original cap and kill goal.
       pressure = this.party?.players.length >= 3 ? 1 : 0,
       push = this.party?.pressure().extra ?? 0,
-      r = Math.min(7 + i + push, 3 + this.wave + n + i + pressure + push, Math.max(0, t));
+      r = this.trial?.power ? Math.min(rounds.crowd(this.wave,this.calmCrowd)-Number(!!this.trial.encounter?.pending),Math.max(0,t)) : Math.min(7 + i + push, 3 + this.wave + n + i + pressure + push, Math.max(0, t));
     let o = 0;
     for (; e + o < r;) (this.spawnTrash(), (o += 1));
   }
@@ -6781,7 +6791,7 @@ export class Wx {
     } catch {}
   }
   goalFor(e) {
-    if(this.trial?.power)return rounds.goal(e)+rounds.teamSpec((this.party?.players.length||1)-1).quota+(this.party?.pressure(e).quota??0);
+    if(this.trial?.power)return rounds.goal(e);
     if(this.trial?.loot)return 3+e+this.trial.tier;
     if(this.trial)return Math.min(20,4+Math.floor(e*.7));
     return (e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3)) + (this.party?.pressure(e).quota ?? 0);
@@ -9390,6 +9400,8 @@ async function ev(s) {
     shaded = level !== "low" && preferences.shadows;
     restShadows(e, i.sun, !shaded);
     i.setQuality(level);
+    // A phone that is weak or hot meets four monsters at once in Power & Challenge, never six.
+    if(fight)fight.calmCrowd=level==="low";
     o.scorch.capacity = level === "low" || !preferences.effects ? 5 : o.scorch.count;
     o.limit = level === "low" || !preferences.effects ? 9 : ultra ? 20 : 16;
     const scale = Math.min(preferences.particles/100,level==="low"?.45:1);

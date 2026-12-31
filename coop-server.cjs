@@ -383,7 +383,7 @@ function hub({ minPlayers = 1, weights = defaults, rooms = new Map(), makeSeed =
       } else {
         if (room.game || room.starting || room.members.length >= 4) return reject();
         if(room.power&&!readKit(msg.kit))return reject();
-        m = { ...(room.power?{kit:msg.kit,start:checkpoint(msg.start)}:{}),job: msg.job, nick: alias(msg.nick) || classes[msg.job].name, girl: !!msg.girl,
+        m = { ...(room.power?{kit:msg.kit,floors:msg.floors,start:checkpoint(msg.start)}:{}),job: msg.job, nick: alias(msg.nick) || classes[msg.job].name, girl: !!msg.girl,
           token: randomBytes(24).toString("hex"), ready: false, seq: -1,
           suit: Number.isSafeInteger(msg.suit) && msg.suit >= -6 && msg.suit <= 1000000 ? msg.suit : 0 };
         room.members.push(m);

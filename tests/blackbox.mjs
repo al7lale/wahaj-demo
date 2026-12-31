@@ -7,7 +7,7 @@ import {bag,generate,loadout,duplicates,stats,resale,boxRank} from "../assets/ge
 import {packKit,readKit} from "../assets/raid.js";
 import {Party} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
-import {spec,combatSpec,tierOf} from "../assets/rounds.js";
+import {spec,tierOf} from "../assets/rounds.js";
 import {guaranteed} from "../assets/store-service.js";
 
 function start(bots=false){
@@ -148,8 +148,8 @@ test("old save migration and full bag retain boxes through reload and failed ope
  assert.deepEqual(bag(a.state,"mage").wear,[1,0,0,0,0]);
 });
 test("progressive pressure increases and known checkpoint ranks",()=>{
- for(const n of [1,10,20,30,40]){
-   const p=combatSpec(n,1),b=spec(n,1);
+ for(const n of [10,20,30,40]){
+   const p=spec(n+10,1),b=spec(n,1);
    for(const k of ["life","hit","bossLife"])assert.ok(p[k]>b[k]);
  }
  assert.deepEqual([10,20,30,40,50].map(boxRank),[2,3,5,5,5]);

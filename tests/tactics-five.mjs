@@ -3,7 +3,7 @@ import test from "node:test";
 import {run,tick,saved} from "./harness.mjs";
 import {partyAPI} from "../assets/game.js";
 import {Party} from "../assets/party.js";
-import {combatSpec} from "../assets/rounds.js";
+import {spec} from "../assets/rounds.js";
 import {tactics,planFor,reserve} from "../assets/squad.js";
 import server from "../coop-server.cjs";
 
@@ -34,7 +34,7 @@ test("fifth to sixth across solo and every bot count, power and normal",()=>{
 });
 test("new five-round plans, staggered enemy attacks and unchanged alternatives",()=>{
  for(let n=6;n<=56;n+=5){
-   const a=combatSpec(n-1,1),b=combatSpec(n,1);
+   const a=spec(n-1,1),b=spec(n,1);
    for(const key of ["life","hit","speed"])assert.ok(b[key]>a[key],n+" "+key);
    assert.notEqual(planFor({},n-1)?.title,planFor({},n).title);
  }

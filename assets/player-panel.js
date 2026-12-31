@@ -25,7 +25,7 @@ function mode(g){
   if(g.training)return tr("تجربة");
   const type=g.trial?.power?tr("القوة والتحدي"):
     g.trial?.id==="rush"?tr("سباق الزعماء"):g.trial?tr("صمود","survival"):
-    g.tower?tr("البرج"):g.dawn||g.story?tr("القصة"):
+    g.tower?tr("برج الزعماء"):g.dawn||g.story?tr("القصة"):
     tr("مغامرة");
   return type+" · "+(g.party?tr("جماعي","co-op"):tr("فردي"));
 }

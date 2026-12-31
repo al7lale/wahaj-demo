@@ -18,7 +18,7 @@ const dir=process.env.KIDS_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".
  try{
   await Promise.all([["ar",844,390],["en",390,844],["ar",1180,820]].map(async([lang,w,h])=>{
    const p=await visit(lang,w,h),tag=lang+w,ar=lang==="ar";
-   assert.equal(await p.locator("#title .menu-tile .boost").count(),12);assert.equal(await p.locator(".play-options>:not(#home-rank) .boost").count(),2);assert.equal(await p.locator(".home-bar .boost").count(),6);
+   assert.equal(await p.locator("#title .menu-tile .boost").count(),11);assert.equal(await p.locator("#next-hero>.coin").count(),1);assert.equal(await p.locator(".play-options>:not(#home-rank) .boost").count(),2);assert.equal(await p.locator(".home-bar .boost").count(),6);
    assert.equal(await p.textContent("#dawn"),ar?"طور القصّة":"Story Mode");assert.equal(await p.textContent("#highscores"),ar?"لوحة الصدارة":"Leaderboard");
    if(w>h){
     // In landscape every mode is in sight at once inside its window.

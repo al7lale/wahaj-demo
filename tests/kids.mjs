@@ -11,7 +11,7 @@ import {boost,boosts} from "../assets/boost-art.js";
 import {chestArt,chestKinds,chestKind,tierChest,keyArt,coin,gemIcon} from "../assets/chest-art.js";
 import {bag,pickCount} from "../assets/gear.js";
 import {chestsShown,openPick,waiting} from "../assets/prizes.js";
-import {spec,combatSpec,teamSpec} from "../assets/rounds.js";
+import {spec,teamSpec} from "../assets/rounds.js";
 import {records,heroBoard,boardTitle} from "../assets/podium.js";
 import {guideOf} from "../assets/trail.js";
 import {chapters} from "../assets/dawn.js";
@@ -106,13 +106,13 @@ test("three chests in bronze, silver and gold, two in eclipse, with mixed prizes
 });
 test("every tier is a clear step up and a squad always meets more than one hero does",()=>{
  for(const n of [11,21,31])for(const key of ["life","hit","speed","bossLife"]){
-   assert.ok(spec(n,1)[key]>spec(n-10,1)[key],n+" "+key);assert.ok(combatSpec(n,1)[key]>=combatSpec(n-1,1)[key]||key==="bossLife");
+   assert.ok(spec(n,1)[key]>spec(n-10,1)[key],n+" "+key);assert.ok(spec(n,1)[key]>spec(n-1,1)[key]||key==="bossLife");
  }
- for(const [a,b] of [[1,11],[11,21],[21,31]])assert.ok(spec(b,1).life/spec(a,1).life>=1.6);
+ for(const [a,b] of [[1,11],[11,21],[21,31]])assert.ok(spec(b,1).life/spec(a,1).life>=1.15);
  for(let n=1;n<4;n++)for(const key of ["mob","boss","hit","quota"])assert.ok(teamSpec(n)[key]>teamSpec(n-1)[key]);
  const alone=challenge(0,12),squad=challenge(3,12);
  alone.compositionRoll=squad.compositionRoll=()=>.99;
- assert.ok(squad.killGoal>alone.killGoal);assert.ok(squad.threat(100)>alone.threat(100)*1.2);
+ assert.equal(squad.killGoal,alone.killGoal,"fourteen on every floor");assert.ok(squad.threat(100)>alone.threat(100)*1.2);
  assert.ok(squad.spawnEnemy("swarmer",1,1).maxHp>alone.spawnEnemy("swarmer",1,1).maxHp*2);squad.party.close();
 });
 

@@ -1,4 +1,5 @@
 // Gear is an optional extension of the expedition v1 save.
+import {tidyFloors,cleared,isFloor,isWon,loseFloor,openFloor,points,startFloor,winFloor} from "./floors.js";
 export const colors=["#c4cbd9","#389aff","#be69ff","#ffce43","#ff5423","#ff174d"];
 export const drops=[[66,30,4,0,0],[0,60,36,4,0],[0,14,62,24,0],[0,0,48,50,2]];
 export const tiers=["برونزي","فضي","ذهبي","كسوف"];
@@ -19,16 +20,23 @@ export function bag(s,job){
  const b=vault(s).heroes[job]??={items:[],wear:[0,0,0,0,0],tier:0};
  if(b.wear.length===4)b.wear.push(0);
  b.boxes??=[];
- return b;
+ return tidyFloors(b);
+}
+// The same record for reading only: a hero who has none yet gets no entry in the save.
+export const peek=(s,job)=>s.gear?.heroes?.[job]?bag(s,job):tidyFloors({items:[],wear:[0,0,0,0,0],tier:0,boxes:[]});
+// What the hero window and the battle use: sword, shield, and the floor that "Continue" leads to.
+export function strength(s,job){
+ const b=peek(s,job);
+ return {...points(loadout(b),cleared(b)),best:b.best,open:openFloor(b)};
 }
 export function roll(weights,rand=Math.random){
  let n=rand()*100;
  for(let i=0;i<weights.length;i++)if((n-=weights[i])<0)return i;
  return weights.length-1;
 }
-export function generate(rank,rand=Math.random){
+export function generate(rank,rand=Math.random,place){
  const pick=n=>Math.floor(rand()*n);
- const slot=pick(5),set=pick(3);
+ const any=pick(5),slot=place??any,set=pick(3);
  const extras=[0,1,2,3,4,5,6,7].filter(i=>i!==(slot===4?2:slot));
  const subs=Array.from({length:Math.min(rank,3)},()=>extras.splice(pick(extras.length),1)[0]);
  return {slot,set,rank,subs,level:0,locked:false};
@@ -58,8 +66,13 @@ function shuffled(list){
  for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
  return out;
 }
-function milestone(b,v,wave){
+// Five floors in a row fill the five places: weapon, armour, gloves, helmet, boots.
+const boxPlace=wave=>[4,1,2,0,3][(wave-1)%5];
+// The three chests of a tenth floor are given once. A skip card may collect them before the floor is won.
+function milestone(b,v,wave,won){
  if(wave%10)return;
+ if(b.paid?.includes(wave)){if(won)b.paid=b.paid.filter(n=>n!==wave);return}
+ if(!won){if(isWon(b,wave))return;b.paid=[...(b.paid||[]),wave]}
  // The set is saved before the reward screen opens, so closing the game never loses it.
  const tier=Math.min(3,wave/10-1),left=pickCount(tier);
  v.pickSerial=(v.pickSerial||0)+1;
@@ -71,11 +84,13 @@ function event(s,b,v,kind,wave,tier,double){
  switch(kind){
    case "bonus":v.hunts=(v.hunts||0)+1;s.gems+=8+4*tier;break;
    case "hunter":seal(b,v,wave,"hunter");v.keys[tier===3?2:1]++;break;
-   case "boss":bossReward(s,b,v,tier);break;
+   // Keys belong to the first win. Later ones pay coins and dust.
+   case "boss":bossReward(s,b,v,tier,!isWon(b,wave));break;
    case "clear":
      s.coins+=roundGold(wave)*(double?2:1);v.dust+=1+tier;
      b.highest=Math.max(b.highest||1,wave);
-     milestone(b,v,wave);break;
+     if(winFloor(b,wave)){seal(b,v,wave,"floor");milestone(b,v,wave,true)}
+     break;
    default:return false;
  }
  return true;
@@ -86,7 +101,7 @@ export function operate(s,job,a){
    if(!Array.isArray(a.ids)||!a.ids.length||a.ids.length+b.items.length>120)return false;
    const batch=b.boxes.slice(0,a.ids.length);
    if(batch.length!==a.ids.length||batch.some((x,i)=>x.id!==a.ids[i]||x.rank!==boxRank(x.wave)))return false;
-   for(const x of batch)deposit(s,job,generate(x.rank));
+   for(const x of batch)deposit(s,job,generate(x.rank,Math.random,x.source==="floor"?boxPlace(x.wave):undefined));
    b.boxes.splice(0,batch.length);return true;
  }
  if(a.type==="reward"){
@@ -111,9 +126,9 @@ export function operate(s,job,a){
      // Keep personal gear in a reserve if another tab filled the bag mid-round.
      if(b.items.length>=120){
        (b.reserve??=[]).push({...item});
-       if(kind==="boss")bossReward(s,b,v,tier);
+       if(kind==="boss")bossReward(s,b,v,tier,!isWon(b,wave));
        if(kind==="hunter")v.keys[tier===3?2:1]++;
-     }else if(!operate(s,job,{type:"pickup",item,tier,boss:kind==="boss",treasure:kind==="hunter"}))return false;
+     }else if(!operate(s,job,{type:"pickup",item,tier,boss:kind==="boss",treasure:kind==="hunter",again:isWon(b,wave)}))return false;
      if(kind==="bonus"){v.hunts=(v.hunts||0)+1;s.gems+=8+4*tier}
    }
    book[run]=seq;
@@ -122,7 +137,7 @@ export function operate(s,job,a){
  }
  if(a.type==="round"){
    if(!Number.isSafeInteger(a.wave)||a.wave<1)return false;
-   b.highest=Math.max(b.highest||1,a.wave);
+   b.highest=Math.max(b.highest||1,a.wave);startFloor(b,a.wave);
    if(a.cleared){
      event(s,b,v,"clear",a.wave,Math.min(3,Math.floor((a.wave-1)/10)),a.double);
      const key=a.squad?"teamBest":"soloBest";
@@ -147,12 +162,18 @@ export function operate(s,job,a){
    for(let n=a.wave+1;n<=a.wave+3;n++){
      const tier=Math.min(3,Math.floor((n-1)/10));
      const boss=n%10===0||n>=25&&n%10===5;
-     if(boss)bossReward(s,b,v,tier);
+     if(boss)bossReward(s,b,v,tier,!isWon(b,n));
      else s.coins+=5*(tier+1);
-     milestone(b,v,n);
+     milestone(b,v,n,false);
    }
    v.spent=a.receipt+1;
-   b.highest=Math.max(b.highest,a.wave+4);
+   b.highest=Math.max(b.highest,a.wave+4);startFloor(b,a.wave+4);
+   return true;
+ }
+ // A lost floor. After two in a row the weaker side is raised for free, or the floor itself becomes milder.
+ if(a.type==="loss"){
+   if(!isFloor(a.wave))return false;
+   if(loseFloor(b,a.wave))b.gift={floor:a.wave,...comfort(s,job,b,a.wave)};else delete b.gift;
    return true;
  }
  if(a.type==="pickup"){
@@ -160,25 +181,39 @@ export function operate(s,job,a){
       !Array.isArray(a.item.subs)||a.item.level!==0||(a.boss&&!tiers[a.tier]))return false;
    if(!deposit(s,job,{...a.item}))return false;
    if(a.treasure)v.keys[a.tier===3?2:1]++;
-   if(a.boss)bossReward(s,b,v,a.tier);
+   if(a.boss)bossReward(s,b,v,a.tier,!a.again);
    return true;
  }
  return change(s,b,v,a);
 }
 
-function bossReward(s,b,v,tier){
+const sides={sword:[4,2,3],shield:[1,0,3]};
+function comfort(s,job,b,floor){
+ const now=strength(s,job),side=now.sword<=now.shield?"sword":"shield",kit=loadout(b);
+ // An empty place first, then the piece that has been raised least.
+ const empty=sides[side].slice(0,2).find(i=>!kit.parts[i]);
+ if(empty!==undefined&&b.items.length<120){
+   const item=generate(1,Math.random,empty);
+   deposit(s,job,item);b.wear[empty]=item.id;return {kind:"piece",side};
+ }
+ const piece=sides[side].map(i=>kit.parts[i]).filter(p=>p&&p.level<10).sort((x,y)=>x.level-y.level)[0];
+ if(piece){piece.level++;return {kind:"level",side}}
+ b.help=floor;return {kind:"help"};
+}
+function bossReward(s,b,v,tier,key=true){
  b.tier=Math.max(b.tier,Math.min(3,tier+1));
- v.keys[[0,0,1,2][tier]]++;
+ if(key)v.keys[[0,0,1,2][tier]]++;
  v.dust+=[2,4,8,14][tier];s.coins+=20*(1+tier);
 }
 export const attributes=["الصحة","الدفاع","الهجوم","السرعة","تسريع المهارة","خفض الضرر","ضربة حاسمة","تجدد المراوغة"];
 export const bonuses=["هجوم +4% / حاسمة +5%","دفاع +4% / صحة +10%","سرعة +4% / مراوغة +10%"];
 const weights=[1,.72,1,.6,.78,.55,.56,1];
+const worth=p=>[3,5,7,9,11,14][p.rank]*(1+p.level*.06);
 export function stats(item){
  const numbers=Array(8).fill(0);
  if(!item)return numbers;
  const {rank,slot,level,subs}=item;
- const value=[3,5,7,9,11,14][rank]*(1+level*.06);
+ const value=worth(item);
  const main=slot===4?2:slot;
  numbers[main]=value;
  if(rank)numbers[main+4]=value*.45;
@@ -188,17 +223,25 @@ export function stats(item){
 export function loadout(b,wear=b.wear){
  const parts=wear.map((id,i)=>b.items.find(p=>p.id===id&&p.slot===i));
  const counts=[0,0,0],values=Array(8).fill(0);
+ let sword=0,shield=0;
  for(const p of parts)if(p){
    counts[p.set]++;
-   stats(p).forEach((v,i)=>values[i]+=v);
+   const list=stats(p),main=p.slot===4?2:p.slot,raw=worth(p);
+   list.forEach((v,i)=>values[i]+=v);
+   // Weapon and gloves cut, crown and armour guard, boots do half of each. Extra attributes come on top.
+   if(main===2)sword+=2*raw;else if(p.slot<2)shield+=2*raw;else{sword+=raw;shield+=raw}
+   if(main!==2)sword+=list[2];
+   shield+=(main===1?0:list[1])+list[5];
  }
+ if(counts[0]>=2)sword+=4;
+ if(counts[1]>=2)shield+=4;
  for(let i=0;i<3;i++){
    if(counts[i]>=2)values[[2,1,3][i]]+=4;
    if(counts[i]>=4)values[[6,0,7][i]]+=[5,10,10][i];
  }
  const power=100+Math.round(values.reduce((sum,x)=>sum+x*4,0));
  const mods=values.map((v,i)=>Math.min(v,[32,20,29+(parts[4]?18:0),18,20,12,15,24][i])/100);
- return {parts,counts,power,mods};
+ return {parts,counts,power,mods,sword,shield};
 }
 export function best(b){
  // Within each slot and set, only the strongest piece can improve the total.

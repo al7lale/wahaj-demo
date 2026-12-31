@@ -318,11 +318,6 @@ body.calm #pick-slots .here{animation:none}
 /* Tablets: room for the longest hero name on one line. */
 @media(min-width:1000px) and (min-height:700px){#bot-picker[open]{width:min(1080px,94vw)}#hero-picker[open]{width:min(960px,94vw)}}
 
-/* ---- Power Rounds: whose rounds these are, and one tap to change it. ---- */
-#power-hub header .route-hero{display:flex;align-items:center;gap:7px;min-height:46px;margin-inline-start:auto;padding:2px 10px 2px 4px;border-radius:14px;border:2px solid #ff6b77;background:#4a1420;color:#fff;font:800 15px/1.15 Cairo,system-ui,sans-serif;cursor:pointer}
-[dir=rtl] #power-hub header .route-hero{padding:2px 4px 2px 10px}
-.route-hero .hero-face{flex:none;width:38px;height:38px;margin:0;border:0;border-radius:10px}
-.route-hero .boost{width:22px;height:22px;flex:none}
 /* ---- Results: the same heroes again, or others. ---- */
 #end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;width:min(94vw,680px);margin-top:4px}
 #end #end-actions button{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:1 1 auto;box-sizing:border-box;min-height:52px;margin:0;padding:5px 14px;border-radius:15px;border:2px solid #8ba8dc;background:#223a6b;color:#fff;font:900 clamp(15px,2vw,19px)/1.2 Cairo,system-ui,sans-serif;clip-path:none;cursor:pointer}

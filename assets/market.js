@@ -390,7 +390,7 @@ export function setupMarket(game,redraw){
       heading(tabs.weapons[1],tr("تعمل مع كل الأبطال في اللعب الفردي"));
       forgeCards(gridOf());
       const grid=gridOf();for(const item of wares)if(item.kind==="weapon")wareCard(grid,item);
-      row(tr("عتاد البطل"),tr("قطع الجولات والصناديق لكل بطل"),tr("العتاد"),()=>{dialog.close();game.openKit(game.discipline)});
+      row(tr("عتاد البطل"),tr("قطع الطوابق والصناديق لكل بطل"),tr("العتاد"),()=>{dialog.close();game.openKit(game.discipline)});
       focusItem("weapon");
     },
     relics(){
@@ -555,7 +555,7 @@ export function setupMarket(game,redraw){
         const meter=el(line.firstChild,"progress");meter.max=goal;meter.value=Math.min(goal,progress);meter.setAttribute("aria-label",title);
       }
       row(tr("طور القصّة"),tr("أول إتمام لكل فصل • ٤٠ عملة و٢٥ جوهرة"));
-      row(tr("أعلى طابق"),state.peak+"/30  ·  "+tr("١٥ عملة لكل زعيم برج، ٥ في المغامرة"));
+      row(tr("أعلى طابق"),state.peak+"/30  ·  "+tr("١٥ عملة لكل زعيم في برج الزعماء، ٥ في المغامرة"));
       row(tr("أكمل مهام اليوم"),(state.daily.bonus?"✓ ":"")+"20 :gem:");
       for(const id of Object.keys(unlocks)){
         const open=available(game,id),{text,have,goal,kind,ready}=unlockPlan(game,id);

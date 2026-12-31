@@ -49,17 +49,17 @@ test("random never picks a closed lead or the same hero twice",()=>{
   f.choose(allies[0]);f.random(jobs,rng);assert.equal(f.team.length,2,"rolls the same number again");
  }
 });
-test("a hero that has not come that far begins at its own checkpoint, never silently at round 1",()=>{
+test("a hero that has not come that far begins at its own floor, never silently at floor 1",()=>{
  saved.clear();const g=run();const b=bag(g.account.state,"warrior");b.checkpoint=11;b.highest=14;
  const at=n=>{g.trial={id:"power"+n};return entry(g)};
- assert.deepEqual([1,11,21,31].map(at),[1,11,11,11]);
+ assert.deepEqual([1,9,14,21,31].map(at),[1,9,14,14,14]);
  g.discipline="ninja";assert.equal(at(21),1,"nothing reached yet");
  saved.clear();
 });
 test("every battle mode asks for a hero, and only the big button saves it",async()=>{
- const [game,menu,loot,rooms,picker,picks]=await Promise.all(["game","power-menu","loot","rooms","picker","picks"].map(f=>source("assets/"+f+".js")));
+ const [game,menu,loot,rooms,picker,picks]=await Promise.all(["game","floor-hub","loot","rooms","picker","picks"].map(f=>source("assets/"+f+".js")));
  for(const mode of ["tower","story","trials","dawn","start"])assert.match(game,new RegExp('pickHero\\(\\{\\s*mode:\\s*"'+mode+'"'),mode);
- assert.match(menu,/pickHero\(\{mode:"power-mode"/);assert.match(picker,/pickHero\(\{mode:"start",start:job=>game\.startSolo\(job\)\}/);
+ assert.match(menu,/by\("power-mode"\)\.onclick=g\.pickPower=\(\)=>g\.openPower\(\)/);assert.match(menu,/launch\("power"\+n,hero\)/);assert.match(picker,/pickHero\(\{mode:"start",start:job=>game\.startSolo\(job\)\}/);
  assert.match(loot,/g\.quickHunt=\(job/);assert.match(rooms,/get\("open-room"\)\.onclick = \(\) => game\.pickBots\(\);/,"the menu hands over no earlier team");
  for(const file of [picker,picks])assert.doesNotMatch(file,/chooseHero|localStorage/,"a picker saves nothing");
  const begin=game.slice(game.indexOf("const begin = (job"),game.indexOf("a.chooseHero(job)")+20);assert.ok(begin.includes("a.chooseHero(job)"));

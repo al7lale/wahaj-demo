@@ -1,12 +1,13 @@
 import {teamVitals} from "./team-vitals.js";
-import {packKit} from "./raid.js";
+import {packKit,packFloors} from "./raid.js";
 import {bag} from "./gear.js";
+import {openFloor} from "./floors.js";
 import {raidView} from "./raid-play.js";
 import { setStage } from "./arena.js";
 import { Party, controls } from "./party.js";
 import { classes } from "./embers.js";
 import { ne as Mesh, De as Basic, _n as Ring, cs as Gem } from "./three-runtime.js";
-import {tr} from "./locale.js";
+import {fillIn,tr} from "./locale.js";
 
 const byId = id => document.getElementById(id);
 const cacheKey = "wahaj-dedicated";
@@ -120,7 +121,7 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     byId("coop-close").textContent = tr("رجوع");
     byId("coop-resume").textContent = tr("استعادة الاتصال");
     status.textContent = tr("التقدّم مشترك في هذه الجلسة · لا يتوقف القتال عند الإيقاف المؤقت");
-    if(raidStart)status.textContent=tr("أنشئ غرفة وشارك الرمز. نبدأ من نقطة حفظ مشتركة ولكل لاعب عتاده وغنائمه.");
+    if(raidStart)status.textContent=tr("أنشئ غرفة وشارك الرمز. نبدأ من طابق وصل إليه الجميع، ولكل لاعب عتاده وغنائمه.");
     actions(true);
     if(validInvite.test(byId("coop-key").value)){
       status.textContent=tr("وصلتك دعوة · اضغط انضمام");
@@ -254,8 +255,10 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
       const alone=friends&&msg.roster.length<2;
       if(alone)status.textContent=tr("بانتظار صديق · اضغط الرمز لنسخه أو شارك الدعوة");
       if(msg.power){
-        byId("coop-title").textContent=tr("⚔ القوة والتحدي · الجولة ")+msg.start;
-        if(!alone)status.textContent=tr("لكل لاعب غنائمه · اضغطوا جاهز لبدء القتال");
+        byId("coop-title").textContent=tr("⚔ القوة والتحدي · الطابق ")+msg.start;
+        // One room starts on one floor: the highest that every player has reached. Say so when it is not the one asked for.
+        const mine=s.power||openFloor(bag(game.account.state,game.discipline));
+        if(!alone)status.textContent=msg.start<mine?fillIn(tr("نبدأ من الطابق {n}: وصل إليه كل الفريق"),{n:msg.start}):tr("لكل لاعب غنائمه · اضغطوا جاهز لبدء القتال");
       }
       ready.disabled = me.ready||alone;
       ready.textContent = me.ready ? tr("بانتظار الفريق") : tr("جاهز");
@@ -304,8 +307,8 @@ export function setupCoop(legacy, game, api, startUi, unlock) {
     ws.addEventListener("open",()=>clearTimeout(timeout));
     ws.addEventListener("close",()=>clearTimeout(timeout));
     ws.onopen = () => transmit(s, { coop: 1, create: !s.code, code: s.code, token: s.token,
-      power:!!s.power,start:s.power||bag(game.account.state,game.discipline).checkpoint||1,
-      kit:packKit(game),job: game.discipline, nick: byId("hero-name").value, girl: game.avatarIndex === 2, suit: game.account.equipped(game.discipline,game.progress) });
+      power:!!s.power,start:s.power||openFloor(bag(game.account.state,game.discipline)),
+      kit:packKit(game),floors:packFloors(game),job: game.discipline, nick: byId("hero-name").value, girl: game.avatarIndex === 2, suit: game.account.equipped(game.discipline,game.progress) });
     ws.onmessage = evt => {
       if (session !== s || ws !== s.socket) return;
       try { receive(s, JSON.parse(evt.data)); }

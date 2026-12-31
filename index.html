@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="./assets/home.css" />
     <link rel="stylesheet" href="./assets/hype.css" />
     <link rel="stylesheet" href="./assets/picker.css" />
+    <link rel="stylesheet" href="./assets/floor-hub.css" />
     <link rel="stylesheet" href="./assets/guardian.css" />
   </head>
   <body>
@@ -52,7 +53,7 @@
       <header><strong id="chest-title"></strong><button id="chest-equip"></button><button id="chest-close" aria-label="إغلاق">×</button></header>
       <strong id="guarantee"></strong><div id="coffers"></div>
     </dialog>
-    <dialog id="power-hub" class="forge-panel route-panel"></dialog>
+    <dialog id="power-hub"></dialog>
     <dialog id="tier-chests" class="forge-panel" aria-labelledby="pick-heading"></dialog>
     <dialog id="podium" class="forge-panel route-panel" aria-labelledby="podium-heading"></dialog>
     <dialog id="round-loot" class="forge-panel route-panel"></dialog>
@@ -69,6 +70,7 @@
       <div id="pick-slots"></div>
       <p id="pick-hint" class="pick-hint" role="status" hidden></p>
       <p id="pick-warning" role="status" aria-live="polite" hidden></p>
+      <div id="pick-gate" role="status" hidden></div>
       <aside id="pick-stage"></aside>
       <div id="pick-grid"></div>
       <footer><button type="button" id="pick-back"></button><button type="button" id="pick-friends"></button><button type="button" id="pick-clear"></button><button type="button" id="pick-random"></button><button type="button" id="pick-next"></button><button type="button" id="pick-go" disabled></button></footer>
