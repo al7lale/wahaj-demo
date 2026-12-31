@@ -139,7 +139,7 @@ const wait=ms=>new Promise(done=>setTimeout(done,ms));
 test("looking at a closed hero and Play now spend nothing",async()=>{
  const a=open(device());a.earn({flags:3});const {$,log,show,card,has}=board(a);
  show("tide");assert.ok(card.open);assert.equal(card.dataset.step,"look");assert.ok(!has("lock-open"),"not enough: no unlock button");
- assert.match($("lock-goal").textContent,/اهزم زعيمًا في البرج.*3\/5/);
+ assert.match($("lock-goal").textContent,/اهزم زعيمًا في برج الزعماء.*3\/5/);
  $("lock-go").click();await 0;assert.deepEqual(log,["go tide"]);assert.deepEqual(wallet(a),[3,0,0]);assert.ok(!card.open);
 });
 test("the question names the cost, the rest and the other hero, and a double tap cannot answer it",async()=>{

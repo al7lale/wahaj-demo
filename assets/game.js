@@ -3064,6 +3064,12 @@ export class Wx {
     this.coaching = false;
   }
   startRun(training = false, story=false,tower=false,dawn=0,trial=null,team=false) {
+    // Recheck the chosen floor against the latest save before changing the fight or its hero.
+    this.account.refresh();
+    if(!this.party&&!training&&!story&&!tower&&rounds.isRoute(trial)&&!rounds.canEnter(this,trial)){
+      this.openPower?.(this.discipline,Number(trial.slice(5)));
+      return false;
+    }
     this.endLessons();
     // Before anything of the new fight speaks: a tower or a rush opens with the laugh of its boss.
     hushVoices();
@@ -3074,7 +3080,6 @@ export class Wx {
     // A party starts its run before attaching itself. Solo upgrades must already be off by then.
     this.teamRun=!!team||!!this.party;
     this.trial=!this.party&&!training&&!story&&!tower&&(rounds.isRoute(trial)||["rush","survival","farm0","farm1","farm2","farm3"].includes(trial))?startTrial(trial):null;
-    this.account.refresh();
     this.tower=!!tower&&!story&&!training&&!this.party;
     if(this.tower)this.nextRunSeed=347;
     this.story=!!story && !training && !this.party;
@@ -3132,7 +3137,7 @@ export class Wx {
       e.pos.set(0, 0, 0),
       (e.yaw = sn),
       (this.mode = "playing"),
-      (this.wave = this.trial?.power?rounds.entry(this):this.dawn?Math.min(this.account.state.chapter||1,dawn):1),
+      (this.wave = this.trial?.power?Number(this.trial.id.slice(5)):this.dawn?Math.min(this.account.state.chapter||1,dawn):1),
       (this.phase = "hunt"),
       (this.kills = 0),
       (this.killGoal = this.goalFor(this.wave)));

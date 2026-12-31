@@ -1,5 +1,5 @@
 const PREFIX = "wahaj-ii:" + self.registration.scope + ":";
-const CACHE = PREFIX + "1423";
+const CACHE = PREFIX + "1424";
 const PRECACHE = [
   "./assets/chest-art.js", "./assets/chest-pick.js", "./assets/prizes.js", "./assets/portraits.js", "./assets/picks.js", "./assets/trail-world.js", "./assets/tasks.js", "./assets/freed.js", "./assets/quest.js", "./assets/menu.js", "./assets/tokens.js", "./assets/floors.js", "./assets/floor-hub.js", "./assets/floor-hub.css", "./assets/unlock-card.js", "./assets/treasure.css", "./assets/story.css", "./assets/menu.css",
   "./assets/player-panel.js", "./assets/guest-save.js", "./assets/home-board.js", "./assets/guide.js", "./assets/sun.js", "./assets/music.js", "./assets/seats.js", "./assets/hype.js", "./assets/cutin.js", "./assets/combos.js", "./assets/strokes.js", "./assets/takeover.js", "./assets/hype.css", "./assets/home.css",

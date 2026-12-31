@@ -13,11 +13,8 @@ export const goal=n=>mainBoss(n)?4:miniBoss(n)?9:14;
 export const crowd=(n,calm)=>Math.min(calm?4:6,3+n);
 // The help that the last loss brought, or nothing.
 export const giftOf=g=>{const {gift}=bag(g.account.state,g.discipline);return gift?.floor===g.wave?gift:null};
-export function entry(g){
- const n=Number(g.trial.id.slice(5));
- // The windows ask before they start a floor this hero has not reached, so the number is never changed here
- // for a player. Only a request that comes from nowhere falls back to the hero's own floor.
- return g.authoritative?n:Math.min(n,openFloor(bag(g.account.state,g.discipline)));
+export function canEnter(g,id){
+ return g.authoritative||Number(id.slice(5))<=openFloor(bag(g.account.state,g.discipline));
 }
 // A squad brings more swords, so the arena answers: tougher foes, harder hits and a longer hunt.
 export const teamSpec=allies=>allies>0?{mob:1+.7*allies,boss:1+1.05*allies,hit:1.18+.13*allies,quota:2*allies}:{mob:1,boss:1,hit:1,quota:0};

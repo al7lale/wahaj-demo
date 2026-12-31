@@ -35,7 +35,8 @@ export function winFloor(b,n){
   b.top=n;
  }else if(first)b.gaps=b.gaps.flatMap(([from,to])=>n<from||n>to?[[from,to]]:[[from,n-1],[n+1,to]].filter(([a,z])=>a<=z));
  b.best=Math.max(b.best,Math.min(max,n+1));
- if(b.fall?.floor===n)delete b.fall;
+ delete b.fall;
+ if(b.gift?.floor===n)delete b.gift;
  if(b.help===n)delete b.help;
  return first;
 }

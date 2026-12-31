@@ -52,6 +52,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  for(const n of [1,3,5]){await p.locator(".pick-chest").nth(n).tap();await p.waitForTimeout(900)}
  assert.equal(await p.locator(".pick-chest.open").count(),3);await snap("box-picked");
  await p.tap("#pick-done");await p.waitForSelector("#power-hub[open]");
+ await p.tap("#hub-other");
  assert.equal(await p.locator("#power-hub .tier-cards button:not(:disabled)").count(),2);await snap("box-tiers");
  await p.tap("#route-solo");await p.waitForFunction(()=>gameTest.wave===11&&gameTest.mode==="playing");
  await p.evaluate(()=>gameTest.defeatHero());

@@ -69,7 +69,7 @@ test("opt in after round 7 skips 8–10 exactly once; loot, checkpoint, leaderbo
    assert.equal(a.gear[bots?"teamBest":"soloBest"],7);
    assert.equal(skipCount(a.gear),0);assert.equal(a.gear.keys[0],v.keys[0]+1);
    assert.equal(a.coins,s.coins);assert.equal(bag(a,"warrior").checkpoint,11);
-   assert.equal(bag(a,"warrior").items.length,items);assert.deepEqual(bag(a,"warrior").boxes.map(p=>p.rank),[2]);
+   assert.equal(bag(a,"warrior").items.length,items);assert.deepEqual(bag(a,"warrior").boxes.map(p=>[p.wave,p.source]),[[7,"floor"],[10,"checkpoint"]]);
    g.party?.close();
  }
 });

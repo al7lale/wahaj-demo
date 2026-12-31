@@ -691,6 +691,7 @@ test("shell bursts once and splashes nearby enemies",()=>{
  assert.equal(g.projectiles.length,0);assert.ok(foes[0].hp<500&&foes[1].hp<500);assert.equal(foes[2].hp,500);
 });
 test("forge leaves endless checkpoint untouched and pays skulls for each chapter",()=>{
+ saved.clear();
  const g=run();g.startRun(false,true);const key="wahaj-journey-v1",before=saved.get(key);
  for(let wave=1;wave<=3;wave++){
    assert.equal(g.wave,wave);assert.equal(balance(g.account.state,"skulls"),4*wave-4);

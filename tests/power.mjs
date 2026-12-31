@@ -18,7 +18,7 @@ function clear(g){
 }
 test("41 floors, no early entry, boss rewards, all four venues, checkpoints and reloading",()=>{
  saved.clear();const g=run();
- enter(g,31);assert.equal(g.wave,1);
+ assert.equal(enter(g,31),false);enter(g);assert.equal(g.wave,1);
  let resume;
  g.tierReward=advance=>{resume=advance};
  for(let n=1;n<=41;n++){
@@ -45,7 +45,7 @@ test("41 floors, no early entry, boss rewards, all four venues, checkpoints and 
  }
  const again=run();enter(again,31);assert.equal(again.wave,31);enter(again,42);assert.equal(again.wave,42);
  assert.equal(bag(again.account.state,"warrior").highest,42);
- const other=run("ninja");enter(other,31);assert.equal(other.wave,1);
+ const other=run("ninja");assert.equal(enter(other,31),false);assert.equal(strength(other.account.state,"ninja").open,1);
 });
 test("every floor is a little harder than the last, and quick or golden floors begin at 11",()=>{
  for(const n of [2,11,21,31,60])for(const key of ["speed","life","hit"])assert.ok(spec(n,1)[key]>spec(n-1,1)[key],n+key);
@@ -165,7 +165,7 @@ test("eclipse strikes with an upgraded four-piece hero, unarmored ally and reloa
  }
  assert.equal(battle.active().bonus.forged,4);assert.ok(battle.active().bonus.paired);
  const geared=strike(battle),base=strike(team.players[1].controller);
- console.log({geared,base});// The bot carries 85% of what floor 31 suggests, whatever it wears; the hero has exactly its own sword.
+ // The bot carries 85% of what floor 31 suggests, whatever it wears; the hero has exactly its own sword.
  const own=strength(battle.account.state,"warrior").sword,want=might(own)/might(.85*suggested(31));
- assert.ok(own>70&&Math.abs(geared/base/want-1)<.02);
+ assert.equal(geared,Math.round(100*might(own)));assert.ok(Math.abs(geared/base/want-1)<.02);
 });

@@ -44,7 +44,7 @@ test("an online Power Round sends no notice, boss name or title that an English 
   for(const p of g.party.players)p.hero.iFrame=999;
   go(4);const q=g.trial.encounter;q.pending=true;go(84);assert.ok(q.foe);
   if(n%2)g.kill(q.foe);else g.trial.time=q.end;
-  go(4);for(let i=0;i<60&&g.phase==="hunt";i++){g.fillMobs();const u=g.enemies.find(u=>u.alive&&!u.node&&!u.hunter);u?g.kill(u):go(1)}
+  go(4);for(let i=0;i<60&&g.phase==="hunt";i++){g.fillMobs();const u=g.enemies.find(u=>u.alive&&!u.node&&!u.prize);u?g.kill(u):go(1)}
   go(4);const b=g.enemies.find(u=>u.alive&&u.enemyKind==="boss");if(b){b.shields=0;g.kill(b)}go(4);g.party.close();
  }
  // The probe really met each kind of notice.

@@ -152,7 +152,7 @@ test("the voices switch silences speech and keeps the bubbles",async()=>{
 test("nobody can try a hero that is still locked",async()=>{
  const files=["index.html","assets/lobby.js","assets/menu.js","assets/rooms.js","assets/picker.js","assets/locale.js","assets/words.js","assets/game.js"];
  for(const f of files)assert.doesNotMatch(await source(f),/lock-practice|lock-try|Try (it|this|locked|the hero|before)|جرّب البطل|جرّبه/i,f);
- assert.match(await source("assets/picker.js"),/pickFlow\(\{open:owns\}\)/);
+ assert.match(await source("assets/picker.js"),/pickFlow\(\{open:owns,lead\}\)/);
  const picker=await source("assets/picker.js"),texts=picker+await source("assets/words.js");assert.match(picker,/if\(flow\.choose\(job\)==="locked"\)return game\.showLock\(job\)/);
  for(const word of ["للبوت فقط — غير قابل للتحكم حتى تفتحه","AI bot only — not controllable until unlocked","بطلك","YOUR HERO","حليف","ALLY"])assert.ok(texts.includes(word),word);
 });

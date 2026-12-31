@@ -1,5 +1,6 @@
 import {openChests} from "./store-service.js";
 import {customize,setFit,tidyFits} from "./finery.js";
+import {tidyFloors} from "./floors.js";
 import {operate} from "./gear.js";
 import {openPick} from "./prizes.js";
 import {trade,tidy} from "./wares.js";
@@ -67,6 +68,13 @@ export function profile(storage,clock=dayNumber){
     // Only a save from before the wallet opens heroes by its records. This happens once.
     if(s.wallet===undefined){moveIn(s,older());moved=true}
     else s.wallet=tidyWallet(s.wallet);
+    // Upgrade the parsed copy of every existing hero together, including heroes the child hasn't picked yet.
+    // Share the wallet's single commit and spare copy. Never create missing inventories on read.
+    for(const [job,b] of Object.entries(s.gear?.heroes||{})){
+      if(!Object.hasOwn(classes,job)||!b||typeof b!=="object")continue;
+      if(b.top===undefined)moved=true;
+      tidyFloors(b);
+    }
     if(forgeWon())s.unlocks.gunner=true;
     s.owned=Object.fromEntries(wardrobe.filter(item=>s.owned?.[item.id]===true).map(item=>[item.id,true]));
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>

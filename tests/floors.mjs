@@ -98,8 +98,11 @@ test("a floor is saved when it starts and when it is won, and the game goes on t
  assert.deepEqual([bag(store(),"warrior").top,bag(store(),"warrior").best],[8,9]);
  const back=again();assert.equal(openFloor(bag(back.account.state,"warrior")),9);enter(back,9);assert.equal(back.wave,9,"floor 9, not floor 1");
  enter(back,4);assert.equal(back.wave,4,"a lower floor is free to choose");assert.equal(strength(back.account.state,"warrior").open,9,"and loses nothing");
- enter(back,40);assert.equal(back.wave,9);
- back.discipline="ninja";enter(back,9);assert.equal(back.wave,1,"another hero has a floor of its own");
+ const prompts=[];back.openPower=(...args)=>prompts.push(args);
+ assert.equal(enter(back,40),false);assert.equal(back.wave,4);
+ back.discipline="ninja";assert.equal(enter(back,9),false);
+ assert.deepEqual(prompts,[["warrior",40],["ninja",9]]);
+ enter(back,1);assert.equal(back.wave,1,"another hero has a floor of its own");
 });
 test("floors far beyond 31 are kept as well",()=>{
  const g=load({gear:{heroes:{warrior:{items:[],wear:[0,0,0,0,0],tier:3,boxes:[],best:487,top:486,gaps:[],highest:487,checkpoint:31}},serial:0,keys:[0,0,0],dust:0,pity:[0,0]}});
@@ -207,6 +210,19 @@ test("broken numbers in a save never break the climb, and the spare copy takes o
  const g=load(gear({warrior:old({highest:14,checkpoint:11})}));enter(g,12);win(g,"warrior",12);
  const good=saved.get(key);if(!saved.get(key+"-backup"))saved.set(key+"-backup",good);saved.set(key,"{broken");
  assert.ok(strength(profile({getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)}).state,"warrior").open>=12);
+});
+test("all existing heroes migrate in a single v1 write, even with a wallet, and failure leaves both originals intact",()=>{
+ const initial=JSON.stringify({version:1,daily:{},unlocks:{},wallet:{},coins:84,...gear({
+  warrior:old({highest:37,solo:33}),mage:old({checkpoint:11}),ninja:old({highest:5})
+ })});
+ const copies=new Map([[key,initial],[key+"-backup",initial]]),writes=[];
+ let full=true;
+ const device={getItem:k=>copies.get(k)??null,setItem(k,v){if(full)throw Error("full");writes.push(k);copies.set(k,v)}};
+ assert.ok(profile(device).blocked);assert.deepEqual([...copies.values()],[initial,initial]);
+ full=false;profile(device);profile(device).refresh();
+ assert.deepEqual(writes,[key,key+"-backup"]);assert.equal(copies.get(key),copies.get(key+"-backup"));
+ const s=JSON.parse(copies.get(key));assert.equal(s.version,1);assert.equal(s.coins,84);
+ assert.deepEqual(Object.values(s.gear.heroes).map(b=>[b.best,b.top]),[[37,33],[11,10],[5,0]]);
 });
 test("reading a hero without a record adds nothing to the save",()=>{
  const s={version:1};peek(s,"tide");assert.deepEqual(s,{version:1});

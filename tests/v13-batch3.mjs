@@ -214,13 +214,13 @@ test("spare lives make the bot team's arena harder, more so later and with more 
   assert.equal(foe(mates.party,"brute"),2440,"people online are unchanged");assert.equal(foe(mates.party,"boss"),3580);
   bots.g.squadPlan=mates.g.squadPlan=null;
   if(!route){assert.ok(bots.g.threat(1000)>=mates.g.threat(1000)*(p.hit-.01));assert.equal(bots.g.goalFor(wave)-mates.g.goalFor(wave),p.quota)}
-  else assert.equal(bots.g.goalFor(wave),goal(wave)+teamSpec(3).quota+p.quota);
+  else assert.equal(bots.g.goalFor(wave),goal(wave));
  }
 });
 test("a late Power boss sends the bot team one helper at a time, and nobody else",()=>{
  const boss=(g,wave)=>{g.clearCombat();g.wave=wave;g.applyRound(wave);g.trial.encounter&&(g.trial.encounter.pending=false);g.beginBoss();const b=g.enemies.find(e=>e.enemyKind==="boss");assert.ok(b);const count=()=>g.enemies.filter(e=>e.alive&&e.enemyKind!=="boss"&&!e.node).length;g.fillMobs();const now=count();g.simClock+=10;g.fillMobs();const later=count();g.simClock+=10;g.fillMobs();return [now,later,count()]};
- saved.clear();assert.deepEqual(boss(teamOf(true,4,"power11").g,20),[0,1,1]);
- saved.clear();const solo=run();solo.startRun(false,false,false,0,"power11");assert.deepEqual(boss(solo,20),[0,0,0]);
+ saved.clear();assert.deepEqual(boss(teamOf(true,4,"power1").g,20),[0,1,1]);
+ saved.clear();const solo=run();solo.startRun(false,false,false,0,"power1");assert.deepEqual(boss(solo,20),[0,0,0]);
 });
 test("solo numbers are exactly what they were",()=>{
  // Taken from the build before this batch.

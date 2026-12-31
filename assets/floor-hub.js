@@ -140,10 +140,10 @@ export function bindFloorHub(g,launch){
  }
  // The saved journey is read again when the window opens and after the shop or a chest was used above it.
  g.syncFloors=()=>{if(hub.open){g.account.refresh();if(!available(g,hero))hero=g.discipline;draw()}};
- g.openPower=(job=g.discipline)=>{
-  g.account.refresh();hero=available(g,job)?job:"warrior";want=null;seek=choosing=false;draw();
+ g.openPower=(job=g.discipline,requested=null)=>{
+  g.account.refresh();hero=available(g,job)?job:"warrior";want=requested;seek=choosing=false;draw();
   if(!hub.open)hub.showModal();
-  const card=side.querySelector('[data-hero="'+hero+'"]');card?.scrollIntoView?.({block:"nearest"});by("route-solo").focus({preventScroll:true});
+  const card=side.querySelector('[data-hero="'+hero+'"]');card?.scrollIntoView?.({block:"nearest"});by(shut()?"hub-own":"route-solo").focus({preventScroll:true});
  };
  hub.take=take;
  by("power-mode").onclick=g.pickPower=()=>g.openPower();

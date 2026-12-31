@@ -23,7 +23,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    }
  });
  await home.tap(p,"#power-mode");await snap("checkpoints");
- await p.tap("#power-hub footer button");await p.selectOption("#kit-hero","mage");await p.waitForTimeout(510);await snap("mage-kit");
+ await p.tap("#route-gear");await p.selectOption("#kit-hero","mage");await p.waitForTimeout(510);await snap("mage-kit");
  await p.tap("#kit-close");await p.tap("#route-team");// The hero was chosen before the levels, so only allies are asked for.
  assert.equal(await p.getAttribute("#bot-picker","data-step"),"ally");
  for(const job of ["ninja","mage","heavy"])await p.tap('#pick-grid [data-hero="'+job+'"]');
