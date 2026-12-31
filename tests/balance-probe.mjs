@@ -2,6 +2,7 @@
 // seeded fights in every mode. tests/balance.mjs compares the result with tests/fixtures/balance-before.json, which
 // was written by this same file on the code from before assets/balance.js existed (main, af2aa2d).
 //   node tests/balance-probe.mjs <file>   writes a new reference. Only after an approved change of balance.
+//   node tests/balance-probe.mjs --values <file>   writes the copy of every number, for the same occasion.
 import {run,tick,idle,saved} from "./harness.mjs";
 import {classes,difficulty,tree,price} from "../assets/embers.js";
 import {combos,sustained} from "../assets/combos.js";
@@ -146,8 +147,9 @@ export function probe(){
  return JSON.parse(JSON.stringify({formulas:formulas(),economy:economy(),fights}));
 }
 if(process.argv[1]?.replaceAll("\\","/").endsWith("tests/balance-probe.mjs")){
- const {writeFile}=await import("node:fs/promises"),t=Date.now(),data=probe();
+ const {writeFile}=await import("node:fs/promises"),t=Date.now();
  const lines=o=>"{\n"+Object.entries(o).map(([k,v])=>JSON.stringify(k)+":"+JSON.stringify(v)).join(",\n")+"\n}";
- await writeFile(process.argv[2],"{\n\"formulas\":"+lines(data.formulas)+",\n\"economy\":[\n"+data.economy.map(x=>JSON.stringify(x)).join(",\n")+"\n],\n\"fights\":"+lines(data.fights)+"\n}\n");
+ if(process.argv[2]==="--values")await writeFile(process.argv[3],lines(await import("../assets/balance.js"))+"\n");
+ else{const data=probe();await writeFile(process.argv[2],"{\n\"formulas\":"+lines(data.formulas)+",\n\"economy\":[\n"+data.economy.map(x=>JSON.stringify(x)).join(",\n")+"\n],\n\"fights\":"+lines(data.fights)+"\n}\n")}
  console.log("written in",Date.now()-t,"ms");
 }
