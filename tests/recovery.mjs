@@ -206,11 +206,11 @@ test("the leaderboard marks only the row the server calls ours, and still has no
  globalThis.location={href:"http://127.0.0.1/x/"};let reply;
  globalThis.fetch=async()=>({ok:true,json:async()=>reply});
  try{
-   const twin=g.heroName,row=own=>({name:twin,wave:7,...(own?{own}:{})});
-   reply={solo:[row(),row(true)],team:[]};bindPodium(g);await sleep(5);
+   const twin=g.heroName,row=own=>({name:twin,job:"warrior",best:8,sword:2,shield:2,...(own?{own}:{})});
+   reply={power:[row(),row(true)]};bindPodium(g);await sleep(5);
    const marks=()=>$("podium").querySelectorAll(".podium-row").map(r=>r.classList.contains("self"));
    assert.deepEqual(marks(),[false,true]);
-   reply={solo:[row(),row()],team:[]};g.notifyScore();await sleep(5);assert.deepEqual(marks(),[false,false],"no guess");
+   reply={power:[row(),row()]};g.notifyScore();await sleep(5);assert.deepEqual(marks(),[false,false],"no guess");
    assert.equal($("podium").querySelectorAll("input,form").length,0);
  }finally{globalThis.fetch=fetched;globalThis.location=place}
 });

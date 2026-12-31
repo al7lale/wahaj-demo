@@ -12,7 +12,7 @@ import {chestArt,chestKinds,chestKind,tierChest,keyArt,coin,gemIcon} from "../as
 import {bag,pickCount} from "../assets/gear.js";
 import {chestsShown,openPick,waiting} from "../assets/prizes.js";
 import {spec,teamSpec} from "../assets/rounds.js";
-import {records,heroBoard,boardTitle} from "../assets/podium.js";
+import {records,powerRecord,boardTitle} from "../assets/podium.js";
 import {guideOf} from "../assets/trail.js";
 import {chapters} from "../assets/dawn.js";
 import {plate} from "../assets/dawn-scenes.js";
@@ -59,15 +59,15 @@ test("gold and gems are drawings everywhere, never a tiny diamond glyph",async()
 });
 
 // ------------------------------------------------------------------ 8 leaderboard
-test("the leaderboard is a plain ranking with a solo and a team lane and no name form",async()=>{
+test("the leaderboard is a single Power ranking with separate Adventure scores and no name form",async()=>{
  assert.ok(["لوحة الصدارة","Leaderboard"].includes(boardTitle));
  const code=await read("assets/podium.js");assert.doesNotMatch(code,/"(form|input)"|<input|Save score/);
  for(const file of ["index.html","assets/podium.js","assets/power-menu.js"])assert.doesNotMatch(await read(file),/صدارة الراوندات|Round leaders/,file);
  assert.deepEqual(records({soloBest:12,teamBest:4,onlineBest:9}),{solo:12,team:9});
  assert.deepEqual(records({teamBest:15,onlineBest:9}),{solo:0,team:15});assert.deepEqual(records(null),{solo:0,team:0});
- const board=heroBoard({soloBest:20,teamBest:7,heroes:{warrior:{solo:9,team:7},ninja:{solo:20},nobody:{solo:99}}},"solo","صقر");
- assert.deepEqual(board.map(r=>r.wave),[20,9]);assert.equal(board[0].job,"ninja");
- assert.equal(heroBoard({soloBest:5,heroes:{}},"solo","صقر")[0].name,"صقر");
+ const board=powerRecord({soloBest:20,teamBest:7,heroes:{warrior:{solo:9,team:7},ninja:{solo:20},nobody:{solo:99}}});
+ assert.equal(board.leader.job,"ninja");assert.equal(board.earlier,0);
+ assert.deepEqual(powerRecord({soloBest:5,heroes:{}}),{leader:null,earlier:5});
 });
 test("runs with bots land in the team lane, runs alone in the solo lane",()=>{
  for(const bots of [0,2]){
@@ -162,7 +162,7 @@ test("each home button is one picture and one short name",async()=>{
    // The English is the form that this very button asks for.
    const form=menu.match(new RegExp('"'+icon+'",tr\\("'+ar+'"(?:,"(\\w+)")?\\)'))?.[1],eng=words[form?ar+"#"+form:ar];assert.ok(eng,id);
    assert.ok(html.includes('id="'+id+'"'),id);svgOk(boost(icon),icon);icons.add(icon);
-   assert.match(ar,/[\u0600-\u06ff]/);assert.ok(ar.length<=14&&eng.length<=(id==="power-mode"?17:13),id);
+   assert.match(ar,/[\u0600-\u06ff]/);assert.ok(ar.length<=14&&eng.length<=(["power-mode","highscores"].includes(id)?17:13),id);
  }
  assert.equal(icons.size,Object.keys(entries).length,"no two buttons share a picture");
 });

@@ -18,7 +18,7 @@ export const entries={
  trials:["play","medal",tr("تحديات اليوم","home")],
  train:["play","target",tr("ساحة التدريب")],
  story:["play","hammer",tr("المسبك")],
- highscores:["fame","cup",tr("لوحة الصدارة")],
+ highscores:["fame","cup",tr("القوة والتحدي")],
  "open-gear":["kit","bag",tr("العتاد")],
  "open-chests":["kit","chest",tr("الصناديق","home")],
  "open-tree":["kit","ember",tr("التطوير")],
@@ -55,7 +55,7 @@ export function dressMenu(){
  }
  by("story").title=tr("ثلاثة فصول، وكل فصل يعطيك جماجم");
  make(by("open-tree"),"small").id="points";
- for(const [sheet,open,name] of [["modes","open-modes",tr("كل الأطوار")],["board","open-board",tr("لوحة الصدارة")]]){
+ for(const [sheet,open,name] of [["modes","open-modes",tr("كل الأطوار")],["board","open-board",tr("مغامرة")]]){
   const box=by(sheet+"-sheet"),close=box.querySelector(".sheet-close");
   by(sheet+"-heading").textContent=name;close.setAttribute("aria-label",tr("إغلاق"));
   close.onclick=()=>box.close();by(open).onclick=()=>{if(!box.open)box.showModal()};

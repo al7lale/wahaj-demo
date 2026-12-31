@@ -3,7 +3,6 @@
 // fixed rounds to beat, always marked as bots. An online service can pass real rows instead.
 import {en,heroLabel,tr} from "./locale.js";
 import {boost} from "./boost-art.js";
-import {records} from "./podium.js";
 import {nameLimit} from "./guest-save.js";
 import {tier} from "./season.js";
 
@@ -16,7 +15,7 @@ export const pacers={
 };
 const bots=mode=>pacers[mode].map(([ar,eng,round])=>({name:say(ar,eng),round,bot:true}));
 // Adventure rounds are kept by the guest profile, challenge rounds by the gear record.
-export const laneBest=(guest,gear,mode)=>Math.max(guest.best(mode).round,records(gear)[mode]);
+export const laneBest=(guest,gear,mode)=>guest.best(mode).round;
 // `away` is the distance from the player's row, so a small screen can keep only the nearest ones.
 export function laneRows(guest,gear,mode,others=bots(mode)){
  const rows=[{...guest.card(),round:laneBest(guest,gear,mode),mine:true},...others.filter(r=>r.ref!==guest.ref)]

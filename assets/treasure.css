@@ -197,3 +197,12 @@
  .chest-art *,.key-art *,.pick-chest,.pick-chest *,.glint,.picks-ready,.pity,.chest-pic{animation:none!important}
  .pick-chest .turn{transition:none}
 }
+
+#podium .podium-list .podium-row{gap:6px}
+#podium .podium-row .who small{overflow-wrap:anywhere}
+#podium .podium-row>strong{flex-direction:column;gap:0;font-size:15px;line-height:1.15;font-variant-numeric:tabular-nums}
+@media(max-width:450px){
+ #podium .podium-list .podium-row{flex-wrap:wrap;padding:5px}
+ #podium .podium-row .who{min-width:55%}
+ #podium .podium-row>strong{flex:1;flex-direction:row;justify-content:center}
+}

@@ -243,3 +243,13 @@ test("a room gets each player's floors as two checked numbers and counts on from
  assert.deepEqual(climb([6,6],7),[7,7]);assert.deepEqual(climb([6,6],3),[6,6]);
  assert.equal(memberPoints({kit:packKit(g),floors:[6,6]}).sword,12);
 });
+
+test("one hero represents the player by reached floor, then highest win, then solo win",async()=>{
+ const {powerRecord}=await import("../assets/podium.js");
+ const heroes={warrior:old({highest:19,solo:18}),mage:old({highest:20,team:16}),ninja:old({highest:20,solo:17})};
+ const record=()=>powerRecord({heroes,onlineBest:45});
+ assert.deepEqual(record(),{leader:{job:"ninja",best:20,top:17,solo:17,sword:34,shield:34},earlier:45});
+ heroes.mage.team=17;assert.equal(record().leader.job,"ninja");
+ heroes.mage.team=18;assert.equal(record().leader.job,"mage");
+ heroes.warrior.highest=21;assert.equal(record().leader.job,"warrior");
+});

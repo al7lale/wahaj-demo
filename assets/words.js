@@ -1203,6 +1203,7 @@ export const words={
 "اكتشف ذكرى مخفية":"Find a hidden memory",
 "ثلاثة فصول، وكل فصل يعطيك جماجم":"Three chapters. Each one pays skulls.",
 "التفاصيل":"Details",
+"رقم سابق":"Earlier best",
 "الطابق {n}":"Floor {n}",
 "لم يصل هذا البطل إلى الطابق {n} بعد":"This hero hasn't reached floor {n} yet",
 "السيف":"Sword",

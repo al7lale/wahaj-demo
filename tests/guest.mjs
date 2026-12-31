@@ -141,7 +141,7 @@ test("both lanes hold the player once, ranked among marked bots, with the closes
   assert.equal(rows.findIndex(r=>r.mine),1,"a tie goes to the player");assert.deepEqual(rows.map(r=>r.away),[1,0,2,3]);
   g.note(mode,{round:99});assert.equal(laneRows(g,{},mode)[0].mine,true);
  }
- assert.equal(laneBest(guestProfile(device()),{soloBest:7,teamBest:4,onlineBest:9},"team"),9);
+ assert.equal(laneBest(guestProfile(device()),{soloBest:7,teamBest:4,onlineBest:9},"team"),0);
  // Real rows can replace the bots later without touching the board.
  const online=laneRows(g,{},"team",[{ref:"#WHJ-AAAA",name:"بدر",round:120},{...g.card(),round:1}]);
  assert.deepEqual(online.map(r=>r.ref),["#WHJ-AAAA",g.ref]);
