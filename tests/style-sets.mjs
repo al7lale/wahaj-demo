@@ -155,3 +155,24 @@ test("representative pieces attach to all eighteen rigs and every weapon seat wi
  const game=run("shadow"),hero=game.active();adorn(hero,game.account.state,{styleSet:"sunknight-face-01"});
  assert.equal(hero.hatted,false);assert.ok(hero.rig.getObjectByName("head")?.getObjectByName("guild-locks")?.visible,"the dark hood remains in place");
 }));
+test("a cape piece takes the place of the hero's own cape and gives it back; a collar leaves it alone",()=>preview(()=>{
+ const game=run("warrior"),hero=game.active();assert.equal(hero.cape.visible,true);
+ adorn(hero,game.account.state,{styleSet:"ice-neck_back-01"});assert.equal(hero.cape.visible,false);
+ adorn(hero,game.account.state,{styleSet:"samurai-neck_back-01"});assert.equal(hero.cape.visible,false,"one cape after another");
+ adorn(hero,game.account.state,{styleSet:"ninja-neck_back-07"});assert.equal(hero.cape.visible,true);
+ adorn(hero,game.account.state);assert.equal(hero.cape.visible,true);
+}));
+test("every hat has its rim at the brow or stands on the hair, never far above the head",()=>preview(()=>{
+ for(const job of ["warrior","mage","heavy","shadow"]){
+  const game=run(job),hero=game.active(),top=job==="shadow"?.83:1.07;
+  for(const item of styleSetItems.filter(item=>item.slot==="head")){
+   adorn(hero,game.account.state,{styleSet:item.id});
+   const group=hero.styleSetPieces[0].groups[0],low=styleSetGeometry(item).bounds.min.y*group.scale.y+group.position.y;
+   assert.ok(low<top+.02,job+" "+item.id+" starts at "+low.toFixed(2));
+  }
+ }
+}));
+test("no shipped script uses a lookbehind: older tablets refuse the whole file",async()=>{
+ const {readdir,readFile}=await import("node:fs/promises");
+ for(const file of (await readdir("assets")).filter(f=>f.endsWith(".js")))assert.ok(!/\(\?<[!=]/.test(await readFile("assets/"+file,"utf8")),file);
+});

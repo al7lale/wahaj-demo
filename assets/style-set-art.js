@@ -358,7 +358,7 @@ function material(spec,hero){
  mat.roughness=spec.roughness;mat.metalness=spec.metalness;
  edgeLight(mat,hero.rim,hero.shadow);mat.userData.owned=true;return mat;
 }
-const covers=item=>item.slot==="neck_back"&&/cape|cloak|(?<!feather )mantle|shawl|drape|horo|standard|back (?:ornament|piece)/i.test(item.name_en)&&!/ring drape/i.test(item.name_en);
+const covers=item=>item.slot==="neck_back"&&/cape|cloak|mantle|shawl|drape|horo|standard|back (?:ornament|piece)/i.test(item.name_en)&&!/ring drape|feather mantle/i.test(item.name_en);
 export function shedStyleSets(hero){
  if(hero.capeAside){hero.capeAside=false;hero.cape.visible=true}
  for(const piece of hero.styleSetPieces||[]){
