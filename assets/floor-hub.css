@@ -45,7 +45,8 @@
 .hub-hint{flex:none;margin:0;padding:4px 10px;border-radius:12px;border:1.5px solid #ffd45e;background:#4a3208;color:#fff0b8;font-weight:900;font-size:15px}
 .hub-rule{flex:none;margin:0;color:#ffe7a5;font-weight:800;font-size:14px;line-height:1.3}
 #power-hub .picks-ready{flex:none}
-.floors .hub-side{overflow:hidden auto;justify-content:space-evenly}
+/* "safe": what does not fit runs off below, where it can be scrolled to, never above. */
+.floors .hub-side{overflow:hidden auto;justify-content:safe space-evenly}
 @media(orientation:landscape) and (max-height:699px){.hub-stage:has(.hub-stop)>.hero-face{display:none}}
 .hub-steps{display:flex;align-items:center;justify-content:center;gap:8px}
 #power-hub .hub-steps button{min-width:54px;min-height:48px;padding:0 8px;border-radius:15px;border:2px solid #8ba8dc;background:#223a6b;font-size:20px;font-weight:900}
@@ -65,7 +66,7 @@
  .hub-pic{aspect-ratio:1.62}.hub-pic .hero-face{transform:translateY(-8%)}
  .hub-card>b{font-size:18px}.hub-row i{font-size:19px;gap:3px}.hub-row .boost{width:22px;height:22px}
  #hub-floor{font-size:32px}#power-hub .hub-steps button{min-width:66px;min-height:58px;font-size:24px}.hub-info{font-size:17px}
- .floors .hub-side{justify-content:center;gap:26px}#power-hub .danger .boost{width:24px;height:24px}
+ .floors .hub-side{justify-content:safe center;gap:26px}#power-hub .danger .boost{width:24px;height:24px}
 }
 /* An upright screen puts the hero above the others. */
 @media(orientation:portrait){
@@ -86,6 +87,7 @@
  #power-hub .go{min-height:50px;font-size:18px}
  .hub-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
  .hub-card>b{font-size:14px}.hub-row i{font-size:12.5px;gap:1px}.hub-row .boost{width:14px;height:14px}
+ .hub-rule{font-size:15px}.floors .hub-side{gap:10px}
  #hub-floor{min-width:0;flex:1;font-size:21px}#power-hub .hub-steps button{min-width:46px;padding:0 4px;font-size:18px}
 }
 /* A short, narrow phone held sideways keeps the pictures of the tools and drops their names. */

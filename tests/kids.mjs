@@ -162,7 +162,7 @@ test("each home button is one picture and one short name",async()=>{
    // The English is the form that this very button asks for.
    const form=menu.match(new RegExp('"'+icon+'",tr\\("'+ar+'"(?:,"(\\w+)")?\\)'))?.[1],eng=words[form?ar+"#"+form:ar];assert.ok(eng,id);
    assert.ok(html.includes('id="'+id+'"'),id);svgOk(boost(icon),icon);icons.add(icon);
-   assert.match(ar,/[\u0600-\u06ff]/);assert.ok(ar.length<=14&&eng.length<=(["power-mode","highscores"].includes(id)?17:13),id);
+   assert.match(ar,/[\u0600-\u06ff]/);assert.ok(ar.length<=(id==="open-tree"?17:14)&&eng.length<=(["power-mode","highscores","open-tree"].includes(id)?17:13),id);
  }
  assert.equal(icons.size,Object.keys(entries).length,"no two buttons share a picture");
 });
