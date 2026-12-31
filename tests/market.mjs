@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {profile} from "../assets/progression.js";
 import {wares,ware,rarities,sheet,totals,fitted,tidy,deals,dealPrice,wearOf,soften,stockLimit,rerollPrice} from "../assets/wares.js";
-import {wareIcon,forgeIcon,garmentIcon,styleRarity} from "../assets/ware-art.js";
+import {wareIcon,forgeIcon,garmentIcon,glyph,styleRarity} from "../assets/ware-art.js";
 import {drink,pulseEvery} from "../assets/boons.js";
 import {adorn,catalog} from "../assets/finery.js";
 import {wardrobe,iconOnce} from "../assets/journey.js";
@@ -310,4 +310,11 @@ test("no purchase path outside earned rewards, and every market file works offli
   assert.ok(html.includes("./assets/market.css"));
   for(const file of ["market.js","wares.js","boons.js","belt.js","store-service.js"])
     assert.doesNotMatch(await read("assets/"+file),/PaymentRequest|BillingClient|stripe|paypal|checkout|\bUSD\b|\$\d/i,file);
+});
+test("every tab and every value of the shop has a picture, also the hidden tab",async()=>{
+ const source=await readFile(new URL("../assets/market.js",import.meta.url),"utf8");
+ for(const table of ["tabs","stats"]){
+  const keys=[...source.match(new RegExp("const "+table+"=\\{([\\s\\S]*?)\\n\\};"))[1].matchAll(/(?:^ {2}|\],)(\w+):\[/gm)].map(m=>m[1]);
+  assert.ok(keys.length>4,table);for(const key of keys)assert.doesNotMatch(glyph(key),/undefined/,key);
+ }
 });

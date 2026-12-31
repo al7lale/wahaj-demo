@@ -25,7 +25,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&lang="+lang);
   await p.waitForSelector("#start:enabled");
   const version=await p.textContent(".home .build-badge");
-  assert.match(version,/^v\d+\.\d+\.\d+$/);
+  assert.match(version,/^v\d+\.\d+\.\d+(-[a-z]+)?$/);
   await snap("title");
   await home.tap(p,"#open-options");await tap("#account-settings");
   await snap("guest");

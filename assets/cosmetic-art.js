@@ -167,7 +167,7 @@ const room=.155,cuffShape=()=>shape("cuff",({triangle,quad,finish})=>{
 function fistReach(hand){
  let r=0;hand.updateWorldMatrix(true,true);inverse.copy(hand.matrixWorld).invert();
  for(const child of hand.children)child.traverse(part=>{
-  if(!part.isMesh||mine(part))return;
+  if(!part.isMesh||!part.visible||mine(part))return;
   const p=part.geometry.attributes.position;local.multiplyMatrices(inverse,part.matrixWorld);
   for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i).applyMatrix4(local);r=Math.max(r,q.length())}
  });

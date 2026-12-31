@@ -1,0 +1,32 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>وهج · معرض الزينة</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1326;color:#fff7e2;font-family:Cairo,Tahoma,"Segoe UI",system-ui,sans-serif;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid #ffffff33;background:#ffffff12;padding:0 14px;font-weight:700}button:focus-visible{outline:3px solid #7fe0ff;outline-offset:2px}
+header{position:sticky;top:0;z-index:2;background:#0c1326f2;border-bottom:1px solid #ffffff22;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}h1{font-size:21px;margin:0 0 0 8px}header .sp{flex:1}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav [aria-pressed=true]{background:#ffd36a;color:#2a1700}
+main{padding:12px 16px 40px;max-width:1500px;margin:auto}h2{font-size:20px;color:#ffd88a;margin:26px 0 6px}p{margin:4px 0 12px;color:#cfd8f0;max-width:75ch}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}figure{margin:0;background:#16213f;border:2px solid #ffffff1f;border-radius:14px;overflow:hidden}figure img{width:100%;display:block;aspect-ratio:1;background:#0a1020}
+figcaption{padding:6px 9px;font-size:14px}figcaption b{display:block}figcaption small{color:#aebbdd}.vote{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 8px 8px}
+figure.ok{border-color:#53d18a}figure.no{border-color:#ff7a6b}.vote [aria-pressed=true].y{background:#1f7a4a}.vote [aria-pressed=true].n{background:#a03328}
+textarea{width:100%;min-height:120px;background:#0a1020;color:inherit;border:1.5px solid #ffffff33;border-radius:12px;padding:10px;font:14px/1.5 Consolas,monospace}
+</style>
+<header><h1 id="t"></h1><nav id="nav"></nav><span class="sp"></span><button id="lang"></button></header><main id="m"></main>
+<script src="data.js"></script><script>
+const g=window.gallery,T={ar:{t:"معرض الزينة",lang:"English",six:"القطع الست",full:"الأطقم كاملة",result:"النتيجة",yes:"✓ موافق",no:"✗ يُعدَّل",on:"على",intro:"كل الصور من داخل اللعبة نفسها. هذه القطع مخفية عن اللاعبين حتى توافق عليها. اختر «موافق» أو «يُعدَّل»، ثم افتح صفحة «النتيجة» وانسخ النص.",sixText:"كل قطعة على الأبطال الثمانية عشر. التصويت للقطعة كلها.",fullText:"قطعة رقم 1 من كل خانة، من الأمام والخلف.",slots:{head:"الرأس",face:"الوجه",neck_back:"الرقبة والظهر",hands:"اليدان",feet:"القدمان",weapon:"السلاح"},left:"لم تُختر بعد",copy:"نسخ النص"},
+en:{t:"Cosmetics gallery",lang:"العربية",six:"The six pieces",full:"Whole sets",result:"Result",yes:"✓ Approve",no:"✗ Change",on:"on",intro:"Every picture comes from the game itself. Players cannot see these pieces until you approve them. Choose Approve or Change, then open Result and copy the text.",sixText:"Each piece on all 18 heroes. The vote is for the whole piece.",fullText:"Piece number 1 of every place, front and back.",slots:{head:"Head",face:"Face",neck_back:"Neck and back",hands:"Hands",feet:"Feet",weapon:"Weapon"},left:"Not chosen yet",copy:"Copy text"}};
+const key="wahj-gallery-votes";let lang=new URLSearchParams(location.search).get("lang")==="en"?"en":"ar",tab=new URLSearchParams(location.search).get("tab")||"six",votes={};try{votes=JSON.parse(localStorage[key]||"{}")}catch{}
+const $=id=>document.getElementById(id),make=(t,c="",x="")=>{const e=document.createElement(t);e.className=c;e.textContent=x;return e},jobEn={warrior:"Warrior",ninja:"Ninja",samurai:"Samurai",mage:"Mage",lancer:"Lancer",heavy:"Heavy",archer:"Archer",dragon:"Dragon Pirate",shadow:"Dark Knight",gunner:"Gunner",falcon:"Eclipse Falcon",roots:"Root Warden",tide:"Tide Dancer",mirror:"Mirror Weaver",tayf:"Tayf",wameed:"Wameed",madar:"Madar",watar:"Watar"};
+const job=k=>lang==="ar"?g.jobs[k]:jobEn[k];
+function vote(id,...targets){const box=make("div","vote");for(const [v,c] of [["yes","y"],["no","n"]]){const b=make("button",c,T[lang][v]);b.setAttribute("aria-pressed",votes[id]===v);b.onclick=()=>{if(votes[id]===v)delete votes[id];else votes[id]=v;try{localStorage[key]=JSON.stringify(votes)}catch{}paint();for(const o of box.children)o.setAttribute("aria-pressed",votes[id]===(o.className==="y"?"yes":"no"))};box.append(b)}const paint=()=>targets.forEach(t=>{t.classList.toggle("ok",votes[id]==="yes");t.classList.toggle("no",votes[id]==="no")});paint();return box}
+function card(src,title,note){const f=make("figure"),i=make("img");i.loading="lazy";i.src="img/"+src+".webp";i.alt=title;f.append(i);const c=make("figcaption");c.append(make("b","",title),make("small","",note));f.append(c);return f}
+function draw(){
+ const t=T[lang],m=$("m");document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";$("t").textContent=t.t;$("lang").textContent=t.lang;m.replaceChildren(make("p","",t.intro));
+ const tabs=[["six",t.six],...g.styles.map(s=>[s.id,s[lang]]),["full",t.full],["result",t.result]];
+ $("nav").replaceChildren(...tabs.map(([id,x])=>{const b=make("button","",x);b.setAttribute("aria-pressed",tab===id);b.onclick=()=>{tab=id;draw();scrollTo(0,0)};return b}));
+ if(tab==="six"){m.append(make("p","",t.sixText));for(const x of g.pieces){m.append(make("h2","",x[lang]));const grid=make("div","grid"),v=make("div");v.style.maxWidth="360px";v.append(vote(x.id));m.append(v,grid);for(const k in g.jobs)grid.append(card(x.id+"-"+k,job(k),x.id))}}
+ else if(tab==="full"){m.append(make("p","",t.fullText));for(const s of g.styles){m.append(make("h2","",s[lang]));const grid=make("div","grid");m.append(grid);for(const k of g.full)for(const b of ["","-back"])grid.append(card("full-"+s.id+"-"+k+b,job(k),s.id))}}
+ else if(tab==="result"){const ids=[...g.pieces,...g.sets].map(x=>x.id),of=v=>ids.filter(i=>votes[i]===v),box=make("textarea");box.readOnly=true;box.dir="ltr";box.value="Approved ("+of("yes").length+"): "+of("yes").join(", ")+"\n\nChange ("+of("no").length+"): "+of("no").join(", ")+"\n\nOpen: "+(ids.length-of("yes").length-of("no").length);m.append(box);const b=make("button","",t.copy);b.onclick=()=>{box.select();navigator.clipboard?.writeText(box.value).catch(()=>document.execCommand("copy"))};m.append(b)}
+ else for(const slot of g.slots){m.append(make("h2","",t.slots[slot]));const grid=make("div","grid");m.append(grid);for(const x of g.sets.filter(x=>x.slot===slot&&x.id.startsWith(tab+"-"))){const f=card(x.id,x[lang],x.id+" · "+t.on+" "+job(g.host[x.id]));f.append(vote(x.id,f));grid.append(f)}}
+}
+$("lang").onclick=()=>{lang=lang==="ar"?"en":"ar";draw()};draw();
+</script></html>

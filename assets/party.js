@@ -204,7 +204,9 @@ export const roundsToHeal = wave => 5 - ((wave - 1) % 5);
 export const returnRound = wave => Math.ceil(wave / 5) * 5;
 // The power in a frame. An older host does not send it: then it is taken for the hero's own.
 function firedArt({ art }, own) {
-  return Array.isArray(art) && Object.hasOwn(impacts, art[0]) ? [art[0], art[1] === 0 ? 0 : 1] : [own, 0];
+  if (!Array.isArray(art)) return [own, 0];
+  // A power this version has never heard of is shown as a general one, never called by the name of the hero's own.
+  return Object.hasOwn(impacts, art[0]) ? [art[0], art[1] === 0 ? 0 : 1] : [own, 1];
 }
 export class Party {
   survival = 0;

@@ -263,7 +263,8 @@ svg[data-art]{display:block;width:100%;height:100%;pointer-events:none}
 .build-badge{pointer-events:none;font:600 11px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
 
 #hud #hud-more{flex-direction:column;line-height:1;padding:3px 5px;gap:2px}
-#hud-more .build-badge{color:#d3dfec;font-size:10px}
+/* A test build has a longer name: it takes a second line, so the row above the fight stays one row. */
+#hud-more .build-badge{color:#d3dfec;font-size:10px;white-space:normal;max-width:52px;text-align:center}
 #hud-more[aria-expanded=true] .build-badge{color:#23334a}
 #hud #hud-more[aria-expanded=true]{color:#172333;background:#ffcd74}
 #hud #leftmeta:not(.expanded) :is(#feedback-menu,#mute,#helpmini,#squad,#legend,#compare-light){display:none!important}

@@ -16,7 +16,7 @@ function scan({ar}){
   const r={left:Math.min(...rs.map(r=>r.left)),right:Math.max(...rs.map(r=>r.right)),top:Math.min(...rs.map(r=>r.top)),bottom:Math.max(...rs.map(r=>r.bottom))};
   const t=n.data;
   if(!ar&&A.test(t)&&!e.closest("[lang=ar]"))add("ARABIC-IN-EN",t,e);
-  if(ar&&/[A-Za-z]{2,}/.test(t)&&!e.closest("[lang=en]")&&!/^#?WHJ|^Wahj$|WHJ-/.test(t.trim()))add("LATIN-IN-AR",t,e);
+  if(ar&&/[A-Za-z]{2,}/.test(t)&&!e.closest("[lang=en]")&&!/^#?WHJ|^Wahj$|WHJ-|^v\d+\.\d+\.\d+-playtest$/.test(t.trim()))add("LATIN-IN-AR",t,e);
   // A word cut in two by the end of its line.
   for(const w of t.matchAll(/[\p{L}\p{M}]{3,}/gu)){range.setStart(n,w.index);range.setEnd(n,w.index+w[0].length);const q=[...range.getClientRects()].filter(r=>r.width>1);if(q.length>1&&Math.max(...q.map(r=>r.top))-Math.min(...q.map(r=>r.top))>q[0].height*.6)add("CLIP-WORD",t,e,w[0])}
   if(/undefined|NaN|null|\[object/.test(t))add("BROKEN",t,e);
