@@ -18,7 +18,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await home.tap(p,"#start");await p.waitForFunction(()=>inspectRun().mode==="playing");
   const jobs=await p.evaluate(async()=>Object.keys((await import("/assets/embers.js")).classes));
   for(const job of jobs){
-   const [own,other]=await p.evaluate(async job=>{
+   const [own,other,alternate]=await p.evaluate(async job=>{
     const {classes}=await import("/assets/embers.js"),g=inspectRun(),wait=async ok=>{for(let i=0;i<100&&!ok();i++)await new Promise(r=>setTimeout(r,60))};
     g.discipline=job;g.startRun();g.fillMobs=()=>{};for(const e of g.enemies){e.alive=false;e.remove=true}g.kills=0;g.killGoal=1e9;
     const own=classes[job].ult,out=[];
@@ -27,10 +27,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
      g.active().iFrame=99;g.active().hp=g.active().maxHp;g.loadout[0]=kind;g.ultCharge[0]=100;g.stormT=0;g.tryUlt(0);
      await wait(()=>__played.length);out.push([...__played]);
     }
-    return out;
+    return [...out,own==="fire"?"ice":"fire"];
    },job);
    assert.deepEqual(own,["vc-"+job+"-ult-"+lang+".mp3"],job+" names the own power");
-   assert.equal(other.length,1,job);assert.match(other[0],new RegExp("^vc-"+job+"-ult-(fire|ice)-"+lang+"\\.mp3$"),job+" names the power that was fired");
+   assert.deepEqual(other,["vc-"+job+"-ult-"+alternate+"-"+lang+".mp3"],job+" names the power that was fired");
   }
   await c.close();
  }

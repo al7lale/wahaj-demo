@@ -10,7 +10,8 @@ const dir=process.env.KIDS_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".
   p.setDefaultTimeout(18000);p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
   await p.route("**/assets/game.js*",async route=>{const r=await route.fetch();await route.fulfill({response:r,body:(await r.text()).replace("window.__WAHAJ = {","window.inspectRun=()=>s;window.__WAHAJ = {")})});
   await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&seed=7&lang="+lang);await p.waitForSelector("#start:enabled");
-  await p.evaluate(()=>{localStorage["wahaj-expedition-v1"]=JSON.stringify({version:1,coins:160,gems:0,unlocks:{},daily:{},chapter:2,cleared:1,memories:1,peak:4})});
+  // Specify a current balance. A legacy profile also earns migration credit for chapters, memories and gift days.
+  await p.evaluate(()=>{localStorage["wahaj-expedition-v1"]=JSON.stringify({version:1,coins:160,gems:0,unlocks:{},daily:{},chapter:2,cleared:1,memories:1,peak:4,wallet:{flags:{earned:4,spent:0},skulls:{earned:0,spent:0},stars:{earned:3,spent:0}}})});
   await p.reload();await p.waitForSelector("#start:enabled");return p;
  };
  const clipped=p=>p.evaluate(()=>[...document.querySelectorAll("#title .menu-tile b,.home button span,#unlock-card[open] button,#unlock-card[open] strong,#tales[open] strong")]
