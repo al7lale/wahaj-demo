@@ -193,7 +193,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     redraw();
     const kept=daily(state).claimed;
     get("gift-status").textContent = kept
-      ? tr("استخدم الجمر في شجرة التطوير")
+      ? tr("استخدم الجمر في ترقيات كل الأبطال")
       : tr("تعذّر الحفظ على الجهاز. هديتك ما زالت هنا، حاول مرة أخرى.");
     if(kept)chime();
   };

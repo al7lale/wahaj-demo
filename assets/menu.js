@@ -19,9 +19,9 @@ export const entries={
  train:["play","target",tr("ساحة التدريب")],
  story:["play","hammer",tr("المسبك")],
  highscores:["fame","cup",tr("القوة والتحدي")],
- "open-gear":["kit","bag",tr("العتاد")],
+ "open-gear":["kit","bag",tr("عتاد البطل")],
  "open-chests":["kit","chest",tr("الصناديق","home")],
- "open-tree":["kit","ember",tr("التطوير")],
+ "open-tree":["kit","ember",tr("ترقيات كل الأبطال")],
  "open-gifts":["gift","gift",tr("هدية اليوم","home")],
  "open-league":["fame","crown",tr("نتائجي","home")],
 };

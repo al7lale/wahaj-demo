@@ -336,6 +336,8 @@ export function setupMarket(game,redraw){
     }
     return box;
   }
+  // Where an upgrade rests, said beside its price.
+  const forgeScope={weapon:tr("لا تعمل في القوة والتحدي ولا في اللعب الجماعي"),skill:tr("لا تعمل في اللعب الجماعي")};
   function forgeCards(grid){
     for(const [id,name,line] of [
       ["weapon",tr("تقوية السلاح"),tr("ضرر الفردي +٧٪ لكل رتبة")],
@@ -344,11 +346,12 @@ export function setupMarket(game,redraw){
       const box=card(grid,{key:"forge-"+id,rarity:Math.min(3,Math.floor(level*.8)),icon:forgeIcon(id,level),name:name+" "+ltr(level+"/5"),line,
         change:max?null:{[id]:level+1},badge:max?[tr("مكتمل"),"on"]:affordable(cost)});
       box.classList.add("forge");
+      el(box.querySelector(".about"),"small","scope",forgeScope[id]);
       const pips=el(box.querySelector(".about"),"span","pips");for(let i=0;i<5;i++)el(pips,"i",i<level?"on":"");
       const act=el(box,"button","act-buy");act.type="button";act.dataset.upgrade=id;
       if(max){act.textContent="✓";act.disabled=true;continue}
       price(act,cost);act.disabled=s().coins<cost;
-      act.setAttribute("aria-label",tr("ترقية ")+name+" · "+cost+tr(" ذهب"));
+      act.setAttribute("aria-label",tr("ترقية ")+name+" · "+cost+tr(" ذهب")+" · "+forgeScope[id]);
       act.onclick=()=>settle(wallet.buy(id,cost),()=>{
         const rank=s()[id];picked="forge-"+id;
         say(name+" "+ltr(rank+"/5"));fanfare(Math.min(3,Math.floor(rank*.8)),forgeIcon(id,rank),name,[ltr(rank+"/5")]);
@@ -387,8 +390,9 @@ export function setupMarket(game,redraw){
   };
   const sections={
     weapons(){
-      heading(tabs.weapons[1],tr("تعمل مع كل الأبطال في اللعب الفردي"));
+      heading(tr("ترقيات كل الأبطال"));
       forgeCards(gridOf());
+      heading(tabs.weapons[0],tr("تعمل مع كل الأبطال في اللعب الفردي"));
       const grid=gridOf();for(const item of wares)if(item.kind==="weapon")wareCard(grid,item);
       row(tr("عتاد البطل"),tr("قطع الطوابق والصناديق لكل بطل"),tr("العتاد"),()=>{dialog.close();game.openKit(game.discipline)});
       focusItem("weapon");
@@ -561,14 +565,15 @@ export function setupMarket(game,redraw){
         const open=available(game,id),{text,have,goal,kind,ready}=unlockPlan(game,id);
         row(classes[id].name,open?text:text+"   ·   "+have+"/"+goal+" :"+kind+":",open?"✓":ready?tr("افتح البطل"):tr("التفاصيل"),open?null:()=>game.showLock(id));
       }
+      row(tr("اللعب دون اتصال"),tr("المكافآت من اللعب فقط. لا توجد مشتريات بمال حقيقي."));
+      row(tr("الخصوصية"),tr("نسخة أندرويد تحفظ تقدّمك على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة."));
+      heading(tr("ترقيات كل الأبطال"));
       for(const id of ["weapon","skill"]){
         const level=state[id],cost=50+25*level;
         row((id==="weapon"?tr("تقوية السلاح"):tr("تسريع المهارة"))+"  "+level+"/5",
-          id==="weapon"?tr("ضرر الفردي +٧٪ لكل رتبة"):tr("انتظار المهارة −٦٪ لكل رتبة"),
+          (id==="weapon"?tr("ضرر الفردي +٧٪ لكل رتبة"):tr("انتظار المهارة −٦٪ لكل رتبة"))+" · "+forgeScope[id],
           level===5?"✓":cost+" :coin:",level<5&&state.coins>=cost?()=>settle(wallet.buy(id,cost)):null);
       }
-      row(tr("اللعب دون اتصال"),tr("المكافآت من اللعب فقط. لا توجد مشتريات بمال حقيقي."));
-      row(tr("الخصوصية"),tr("نسخة أندرويد تحفظ تقدّمك على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة."));
     }
   };
   function row(name,line,action,click){

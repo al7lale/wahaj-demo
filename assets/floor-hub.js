@@ -77,6 +77,8 @@ export function bindFloorHub(g,launch){
   act(stage,"route-solo","play",fillIn(text,{n}),()=>launch("power"+n,hero),"go").dataset.floor=n;
   if(now.open>1&&!choosing)act(stage,"hub-other","keep",tr("اختر طابقًا آخر"),()=>{choosing=true;draw()},"pill wide");
  }
+ // One rule for the whole mode, in view before every fight.
+ const sayRule=()=>node(side,"p",tr("هنا يقوّيك سيف بطلك ودرعه فقط."),"hub-rule");
  function drawHeroes(){
   const top=side.querySelector(".hub-grid")?.scrollTop??0,held=side.contains(document.activeElement)?document.activeElement.dataset?.hero:null;
   side.replaceChildren();
@@ -85,6 +87,7 @@ export function bindFloorHub(g,launch){
    const ready=button(side,"",()=>{hub.close();g.openPicks({job:hero,menu:()=>g.openPower(hero)})},false,"picks-ready");ready.id="route-picks";
    ready.innerHTML=chestArt(tierChest(set.tier))+"<span></span>";ready.lastChild.textContent=tr("صناديقك تنتظرك! ×")+set.left;
   }
+  sayRule();
   if(seek)node(side,"p",fillIn(tr("اختر بطلًا وصل إلى الطابق {n}"),{n:want}),"hub-hint").setAttribute("role","status");
   const grid=node(side,"div","","hub-grid");
   for(const job of jobs){
@@ -111,6 +114,7 @@ export function bindFloorHub(g,launch){
   // Back on the hero's own floor nothing is asked for any more.
   const go=to=>{want=to<now.open?Math.max(1,to):null;draw()};
   side.replaceChildren();
+  sayRule();
   const steps=node(side,"div","","hub-steps");
   for(const by of [-10,-1]){const btn=button(steps,by===-1?"−1":"−10",()=>go(floor()+by),n===1);btn.dataset.step=by;btn.dir="ltr"}
   const mark=node(steps,"strong","");mark.id="hub-floor";mark.innerHTML=boost("keep");node(mark,"b",sayFloor(n));mark.setAttribute("role","status");

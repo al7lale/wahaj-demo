@@ -43,6 +43,7 @@
 .hub-card.new .hub-row{opacity:.75}
 .hub-card.far{opacity:.4}
 .hub-hint{flex:none;margin:0;padding:4px 10px;border-radius:12px;border:1.5px solid #ffd45e;background:#4a3208;color:#fff0b8;font-weight:900;font-size:15px}
+.hub-rule{flex:none;margin:0;color:#ffe7a5;font-weight:800;font-size:14px;line-height:1.3}
 #power-hub .picks-ready{flex:none}
 .floors .hub-side{overflow:hidden auto;justify-content:space-evenly}
 @media(orientation:landscape) and (max-height:699px){.hub-stage:has(.hub-stop)>.hero-face{display:none}}
@@ -59,7 +60,7 @@
  .hub-stage>.hero-face{height:auto;width:min(70%,260px)}
  .hub-name{font-size:26px}.hub-stat{padding:7px 4px}.hub-stat .boost{width:34px;height:34px}.hub-stat strong{font-size:26px}.hub-stat span{font-size:14px}
  #power-hub .go{min-height:56px;font-size:20px}#power-hub .pill.wide{font-size:16px}
- .hub-stop{font-size:17px;padding:10px 12px}
+ .hub-stop{font-size:17px;padding:10px 12px}.hub-rule{font-size:18px}
  .hub-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
  .hub-pic{aspect-ratio:1.62}.hub-pic .hero-face{transform:translateY(-8%)}
  .hub-card>b{font-size:18px}.hub-row i{font-size:19px;gap:3px}.hub-row .boost{width:22px;height:22px}
