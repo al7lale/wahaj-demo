@@ -72,7 +72,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    "wahaj-ii-embers":{unlocked:2,suit:0,lastDay:today-2,streak:4,points:19,secret:false,levels:{heart:1,edge:0,bond:0,forge:0,echo:0}},
    "wahaj-best":{round:9,kills:120},"wahaj-ii-options":{splatter:true,music:false,quality:"low",cap:60}};
   const p=await open(844,390,"en",{person:true,save,query:"seed=5"});await p.waitForTimeout(500);
-  assert.equal(await p.locator("#quick-guide[open]").count(),0);assert.equal(await p.textContent(".home .build-badge"),"v1.4.6-playtest");
+  assert.equal(await p.locator("#quick-guide[open]").count(),0);assert.equal(await p.textContent(".home .build-badge"),"v1.4.7");
   // One day was missed: four suns stay lit, the fifth is waiting.
   assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll("#open-book .week-pips i")].map(e=>e.className)),["got","got","got","got","today","",""]);
   await p.tap("#open-book");await p.waitForSelector("#guardian-book[open]");assert.equal(await fits(p,"#guardian-book"),"ok");
