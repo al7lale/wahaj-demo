@@ -163,10 +163,10 @@ test("no trace of the removed mirror trace mode in menus, modules or the offline
     assert.doesNotMatch(code,/["#]trace"|echo\.js|echoWin|تحد[ّ]?ي المرآة|Mirror challenge/i,file);
   }
 });
-test("the Mirror hero is now earned in the Mirror forest chapter",()=>{
+test("story chapters pay for the Mirror hero, and only the player opens him",()=>{
   const box=new Map(),a=profile({getItem:k=>box.get(k),setItem:(k,v)=>box.set(k,v)});
   const open=()=>available({account:a,progress:{unlocked:0}},"mirror");
-  assert.ok(!open());a.dawnWin(1,"fight");assert.ok(!open());a.dawnWin(2,"peace");assert.ok(open());
+  assert.ok(!open());a.dawnWin(1,"fight");assert.equal(a.unlock("mirror",6),false);a.dawnWin(2,"peace");assert.ok(!open());assert.ok(a.unlock("mirror",6));assert.ok(open());
 });
 
 // ------------------------------------------------------------------ 5 picture cards

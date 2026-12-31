@@ -53,6 +53,7 @@ import { boost, boosts, boostTint, chip } from "./boost-art.js";
 import { rich } from "./chest-art.js";
 import { setupRooms } from "./rooms.js";
 import {profile,available,award} from "./progression.js";
+import {add as addTokens,battleReward,freshFight,some as someTokens} from "./tokens.js";
 import { artShapes, dyeScythe, emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
 import {setupPanels} from "./player-panel.js";
 import {guestProfile,cleanName} from "./guest-save.js";
@@ -3041,7 +3042,9 @@ export class Wx {
     return e;
   }
   account=profile({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
-  gunnerUnlocked = (()=>{try{return localStorage.getItem("wahaj-forge-v1")==="won"}catch{return false}})();
+  // What the player did in the battle under way, and tokens that are won but not yet kept on the device.
+  fight = freshFight();
+  tokenDebt = null;
   chapter(){
     if(this.dawn)return chapters[this.wave-1];
     return this.story && [
@@ -3078,6 +3081,7 @@ export class Wx {
     endTrail(this);this.dawn=!!dawn&&this.story;this.shard=null;this.reading=false;
     if(this.story)this.nextRunSeed=2026;
     this.defeatReason = "";
+    this.fight = freshFight();
     this.assisted = false;
     this.blessed = {};
     this.blessDue = 0;
@@ -3556,12 +3560,12 @@ export class Wx {
       return true;
     }
     hero.secondCd=art.cd*(1-.03*(hero.masteryRank||0));
-    award(this,"skill");
+    award(this,"skill");this.noteDeed("skills");
     Ye.skill(["heavy","gunner","warrior"].includes(hero.job)?"slam":["ninja","tayf","lancer","samurai","falcon"].includes(hero.job)?"dash":"spin");
     return true;
   }
   startSkill() {
-    award(this,"skill");
+    award(this,"skill");this.noteDeed("skills");
     const e = this.pilot();
     this.claim(e);
     e.restartClip = true;
@@ -4860,9 +4864,30 @@ export class Wx {
       if(this.account.bounty(id)&&this.account.state.gems>before)this.feedback(this.active(),"+10 :gem:",1130);
     }
   }
+  // Only what the player did counts, never a bot or a friend.
+  noteDeed(kind){
+    const world=this.party?.game??this;
+    if(!world.training&&!world.authoritative&&this.pilot()===world.pilot())world.fight[kind]++;
+  }
+  // The flags, skulls and stars of the battle that was just won. They are paid once.
+  takeReward(){
+    const reward=battleReward(this);
+    if(reward)this.fight=freshFight();
+    return reward;
+  }
+  showReward(reward){
+    if(someTokens(reward))this.vfx.popup(vt(this.pilot().pos,2.6),["flags","skulls","stars"].filter(k=>reward[k]).map(k=>"+"+reward[k]+" :"+k+":").join("  "));
+  }
+  // For battles that keep nothing else. A refused save is said, and the tokens wait for the next one.
+  payTokens(reward=this.takeReward()){
+    if(!someTokens(reward)||this.training)return;
+    const due=addTokens(this.tokenDebt,reward);
+    if(this.account.earn(due)){this.tokenDebt=null;this.showReward(reward)}
+    else{this.tokenDebt=due;this.notify(tr("تعذّر الحفظ. جوائزك تنتظر."))}
+  }
   pressure(n){strain(this,this.enemies.find(x=>x.alive&&x.master!=null),n)}
   onPerfect(e) {
-    this.pressure(28);this.bounty?.("dodge");
+    this.pressure(28);this.bounty?.("dodge");this.noteDeed("dodges");
     this.ultCharge[0]=Math.min(100,this.ultCharge[0]+12);
     xt(.14,740,1320,"sine",.11);
     this.counterTime = 1.5;
@@ -5938,7 +5963,7 @@ export class Wx {
       (this.hud.win = this.mode==="victory"),
       (this.hud.time = this.fightTime),
       (this.hud.endTitle = this.trial&&this.hud.win?"✦ "+this.trial.grade:this.hud.win&&this.dawn?tr("عاد التوازن"):this.hud.win&&this.tower?tr("بطل البرج"):this.hud.win?tr("تحرّر المسبك"):"هزيمة"),
-      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?tr("تعذّر حفظ بعض الغنائم"):tr("مفتاح · ")+[2,4,8,14][this.trial.tier]+tr(" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?this.wave+" · "+seconds(this.trial.time)+" · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?tr("تعذّر الحفظ"):this.ending==="share"?tr("في كل بيت شعلة، وفي ظلها ذكرى."):tr("صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?tr("٣٠ / ٣٠ · انفتح مدار"):tr("تعذّر الحفظ")):this.hud.win?(tr("انفتح رامي البازوكا!")+ (this.storySaved?"":tr(" لهذه الجلسة فقط"))):`الجولة ${this.wave}`));
+      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?tr("تعذّر حفظ بعض الغنائم"):tr("مفتاح · ")+[2,4,8,14][this.trial.tier]+tr(" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?this.wave+" · "+seconds(this.trial.time)+" · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?tr("تعذّر الحفظ"):this.ending==="share"?tr("في كل بيت شعلة، وفي ظلها ذكرى."):tr("صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?tr("٣٠ / ٣٠ · أنهيت البرج!"):tr("تعذّر الحفظ")):this.hud.win?(this.storySaved?tr("أنهيت المسبك!"):tr("تعذّر الحفظ")):`الجولة ${this.wave}`));
     if (this.mode === "defeat" && this.defeatReason) this.hud.endSub = this.defeatReason + " · " + this.hud.endSub;
   }
   // The local player's own hero while the camera looks through its eyes. Teammates, bots and other players never.
@@ -6247,7 +6272,9 @@ export class Wx {
       e.alive=false;e.anim="dead";e.dying=0;
       this.phase="celebrate";this.celebrateT=1.05;
       this.vfx.finisher(e.pos,e.accent);
-      this.towerSaved=this.account.towerWin(this.wave);
+      this.towerReward=this.takeReward();
+      this.towerSaved=this.account.towerWin(this.wave,this.towerReward);
+      if(this.towerSaved)this.showReward(this.towerReward);
       this.banner(this.towerSaved?"+15":"!",this.towerSaved?tr("اجتزت الطابق"):tr("تعذّر حفظ التقدّم"),this.wave+"/30",1.4,this.towerSaved?"cup":"");
       this.bossSays("fall");return;
     }
@@ -6318,6 +6345,8 @@ export class Wx {
       ),
       retained&&Ye.win());
     if(this.dawn)return finishChapter(this);
+    // Several bosses in a row are one battle.
+    if(!this.gauntlet||this.gauntlet.index+1>=this.gauntlet.total)this.payTokens();
     if(this.story){
       const lines=english?[
         ["Gatekeeper","I hid the ember beneath the ice.","Hero — Then guide me to it."],
@@ -6338,7 +6367,7 @@ export class Wx {
     this.reading=true;
     const floor=this.wave;
     this.saveTrouble({
-      retry:()=>this.towerSaved=this.account.towerWin(floor),
+      retry:()=>this.towerSaved=this.account.towerWin(floor,this.towerReward),
       done:()=>{this.reading=false;this.advanceRound()},
       leave:()=>ge("#retitle").click()
     });
@@ -6364,8 +6393,7 @@ export class Wx {
     }
     if(this.story && !this.dawn && this.phase==="celebrate" && this.wave===3){
       this.mode="victory";this.endDelay=0;
-      this.gunnerUnlocked=true;
-      try{localStorage.setItem("wahaj-forge-v1","won");this.storySaved=true}catch{this.storySaved=false}
+      this.storySaved=!this.tokenDebt;
       this.syncHud();
       return;
     }
@@ -10397,7 +10425,7 @@ function ov(s) {
     },
     inspecting: !!s.inspecting,
     training: s.training,
-    tower:s.tower,story:s.story,unlocked:s.gunnerUnlocked,
+    tower:s.tower,story:s.story,unlocked:available(s,"gunner"),
     practiceDamage: s.practiceDamage,
     ready: s.ready,
     partySlot: s.party?.slot,

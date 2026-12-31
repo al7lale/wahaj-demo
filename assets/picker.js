@@ -7,6 +7,8 @@ import {classes} from "./embers.js";
 import {en,tr} from "./locale.js";
 import {modeOf,unlockPlan} from "./menu.js";
 import {heroFace} from "./portraits.js";
+import {tokenArt} from "./chest-art.js";
+import {tokenBar} from "./unlock-card.js";
 import {pickFlow,seats} from "./picks.js";
 import {sigil} from "./sigils.js";
 
@@ -58,12 +60,12 @@ function bindSolo(game,owns,jobs){
  dice.onclick=()=>{flow.focus(0);flow.random(jobs);draw();document.querySelector('#classes [aria-pressed="true"]')?.scrollIntoView?.({block:"nearest"})};
  // `start(job)` runs when the choice is confirmed. The window stays behind any question that follows, so a
  // "no" there loses nothing, and closes with all the others when the fight begins.
- game.pickHero=({mode,note="",label=goText,icon="swords",start,back})=>{
+ game.pickHero=({mode,note="",label=goText,icon="swords",start,back,lead=null})=>{
   if(box.open)return;
   // Results can unlock a hero without a trip back through the lobby.
   game.account.refresh();
   game.paintHeroCards();
-  plan={start,back};flow=pickFlow({open:owns});
+  plan={start,back};flow=pickFlow({open:owns,lead});
   sign(by("hero-mode"),mode,note);fill(go,icon,label);draw();
   box.showModal();
   by("classes").scrollTop=0;by("classes").firstElementChild?.focus({preventScroll:true});
@@ -93,6 +95,8 @@ function bindTeam(game,owns,jobs){
   flow.step===step?draw():turn();
  }
  box.take=job=>{flow.focus(0);flow.choose(job);turn()};
+ // A hero opened over this window is no longer closed in it.
+ game.paintPicks=()=>{if(box.open)draw()};
  function place(i){
   const job=i?flow.state.allies[i-1]:flow.state.lead,slot=make("button","slot "+(i?"ally":"lead")),role=i?words.ally:words.lead;
   slot.type="button";slot.onclick=()=>{flow.focus(i);turn()};
@@ -115,6 +119,7 @@ function bindTeam(game,owns,jobs){
  }
  function draw(){
   const {lead,allies}=flow.state,team=flow.team,leading=flow.step==="lead",note=by("pick-warning");
+  tokenBar(box.querySelector("header"),game.account.state);
   const alone=team.length>0&&team.every(locked),lines=[];
   // With only locked allies both facts matter: there is no backup, and why.
   if(alone)lines.push(tr("⚠ ما عندك بديل تتحكم به: إذا سقط بطلك تنتهي الجولة. أضف رفيقاً مفتوحاً."));
@@ -151,8 +156,8 @@ function bindTeam(game,owns,jobs){
    if(red||i>=0)tag(card,"role",red?words.lead:words.ally);
    // An ally keeps the words of an ally at the first step too.
    if(shut&&leading&&i<0){
-    const goal=unlockPlan(game,job),line=tag(card,"lock-goal","");
-    line.innerHTML=boost(goal.icon)+'<b dir="ltr">'+goal.have+"/"+goal.goal+"</b>";
+    const goal=unlockPlan(game,job),line=tag(card,goal.ready?"lock-goal ready":"lock-goal","");
+    line.innerHTML=tokenArt[goal.kind]+'<b dir="ltr">'+goal.have+"/"+goal.goal+"</b>";
     card.setAttribute("aria-label",classes[job].name+tr(" · مقفل · ")+goal.text);
    }else if(shut){tag(card,"bot-lock",words.bot);card.setAttribute("aria-label",lockName(job))}
    else if(red)card.setAttribute("aria-label",words.lead+" · "+classes[job].name+" · "+change);

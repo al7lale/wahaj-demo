@@ -60,6 +60,7 @@ export function resolve(g,b,sound,voice){
  q.foe=null;
  if(t.time<q.end){
    voice?.(true,g.wave);g.vfx.relay?.("cry",[0,0]);
+   if(g.fight)g.fight.hunts=1;
    if(g.personalDrop){
      g.personalDrop(b,"bonus");q.won=true;
      g.banner("✦","ربحتم بطاقة تخطي +٣","جواهر وبطاقة لكل لاعب",2,"ticket");

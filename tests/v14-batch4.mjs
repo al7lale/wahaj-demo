@@ -35,7 +35,7 @@ const old=()=>[
 
 test("release 1.4.6-playtest is one number everywhere, with every new file on the device and no permission",async()=>{
  const [pack,gradle,sw,html,policy,xml]=await Promise.all(["package.json","android/build.gradle","sw.js","index.html","PRIVACY_1_6_DRAFT.html","android/src/main/AndroidManifest.xml"].map(source));
- assert.equal(version,"1.4.6-playtest");assert.equal(JSON.parse(pack).version,version);assert.match(gradle,/versionCode 15\b/);assert.match(sw,/CACHE = PREFIX \+ "1422"/);assert.ok(policy.includes(version));
+ assert.equal(version,"1.4.6-playtest");assert.equal(JSON.parse(pack).version,version);assert.match(gradle,/versionCode 15\b/);assert.match(sw,/CACHE = PREFIX \+ "1423"/);assert.ok(policy.includes(version));
  for(const f of ["aim.js","boss-cues.js","blessings.js","coach.js","guardian-book.js","guardian.css"])assert.ok(sw.includes('"./assets/'+f+'"'),f);
  assert.match(html,/assets\/guardian\.css/);assert.doesNotMatch(xml,/uses-permission/);
 });
@@ -45,10 +45,12 @@ test("a save of 1.3.0 keeps every hero, coin, gift and choice, and never meets t
  assert.equal(guest.guide,true);assert.equal(guest.name,"Salem");assert.deepEqual(guest.best("solo"),{round:9,kills:120});
  assert.equal(wantsGuide(q(""),guest),false,"a returning player starts on the menu");
  assert.deepEqual([account.state.coins,account.state.gems,account.state.peak,account.state.cleared,account.state.weapon],[735,42,6,2,2]);
- const g={account,gunnerUnlocked:true};for(const job of ["archer","tide","gunner","warrior"])assert.ok(available(g,job),job);assert.ok(!available(g,"dragon"));
+ const g={account};for(const job of ["archer","tide","gunner","warrior"])assert.ok(available(g,job),job);assert.ok(!available(g,"dragon"));
  assert.equal(account.mastery("mage").rank,2);
  assert.deepEqual([state.points,state.streak,state.unlocked,state.suit,state.secret,state.levels.heart],[19,5,2,1,true,2]);assert.equal(daily(state,20101).streak,6);
- for(const k of ["wahaj-expedition-v1","wahaj-ii-embers","wahaj-forge-v1","wahaj-best"])assert.equal(s.getItem(k),before.get(k),k+" is untouched by reading");
+ // The wallet is added once at the first start. Everything that was in the record stays in it.
+ const kept=JSON.parse(s.getItem("wahaj-expedition-v1"));for(const [k,v] of Object.entries(JSON.parse(before.get("wahaj-expedition-v1"))))if(k!=="unlocks")assert.deepEqual(kept[k],v,k);
+ for(const k of ["wahaj-ii-embers","wahaj-forge-v1","wahaj-best"])assert.equal(s.getItem(k),before.get(k),k+" is untouched by reading");
  // The first change after the update writes a record that still holds everything.
  assert.ok(account.buy("shadow",350));assert.ok(saveProgress(state)!==false);
  const again=profile(s,()=>20101).state;assert.deepEqual([again.coins,again.unlocks.archer,again.unlocks.shadow,again.peak],[385,true,true,6]);
@@ -402,7 +404,7 @@ test("P3-03 the open book follows a purchase at once",async()=>{
  try{
   const bosses=Array.from({length:8},(_,i)=>({kit:["pauldrons","runes","wind","halo","ice","crescent","sun","wings"][i],name:"b"+i,body:"#112233",trim:"#445566",glow:"#778899"}));
   (await import("./dom.mjs")).page();
-  const s=device([["wahaj-expedition-v1",JSON.stringify({version:1,coins:900,gems:0,daily:{},unlocks:{}})]]),g={account:profile(s,()=>20101),progress:readProgress(s),gunnerUnlocked:false};
+  const s=device([["wahaj-expedition-v1",JSON.stringify({version:1,coins:900,gems:0,daily:{},unlocks:{}})]]),g={account:profile(s,()=>20101),progress:readProgress(s)};
   bindBook(g,{classes,bosses,storage:s});document.getElementById("open-book").click();const box=document.getElementById("guardian-book");assert.ok(box.open);
   document.querySelectorAll("#book-tabs button")[1].click();const list=document.getElementById("book-list"),card=()=>list.children.find(c=>c.dataset.id==="shadow"),total=()=>document.querySelectorAll("#book-tabs strong")[1].textContent;
   const before=total();assert.ok(card().classList.contains("shut"));list.scrollTop=77;assert.ok(g.account.buy("shadow",350));g.paintBook();

@@ -7,6 +7,7 @@ import { missile, palette } from "./arts.js";
 import { teamSpec, botPressure } from "./rounds.js";
 import { telegraph, readWarning } from "./danger.js";
 import { available } from "./progression.js";
+import { pays } from "./tokens.js";
 import { cues } from "./boss-cues.js";
 import { bonds, shroud, validSlot } from "./shadow.js";
 import { evolveLook } from "./insignia.js";
@@ -823,6 +824,12 @@ export class Party {
     for (const [, kind, body] of this.news("cues", frame.cues))
       if (typeof kind === "string" && Object.hasOwn(cues, kind) && Number.isInteger(body) && body >= 0 && body < 8) g.bossCue({ originBoss: body }, kind);
     if (save&&!frame.power) record(g, victory);
+    // The host keeps its own record. A guest is paid here, once for each round it saw being won.
+    if (victory && !frame.power && this.greeted && this.paidWave !== frame.wave) {
+      this.paidWave = frame.wave;
+      g.payTokens(pays.team);
+    }
+    this.greeted = true;
     g.active().cd = me.cd;
     g.active().secondCd = me.secondCd||0;
     g.active().cdMax = me.cdMax;

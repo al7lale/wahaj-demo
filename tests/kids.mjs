@@ -18,6 +18,7 @@ import {chapters} from "../assets/dawn.js";
 import {plate} from "../assets/dawn-scenes.js";
 import {buildWorld} from "../assets/trail-world.js";
 import {entries,unlocks,unlockPlan} from "../assets/menu.js";
+import {heroPrice} from "../assets/tokens.js";
 import {prices} from "../assets/progression.js";
 
 const read=file=>readFile(new URL("../"+file,import.meta.url),"utf8");
@@ -165,18 +166,18 @@ test("each home button is one picture and one short name",async()=>{
  }
  assert.equal(icons.size,Object.keys(entries).length,"no two buttons share a picture");
 });
-test("every closed hero shows a goal, honest progress and a button to a real mode",async()=>{
+test("every closed hero shows a task, a price, honest progress and a button to a real mode",async()=>{
  const html=await read("index.html");saved.clear();const g=run();
  const closed=["falcon","archer","dragon","shadow","gunner","tayf","wameed","madar","roots","tide","mirror"];
- assert.deepEqual(Object.keys(unlocks).sort(),closed.sort());
+ assert.deepEqual(Object.keys(unlocks).sort(),closed.sort());assert.deepEqual(Object.keys(heroPrice).sort(),closed);
+ assert.equal(new Set(closed.map(key=>unlockPlan(g,key).text)).size,11,"eleven different tasks");
  for(const key of closed){
    assert.ok(classes[key]);const plan=unlockPlan(g,key);
    assert.ok(boosts.includes(plan.icon));assert.ok(html.includes('id="'+plan.target+'"'),plan.target);
-   assert.ok(plan.have<plan.goal,key);assert.equal(plan.price,prices[key]||0);assert.ok(plan.mode&&plan.text);
+   assert.deepEqual([plan.kind,plan.goal],heroPrice[key]);assert.ok(plan.have<plan.goal&&!plan.ready,key);assert.equal(plan.price,prices[key]||0);assert.ok(plan.mode&&plan.text);
  }
- g.bestRound=()=>10;assert.equal(unlockPlan(g,"dragon").have,9,"reaching round ten is not beating it");
- g.account.dawnWin(1,"fight");assert.equal(unlockPlan(g,"mirror").have,1);
- g.account.memory(1);assert.equal(unlockPlan(g,"wameed").have,1);
+ g.account.dawnWin(1,"fight");assert.equal(unlockPlan(g,"mirror").have,3);
+ g.account.memory(1);assert.equal(unlockPlan(g,"wameed").have,6);assert.ok(unlockPlan(g,"mirror").ready);
 });
 test("new files are linked, precached and free of paid prompts",async()=>{
  const [worker,html]=await Promise.all([read("sw.js"),read("index.html")]);

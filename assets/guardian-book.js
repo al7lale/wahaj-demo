@@ -1,5 +1,6 @@
 // The Guardian Book: every hero and every boss of Wahj on picture cards, with what this device has met, beaten and played.
 import {en,tr} from "./locale.js";
+import {tokenArt} from "./chest-art.js";
 import {boost} from "./boost-art.js";
 import {heroFace} from "./portraits.js";
 import {available} from "./progression.js";
@@ -124,7 +125,7 @@ export function bindBook(g,{classes,bosses,storage}){
   const b=buttons[id]=make(tabs,"button");b.type="button";b.dataset.page=id;b.innerHTML=boost(icon);make(b,"span","",name);make(b,"strong").dir="ltr";
   b.onclick=()=>{page=id;draw();list.scrollTop=0};
  }
- const mark=(card,icon,text)=>{const m=make(card,"span","book-mark");m.innerHTML=boost(icon);if(text)make(m,"b","",text).dir="ltr"};
+ const mark=(card,icon,text)=>{const m=make(card,"span","book-mark");m.innerHTML=tokenArt[icon]||boost(icon);if(text)make(m,"b","",text).dir="ltr"};
  function bossCard(id){
   const card=make(list,"div","book-card boss"),beat=book.count("beat",id),met=book.count("met",id),name=bossTitle(id,bosses);
   card.dataset.id=id;card.classList.add(beat?"beat":met?"met":"new");
@@ -137,7 +138,7 @@ export function bindBook(g,{classes,bosses,storage}){
   const open=available(g,job),card=make(list,open?"div":"button","book-card hero "+(open?"open":"shut")),name=classes[job].name,n=book.count("played",job);
   card.dataset.id=job;card.append(heroFace(job));make(card,"b","book-name",name);
   if(open){mark(card,n?"play":"done",n?"×"+n:"");card.setAttribute("role","img");card.setAttribute("aria-label",name+(n?tr(" · لعبت به ×")+n:tr(" · مفتوح")));return}
-  const plan=unlockPlan(g,job);card.type="button";mark(card,plan.icon,plan.have+"/"+plan.goal);
+  const plan=unlockPlan(g,job);card.type="button";mark(card,plan.kind,plan.have+"/"+plan.goal);
   card.setAttribute("aria-label",name+tr(" · مقفل · ")+plan.text+" · "+plan.have+"/"+plan.goal);
   card.onclick=()=>g.showLock?.(job);
  }

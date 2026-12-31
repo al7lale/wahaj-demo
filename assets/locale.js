@@ -30,6 +30,8 @@ export function tr(value,form){
   }
   return text;
 }
+// Puts names and numbers into a sentence that is already translated: fillIn(tr("… {n} …"),{n:5}).
+export const fillIn=(text,values)=>text.replace(/\{(\w+)\}/g,(whole,key)=>key in values?String(values[key]):whole);
 function translate(value){
   // A whole sentence comes first: it may contain the separator itself.
   if(Object.hasOwn(phrases,value))return phrases[value];

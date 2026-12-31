@@ -7,19 +7,18 @@ test("seven consecutive rewards survive reload and never duplicate",()=>{
  const t=make();
  for(let i=1;i<=7;i++){
   assert.ok(t.load().login(i));assert.equal(t.load().login(i),false);
-  assert.equal(!!t.load().state.unlocks.archer,i===7);
+  assert.equal(t.load().state.wallet.stars.earned,i);
   t.advance();
  }
  assert.equal(t.load().state.coins,325);
+ assert.ok(!t.load().state.unlocks.archer);assert.ok(t.load().unlock("archer",7));assert.ok(t.load().state.unlocks.archer);
 });
 test("quests, purchases and boss reward thresholds",()=>{
  const t=make(),p=t.load();
  for(let i=0;i<20;i++)p.event("kill");
  for(let i=0;i<4;i++)p.event("skill");
  assert.equal(p.state.coins,45);assert.ok(!p.buy("archer",150));
- p.event("boss",9);assert.ok(!p.state.unlocks.dragon);
- p.event("boss",10);assert.ok(p.state.unlocks.dragon);
- p.event("boss",15);assert.ok(p.state.unlocks.shadow);
+ p.event("boss",9);p.event("boss",10);p.event("boss",15);assert.deepEqual(p.state.unlocks,{},"no round opens a hero by itself");
  assert.equal(p.state.coins,100);assert.ok(!p.buy("weapon",-1));assert.ok(p.buy("weapon",50));assert.ok(!p.buy("weapon",50));
  assert.equal(t.load().state.weapon,1);
  t.advance();p.event("kill");assert.deepEqual(p.state.daily,{kill:1});
@@ -73,10 +72,10 @@ test("shards, daily gems, pacifist costume and tower unlocks are idempotent",()=
  assert.equal(a.state.gems,140);assert.ok(a.state.owned[-5]);
  assert.ok(a.dawnWin(4,"share"));assert.equal(t.load().state.gems,140);
  assert.equal(t.load().state.ending,"share");
- for(const k of ["wameed","tayf"])assert.ok(a.state.unlocks[k]);
+ assert.deepEqual(a.state.unlocks,{});assert.equal(a.state.wallet.stars.earned,4*3+4*3+3,"a memory pays once, a chapter for every win");
  for(let i=0;i<10;i++){a.event("kill");a.event("skill")}
  for(let lap=0;lap<2;lap++)for(let floor=1;floor<=30;floor++)assert.ok(a.towerWin(floor));
- assert.ok(a.state.daily.bonus);assert.ok(a.state.unlocks.madar);assert.equal(a.state.gems,260);
+ assert.ok(a.state.daily.bonus);assert.equal(a.state.wallet.flags.earned,60);assert.equal(a.state.gems,260);
  assert.equal(t.load().state.floor,1);assert.equal(a.towerWin(30),false);
 });
 test("new classes, replay-safe chapter coins and shared wardrobe persist",()=>{
@@ -90,5 +89,5 @@ test("new classes, replay-safe chapter coins and shared wardrobe persist",()=>{
  assert.ok(p.wear("ninja",-3,0,180,"coins"));assert.ok(p.wear("mage",-3,0,180,"coins"));
  const s=t.load().state;
  assert.equal(s.coins,before-180);assert.equal(s.wear.ninja,-3);assert.equal(s.wear.mage,-3);
- for(const id of ["roots","tide","mirror"])assert.equal(s.unlocks[id],true);
+ assert.deepEqual([s.wallet.stars.earned,s.wallet.flags.earned],[15,5]);
 });

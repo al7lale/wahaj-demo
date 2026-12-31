@@ -32,6 +32,7 @@ class Element{
  getAttribute(k){return this.attributes[k]??null}
  addEventListener(type,fn){(this.listeners[type]??=[]).push(fn)}
  fire(type){const e={preventDefault(){this.prevented=true}};this["on"+type]?.(e);for(const fn of this.listeners[type]||[])fn(e);return e}
+ focus(){}
  click(){if(!this.disabled)this.fire("click")}
  showModal(){if(this.open)throw Error("already open");this.open=true}
  close(){if(!this.open)return;this.open=false;queueMicrotask(()=>this.fire("close"))}

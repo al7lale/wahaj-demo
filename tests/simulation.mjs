@@ -11,6 +11,7 @@ import {
   resonance,
 } from "../assets/embers.js";
 import {run,tick,saved,idle,Wx,own} from "./harness.mjs";
+import {balance} from "../assets/tokens.js";
 function boss(game) {
   for (let k = 0; k < game.killGoal && game.phase === "hunt"; k++) {
     game.fillMobs();
@@ -689,14 +690,15 @@ test("shell bursts once and splashes nearby enemies",()=>{
  g.startLight();g.updateSwing(h,.25);assert.equal(g.projectiles[0].kind,"shell");g.updateProjectiles(.4);
  assert.equal(g.projectiles.length,0);assert.ok(foes[0].hp<500&&foes[1].hp<500);assert.equal(foes[2].hp,500);
 });
-test("forge leaves endless checkpoint untouched and gates the unlock",()=>{
+test("forge leaves endless checkpoint untouched and pays skulls for each chapter",()=>{
  const g=run();g.startRun(false,true);const key="wahaj-journey-v1",before=saved.get(key);
  for(let wave=1;wave<=3;wave++){
-   assert.equal(g.wave,wave);assert.equal(g.gunnerUnlocked,false);
-   g.phase="celebrate";g.advanceRound();
+   assert.equal(g.wave,wave);assert.equal(balance(g.account.state,"skulls"),4*wave-4);
+   g.clearCombat();g.beginBoss();const boss=g.enemies.find(u=>u.alive&&u.enemyKind==="boss");boss.shields=0;g.kill(boss,g.active());
+   assert.equal(g.phase,"celebrate");g.advanceRound();
  }
- assert.equal(g.mode,"victory");assert.equal(g.gunnerUnlocked,true);
- assert.equal(saved.get(key),before);assert.equal(run().gunnerUnlocked,true);
+ assert.equal(g.mode,"victory");assert.equal(g.storySaved,true);assert.equal(saved.get(key),before);
+ const again=run().account;assert.ok(!again.state.unlocks.gunner);assert.ok(again.unlock("gunner",12));assert.ok(run().account.state.unlocks.gunner);
 });
 
 test("local mastery modifies damage and cooldown; shadow pierces and drains",()=>{
@@ -714,7 +716,7 @@ test("local mastery modifies damage and cooldown; shadow pierces and drains",()=
  g.startRun();assert.ok(Math.abs(g.active().cdMax-old*.82)<.001);
 });
 test("tower gives thirty individual boss encounters and respects normal checkpoint",()=>{
- const g=run();g.startRun(false,false,true);
+ const g=run();g.startRun(false,false,true);const flags=balance(g.account.state,"flags"),madar=g.account.state.unlocks.madar;
  const save=saved.get("wahaj-journey-v1");
  const seen=new Set();let lastHP=0;
  for(let i=1;i<=30;i++){
@@ -727,7 +729,7 @@ test("tower gives thirty individual boss encounters and respects normal checkpoi
  }
  assert.equal(g.mode,"victory");assert.equal(g.account.state.peak,30);
  assert.equal(seen.size,30);
- assert.equal(g.account.state.unlocks.madar,true);
+ assert.equal(balance(g.account.state,"flags"),flags+30);assert.equal(g.account.state.unlocks.madar,madar,"flags open him, not the climb");
  assert.equal(g.account.state.floor,1);
  assert.equal(saved.get("wahaj-journey-v1"),save);
 });

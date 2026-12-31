@@ -82,8 +82,8 @@ test("four timed encounters, rank tiers and duplicate rewards",()=>{
  const gems=g.account.state.gems;g.account.rushWin("S");assert.equal(g.account.state.gems,gems);
  assert.deepEqual([90,130,210,310].map(t=>grade(t,0)),["S","A","B","C"]);
 });
-test("falcon unlock, distinct targets, gems and dye once",()=>{
- saved.clear();const g=run("falcon");for(let i=1;i<=10;i++)assert.ok(g.account.towerWin(i));assert.ok(g.account.refresh().unlocks.falcon);
+test("falcon price, distinct targets, gems and dye once",()=>{
+ saved.clear();const g=run("falcon");for(let i=1;i<=10;i++)assert.ok(g.account.towerWin(i));assert.ok(!g.account.refresh().unlocks.falcon);assert.ok(g.account.unlock("falcon",10));assert.ok(g.account.refresh().unlocks.falcon);
  g.clearCombat();const h=g.active();h.pos.set(0,0,0);
  for(let i=1;i<=4;i++)g.spawnEnemy("brute",i*1.4,1);
  g.startSkill();for(let i=0;i<28;i++)g.updateSkill(h,1/60);

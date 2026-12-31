@@ -1,7 +1,7 @@
 // سوق اللعبة / Wahj Market. The shelves only display and request: every price and rule
 // lives in wares.js, finery.js and the profile, and all of it is paid with earned rewards.
 import {wardrobe,costume} from "./journey.js";
-import {available,quests,prices,dailyCoins} from "./progression.js";
+import {available,quests,dailyCoins} from "./progression.js";
 import {classes} from "./embers.js";
 import {catalog,ranges,worn,wearable,fitOf} from "./finery.js";
 import {fitRules,fitSteps,cleanFit,isPlain} from "./seats.js";
@@ -15,6 +15,7 @@ import {bag,colors,quality,loadout} from "./gear.js";
 import {name as pieceName} from "./armory.js";
 import {boost} from "./boost-art.js";
 import {heroButton} from "./picker.js";
+import {unlockPlan,unlocks} from "./menu.js";
 import {en,tr} from "./locale.js";
 
 const txt=(ar,eng)=>en?eng:ar;
@@ -556,14 +557,9 @@ export function setupMarket(game,redraw){
       row(tr("طور القصّة"),tr("أول إتمام لكل فصل • ٤٠ عملة و٢٥ جوهرة"));
       row(tr("أعلى طابق"),state.peak+"/30  ·  "+tr("١٥ عملة لكل زعيم برج، ٥ في المغامرة"));
       row(tr("أكمل مهام اليوم"),(state.daily.bonus?"✓ ":"")+"20 :gem:");
-      for(const [id,goal] of [
-        ["roots",tr("الفصل ٤")],["tide",tr("الطابق ٥")],["mirror",tr("غابة المرايا")],
-        ["tayf",tr("مدينة الرماد")],["wameed",tr("٤ ذكريات")],["madar",tr("الطابق ٣٠")]])
-        row(classes[id].name,goal,available(game,id)?"✓":"🔒");
-      const buy=(id,cost)=>()=>settle(wallet.buy(id,cost),()=>{say(tr("تم الشراء"));game.tone?.(.3,440,1320,"triangle",.09)});
-      for(const [id,rule] of [["archer",tr("هدية ٧ أيام أو بالعملات")],["dragon",tr("أكمل الجولة ١٠")],["shadow",tr("أكمل الجولة ١٥ أو بالعملات")]]){
-        const cost=prices[id],owned=available(game,id);
-        row(classes[id].name,rule,owned?"✓":cost?cost+" :coin:":"🔒",!owned&&cost&&state.coins>=cost?buy(id,cost):null);
+      for(const id of Object.keys(unlocks)){
+        const open=available(game,id),{text,have,goal,kind,ready}=unlockPlan(game,id);
+        row(classes[id].name,open?text:text+"   ·   "+have+"/"+goal+" :"+kind+":",open?"✓":ready?tr("افتح البطل"):tr("التفاصيل"),open?null:()=>game.showLock(id));
       }
       for(const id of ["weapon","skill"]){
         const level=state[id],cost=50+25*level;

@@ -57,5 +57,5 @@ function tick(game, frames, input = idle) {
   while (latched.has(game)) frame(game, idle);
 }
 // Practice is only for heroes the player has. In memory only, nothing is saved.
-const own=(g,...jobs)=>{for(const job of jobs)g.account.state.unlocks[job]=true;if(jobs.includes("gunner"))g.gunnerUnlocked=true;return g};
+const own=(g,...jobs)=>{for(const job of jobs)g.account.state.unlocks[job]=true;return g};
 export {run,tick,saved,idle,Wx,own};

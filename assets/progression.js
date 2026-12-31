@@ -6,24 +6,42 @@ import {trade,tidy} from "./wares.js";
 import {tidyCosmetics,tradeCosmetic} from "./cosmetics.js";
 import {tidyStyleSets,tradeStyleSet,recordStyleMissions,styleSetsOn} from "./style-sets.js";
 import {classes,count} from "./embers.js";
-import {dayNumber,wardrobe} from "./journey.js";
-export const dawnKeys=["falcon","tayf","wameed","madar"];
+import {claimedDays,dayNumber,wardrobe} from "./journey.js";
+import {gain,heroPrice,moveIn,openHero,pays,tidyWallet} from "./tokens.js";
 export const dailyCoins=[25,30,35,40,45,50,100];
 export const quests={kill:[8,25],skill:[3,20],boss:[1,40]};
 export const prices={archer:150,shadow:350};
 const key="wahaj-expedition-v1";
 // A second copy of the last save that was written whole.
 export const backupKey=key+"-backup";
+// Older releases open the gunner by this note alone. Only an open gunner writes it now.
+const forgeKey="wahaj-forge-v1";
 const integer=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,1e9):0;
 export function profile(storage,clock=dayNumber){
-  let data,blocked=false;
+  let data,blocked=false,start=null,moved=false;
+  const json=k=>{try{return JSON.parse(storage.getItem(k))}catch{return null}};
+  const forgeWon=()=>{try{return storage.getItem(forgeKey)==="won"}catch{return false}};
+  // What the older releases counted outside this save.
+  function older(){
+    const days=json("wahaj-ii-embers");
+    return {forge:forgeWon(),round:Math.max(integer(json("wahaj-best")?.round),integer(json("wahaj-guest-v1")?.solo?.round)),
+      days:Number.isSafeInteger(days?.streak)&&Number.isSafeInteger(days?.lastDay)?claimedDays(days,clock()):0};
+  }
+  // A device without a save. Its other records are counted when the game starts, never again after playing.
+  function begin(){
+    if(!start){
+      start=moveIn(fresh(),older());
+      moved=!!Object.keys(start.unlocks).length||Object.values(start.wallet).some(w=>w.earned);
+    }
+    return JSON.parse(JSON.stringify(start));
+  }
   function read(){
     const raw=storage.getItem(key);
     if(!raw){
       // Only a reset removes both copies. A lost main record alone comes back from the spare.
       const spare=storage.getItem(backupKey);
       if(spare)try{return parse(spare)}catch(error){if(error.newer)throw error}
-      return fresh();
+      return begin();
     }
     try{return parse(raw)}catch(error){
       // A save from a newer release is healthy, just not ours to replace.
@@ -46,14 +64,10 @@ export function profile(storage,clock=dayNumber){
     s.chapter=Math.min(4,integer(s.chapter)||1);
     s.cleared=Math.min(4,integer(s.cleared));
     s.memories=integer(s.memories)&15;
-    if(s.cleared>=2)s.unlocks.mirror=true;
-    if(s.cleared>=3)s.unlocks.tayf=true;
-    if(s.cleared===4)s.unlocks.roots=true;
-    if(s.peak>=10)s.unlocks.falcon=true;
-    if(s.peak>=5)s.unlocks.tide=true;
-    // A hero whose task is recorded as done is never shown as closed, whatever happened to the unlock itself.
-    if(s.peak>=30)s.unlocks.madar=true;
-    if(s.memories===15)s.unlocks.wameed=true;
+    // Only a save from before the wallet opens heroes by its records. This happens once.
+    if(s.wallet===undefined){moveIn(s,older());moved=true}
+    else s.wallet=tidyWallet(s.wallet);
+    if(forgeWon())s.unlocks.gunner=true;
     s.owned=Object.fromEntries(wardrobe.filter(item=>s.owned?.[item.id]===true).map(item=>[item.id,true]));
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>
       (Object.hasOwn(classes,job)||["sana","sakhr","nada"].includes(job))&&Number.isSafeInteger(id)&&(id>=0&&id<=1000000||s.owned[id])));
@@ -78,7 +92,7 @@ export function profile(storage,clock=dayNumber){
   function refresh(){
     try{data=read();blocked=false}catch{
       blocked=true;
-      data??={chapter:1,floor:1,gems:0,memories:0,owned:{},wear:{},version:1,coins:0,day:0,login:0,weapon:0,skill:0,unlocks:{},daily:{},peak:0};
+      data??={chapter:1,floor:1,gems:0,memories:0,owned:{},wear:{},version:1,coins:0,day:0,login:0,weapon:0,skill:0,unlocks:{},daily:{},peak:0,wallet:tidyWallet()};
     }
     if(clock()>data.day){data.day=clock();data.daily={}}
     return data;
@@ -102,6 +116,8 @@ export function profile(storage,clock=dayNumber){
     }
   }
   refresh();
+  // The new wallet is kept at once, so nothing played from now on is counted as old progress.
+  if(moved)commit(()=>true);
   return {
     refresh,get state(){return data},get blocked(){return blocked},
     // Personal technique XP is separate from currency, daily counters and party stats.
@@ -131,9 +147,28 @@ export function profile(storage,clock=dayNumber){
     },
     // Size and angle of a worn piece, for this hero only. null restores the original placement.
     fit(job,id,values){return Object.hasOwn(classes,job)&&commit(s=>setFit(s,job,id,values))},
-    openChests(job,request){return Object.hasOwn(classes,job)&&commit(s=>openChests(s,job,request))},
-    gear(job,action){return Object.hasOwn(classes,job)&&commit(s=>operate(s,job,action))},
-    pickChest(job,id){return Object.hasOwn(classes,job)&&commit(s=>openPick(s,job,id))},
+    openChests(job,request){return Object.hasOwn(classes,job)&&commit(s=>openChests(s,job,request)&&gain(s,{stars:pays.chest.stars*request.count}))},
+    // `reward`: the tokens of the battle this action pays for, kept in the same write.
+    gear(job,action,reward){
+      return Object.hasOwn(classes,job)&&commit(s=>{
+        const seen=()=>s.gear?.deliveries?.[action.run]||0,before=seen();
+        if(!operate(s,job,action))return false;
+        if(action.type==="unseal")gain(s,{stars:pays.chest.stars*action.ids.length});
+        // A room pays by numbered receipts. A receipt that comes twice counts once.
+        if(action.type==="delivery"&&seen()>before)gain(s,action.kind==="clear"&&pays.team,action.kind==="bonus"&&pays.hunt);
+        return gain(s,reward);
+      });
+    },
+    pickChest(job,id){return Object.hasOwn(classes,job)&&commit(s=>openPick(s,job,id)&&gain(s,pays.chest))},
+    // The tokens of a battle that keeps nothing else.
+    earn(reward){return commit(s=>gain(s,reward))},
+    // Opens a hero for good and takes its price, in one write.
+    unlock(job,quote){
+      if(!commit(s=>openHero(s,job,quote)))return false;
+      // An older release reads this note, and not the unlock, for the gunner.
+      if(job==="gunner")try{storage.setItem(forgeKey,"won")}catch{}
+      return true;
+    },
     market(action){return commit(s=>trade(s,action))},
     // Purely cosmetic pieces, bought once with gold and worn hero by hero.
     cosmetic(job,action){return Object.hasOwn(classes,job)&&commit(s=>tradeCosmetic(s,job,action))},
@@ -162,16 +197,17 @@ export function profile(storage,clock=dayNumber){
       if(rank==="S"&&!s.badge){s.badge=true;s.tints??={};s.tints.champion=true;s.gems+=40}
       return true;
     })},
-    towerWin(floor){
+    towerWin(floor,reward=pays.tower){
       return commit(s=>{
         if(!Number.isInteger(floor)||floor<1||floor>30||floor>s.floor)return false;
         track(s,"boss");
         s.coins+=15;
-        s.peak=Math.max(s.peak,floor);if(floor>=5)s.unlocks.tide=true;if(floor>=10)s.unlocks.falcon=true;
+        gain(s,reward);
         if(floor===30){
-          if(!s.unlocks.madar)s.gems+=100;
-          s.unlocks.madar=true;s.floor=1;
+          if(s.peak<30)s.gems+=100;
+          s.floor=1;
         }else s.floor=Math.max(s.floor,floor+1);
+        s.peak=Math.max(s.peak,floor);
         return true;
       });
     },
@@ -180,8 +216,7 @@ export function profile(storage,clock=dayNumber){
         if(![1,2,3,4].includes(chapter)||chapter>s.chapter)return false;
         const bit=1<<(chapter-1);
         if(s.memories&bit)return false;
-        s.memories|=bit;s.gems+=10;
-        if(s.memories===15)s.unlocks.wameed=true;
+        s.memories|=bit;s.gems+=10;gain(s,pays.memory);
         return true;
       });
     },
@@ -194,15 +229,14 @@ export function profile(storage,clock=dayNumber){
         return true;
       });
     },
-    dawnWin(chapter,decision){
+    dawnWin(chapter,decision,reward=pays.chapter){
       return commit(s=>{
         if(![1,2,3,4].includes(chapter)||chapter>s.chapter)return false;
         if(chapter===4&&!["share","watch"].includes(decision))return false;
         if(chapter>s.cleared){
-          s.cleared=chapter;s.gems+=25;s.coins+=40;if(chapter===4)s.unlocks.roots=true;
-          if(chapter===2)s.unlocks.mirror=true;
-          if(chapter===3)s.unlocks.tayf=true;
+          s.cleared=chapter;s.gems+=25;s.coins+=40;
         }
+        gain(s,reward);
         if(chapter===2&&decision==="peace")s.owned[-5]=true;
         if(chapter===4)s.ending=decision;
         if(s.paths)delete s.paths[chapter];
@@ -246,8 +280,7 @@ export function profile(storage,clock=dayNumber){
         if(s.login>=clock()||!integer(streak))return false;
         s.login=clock();if(integer(embers))s.gift={day:s.login,streak,embers};s.coins+=dailyCoins[(streak-1)%7];
         if(streak%7===0)s.gems+=50;
-        if(streak>=7)s.unlocks.archer=true;
-        return true;
+        return gain(s,pays.gift);
       });
     },
     event(name,wave=0,tower=false){
@@ -259,8 +292,6 @@ export function profile(storage,clock=dayNumber){
         if(name==="boss"){
           s.coins+=tower?15:5;
           if(tower)s.peak=Math.max(s.peak,wave);
-          else if(wave===10)s.unlocks.dragon=true;
-          else if(wave===15)s.unlocks.shadow=true;
         }
         return true;
       });
@@ -279,9 +310,7 @@ export function profile(storage,clock=dayNumber){
   };
 }
 export function available(game,id){
-  if(!Object.hasOwn(classes,id))return false;
-  if(id==="gunner")return game.gunnerUnlocked;
-  return ![...dawnKeys,"archer","dragon","shadow","roots","tide","mirror"].includes(id)||game.account.state.unlocks[id]===true;
+  return Object.hasOwn(classes,id)&&(!Object.hasOwn(heroPrice,id)||game.account.state.unlocks[id]===true);
 }
 export function award(game,name){
   if(!game.party&&!game.training&&!game.authoritative&&game.mode==="playing")
