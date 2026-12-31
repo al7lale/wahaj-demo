@@ -24,3 +24,6 @@ android/app/build/
 # Local code graph (graphify), rebuilt on each machine.
 graphify-out/
 .graphify/
+
+# Benchmark output. The baselines that are kept live in evidence/bench/.
+bench-results/
