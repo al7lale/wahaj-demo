@@ -19,10 +19,21 @@ function parameter(text,names,fallback){
 }
 function expression(text,fallback,names=["arc","thetaLength","phiLength"]){
  const match=text.match(new RegExp("(?:"+names.join("|")+")\\s*(?:=|\\s)\\s*([^,;]+)","i"));if(!match)return fallback;
- let value=match[1].trim();const degrees=value.match(new RegExp("^("+number+")\\s*°"));if(degrees)return num(degrees[1])*Math.PI/180;
- value=value.replace(/Math\.PI|π/g,String(Math.PI)).replace(/[^0-9+\-*/.() ]/g,"");
- if(!value||!/[0-9]/.test(value))return fallback;
- try{return Function('"use strict";return ('+value+")")()}catch{return fallback}
+ const source=match[1].trim(),degrees=source.match(new RegExp("^("+number+")\\s*°"));if(degrees)return num(degrees[1])*Math.PI/180;
+ const tokens=source.match(/Math\.PI|π|(?:\d+(?:\.\d*)?|\.\d+)|[+\-*/()]/g);
+ if(!tokens||tokens.join("")!==source.replace(/\s/g,""))return fallback;
+ let at=0,value;
+ const primary=()=>{
+  const token=tokens[at++];
+  if(token==="Math.PI"||token==="π")return Math.PI;
+  if(token==="("){const n=sum();if(tokens[at++]!==")")throw Error("brackets");return n}
+  if(token==="+"||token==="-"){const n=primary();return token==="-"?-n:n}
+  if(token!==undefined&&/^(?:\d|\.\d)/.test(token))return Number(token);
+  throw Error("number");
+ };
+ const product=()=>{let n=primary();while(tokens[at]==="*"||tokens[at]==="/"){const op=tokens[at++],next=primary();n=op==="*"?n*next:n/next}return n};
+ const sum=()=>{let n=product();while(tokens[at]==="+"||tokens[at]==="-"){const op=tokens[at++],next=product();n=op==="+"?n+next:n-next}return n};
+ try{value=sum();return at===tokens.length&&Number.isFinite(value)?value:fallback}catch{return fallback}
 }
 const segment=(text,names,fallback,min,quality)=>Math.max(min,Math.round(parameter(text,names,fallback)*quality));
 function polygon(text){
@@ -120,9 +131,9 @@ function primitive(part,quality){
   case "SphereGeometry":return quality<.2?tetrahedron(parameter(d,["radius"],.05)):new Sphere(parameter(d,["radius"],.05),segment(d,["widthSegments","wSeg"],8,3,quality),segment(d,["heightSegments","hSeg"],6,2,quality),parameter(d,["phiStart"],0),expression(d,tau,["phiLength"]),parameter(d,["thetaStart"],0),expression(d,Math.PI,["thetaLength"]));
   case "CylinderGeometry":{
    const radius=parameter(d,["radius"],.05);
-   return new Cylinder(parameter(d,["radiusTop"],radius),parameter(d,["radiusBottom"],radius),parameter(d,["height"],.05),segment(d,["radialSegments","radialSeg"],8,3,quality),segment(d,["heightSegments"],1,1,quality),/openEnded\s*(?:=|\s)true/i.test(d)||quality<.19,parameter(d,["thetaStart"],0),expression(d,tau));
+   return new Cylinder(parameter(d,["radiusTop"],radius),parameter(d,["radiusBottom"],radius),parameter(d,["height"],.05),segment(d,["radialSegments","radialSeg"],8,3,quality),segment(d,["heightSegments"],1,1,quality),/openEnded\s*(?:=|\s)true/i.test(d)||quality<.19,expression(d,0,["thetaStart"]),expression(d,tau));
   }
-  case "ConeGeometry":return new Cone(parameter(d,["base radius","radius"],.02),parameter(d,["height"],.05),segment(d,["radialSegments","radialSeg"],6,3,quality),segment(d,["heightSegments"],1,1,quality),/openEnded\s*(?:=|\s)true/i.test(d)||quality<.19,parameter(d,["thetaStart"],0),expression(d,tau));
+  case "ConeGeometry":return new Cone(parameter(d,["base radius","radius"],.02),parameter(d,["height"],.05),segment(d,["radialSegments","radialSeg"],6,3,quality),segment(d,["heightSegments"],1,1,quality),/openEnded\s*(?:=|\s)true/i.test(d)||quality<.19,expression(d,0,["thetaStart"]),expression(d,tau));
   case "TorusGeometry":return new Torus(parameter(d,["radius"],.05),parameter(d,["tube"],.008),segment(d,["radialSegments","radialSeg","radial"],4,3,quality),segment(d,["tubularSegments","tubularSeg","tubular"],12,3,quality),expression(d,tau));
   case "PlaneGeometry":return new Plane(parameter(d,["width"],.05),parameter(d,["height"],.1),segment(d,["widthSegments","wSeg"],1,1,quality),segment(d,["heightSegments","hSeg"],1,1,quality));
   case "OctahedronGeometry":return new Octahedron(parameter(d,["radius"],.01),0);
@@ -188,7 +199,8 @@ export function styleSetGeometry(item){
   else density=Math.max(.08,density*Math.sqrt(budget/(count*paired))*.9);
   geometries=assemble(item,quality,density);count=triangles(geometries);
  }
- const result={geometries,triangles:count*paired,drawCalls:geometries.length,quality,density};cache.set(item.id,result);return result;
+ const box=new Box3();for(const geometry of geometries){geometry.computeBoundingBox();box.union(geometry.boundingBox)}
+ const result={geometries,triangles:count*paired,drawCalls:geometries.length,quality,density,bounds:box};cache.set(item.id,result);return result;
 }
 
 function fit(item,job){
@@ -198,32 +210,125 @@ function fit(item,job){
  const text=String(rule??""),offset=text.match(/offset\s*\[([^\]]+)\]/)?.[1].split(",").map(Number)??[0,0,0],scale=Number(text.match(/scale\s*([\d.]+)/)?.[1]??1);
  return {offset,scale};
 }
+const looks=new WeakMap();
+const visible=node=>{for(let p=node;p;p=p.parent)if(!p.visible)return false;return true};
 function bounds(hero,bone){
- const box=new Box3(),partBox=new Box3(),inverse=bone.matrixWorld.clone().invert(),matrix=inverse.clone();box.makeEmpty();bone.updateWorldMatrix(true,true);
+ hero.root.updateWorldMatrix(true,true);
+ let signature=17;
+ const mark=node=>{
+  if(/^(?:style-set-|flair-|chosen-weapon|weapon-seat)/.test(node.name)||!node.visible)return;
+  signature=Math.imul(signature,31)+(node.geometry?.id||0);signature=Math.imul(signature,31)+Math.round(node.scale.x*100);
+  for(const child of node.children)mark(child);
+ };
+ mark(bone);
+ const known=looks.get(bone);if(known?.signature===signature)return known;
+ const box=new Box3(),inverse=bone.matrixWorld.clone().invert(),matrix=inverse.clone(),vertex=new Vec();
+ const bare=bone.name==="head"?skull(hero):bone.name==="chest"?{min:new Vec(-.36,.12,-.39),max:new Vec(.36,.32,.29)}:/^hand/.test(bone.name)?{min:new Vec(-.12,-.01,-.12),max:new Vec(.12,.18,.1)}:{min:new Vec(-.11,-.06,-.06),max:new Vec(.11,.14,.17)};
+ box.set(bare.min,bare.max);let top=bone.name==="head"?bare.max.y:-Infinity;
+ const point=(v,head=false)=>{box.expandByPoint(v);if(head&&Math.hypot(v.x,v.z)<.44)top=Math.max(top,v.y)};
  const visit=node=>{
-  if(/^(?:style-|gear-|flair-|chosen-weapon|weapon-seat)/.test(node.name))return;
-  if(node.isMesh&&node.visible){
-   const g=node.geometry;if(!g.boundingBox)g.computeBoundingBox();
-   if(g.boundingBox){matrix.multiplyMatrices(inverse,node.matrixWorld);partBox.copy(g.boundingBox).applyMatrix4(matrix);box.union(partBox)}
+  if(/^(?:style-set-|flair-|chosen-weapon|weapon-seat|identity-halo|style-twinkle)/.test(node.name)||!node.visible)return;
+  if(node.isMesh&&node.geometry?.attributes.position){
+   matrix.multiplyMatrices(inverse,node.matrixWorld);const p=node.geometry.attributes.position;
+   for(let i=0;i<p.count;i++){vertex.fromBufferAttribute(p,i).applyMatrix4(matrix);point(vertex,bone.name==="head")}
   }
   for(const child of node.children)visit(child);
  };
- visit(bone);if(box.isEmpty())box.set(new Vec(-.2,-.2,-.2),new Vec(.2,.2,.2));return box;
+ visit(bone);
+ hero.root.traverse(mesh=>{
+  if(!mesh.isSkinnedMesh||!visible(mesh)||!mesh.geometry?.attributes.skinIndex)return;
+  const {skinIndex,skinWeight}=mesh.geometry.attributes,p=mesh.geometry.attributes.position,skeleton=mesh.skeleton;
+  matrix.multiplyMatrices(inverse,mesh.matrixWorld);
+  for(let i=0;i<p.count;i++){
+   let best=0;for(let c=1;c<4;c++)if(skinWeight.getComponent(i,c)>skinWeight.getComponent(i,best))best=c;
+   if(skeleton.bones[skinIndex.getComponent(i,best)]!==bone)continue;
+   mesh.getVertexPosition(i,vertex);vertex.applyMatrix4(matrix);point(vertex,bone.name==="head");
+  }
+ });
+ const result={signature,box,top:Number.isFinite(top)?top:box.max.y};looks.set(bone,result);return result;
+}
+function skull(hero){
+ if(hero.job==="mage"||hero.job==="watar")return {min:new Vec(-.54,-.17,-.75),max:new Vec(.54,.96,.52)};
+ if(hero.job==="heavy")return {min:new Vec(-.54,-.11,-.46),max:new Vec(.54,.94,.53)};
+ return {min:new Vec(-.54,-.03,-.49),max:new Vec(.54,1.07,.53)};
 }
 function place(group,item,hero,boneName,bone){
- const measured=bounds(hero,bone),size=measured.getSize(new Vec()),center=measured.getCenter(new Vec()),declared=item.geometry.bounds_h;
- let target=size.x||.4,base=center.clone(),offsetUnit=2;
- if(item.slot==="head"){target=Math.max(.55,size.x)*1.03;base.set(0,measured.max.y*.55,0)}
- else if(item.slot==="face"){target=Math.max(.55,size.x)*.84;base.set(0,measured.max.y*.38,measured.max.z*.86)}
- else if(item.slot==="neck_back"){target=Math.max(.62,size.x)*1.12;base.set(0,.16,item.geometry.offset_h[2]<0?measured.min.z*.65:measured.max.z*.35)}
- else if(item.slot==="hands"){target=Math.max(.25,size.x)*1.22;base.set(0,0,.025)}
- else if(item.slot==="feet"){target=Math.max(.26,size.x)*1.18;base.set(0,0,.025)}
- else{target=.24;base.set(0,0,0);offsetUnit=.8}
- const scale=target/Math.max(.005,declared[0]),rule=fit(item,hero.job),offset=item.geometry.offset_h;
- group.position.set(base.x+(offset[0]+rule.offset[0])*offsetUnit,base.y+(offset[1]+rule.offset[1])*offsetUnit,base.z+(offset[2]+rule.offset[2])*offsetUnit);
- const mirror=boneName==="handl"||boneName==="footl"||boneName==="handslotl"?-1:1;
- group.scale.set(scale*rule.scale*mirror,scale*rule.scale,scale*rule.scale);
- group.userData.fit={bodyGroup:fit(item,hero.job),measured:size.toArray(),scale:scale*rule.scale};
+ const look=bounds(hero,bone),body=look.box,size=body.getSize(new Vec()),center=body.getCenter(new Vec()),built=styleSetGeometry(item),real=built.bounds,raw=real.getSize(new Vec()),middle=real.getCenter(new Vec());
+ const rule=fit(item,hero.job),name=item.name_en.toLowerCase(),text=(item.name_en+" "+item.silhouette).toLowerCase(),mirror=boneName==="handl"||boneName==="footl"||boneName==="handslotl"?-1:1;
+ let scale=1,scaleY=1,scaleZ=1,stretch=1,depthScale=1,base=new Vec();
+ if(item.slot==="head"){
+  const head=skull(hero),small=/topknot|plume|hairpin|banner crest|peacock fan|fletch comb|bun cover|back plate/.test(text),backPlate=/back plate/.test(text),wide=/straw hat/.test(text),halo=/sunrise halo/.test(name),hard=/helm|hood|cowl|hat|cap|kabuto/.test(name);
+  const factor=small?.45:halo?1.02:wide?1.58:hard?1.32:1.4,target=small?1.08*factor:Math.min(1.08*1.72,Math.max(1.08*factor,size.x*1.12));
+  scale=target/Math.max(.005,raw.x);if(/snowflake tiara/.test(name))scale*=hero.job==="gunner"?1.155:1.1;
+  if(halo){depthScale=Math.min(1,.18/Math.max(.005,raw.z*scale));base.set(-middle.x*scale,.67-middle.y*scale,head.min.z-.08-real.max.z*scale*depthScale);if(hero.job==="mage"||hero.job==="watar")base.z+=.2}
+  else if(backPlate){base.set(0,.58-middle.y*scale,head.min.z-.045-real.max.z*scale);if(hero.job==="mage"||hero.job==="watar")base.z+=.14}
+  else if(small){const top=hero.job==="shadow"?-.15:Math.max(head.max.y,look.top)-(/^(?:heavy|dragon|gunner)$/.test(hero.job)?.08:0);base.set(/hairpin/.test(text)?.3-middle.x*scale:-middle.x*scale,top+.025-real.min.y*scale,/plume/.test(text)?-.12-middle.z*scale:-middle.z*scale)}
+  else{
+   const band=hard?real.min.y+raw.y*.2:item.geometry.parts[0].pos[1];
+   if(hard)stretch=clamp((Math.max(head.max.y,look.top)+.06-.58)/Math.max(.05,(real.max.y-band)*scale),1,3.2);
+   base.set(-middle.x*scale,.58-band*scale*stretch,-middle.z*scale);
+  }
+  if(!small&&hero.job!=="shadow"){
+   if(hard&&!/oni skull|paulownia leaf|frozen silk|sunrise crest/.test(name))base.y+=.28+(/lion mane|radiant pelt|shadow cowl|horned kabuto|straw hat|iron jingasa|chain veil|pompom winter/.test(name)?.18:0);
+   else if(/winged brow circlet|snowflake tiara|ice shard crown|frozen antler crown|earmuff band/.test(name))base.y+=.22;
+   if(/^(?:heavy|dragon|gunner)$/.test(hero.job)){
+    if(/shadow cowl|horned kabuto|chain veil/.test(name))base.y+=.15;
+    if(/crescent moon crest/.test(name))base.y-=.12;
+    if(/oni skull cap|paulownia leaf cap/.test(name))base.y-=.16;
+   }
+   if(/iron jingasa/.test(name))base.y+=.75;
+   else if(/pompom winter/.test(name))base.y+=.18;
+   else if(/winged brow circlet/.test(name))base.y+=.14;
+   else if(/snowflake tiara/.test(name))base.y+=.14;
+   else if(/ice shard crown/.test(name))base.y+=.2;
+   else if(/frozen antler crown/.test(name))base.y+=/^(?:heavy|dragon|gunner)$/.test(hero.job)?.45:.25;
+   if(/shadow cowl|horned kabuto|chain veil/.test(name))base.y+=.12;
+   if(/radiant pelt/.test(name))base.y+=.1;
+   if(/ice shard crown|frozen antler crown/.test(name))base.y+=.12;
+   if(/snowflake tiara/.test(name)){
+    if(hero.job==="heavy")base.y+=.04;
+    if(hero.job==="ninja")base.y-=.04;
+    if(hero.job==="gunner")base.y-=.02;
+   }
+   if(/crescent moon crest/.test(name)&&!/^(?:heavy|dragon|gunner|shadow)$/.test(hero.job))base.y-=.1;
+   if(/oni skull cap/.test(name))base.y-=/(?:heavy|dragon|gunner)/.test(hero.job)?.06:.15;
+   if(/paulownia leaf cap/.test(name)&&!/^(?:heavy|dragon|gunner|shadow)$/.test(hero.job))base.y-=.18;
+   if(/tourney helm/.test(name)&&/^(?:samurai|falcon|roots|watar)$/.test(hero.job))base.y-=.08;
+   if(/oni skull cap/.test(name)&&/^(?:samurai|lancer)$/.test(hero.job))base.y-=.2;
+   if(/oni skull cap/.test(name)&&hero.job==="heavy")base.y-=.1;
+   if(/paulownia leaf cap/.test(name)&&/^(?:samurai|lancer)$/.test(hero.job))base.y-=.15;
+   if(/crescent moon crest/.test(name)&&hero.job==="lancer")base.y-=.06;
+   if(/horned kabuto|frozen antler crown/.test(name)&&hero.job==="gunner")base.y-=.06;
+  }
+  if(small&&hero.job!=="shadow"){
+   if(/plume/.test(name)&&!/^(?:heavy|dragon|gunner)$/.test(hero.job))base.y-=.07;
+   if(/^(?:samurai|falcon|roots|watar|tide)$/.test(hero.job))base.y-=.07;
+  }
+ }else if(item.slot==="face"){
+  const tiny=/chin|mouth guard|face paint|face charm|cheek crystals|monocle|crown mask/.test(text),lower=/muzzle|half mask|lower.face|mouth|chin|breath|smile|veil|beak/.test(text),brow=/brow/.test(text),full=/full.face|full head|oni mask|fox mask|ice queen/.test(text);
+  const headWidth=1.08,target=headWidth*(tiny?.48:full?.94:.78);scale=target/Math.max(.005,raw.x);
+  const depth=/beak/.test(text)?.38:.22;scaleZ=Math.min(scale,depth/Math.max(.005,raw.z));
+  const y=brow?.54:lower?.24:.4,front=hero.job==="shadow"?.895:.505;
+  const aside=tiny&&/cheek|paint|charm|monocle/.test(text)?.25:0;
+  base.set(aside-middle.x*scale,y-middle.y*scale,front+.025-real.min.z*scaleZ);
+ }else if(item.slot==="neck_back"){
+  const target=Math.max(.72,size.x)*(/necklace/.test(text)? .78:1.12);scale=target/Math.max(.005,raw.x);
+  base.set(-middle.x*scale,.33-real.max.y*scale,center.z-middle.z*scale);
+  const back=/cape|cloak|back|standard/.test(text)||item.geometry.offset_h[2]<-.025,front=!back&&/sash|holster|breastplate/.test(text);
+  if(back)base.z=body.min.z-.055-real.max.z*scale;
+  else if(front)base.z=body.max.z+.055-real.min.z*scale;
+ }else if(item.slot==="hands"){
+  const target=Math.max(.24,size.x)*1.16;scale=target/Math.max(.005,raw.x);base.set(center.x-middle.x*scale,center.y-middle.y*scale,center.z-middle.z*scale);
+ }else if(item.slot==="feet"){
+  const target=Math.max(.22,size.x)*1.16;scale=target/Math.max(.005,raw.x);base.set(center.x-middle.x*scale,body.min.y-.02-real.min.y*scale,center.z-middle.z*scale);
+ }else{
+  const target=/guard|tsuba/.test(text)?.22:/trail|smoke/.test(text)?.24:.17;scale=target/Math.max(.005,raw.x);
+  const lift=/pommel|end cap/.test(text)?-.06:/charm|tassel|drops/.test(text)?-.025:/blade|trail/.test(text)?.06:0;
+  base.set(-middle.x*scale,lift-middle.y*scale,-middle.z*scale);
+ }
+ const ruleScale=1+(rule.scale-1)*.25;scale*=ruleScale;if(item.slot==="face"){scaleY=scale;scaleZ*=ruleScale}else{scaleY=scale*stretch;scaleZ=scale*depthScale};
+ group.position.set(base.x+rule.offset[0],base.y+rule.offset[1],base.z+rule.offset[2]);group.scale.set(scale*mirror,scaleY,scaleZ);
+ group.userData.fit={bodyGroup:rule,measured:size.toArray(),scale,kind:item.slot};
 }
 function material(spec,hero){
  const kind=spec.metalness>=.35?"metal":spec.roughness>=.75?"cloth":"leather";
