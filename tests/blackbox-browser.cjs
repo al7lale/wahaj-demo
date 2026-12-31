@@ -59,7 +59,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.waitForSelector("#open-batch");
  await snap("box-defeat");
  await p.tap("#open-batch");await p.waitForTimeout(850);await snap("box-reveal");
- assert.equal(await p.locator("#chests .treasure span").count(),2);
+ assert.equal(await p.locator("#chests .treasure span").count(),3);
  await p.reload();await p.waitForFunction(()=>window.__WAHAJ?.ready);
  assert.deepEqual(await p.evaluate(()=>{
    const b=gameTest.account.state.gear.heroes[gameTest.discipline];
