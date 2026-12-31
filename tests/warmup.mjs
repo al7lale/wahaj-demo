@@ -44,3 +44,8 @@ test("quality changes in game.js rest the shadows instead of switching them off"
  const code=await readFile(new URL("../assets/game.js",import.meta.url),"utf8");
  assert.match(code,/restShadows\(e, i\.sun, !shaded\)/);assert.doesNotMatch(code,/shadowMap\.enabled = level/);
 });
+test("the quality chosen before the first fight already limits the crowd of Power & Challenge",async()=>{
+ // applyQuality() runs while the title screen loads, when no fight exists yet, so it must tell the game itself.
+ const code=await readFile(new URL("../assets/game.js",import.meta.url),"utf8");
+ assert.match(code,/\n\s*a\.calmCrowd=level==="low";/);assert.doesNotMatch(code,/fight\.calmCrowd/);
+});

@@ -9458,7 +9458,7 @@ async function ev(s) {
     restShadows(e, i.sun, !shaded);
     i.setQuality(level);
     // A phone that is weak or hot meets four monsters at once in Power & Challenge, never six.
-    if(fight)fight.calmCrowd=level==="low";
+    a.calmCrowd=level==="low";
     o.scorch.capacity = level === "low" || !preferences.effects ? 5 : o.scorch.count;
     o.limit = level === "low" || !preferences.effects ? 9 : ultra ? 20 : 16;
     const scale = Math.min(preferences.particles/100,level==="low"?.45:1);
