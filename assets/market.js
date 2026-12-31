@@ -17,6 +17,7 @@ import {boost} from "./boost-art.js";
 import {heroButton} from "./picker.js";
 import {unlockPlan,unlocks} from "./menu.js";
 import {en,tr} from "./locale.js";
+import {gear,upgrades} from "./balance.js";
 
 const txt=(ar,eng)=>en?eng:ar;
 const label=item=>en?item.en:item.ar;
@@ -344,7 +345,7 @@ export function setupMarket(game,redraw){
     for(const [id,name,line] of [
       ["weapon",tr("تقوية السلاح"),tr("ضرر الفردي +٧٪ لكل رتبة")],
       ["skill",tr("تسريع المهارة"),tr("انتظار المهارة −٦٪ لكل رتبة")]]){
-      const level=s()[id],cost=50+25*level,max=level>=5;
+      const level=s()[id],cost=upgrades.price+upgrades.step*level,max=level>=upgrades.most;
       const box=card(grid,{key:"forge-"+id,rarity:Math.min(3,Math.floor(level*.8)),icon:forgeIcon(id,level),name:name+" "+ltr(level+"/5"),line,
         change:max?null:{[id]:level+1},badge:max?[tr("مكتمل"),"on"]:affordable(cost)});
       box.classList.add("forge");
@@ -422,7 +423,7 @@ export function setupMarket(game,redraw){
       again.onclick=()=>settle(wallet.market({type:"reroll",quote:rerollPrice}),()=>{picked=null;say(tr("عروض جديدة"));game.tone?.(.2,380,1100,"triangle",.07)});
 
       const job=game.discipline,hold=bag(s(),job);
-      heading(tr("صناديق مضمونة الرتبة"),tr("قطعة عتاد لبطلك ")+classes[job].name+" · "+ltr(hold.items.length+"/120"));
+      heading(tr("صناديق مضمونة الرتبة"),tr("قطعة عتاد لبطلك ")+classes[job].name+" · "+ltr(hold.items.length+"/"+gear.bag));
       if(prize){
         const line=row(pieceName(prize),tr("أُضيف إلى عتاد ")+classes[job].name,hold.wear.includes(prize.id)?tr("مجهز"):tr("تجهيز"),
           hold.wear.includes(prize.id)?null:()=>settle(wallet.gear(job,{type:"equip",id:prize.id}),()=>say(tr("تم التجهيز"))));
@@ -435,7 +436,7 @@ export function setupMarket(game,redraw){
         const box=card(chests,{key:"chest-"+p.productId,rarity,icon,name,line:tr("الرتبة مضمونة · الخانة عشوائية"),badge:affordable(p.price)});
         box.style.setProperty("--rare",colors[p.rank]);box.querySelector(".rarity").textContent=ranks[p.rank];
         const act=el(box,"button","act-buy");act.type="button";act.dataset.chest=p.productId;price(act,p.price);
-        act.disabled=s().coins<p.price||hold.items.length>=120;
+        act.disabled=s().coins<p.price||hold.items.length>=gear.bag;
         act.setAttribute("aria-label",tr("فتح ")+name+" · "+p.price+tr(" ذهب"));
         act.onclick=()=>settle(wallet.openChests(job,{productId:p.productId,count:1,useKey:false}),()=>{
           prize=bag(s(),job).items.at(-1);say(pieceName(prize));fanfare(3,icon,pieceName(prize));
@@ -571,10 +572,10 @@ export function setupMarket(game,redraw){
       row(tr("الخصوصية"),tr("نسخة أندرويد تحفظ تقدّمك على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة."));
       heading(tr("ترقيات كل الأبطال"));
       for(const id of ["weapon","skill"]){
-        const level=state[id],cost=50+25*level;
+        const level=state[id],cost=upgrades.price+upgrades.step*level;
         row((id==="weapon"?tr("تقوية السلاح"):tr("تسريع المهارة"))+"  "+level+"/5",
           (id==="weapon"?tr("ضرر الفردي +٧٪ لكل رتبة"):tr("انتظار المهارة −٦٪ لكل رتبة"))+" · "+forgeScope,
-          level===5?"✓":cost+" :coin:",level<5&&state.coins>=cost?()=>settle(wallet.buy(id,cost)):null);
+          level===upgrades.most?"✓":cost+" :coin:",level<upgrades.most&&state.coins>=cost?()=>settle(wallet.buy(id,cost)):null);
       }
     }
   };

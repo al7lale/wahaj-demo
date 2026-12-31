@@ -1,22 +1,23 @@
 import {strikePose} from "./combos.js";
+import {firstSkill,heroes} from "./balance.js";
 // Who the dawn heroes are. Their normal strikes live in combos.js with everyone else's.
 export const dawn={
- falcon:{name:"صقر الكسوف",weapon:"sword",hp:102,speed:8.18,cd:5.8,ult:"bolt",color:"#ffcc5a",skill:"وميض الصقر",
+ falcon:{name:"صقر الكسوف",weapon:"sword",...heroes.falcon,ult:"bolt",color:"#ffcc5a",skill:"وميض الصقر",
  line:"سيفان منحنيان • اقفز بين ٣ أعداء واكشف نقاط ضعفهم لثانيتين",icon:"M2 2Q9 14 21 18L18 21Q4 14 2 2ZM22 2Q15 14 3 18L6 21Q20 14 22 2Z",
  crest:"warrior",range:2.35,lean:.21,twist:.72},
- roots:{name:"حارسة الجذور",weapon:"staff",hp:113,speed:6.45,cd:6.5,ult:"quake",color:"#8bff86",skill:"عهد الأغصان",line:"درع ٢٨ لمدة ٢٫٦ث • بذورك أقوى ٢٥٪ ضد المقيّدين",icon:"M12 22V6M12 14Q1 13 3 4Q11 4 12 14M12 10Q13 2 22 2Q20 11 12 10M4 22L12 17L20 22",
+ roots:{name:"حارسة الجذور",weapon:"staff",...heroes.roots,ult:"quake",color:"#8bff86",skill:"عهد الأغصان",line:"درع ٢٨ لمدة ٢٫٦ث • بذورك أقوى ٢٥٪ ضد المقيّدين",icon:"M12 22V6M12 14Q1 13 3 4Q11 4 12 14M12 10Q13 2 22 2Q20 11 12 10M4 22L12 17L20 22",
  crest:"mage",range:8,lean:.08,twist:-.3},
- tide:{name:"راقصة المدّ",weapon:"sword",hp:97,speed:8,cd:5.7,ult:"wind",color:"#50dfff",skill:"عين المدّ",line:"دوامة تسحب الأعداء وتخفّض الضرر للنصف أثناء السحب",icon:"M2 15Q7 18 10 9Q15 1 22 9Q15 7 15 13Q17 18 22 16Q12 26 2 15",
+ tide:{name:"راقصة المدّ",weapon:"sword",...heroes.tide,ult:"wind",color:"#50dfff",skill:"عين المدّ",line:"دوامة تسحب الأعداء وتخفّض الضرر للنصف أثناء السحب",icon:"M2 15Q7 18 10 9Q15 1 22 9Q15 7 15 13Q17 18 22 16Q12 26 2 15",
  crest:"lancer",range:5.25,lean:.23,twist:.64},
- mirror:{name:"ناسج المرايا",weapon:"katana",hp:99,speed:7.7,cd:6.2,ult:"dark",color:"#ef9fff",skill:"خدعة الزجاج",line:"نسخة تكرر حتى ٣ ضربات ثم تتبادل معك المكان بانفجار",icon:"M12 1L21 12L12 23L3 12ZM12 1V23M7 12L12 6L17 12L12 18Z",
+ mirror:{name:"ناسج المرايا",weapon:"katana",...heroes.mirror,ult:"dark",color:"#ef9fff",skill:"خدعة الزجاج",line:"نسخة تكرر حتى ٣ ضربات ثم تتبادل معك المكان بانفجار",icon:"M12 1L21 12L12 23L3 12ZM12 1V23M7 12L12 6L17 12L12 18Z",
  crest:"ninja",range:2.55,lean:.15,twist:-.53},
- tayf:{name:"طيف",weapon:"sword",hp:88,speed:8.35,cd:4.3,ult:"dark",color:"#cd90ff",skill:"شقّ الستار",line:"قاطعة الطريق • اعبر خلف العدو لطعنة خنجر مضاعفة",icon:"M19 3Q4 6 14 16Q17 19 22 15Q10 28 3 15Q0 3 19 3Z",
+ tayf:{name:"طيف",weapon:"sword",...heroes.tayf,ult:"dark",color:"#cd90ff",skill:"شقّ الستار",line:"قاطعة الطريق • اعبر خلف العدو لطعنة خنجر مضاعفة",icon:"M19 3Q4 6 14 16Q17 19 22 15Q10 28 3 15Q0 3 19 3Z",
  crest:"ninja",range:1.9,lean:.28,twist:-.48},
- wameed:{name:"وميض",weapon:"bow",hp:91,speed:7.3,cd:4.6,ult:"bolt",color:"#80afff",skill:"خطّ البرق",line:"مدفع نبضي • أصب من مسافة ٤ فأكثر ثم أطلق شعاع المهارة عند اكتمال الجواهر",icon:"M5 4H19V18H5ZM12 1V8M12 14V22M1 11H8M16 11H23",
+ wameed:{name:"وميض",weapon:"bow",...heroes.wameed,ult:"bolt",color:"#80afff",skill:"خطّ البرق",line:"مدفع نبضي • أصب من مسافة ٤ فأكثر ثم أطلق شعاع المهارة عند اكتمال الجواهر",icon:"M5 4H19V18H5ZM12 1V8M12 14V22M1 11H8M16 11H23",
  crest:"lancer",range:14,lean:-.08,twist:.51},
- madar:{name:"مدار",weapon:"pike",hp:116,speed:7.25,cd:5.6,ult:"gravity",color:"#ff8daa",skill:"جذب القمر",line:"أمين البرج • يجذب الحشود ثم يطلق نبضة ثانية",icon:"M12 3A9 9 0 1 0 21 12M3 21L21 3M15 3H21V9",
+ madar:{name:"مدار",weapon:"pike",...heroes.madar,ult:"gravity",color:"#ff8daa",skill:"جذب القمر",line:"أمين البرج • يجذب الحشود ثم يطلق نبضة ثانية",icon:"M12 3A9 9 0 1 0 21 12M3 21L21 3M15 3H21V9",
  crest:"lancer",range:3.6,lean:.12,twist:.66},
- watar:{name:"وَتَر",weapon:"staff",hp:94,speed:7.55,cd:7.5,ult:"wind",color:"#ff97b4",skill:"عقد الرنين",
+ watar:{name:"وَتَر",weapon:"staff",...heroes.watar,ult:"wind",color:"#ff97b4",skill:"عقد الرنين",
  line:"قيثارة • اربط ٤ خصوم لأربع ثوانٍ واضرب واحداً ليصيب الصدى البقية، أو قوِّ نغماتك ضد خصم وحيد",
  icon:"M3 3Q1 16 12 19Q23 16 21 3M3 6H21M8 7V16M12 7V22M16 7V16",
  crest:"mage",range:10,lean:-.09,twist:.4}
@@ -90,7 +91,7 @@ export function dawnSkill(g,h,dt){
    h.chord={wave:g.wave,until:g.simClock+4,nextBeat:0,targets};
    for(const {unit} of targets){
     g.stringBeam(p,unit.pos);
-    g.damage(unit,targets.length===1?41:23,p,.45,.1,1,0,c,null,true,true,h);
+    g.damage(unit,targets.length===1?firstSkill.watar.alone:firstSkill.watar.chord,p,.45,.1,1,0,c,null,true,true,h);
    }
    playChord(g,h);
   }
@@ -106,14 +107,14 @@ export function dawnSkill(g,h,dt){
     v.element("bolt",foe.pos,p);v.dust(p,5,1);
     slide(g,h,Math.max(0,near-1.08));h.iFrame=Math.max(.1,h.iFrame);
     v.slash(p,h.yaw,c,3.3,2.55,h.skillHits%2);
-    g.damage(foe,35,p,.7,.18,2,0,c,null,true,true,h);
+    g.damage(foe,firstSkill.falcon.leap,p,.7,.18,2,0,c,null,true,true,h);
     foe.weakUntil=g.simClock+2;v.ring(foe.pos,c,1.2,.15,.41);
    }else if(h.skillHits===1){slide(g,h,1.5);v.slash(p,h.yaw,c,2.8,2,1)}
   }
   break;
  case "roots":
   if(!h.skillHits&&t>=.14){
-   h.skillHits++;h.bark=28;h.barkEnd=g.simClock+2.6;
+   h.skillHits++;h.bark=firstSkill.roots.shield;h.barkEnd=g.simClock+2.6;
    for(const f of g.enemies){
     if(!f.alive||f.team==="ally"||g.dist(p,f.pos)>4.6)continue;
     if(f.enemyKind!=="boss"){
@@ -122,7 +123,7 @@ export function dawnSkill(g,h,dt){
     }
     v.grove(f.pos,c);
    }
-   v.ring(p,c,.3,4.6,.24);v.grove(p,c,h);pulse(4.6,43,0);
+   v.ring(p,c,.3,4.6,.24);v.grove(p,c,h);pulse(4.6,firstSkill.roots.burst,0);
   }
   break;
  case "tide":
@@ -144,7 +145,7 @@ export function dawnSkill(g,h,dt){
    if(t>=.73){
     h.skillHits++;h.whirl=0;v.shockwave(m,c,3.6);
     for(const f of g.enemies)if(f.alive&&f.team!=="ally"&&g.dist(m,f.pos)<3.6)
-     g.damage(f,57,m,2,.24,2,0,c,null,true,true,h);
+     g.damage(f,firstSkill.tide.burst,m,2,.24,2,0,c,null,true,true,h);
    }
   }
   if(t>=.84)g.endSkill(h);
@@ -162,7 +163,7 @@ export function dawnSkill(g,h,dt){
    h.reflection={pos:where,alive:true,until:g.simClock+1.3,wave:g.wave,echoes:0,hand:h.hand};
    v.reflection(h,where,1.3);v.ring(where,c,3.15,.4,1.3);
    for(const f of g.enemies)if(f.alive&&f.team!=="ally"&&g.dist(where,f.pos)<2.2)
-    g.damage(f,13,where,0,.1,1,0,c,null,true,true,h);
+    g.damage(f,firstSkill.mirror.copy,where,0,.1,1,0,c,null,true,true,h);
   }
   break;
  case 'tayf':
@@ -176,7 +177,7 @@ export function dawnSkill(g,h,dt){
    if(target)h.yaw=Math.atan2(target.pos.x-p.x,target.pos.z-p.z);
    h.iFrame=Math.max(h.iFrame,.115);
    v.slash(p,h.yaw,c,3,2.65,1);
-   pulse(2.65,behind?86:43);
+   pulse(2.65,behind?firstSkill.tayf.behind:firstSkill.tayf.stab);
   }
   break;
  case 'wameed':
@@ -187,7 +188,7 @@ export function dawnSkill(g,h,dt){
    h.yaw=target?Math.atan2(target.pos.x-p.x,target.pos.z-p.z):g.facing(h);
    v.rail(p,h.yaw,c,n);
    if(n===3){v.shockwave(p,c,2);if(target)v.element("bolt",target.pos,p)}
-   g.lineHit(h,14,.88+n*.23,32+n*22+(n===3?12:0),2+n);h.focusShots=0;
+   g.lineHit(h,14,.88+n*.23,firstSkill.wameed.ray+n*firstSkill.wameed.perCell+(n===3?firstSkill.wameed.full:0),2+n);h.focusShots=0;
   }
   break;
  case 'madar':
@@ -199,10 +200,10 @@ export function dawnSkill(g,h,dt){
     foe.stagger=Math.max(.28,foe.stagger);
    }
    v.ring(p,c,5,.5,.33);
-   pulse(5,29,0);
+   pulse(5,firstSkill.madar.pull,0);
   }
   if(h.skillHits===1&&t>=.49){
-   h.skillHits++;v.shockwave(p,c,3.9);pulse(3.9,48,3);
+   h.skillHits++;v.shockwave(p,c,3.9);pulse(3.9,firstSkill.madar.burst,3);
   }
  }
  if(t>(h.job==="madar"?.69:h.job==="mirror"||h.job==="watar"?.29:.54))g.endSkill(h);

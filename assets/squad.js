@@ -1,5 +1,6 @@
 // Change the squad plan every five rounds. Do not change story, tower or practice.
 import {tr} from "./locale.js";
+import {attacks} from "./balance.js";
 const plans=[
  ["flanker","flanker","caster","charger","flanker","charger"],
  ["vanguard","caster","caller","flanker","charger","flanker"],
@@ -106,7 +107,7 @@ export function tactics(g,u,h,d,dt){
      u.to.x+=dz*plan.shot*.74;u.to.z-=dx*plan.shot*.74;
      plan.shot*=-1;g.clampPos(u.to,.22);
    }
-   g.warnArea(u,u.to,1.65,.75,r==="caller"?7:11);
+   g.warnArea(u,u.to,1.65,.75,r==="caller"?attacks.callerMark:attacks.mark);
   }
   return;
  }
@@ -144,7 +145,7 @@ export function charge(g,u,dt){
  u.pos.x+=step*Math.sin(u.yaw);u.pos.z+=step*Math.cos(u.yaw);
  for(const h of g.friendlies())if(!u.connected&&g.dist(h.pos,u.pos)<1.15){
   u.connected=!(h.iFrame>0||h.anim==="dodge");
-  g.hurtFriend(h,g.threat(14,u),4,u.pos);
+  g.hurtFriend(h,g.threat(attacks.charge,u),4,u.pos);
  }
  if(step<.05||u.aiT>1.08){
   if(!u.connected){u.stagger=2;g.feedback(u,"ذهول",260)}

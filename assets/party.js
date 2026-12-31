@@ -15,6 +15,7 @@ import { freeMaterials } from "./steady.js";
 import {tr} from "./locale.js";
 import { swingFor } from "./combos.js";
 import { strokeOf } from "./strokes.js";
+import { team } from "./balance.js";
 const idle = () => ({ x: 0, y: 0, ult: -1 });
 const round = (value) => Math.round(value * 100) / 100;
 const point = (p) => [round(p.x), round(p.z)];
@@ -302,8 +303,8 @@ export class Party {
     const allies = this.players.length - 1;
     const boss = foe.enemyKind === "boss";
     const squad = this.game.trial?.power && teamSpec(allies);
-    const amount = squad ? (boss ? squad.boss : squad.mob) : 1 + allies * (boss ? 0.86 : 0.48);
-    if (!boss) foe.speed *= 1 + 0.015 * allies;
+    const amount = squad ? (boss ? squad.boss : squad.mob) : 1 + allies * (boss ? team.life.boss : team.life.mob);
+    if (!boss) foe.speed *= 1 + team.speed * allies;
     const push = this.pressure();
     foe.hp = foe.maxHp = Math.round(foe.maxHp * amount * (boss ? push.boss : push.mob));
   }

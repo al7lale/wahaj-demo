@@ -2,19 +2,22 @@ import {ne as Mesh,on as Ring,De as Basic,cs as Gem,ie as Color} from "./three-r
 import {arm} from "./duels.js";
 import {chime} from "./loot.js";
 import {tr} from "./locale.js";
+import {floors} from "./balance.js";
+import {eclipseGems} from "./gear.js";
 
 const gold=new Color("#ffbf37"),halo=new Ring(.78,.034,5,36),shard=new Gem(.125,0);
 const light=new Basic({color:"#fff08a",toneMapped:false});
 const amber=new Basic({color:"#ff850e",toneMapped:false});
-export const seconds=28;
+const {hunter}=floors;
+export const seconds=hunter.seconds;
 export function odds(duration,damage,goal){
- if(!(duration>0))return .16;
+ if(!(duration>0))return hunter.chance;
  const speed=Math.max(0,1-duration/(goal*4+10));
- return .16+speed*(.16+.18*Math.max(0,1-damage/85));
+ return hunter.chance+speed*(hunter.fast+hunter.unhurt*Math.max(0,1-damage/hunter.harm));
 }
 export function prepare(g){
  const t=g.trial,p=t.encounter;
- const chance=p?odds(t.time-p.start,t.damage-p.harm,p.goal):.16;
+ const chance=p?odds(t.time-p.start,t.damage-p.harm,p.goal):hunter.chance;
  t.encounter={start:t.time,harm:t.damage,goal:g.killGoal,chance,
    pending:(g.bonusRandom||Math.random)()<chance};
 }
@@ -39,7 +42,7 @@ export function summon(g,make,sound,voice){
  q.pending=false;
  const b=q.foe=make(1,g.lib,6);
  b.prize=true;b.team="foe";b.ai="intro";b.aiT=0;b.scale*=1.25;
- b.hp=b.maxHp=Math.round(t.bossLife*.44*(1+.10*g.remoteFighters.length));
+ b.hp=b.maxHp=Math.round(t.bossLife*hunter.life*(1+hunter.lifePerFriend*g.remoteFighters.length));
  g.party?.scaleEnemy(b);
  b.pos.copy(g.spawnPoint(h,h.yaw+1.2,5.4,b.radius));g.clampPos(b.pos,b.radius);
  b.yaw=Math.atan2(h.pos.x-b.pos.x,h.pos.z-b.pos.z);
@@ -68,8 +71,8 @@ export function resolve(g,b,sound,voice){
      const ok=g.account.gear(g.discipline,{type:"reward",kind:"bonus",wave:g.wave,tier:t.tier,expected:g.account.state.gear?.hunts||0});
      if(ok){
        q.won=true;chime(3,sound);
-       g.vfx.popup(b.pos.clone().setY(2.3),"+3  ·  +"+(8+t.tier*4)+" :gem:");
-       g.banner("✦",tr("ربحت بطاقة تخطي +٣"),"+"+(8+t.tier*4)+" :gem:",2,"ticket");
+       g.vfx.popup(b.pos.clone().setY(2.3),"+3  ·  +"+eclipseGems(t.tier)+" :gem:");
+       g.banner("✦",tr("ربحت بطاقة تخطي +٣"),"+"+eclipseGems(t.tier)+" :gem:",2,"ticket");
      }else{
        t.saved=false;g.banner("!",tr("تعذّر حفظ المكافأة"),"",2);
      }

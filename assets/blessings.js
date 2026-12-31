@@ -1,6 +1,7 @@
 // Between two rounds of a solo adventure the light offers three gifts. One tap takes one for the rest of the run.
 import {en,tr} from "./locale.js";
 import {boost,dressCard,chip} from "./boost-art.js";
+import {blessing} from "./balance.js";
 // Picture, number and name of every blessing.
 export const blessings={
  attack:["attack","+15%",tr("قوة")],
@@ -9,7 +10,7 @@ export const blessings={
  crit:["crit","+8%",tr("ضربة حاسمة","gift")],
  shield:["ward","−10%",tr("ضرر عليك")]
 };
-export const mostStacks=4;
+export const mostStacks=blessing.stacks;
 // After round 1, round 3 and every fourth round from there. Never after an even round: those may offer an ultimate.
 export const dueAfter=wave=>wave===1||wave>0&&wave%4===3;
 export const cleanBlessings=saved=>Object.fromEntries(Object.keys(blessings)
@@ -23,12 +24,12 @@ export function drawBlessings(seed,wave,taken={}){
  return pool.length<3?[]:pool.slice(0,3);
 }
 const stacks=(g,k)=>g.soloAdventure?.()&&g.blessed?.[k]||0;
-export const blessAttack=g=>1+.15*stacks(g,"attack");
-export const blessCrit=g=>.08*stacks(g,"crit");
-export const blessSpeed=g=>1+.08*stacks(g,"speed");
-export const blessGuard=(g,unit,dmg)=>unit===g.active()&&dmg>0&&stacks(g,"shield")?Math.max(1,Math.round(dmg*.9**stacks(g,"shield"))):dmg;
+export const blessAttack=g=>1+blessing.attack*stacks(g,"attack");
+export const blessCrit=g=>blessing.crit*stacks(g,"crit");
+export const blessSpeed=g=>1+blessing.speed*stacks(g,"speed");
+export const blessGuard=(g,unit,dmg)=>unit===g.active()&&dmg>0&&stacks(g,"shield")?Math.max(1,Math.round(dmg*blessing.shield**stacks(g,"shield"))):dmg;
 // Health is part of the hero's own sheet, so it is written once per gift and once more after a restored save.
-export function growLife(hero,times=1){for(let i=0;i<times;i++)hero.maxHp=Math.round(hero.maxHp*1.2);hero.hp=hero.maxHp}
+export function growLife(hero,times=1){for(let i=0;i<times;i++)hero.maxHp=Math.round(hero.maxHp*blessing.life);hero.hp=hero.maxHp}
 export function takeBlessing(g,id){
  if(!g.blessDue||!Object.hasOwn(blessings,id)||(g.blessed[id]||0)>=mostStacks)return false;
  g.blessDue=0;g.blessed={...g.blessed,[id]:(g.blessed[id]||0)+1};

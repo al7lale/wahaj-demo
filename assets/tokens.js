@@ -1,19 +1,12 @@
 // Flags, skulls and stars: earned in play, spent to open a hero. No page and no storage here. The profile keeps
 // the wallet inside its own record, so a hero and its price are always written together or not at all.
+import {deeds,heroPrices,tokenRewards} from "./balance.js";
 export const kinds=["flags","skulls","stars"];
 // What each closed hero costs. Heroes that are not listed are open from the start.
-export const heroPrice={
- tide:["flags",5],falcon:["flags",10],madar:["flags",20],
- dragon:["skulls",10],gunner:["skulls",12],shadow:["skulls",15],
- mirror:["stars",6],archer:["stars",7],tayf:["stars",9],roots:["stars",12],wameed:["stars",12]
-};
+export const heroPrice=heroPrices;
 // What each deed pays. The rewards of a battle are paid once, when it is won.
-export const pays={
- tower:{flags:1},hunt:{flags:2},team:{flags:2},
- round:{skulls:1},boss:{skulls:3},dodge:{skulls:1},forge:{skulls:4},
- chapter:{stars:3},memory:{stars:3},chest:{stars:1},skill:{stars:1},gift:{stars:1}
-};
-export const dodgesNeeded=2,skillsNeeded=3;
+export const pays=tokenRewards;
+export const dodgesNeeded=deeds.dodges,skillsNeeded=deeds.skills;
 const whole=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1e6):0;
 // Spent can never be more than earned.
 export const tidyWallet=raw=>Object.fromEntries(kinds.map(kind=>{

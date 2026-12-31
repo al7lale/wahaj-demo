@@ -1,5 +1,6 @@
 // Power & Challenge in numbers: how far each hero has come on the endless floors, and what sword and shield do.
 // No page and no storage here. Every hero keeps these fields inside its own gear record, beside the older ones.
+import {floors} from "./balance.js";
 const max=1e6;
 const int=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,max):0;
 export const isFloor=n=>Number.isSafeInteger(n)&&n>=1&&n<=max;
@@ -52,14 +53,14 @@ export function loseFloor(b,n){
  delete b.fall;return true;
 }
 // ---- Strength ----
-export const perFloor=2;
+export const perFloor=floors.perFloor;
 // What points of sword or shield do in battle. Every point helps and none breaks the game.
-export const might=points=>Math.sqrt(1+Math.max(0,points)/50);
-export const suggested=n=>{const x=n-1;return 2*x+80*x/(x+30)};
+export const might=points=>Math.sqrt(1+Math.max(0,points)/floors.mightPoints);
+export const suggested=n=>{const x=n-1,{floor,extra,half}=floors.suggested;return floor*x+extra*x/(x+half)};
 export function factors(n){
- const x=n-1,q=x/(x+40),power=might(suggested(n));
- return {life:power*(1+.24*q+.003*x),hit:power*(1+.18*q+.0022*x),speed:1+.25*q};
+ const c=floors.curve,x=n-1,q=x/(x+c.half),power=might(suggested(n));
+ return {life:power*(1+c.life*q+c.lifeFloor*x),hit:power*(1+c.hit*q+c.hitFloor*x),speed:1+c.speed*q};
 }
 // Sword and shield of a hero: the worn pieces and two points for every floor that was won.
-export const points=(kit,floors=0)=>({sword:Math.round(kit.sword+perFloor*floors),shield:Math.round(kit.shield+perFloor*floors)});
-export const botShare=.85,helpShare=.15;
+export const points=(kit,won=0)=>({sword:Math.round(kit.sword+perFloor*won),shield:Math.round(kit.shield+perFloor*won)});
+export const {botShare,helpShare}=floors;

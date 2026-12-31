@@ -2,6 +2,7 @@ import {bag,strength} from "./gear.js";
 import {botShare,factors,helpShare,isFloor,might,openFloor,suggested} from "./floors.js";
 import {Dt as Box, Qe as Group, ne as Mesh,on as Torus,De as Basic,ie as Color} from "./three-runtime.js";
 import {tr} from "./locale.js";
+import {floors,team,tree,upgrades} from "./balance.js";
 
 export const isRoute=id=>/^power[1-9]\d{0,6}$/.test(id)&&isFloor(Number(id.slice(5)));
 export const tierOf=n=>Math.min(3,Math.floor((n-1)/10));
@@ -9,25 +10,25 @@ export const tierOf=n=>Math.min(3,Math.floor((n-1)/10));
 export const mainBoss=n=>n>0&&n%10===0,miniBoss=n=>n>=21&&n%10===5;
 export const bossRound=n=>mainBoss(n)||miniBoss(n);
 // Fourteen monsters on every floor. A small boss stands for five of them and a main boss for ten.
-export const goal=n=>mainBoss(n)?4:miniBoss(n)?9:14;
-export const crowd=(n,calm)=>Math.min(calm?4:6,3+n);
+export const goal=n=>mainBoss(n)?floors.goal.main:miniBoss(n)?floors.goal.mini:floors.goal.plain;
+export const crowd=(n,calm)=>Math.min(calm?floors.crowd.calm:floors.crowd.most,floors.crowd.from+n);
 // The help that the last loss brought, or nothing.
 export const giftOf=g=>{const {gift}=bag(g.account.state,g.discipline);return gift?.floor===g.wave?gift:null};
 export function canEnter(g,id){
  return g.authoritative||Number(id.slice(5))<=openFloor(bag(g.account.state,g.discipline));
 }
 // A squad brings more swords, so the arena answers: tougher foes, harder hits and a longer hunt.
-export const teamSpec=allies=>allies>0?{mob:1+.7*allies,boss:1+1.05*allies,hit:1.18+.13*allies,quota:2*allies}:{mob:1,boss:1,hit:1,quota:0};
+export const teamSpec=allies=>allies>0?{mob:1+team.power.mob*allies,boss:1+team.power.boss*allies,hit:team.power.hit+team.power.hitPerFriend*allies,quota:team.power.quota*allies}:{mob:1,boss:1,hit:1,quota:0};
 // Offline a fallen player goes on as one of the bots, so a team of four has four human lives. The answer
 // starts at nothing in round 1 and grows with the rounds and the number of spare lives. Never used solo or online.
 export function botPressure(n,bots){
- const lives=bots>0?.4+.2*Math.min(3,bots):0,climb=Math.min(1,Math.sqrt(Math.max(0,n-1)/24))*lives;
- return {mob:1+.34*climb,boss:1+.5*climb,hit:1+.24*climb,quota:Math.floor(3.4*climb),extra:climb>=.55?1:0};
+ const b=team.bots,lives=bots>0?b.life+b.perBot*Math.min(b.most,bots):0,climb=Math.min(1,Math.sqrt(Math.max(0,n-1)/b.waves))*lives;
+ return {mob:1+b.mob*climb,boss:1+b.boss*climb,hit:1+b.hit*climb,quota:Math.floor(b.quota*climb),extra:climb>=b.extraFrom?1:0};
 }
 export function spec(n,r){
  const {life,hit,speed}=factors(n),main=mainBoss(n),mini=miniBoss(n);
- const mod=n<=10?"":r<.18?"rush":r<.35?"double":"";
- return {tier:tierOf(n),main,mini,mod,life,hit,speed:Math.min(1.25,speed*(mod==="rush"?1.14:1)),bossLife:Math.round(100*life*(mini?5:10))};
+ const mod=n<floors.mods.from?"":r<floors.mods.rush?"rush":r<floors.mods.double?"double":"";
+ return {tier:tierOf(n),main,mini,mod,life,hit,speed:Math.min(floors.speedCap,speed*(mod==="rush"?floors.rushSpeed:1)),bossLife:Math.round(floors.life*life*(mini?floors.bossLife.mini:floors.bossLife.main))};
 }
 // Sword and shield of one hero in this fight. A computer player carries 85% of what the floor asks for.
 export function armed(g,h){
@@ -42,9 +43,9 @@ export function armed(g,h){
 export const resting=g=>!!(g.trial?.power||g.powerRoom);
 const none=Object.freeze({heart:0,edge:0,bond:0,forge:0,echo:0});
 export const heroLevels=g=>resting(g)?none:g.progress.levels;
-export const treeBlade=g=>.07*heroLevels(g).edge;
-export const shopBlade=g=>g.party||resting(g)?1:1+.07*g.account.state.weapon;
-export const shopHaste=g=>g.teamRun||resting(g)?1:1-.06*g.account.state.skill;
+export const treeBlade=g=>tree.edge*heroLevels(g).edge;
+export const shopBlade=g=>g.party||resting(g)?1:1+upgrades.weapon*g.account.state.weapon;
+export const shopHaste=g=>g.teamRun||resting(g)?1:1-upgrades.skill*g.account.state.skill;
 export const trained=(g,job)=>g.teamRun||g.authoritative||resting(g)?0:g.account.mastery(job).rank;
 export const talent=g=>g.progress.secret&&!resting(g);
 // In this mode sword and shield decide alone what a blow does. Health, speed, skills and dodges keep their gear.
@@ -55,7 +56,7 @@ export function fit(g,h){
 }
 export function configure(g,n,slot){
  const t=g.trial;
- Object.assign(t,spec(n,g.compositionRoll()),{found:[],spawned:0,treasure:(g.boxRandom||Math.random)()<.155});
+ Object.assign(t,spec(n,g.compositionRoll()),{found:[],spawned:0,treasure:(g.boxRandom||Math.random)()<floors.chest.chance});
  t.master=t.mini?Math.floor((n-25)/10)%4:n>=50?Math.floor(n/10-5)%4:t.tier;
  g.runMods[slot]="none";g.runWaves[slot]=t.tier?"mages":"skirmish";
  if(!g.account.gear(g.discipline,{type:"round",wave:n}))t.saved=false;
@@ -105,7 +106,7 @@ export function fillHunter(g,sound){
  if(!g.trial?.treasure||g.phase!=="hunt")return;
  g.trial.treasure=false;
  const p=g.spawnPoint(g.active(),1.2,5.6,.8),u=g.spawnEnemy("swarmer",p.x,p.z);
- u.hunter=true;u.escape=g.simClock+20;u.hp=u.maxHp=Math.round(u.maxHp*1.6);
+ u.hunter=true;u.escape=g.simClock+floors.chest.seconds;u.hp=u.maxHp=Math.round(u.maxHp*floors.chest.life);
  u.name=tr("وحش الصندوق","bonus-box-monster");mark(u,true);
  g.boxAlert?.();
  if(!g.personalDrop)sound?.(.25,680,1350,"triangle",.10,.06);

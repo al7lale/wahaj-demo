@@ -1,5 +1,6 @@
 // Three ascents through the ten kingdoms. Each school changes the attacks available,
 // not just the tint. Coordinates are lateral / forward in the target's local plane.
+import {tower} from "./balance.js";
 const names = [
   "عقرب النهار","شوكة السرو","مرآة الصقيع","حدّاد الجمر","سيف السراب",
   "صقر العاصفة","حامل المفاتيح","حوت اللؤلؤ","مطرقة البلور","قاطع المدار",
@@ -19,8 +20,8 @@ const motifs=[
 export function spire(floor){
   const k=floor-1,index=k%10,school=Math.floor(k/10);
   return {name:names[k],realm:realms[index],hue:hues[index],body:(k*3+school)%8,
-    hp:500+23*k+Math.round(.68*k*k),speed:3.25+.046*k,
-    intro:.7,windScale:.93-.003*k,
+    hp:tower.life.from+tower.life.floor*k+Math.round(tower.life.square*k*k),speed:tower.speed.from+tower.speed.floor*k,
+    intro:.7,windScale:tower.warning.from+tower.warning.floor*k,
     index,school,pattern:motifs[index],floor};
 }
 export function seals(profile,heading){
