@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFile,readdir} from "node:fs/promises";
 import {bosses,bossNames,bossVoiceOf,bossWords,courage,courageGap,extraManifest,extraTalk,extras,has,helpGap,helpLines,helpMost,helpWait,powerNames,powers,redAgain,redBelow,spokenLine,spokenLines,spokenTakes,talkOf,teamWords,ultMood,wanted} from "../assets/voice-extra.js";
 import {clipPath,clipPlayer,heroes,langs,manifest,voiceTurns} from "../assets/voice-clips.js";
-import {bossLines,impacts,linesOf,shuffler,talk} from "../assets/hype.js";
+import {bossLines,impacts,linesOf,shuffler,talk,voiceNotes} from "../assets/hype.js";
 import {run} from "./harness.mjs";
 import {classes} from "../assets/embers.js";
 import {Party} from "../assets/party.js";
@@ -61,6 +61,7 @@ test("the recorder keeps each hero's own voice, and the bosses use speakers no h
  assert.equal(hero.size,36);for(const v of boss)assert.ok(!hero.has(v),v+" belongs to a hero");
  const rows=[...part.matchAll(/^ {4}"([gm]\d)": dict\((.*)\),$/gm)];assert.deepEqual(rows.map(r=>r[1]),bosses);
  assert.equal(new Set(rows.map(r=>r[2])).size,12,"twelve different settings");
+ const limits=JSON.parse(made.match(/LONGEST = \.25, (\{.*\})/)[1]);assert.deepEqual(limits,extraTalk);
  assert.match(made,/voice, pitch = CAST\[who\]/);assert.match(made,/rate = base\.RATE/);
 });
 
@@ -93,6 +94,8 @@ test("one bag and one table serve the old and the new lines",()=>{
   assert.equal(new Set(seen).size,n);assert.notEqual(bag.next(who,mood),seen.at(-1));
  }
  assert.ok(shuffler("ar").next("mage","call")>=0,"the older use still works");
+ // While a file cannot be read, the drawn voice stands in for the new lines too.
+ for(const mood of ["down","encourage","ult-fire"])assert.ok(voiceNotes("mage",mood).length);assert.deepEqual(voiceNotes("mage","ult-fire"),voiceNotes("mage","ult"));
 });
 test("a boss speaks with the voice of the name over its health",()=>{
  for(const id of bosses)assert.deepEqual(bossNames[id],approved.boss[id].name);

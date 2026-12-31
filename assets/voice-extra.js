@@ -77,7 +77,7 @@ const moodsOf=who=>isBoss(who)?["enter","fall"]:["down","encourage",...powers.ma
 export const extraManifest=[...heroes,...bosses].flatMap(who=>langs.flatMap(lang=>moodsOf(who).flatMap(mood=>own(who,mood).map((_,take)=>clipPath(who,mood,lang,take)))));
 
 // The turn of each new kind, in seconds, at least as long as its longest file. tests/approved-voices.mjs measures the files.
-export const extraTalk={down:1.5,encourage:2.9,ult:2,enter:3.6,fall:3.6};
+export const extraTalk={down:1.35,encourage:2.75,ult:1.8,enter:3,fall:3};
 // The turn of any line, old or new.
 export const talkOf=(who,mood)=>own(who,mood)?extraTalk[powerOf(mood)?"ult":mood]:talk[mood];
 

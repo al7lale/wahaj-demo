@@ -89,7 +89,7 @@ BOSS_CAST = {
     # Ember: hoarse, with a crackle in the breath.
     "g1": dict(ar="ar-MA-JamalNeural", en="en-KE-ChilembaNeural", pitch="-14Hz", rate="+12%", down=.88, throat=(.80, .45), drive=3.2, air=.16, shake=(23, .22)),
     # Storm: quick and full of wind.
-    "g2": dict(ar="ar-TN-HediNeural", en="en-NG-AbeoNeural", pitch="-12Hz", rate="+20%", down=.90, throat=(.84, .35), drive=1.5, air=.34, echo=((.09, .22),)),
+    "g2": dict(ar="ar-TN-HediNeural", en="en-NG-AbeoNeural", pitch="-12Hz", rate="+14%", down=.90, throat=(.84, .28), drive=1.4, air=.2, echo=((.09, .16),)),
     # Blade: the clearest of them, with an edge of steel.
     "g3": dict(ar="ar-DZ-IsmaelNeural", en="en-IN-PrabhatNeural", pitch="-8Hz", rate="+14%", down=.93, throat=(.86, .30), drive=1.4, comb=(.0042, .38)),
     # Frost: slow, thin and glassy above a low body.
@@ -101,16 +101,17 @@ BOSS_CAST = {
     # Iron: a ringing metal shell.
     "g7": dict(ar="ar-MA-JamalNeural", en="en-US-AndrewMultilingualNeural", pitch="-20Hz", rate="+14%", down=.84, throat=(.76, .50), drive=1.9, ring=(62, .42), comb=(.0061, .30)),
     # Sultan: broad and proud.
-    "m0": dict(ar="ar-TN-HediNeural", en="en-NG-AbeoNeural", pitch="-24Hz", rate="+10%", down=.80, throat=(.75, .45), drive=1.8, echo=((.11, .20),)),
+    "m0": dict(ar="ar-TN-HediNeural", en="en-NG-AbeoNeural", pitch="-20Hz", rate="+8%", down=.83, throat=(.75, .30), drive=1.5, echo=((.11, .14),)),
     # Echo: every word comes back.
     "m1": dict(ar="ar-DZ-IsmaelNeural", en="en-SG-WayneNeural", pitch="-16Hz", rate="+16%", down=.84, throat=(.88, .30), drive=1.4, echo=((.19, .48), (.38, .25), (.57, .12))),
     # Warden: hollow, a voice inside empty armour.
     "m2": dict(ar="ar-MA-JamalNeural", en="en-TZ-ElimuNeural", pitch="-10Hz", rate="+14%", down=.90, throat=(.955, .65), drive=1.5, comb=(.0095, .48), shake=(5.5, .16)),
     # King: three throats and the deepest hall.
-    "m3": dict(ar="ar-TN-HediNeural", en="en-US-BrianMultilingualNeural", pitch="-26Hz", rate="+12%", down=.76, throat=(.70, .60), third=(1.34, .16), drive=2.2, echo=((.10, .26), (.21, .15))),
+    "m3": dict(ar="ar-TN-HediNeural", en="en-US-BrianMultilingualNeural", pitch="-26Hz", rate="+6%", down=.79, throat=(.70, .38), third=(1.34, .10), drive=1.6, echo=((.10, .16), (.21, .09))),
 }
 HERO_MOODS = ("down", "encourage", "ult")
-SHORTEST, LONGEST = .25, {"down": 1.5, "encourage": 2.9, "ult": 2.0, "enter": 3.6, "fall": 3.6}
+# The longest turn of each kind in seconds, the same as extraTalk in assets/voice-extra.js.
+SHORTEST, LONGEST = .25, {"down": 1.35, "encourage": 2.75, "ult": 1.8, "enter": 3.0, "fall": 3.0}
 
 
 def plain(text):

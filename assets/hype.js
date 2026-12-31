@@ -154,7 +154,7 @@ const moods={ult:{word:4,level:.3,rise:.16,stretch:2.3,bend:1.55},call:{word:5,l
 // One shout as plain syllables: {at, time, tone, from, peak, to, mouth:[Hz,Hz], level, over, shine}.
 // A hero played as the girl moves a deep voice up into the heroines' range and keeps its own character.
 export function voiceNotes(job,mood,girl=false){
- const voice=cast[job]??cast.warrior,[pitch,size,tone,pace]=voice,{word,level,rise,stretch,bend}=moods[mood];
+ const voice=cast[job]??cast.warrior,[pitch,size,tone,pace]=voice,{word,level,rise,stretch,bend}=moods[mood]??(mood.startsWith("ult-")?moods.ult:moods.call);
  const lift=girl&&!women.includes(job),base=lift?pitch*1.25+115:pitch,mouth=lift?Math.max(1.12,size*1.22):size,letters=[...voice[word]];
  let at=0;
  return letters.map((letter,i)=>{
