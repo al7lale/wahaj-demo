@@ -88,6 +88,14 @@
  #hub-floor{min-width:0;flex:1;font-size:21px}#power-hub .hub-steps button{min-width:46px;padding:0 4px;font-size:18px}
 }
 /* A short, narrow phone held sideways keeps the pictures of the tools and drops their names. */
+/* Stack the two headings to leave room for the five actions with enlarged phone text. */
+@media(orientation:landscape) and (min-width:761px) and (max-width:1024px){
+ #power-hub>header{display:grid;grid-template-columns:auto auto minmax(0,1fr);row-gap:0}
+ #hub-back,.hub-tools{grid-row:1/3}
+ #hub-back{grid-column:1}.hub-tools{grid-column:3;gap:4px}
+ #hub-title,.hub-mode{grid-column:2}
+ #power-hub header .pill{padding-inline:6px;gap:3px}
+}
 @media(orientation:landscape) and (max-width:760px){.hub-tools .pill span{display:none}.hub-mode{display:none}}
 @media(prefers-reduced-motion:reduce){#power-hub *{animation:none!important}}
 

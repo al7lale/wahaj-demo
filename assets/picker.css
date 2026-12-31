@@ -182,8 +182,9 @@ body.calm .pick-hint{animation:none}
  #hero-stage{padding:5px;gap:3px}#class-line{display:none}#hero-now .hero-face{width:min(100%,29vh)}#details p{margin:2px 0}
  /* Three whole rows of heroes with their names. */
  #classes{gap:5px;padding-bottom:8px;scroll-padding:5px 0 8px}
- #classes button{padding:3px 3px 2px}
- #classes .portrait{width:min(100%,clamp(38px,14.6vh,62px))}
+ /* Leave room for the wallet and a second line on long names. */
+ #classes button{padding:3px 3px 2px;gap:1px}
+ #classes .portrait{width:min(100%,clamp(38px,14vh,62px))}
  #hero-picker footer button,#bot-picker footer button{min-height:46px}
 }
 @media(orientation:portrait),(max-width:560px){
@@ -275,6 +276,8 @@ body.calm #pick-slots .here{animation:none}
  #bot-picker>header{grid-area:1/1/2/2;gap:6px;font-size:16px}
  #pick-slots{grid-area:1/2/2/-1;gap:6px;padding:2px}
  #bot-picker #pick-mode span{display:none}
+ #bot-picker .token-bar{padding-inline:6px;gap:5px}
+ #pick-slots .slot.empty{flex-direction:column;gap:0;line-height:1}
 }
 @media(orientation:portrait),(max-width:560px){
  #pick-grid{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 auto}
@@ -293,6 +296,8 @@ body.calm #pick-slots .here{animation:none}
  #pick-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
  #bot-picker[data-step=lead] #pick-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
  #bot-picker[data-step=lead] #pick-grid .ally .role{padding-inline:2px}
+ #bot-picker[data-step=lead] #pick-grid .hero-face{width:min(100%,13vh)}
+ #bot-picker[data-step=lead] #pick-grid button{scroll-margin-block:2px}
  #hero-picker[open]{grid-template-columns:minmax(0,1fr) 168px}
  #classes{grid-template-columns:repeat(5,minmax(0,1fr))}
  #classes button{padding-inline:0}
