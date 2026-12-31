@@ -12,7 +12,7 @@ import * as wares from "../assets/wares.js";
 import * as store from "../assets/store-service.js";
 import * as tokens from "../assets/tokens.js";
 import * as blessings from "../assets/blessings.js";
-import {draw,grade} from "../assets/trials.js";
+import {claim,grade} from "../assets/trials.js";
 import {odds} from "../assets/bonus.js";
 import {spire} from "../assets/spire.js";
 import {profile,quests,prices,dailyCoins} from "../assets/progression.js";
@@ -106,6 +106,7 @@ function fight(job,start,{frames=600,seed=217,bots=false,full=false}={}){
   const h=g.active(),log=[[h.maxHp,round(h.speed),round(h.cdMax)]];let dealt=0,taken=0;
   const last=new Map();
   for(let i=0;i<frames&&g.mode==="playing";i++){
+   if(g.trial?.choices){claim(g,g.trial.choices[0]);continue}
    if(g.phase==="celebrate"||g.reading){tick(g,1);continue}
    const foe=g.nearestFoe(h.pos,30),d=foe?Math.max(.01,g.dist(h.pos,foe.pos)):1,x=foe?(foe.pos.x-h.pos.x)/d:0,z=foe?(foe.pos.z-h.pos.z)/d:0,push=d>1.4?.9:0;
    if(i%150===149)g.ultCharge[0]=100;
