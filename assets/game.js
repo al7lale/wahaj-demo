@@ -3648,7 +3648,7 @@ export class Wx {
     const team = this.party, own = !team || index === team.lead.index, hero = own ? this.pilot() : team.players[index].hero;
     const native = slot === 0 && classes[hero.job]?.ult === kind;
     this.onUltimate({ own, index, kind, native, job: hero.job, name: native ? marks[hero.job][english ? 1 : 0] : Bn(kind).name });
-    if (!own) return this.allyShout(team.players[index]);
+    if (!own) return this.allyShout(team.players[index], native);
     this.cutT = stripTime / 1000;
     // Nobody talks over the player's own hero. Only the last scream of a boss is heard to its end first.
     const scream = this.screaming(), wait = scream ? Math.max(0, this.held - this.simClock) : 0;
@@ -3663,11 +3663,12 @@ export class Wx {
     // The low-health line is said after this, if the boss still stands.
     if (cut?.moment === "low") this.bossWarned = false;
     this.lines = this.lines.filter((x) => x.moment === "fall");
-    this.floor = this.held = this.simClock + wait + talk.ult;
-    if (scream) this.lines.push({ hero, left: wait });
-    else heroVoice(hero, "ult");
+    const spoken = native ? "ult" : "hype", turn = wait + talk[spoken];
+    this.floor = this.held = this.simClock + turn;
+    if (scream) this.lines.push({ hero, spoken, left: wait });
+    else this.nameUlt(hero, spoken);
     if (laugh) {
-      this.lines.push({ ...laugh, left: wait + talk.ult });
+      this.lines.push({ ...laugh, left: turn });
       this.floor += talk.enter;
     }
     // A cheer for a beaten boss is never replaced by an ordinary callout.
@@ -3691,14 +3692,24 @@ export class Wx {
   saying(unit, mood, take, at) {
     return { unit, mood, take, at, text: lineOf(unit.job, mood, take) };
   }
+  // The recordings name only the hero's own power. With any other power the hero calls out a general line of their own,
+  // so nobody ever hears the name of a power that is not on the screen.
+  nameUlt(hero, spoken) {
+    if (spoken === "ult") return heroVoice(hero, "ult");
+    const take = this.chatter.next(hero.job, "hype", this.heard ? [this.heard] : []);
+    this.heard = lineOf(hero.job, "hype", take);
+    heroVoice(hero, "hype", "", take, () => this.chatter.unsay(hero.job, "hype", take));
+  }
   // A teammate the game plays names their ultimate and adds a line of their own. One at a time, never into another voice,
   // and with a pause between two of them. People in a room are left alone: their own device speaks for them.
-  allyShout({ bot, hero }) {
+  allyShout({ bot, hero }, native = true) {
     if (!this.party.bots || !bot || !hero.alive || this.simClock < this.nextBoast || this.simClock < this.floor || this.boast || this.hypes.length || this.faint || this.lines.length || speaking()) return;
     this.nextBoast = this.simClock + boastGap;
-    this.floor = this.simClock + talk.ult + talk.hype;
-    this.boast = this.saying(hero, "hype", this.chatter.reserve(hero.job, "hype"), this.simClock + talk.ult);
-    heroVoice(hero, "ult", "team");
+    // With a power that is not their own, only the general line is said.
+    const named = native ? talk.ult : 0;
+    this.floor = this.simClock + named + talk.hype;
+    this.boast = this.saying(hero, "hype", this.chatter.reserve(hero.job, "hype"), this.simClock + named);
+    if (native) heroVoice(hero, "ult", "team");
   }
   // The boss speaks: "enter", "low" or "fall". Teammates make way, the player's own shout is waited for.
   bossSays(moment) {
@@ -3765,11 +3776,11 @@ export class Wx {
     }
     this.lines.shift();
     if (next.moment === "fall" ? !screamFits(this) : this.mode !== "playing" || next.hero && !next.hero.alive) return;
-    const end = this.simClock + talk[next.moment ?? "ult"];
+    const end = this.simClock + talk[next.moment ?? next.spoken];
     this.floor = Math.max(this.floor, end);
     if (next.moment === "fall") this.screamT = Math.max(this.screamT, end);
     if (next.hero || next.moment === "fall") this.held = Math.max(this.held, end);
-    if (next.hero) heroVoice(next.hero, "ult");
+    if (next.hero) this.nameUlt(next.hero, next.spoken);
     else this.sayBoss(next);
   }
   // Once in every boss fight. A joined screen sees the same health, so it needs no message for it.

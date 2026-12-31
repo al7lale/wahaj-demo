@@ -163,6 +163,8 @@ function bindTeam(game,owns,jobs){
  // `lead` is a hero this mode has asked for already. The main menu never passes one.
  game.pickTeam=({mode,note="",lead=null,start,friends,warn,back:left})=>{
   if(box.open)return;
+  // The saved journey is read again, so a hero won a moment ago is no longer a computer player only.
+  game.account.refresh();game.paintHeroCards?.();
   plan={start,friends,warn,back:left};flow=pickFlow({team:true,open:owns,lead});
   box.dir=en?"ltr":"rtl";sign(by("pick-mode"),mode,note);
   for(const [id,icon,text] of [["pick-back","back",tr("رجوع")],["pick-next","play",tr("التالي")],["pick-random","replay",tr("عشوائي")],

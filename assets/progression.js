@@ -51,6 +51,9 @@ export function profile(storage,clock=dayNumber){
     if(s.cleared===4)s.unlocks.roots=true;
     if(s.peak>=10)s.unlocks.falcon=true;
     if(s.peak>=5)s.unlocks.tide=true;
+    // A hero whose task is recorded as done is never shown as closed, whatever happened to the unlock itself.
+    if(s.peak>=30)s.unlocks.madar=true;
+    if(s.memories===15)s.unlocks.wameed=true;
     s.owned=Object.fromEntries(wardrobe.filter(item=>s.owned?.[item.id]===true).map(item=>[item.id,true]));
     s.wear=Object.fromEntries(Object.entries(s.wear||{}).filter(([job,id])=>
       (Object.hasOwn(classes,job)||["sana","sakhr","nada"].includes(job))&&Number.isSafeInteger(id)&&(id>=0&&id<=1000000||s.owned[id])));

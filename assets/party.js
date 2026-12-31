@@ -1,6 +1,7 @@
 import { lateIds } from "./realms.js";
 import { record } from "./season.js";
 import { classes } from "./embers.js";
+import { impacts } from "./hype.js";
 import { R as Vec, ie as Color } from "./three-runtime.js";
 import { missile, palette } from "./arts.js";
 import { teamSpec, botPressure } from "./rounds.js";
@@ -201,6 +202,10 @@ function applyShot(shot, weapon, vel, tint) {
 export const roundsToHeal = wave => 5 - ((wave - 1) % 5);
 // With bots, the player's own fallen hero comes back only after a round whose number divides by five.
 export const returnRound = wave => Math.ceil(wave / 5) * 5;
+// The power in a frame. An older host does not send it: then it is taken for the hero's own.
+function firedArt({ art }, own) {
+  return Array.isArray(art) && Object.hasOwn(impacts, art[0]) ? [art[0], art[1] === 0 ? 0 : 1] : [own, 0];
+}
 export class Party {
   survival = 0;
   spent = false;
@@ -667,6 +672,8 @@ export class Party {
       cdMax: round(hero.cdMax),
       charge: round(c.ultCharge[0]),
       storm: round(c.stormT),
+      // Which power it is and from which place, so every screen names the right one.
+      art: c.stormT > 0 ? [c.activeUlt, c.activeSlot] : undefined,
       combo: c.combo,
     }));
     return {
@@ -805,7 +812,7 @@ export class Party {
       }
       // A teammate's ultimate starts when their storm does.
       const storm = number(view.storm);
-      if (index !== this.slot && this.players[index].storm === 0 && storm > 0) g.announceUlt(index, classes[hero.job].ult);
+      if (index !== this.slot && this.players[index].storm === 0 && storm > 0) g.announceUlt(index, ...firedArt(view, classes[hero.job].ult));
       this.players[index].storm = storm;
       applyStrike(hero, view);
       applyUnit(hero, view);
@@ -821,8 +828,8 @@ export class Party {
     g.ultCharge[0] = me.charge;
     g.charge = me.charge;
     if (!g.stormT && me.storm > 0) {
-      this.api.sound(g.activeUlt);
-      g.announceUlt(this.slot, g.activeUlt);
+      this.api.sound(firedArt(me, g.activeUlt)[0]);
+      g.announceUlt(this.slot, ...firedArt(me, g.activeUlt));
     }
     // The voices of this frame, in the order things happened: the ultimates above, a bonus boss, the boss of the round.
     // One frame may hold the end of the first and the arrival of the second. The cheers come after every scream.

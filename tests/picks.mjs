@@ -6,6 +6,7 @@ import {run,saved} from "./harness.mjs";
 import {pickFlow,seats} from "../assets/picks.js";
 import {bag} from "../assets/gear.js";
 import {entry} from "../assets/rounds.js";
+import {available} from "../assets/progression.js";
 
 const source=file=>readFile(new URL("../"+file,import.meta.url),"utf8");
 const jobs=["warrior","ninja","mage","lancer","falcon","madar"],closed=["falcon","madar"],open=job=>!closed.includes(job);
@@ -66,4 +67,14 @@ test("every battle mode asks for a hero, and only the big button saves it",async
 test("the results of a fight offer the same team again, and other heroes",async()=>{
  const html=await source("index.html"),end=html.slice(html.indexOf('id="end-actions"'),html.indexOf('id="end-actions"')+700);
  for(const id of ["home","change-heroes","again"])assert.ok(end.includes('id="'+id+'"'),id);
+});
+// A finished task opens its hero even when the unlock itself was lost, and nothing that was open is ever closed.
+test("a save whose task is done always holds the hero, and refreshing keeps every older unlock",()=>{
+ const key="wahaj-expedition-v1",of=state=>{saved.clear();saved.set(key,JSON.stringify({version:1,coins:0,gems:0,daily:{},unlocks:{},...state}));return run()};
+ for(const [job,state] of [["tide",{peak:5}],["falcon",{peak:10}],["madar",{peak:30}],["mirror",{cleared:2}],["tayf",{cleared:3}],["roots",{cleared:4}],["wameed",{memories:15}]])assert.equal(available(of(state),job),true,job);
+ for(const [job,state] of [["tide",{peak:4}],["falcon",{peak:9}],["madar",{peak:29}],["wameed",{memories:14}]])assert.equal(available(of(state),job),false,job);
+ const g=of({unlocks:{shadow:true,archer:true}});g.account.refresh();assert.ok(available(g,"shadow")&&available(g,"archer")&&!available(g,"dragon"));
+ // Won on another screen: the running game knows it after the refresh that opens the picker.
+ saved.set(key,JSON.stringify({...g.account.state,unlocks:{...g.account.state.unlocks,dragon:true}}));assert.equal(available(g,"dragon"),false);g.account.refresh();assert.equal(available(g,"dragon"),true);
+ saved.clear();
 });
