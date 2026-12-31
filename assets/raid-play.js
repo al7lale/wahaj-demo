@@ -38,6 +38,7 @@ export function raidView(g,api,msg,send){
      const data=frame.power;
      if(wave!==frame.wave){
        t.mod=data.mod;wave=frame.wave;t.found=[];t.tier=tierOf(wave);t.encounter={};t.saved=true;
+       if(!g.account.gear(g.discipline,{type:"round",wave}))t.saved=false;
        decorate(g,(wave-1)%4);
      }
      t.encounter.end=data.left;

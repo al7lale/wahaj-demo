@@ -57,7 +57,8 @@ export function voiceTurns(kit){
   clear(tag){drop(queue.filter(x=>tag===undefined||x.tag===tag))}
  };
 }
-// kit: {audio, out(), lang, volume(), allowed(), duck(from,to), unduck(at), get(path) -> Promise<ArrayBuffer>}
+// kit: {audio, out(), lang, volume(), allowed(), duck(from,to), unduck(at), get(path) -> Promise<ArrayBuffer>,
+//  extra: {has(job,mood,take)} or nothing: recordings beside the manifest above, see voice-extra.js}
 export function clipPlayer(kit){
  // path -> {wait: Promise, busy, clip: {buffer, level} | null after a failure | undefined during the first load}
  const shelf=new Map();
@@ -65,6 +66,7 @@ export function clipPlayer(kit){
  const sounding=new Map(),pending=new Set();let fights=0;
  // The moment the last cut voice is silent. Nobody begins before it.
  let quiet=0;
+ const known=(job,mood,take)=>speakers.includes(job)&&moodsOf(job).includes(mood)&&take<takesOf(job,mood)||!!kit.extra?.has(job,mood,take);
  function load(path){
   let entry=shelf.get(path);
   if(!entry)shelf.set(path,entry={clip:undefined,busy:false});
@@ -89,11 +91,16 @@ export function clipPlayer(kit){
  return {
   // Called when a fight begins. One line of every kind is decoded at once, so the first shout is ready.
   // The others follow one by one, so the opening of the fight stays smooth.
-  async preload(jobs){
+  // `more`: further recordings this fight can use, as [speaker, mood, take]. They come last.
+  async preload(jobs,more=[]){
    const cast=[...new Set(jobs)].filter(job=>speakers.includes(job)),mine=++fights;
    for(const job of cast)for(const mood of moodsOf(job))load(clipPath(job,mood,kit.lang));
    for(const job of cast)for(const path of clipsOf(job,kit.lang)){
     await load(path).wait;
+    if(mine!==fights)return;
+   }
+   for(const [job,mood,take] of more)if(known(job,mood,take)){
+    await load(clipPath(job,mood,kit.lang,take)).wait;
     if(mine!==fights)return;
    }
   },
@@ -103,7 +110,7 @@ export function clipPlayer(kit){
   // `allowed` is asked again when the file arrives. `synth` is played instead when the file cannot be read or decoded. `tag` names a group that stop() can end alone.
   // `dropped` is told when the shout was called off or came too late, so nobody heard any of it.
   play(job,mood,{delay=0,rate=1,take=0,tag="",late=patience,clock=()=>kit.audio.currentTime,allowed=kit.allowed,synth=()=>{},dropped=()=>{}}={}){
-   if(!speakers.includes(job)||!moodsOf(job).includes(mood)||!(take<takesOf(job,mood)))return synth();
+   if(!known(job,mood,take))return synth();
    const entry=load(clipPath(job,mood,kit.lang,take)),asked=kit.audio.currentTime;
    if(entry.clip)return start(entry.clip,asked+delay,rate,tag);
    if(entry.clip===null)return synth();

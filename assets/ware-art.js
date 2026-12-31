@@ -150,6 +150,7 @@ const glyphs={
   leech:'<path d="M12 3c5 6 6 8 6 11a6 6 0 0 1-12 0c0-3 1-5 6-11ZM9 14h6M12 11v6"/>',aura:'<circle cx="12" cy="12" r="3.500"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   weapons:'<path d="M20 3l-9.500 9.500M20 3h-5l-7 7 6 6 7-7ZM9 15l-5 5M6 12l6 6"/>',relics:'<path d="M12 2l7 7-7 13L5 9ZM5 9h14M9 9l3 13 3-13"/>',
   potions:'<path d="M9 2h6M10 2v6c-4 2-5 5-5 7a7 7 0 0 0 14 0c0-2-1-5-5-7V2M6 14c4-2 8 2 12 0"/>',
+  sets:'<path d="M4 9l3 2 5-7 5 7 3-2-2 7H6ZM6 16h12M8 20h8"/><circle cx="12" cy="12.500" r="1"/>',
   style:'<path d="M8 4c2 2 6 2 8 0l6 5-3 4-2-1v9H7v-9l-2 1-3-4Z"/>',deals:'<path d="M3 11h18v10H3ZM2 7h20v4H2ZM12 7v14M12 7C6 7 6 2 9 2c2 0 3 3 3 5 0-2 1-5 3-5 3 0 3 5-3 5Z"/>'
 };
 export const glyph=key=>line(glyphs[key]);

@@ -26,7 +26,9 @@ async function tap(p,target,how="tap"){
   // The tree and practice show the hero of the last fight, and have a way of their own to another one.
   if(id==="open-tree"&&wanted.has(p))await other(p,"#tree-hero",how);
   if(id==="train"&&wanted.has(p)){await p.waitForSelector("body.playing",{state:"attached"});await p.evaluate(job=>{const b=document.getElementById("practice-class");if(b.value!==job){b.value=job;b.dispatchEvent(new Event("change"))}},wanted.get(p))}
-  if(["power-mode","tower","story"].includes(id)&&await isOpen(p,"hero-picker"))await hero(p,how);
+  // Power & Challenge opens with the hero of the last fight. The hero the test asked for is one tap away.
+  if(id==="power-mode"){await p.waitForSelector("#power-hub[open]");if(wanted.has(p))await p[how]('.hub-card[data-hero="'+wanted.get(p)+'"]')}
+  if(["tower","story"].includes(id)&&await isOpen(p,"hero-picker"))await hero(p,how);
   return;
  }
  await clear(p,"",how);
@@ -48,6 +50,11 @@ async function friends(p,how="tap"){await clear(p,"",how);await p[how]("#open-ro
 async function unlock(p,...jobs){
  await p.evaluate(jobs=>{const k="wahaj-expedition-v1",s={version:1,coins:0,gems:0,daily:{},chapter:1,floor:1,cleared:0,memories:0,peak:0,...JSON.parse(localStorage[k]||"{}")};s.unlocks={...s.unlocks};for(const j of jobs)s.unlocks[j]=true;localStorage[k]=JSON.stringify(s);if(jobs.includes("gunner"))localStorage["wahaj-forge-v1"]="won"},jobs);
  await p.reload();await p.waitForSelector("#start:enabled");
+}
+// The window of a closed hero, from its price to the welcome. The question rests for a moment, so a double tap cannot answer it.
+async function pay(p,button="#lock-open",then="#lock-play",how="tap"){
+ await p.waitForSelector("#unlock-card[open]");await p[how](button);await p.waitForSelector("#lock-yes:enabled");await p[how]("#lock-yes");
+ await p.waitForSelector(then+":enabled");await p[how](then);await p.waitForFunction(()=>!document.getElementById("unlock-card").open);
 }
 // Runs in the page: how the home controls sit, and how much of the picture they leave clear.
 function look(){
@@ -105,7 +112,7 @@ function assertLook(v,tag){
  assert.ok(v.boxes.some(b=>b.id==="home-rank"),tag+": the leaderboard panel is measured");
  assert.deepEqual([v.touching,v.outside,v.hidden,v.small],[[],[],[],[]],tag);assert.ok(v.clear>.5,tag+" clear "+v.clear);
 }
-module.exports={hero,lead,unlock,tap,clear,friends,look,art,assertArt,assertLook};
+module.exports={pay,hero,lead,unlock,tap,clear,friends,look,art,assertArt,assertLook};
 
 // node tests/home.cjs: the home screen alone, in both languages, at the usual sizes and around every breakpoint.
 if(require.main===module)(async()=>{

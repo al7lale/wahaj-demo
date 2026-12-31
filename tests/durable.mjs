@@ -99,7 +99,7 @@ test("embers owed from yesterday arrive today, and the seven day streak with its
   if(i%2){t.s.refuse.add(embers);assert.equal(g.claim(),false);t.s.refuse.clear()}else assert.ok(g.claim());
   t.next();g=t.open();assert.ok(g.settle());assert.equal(g.state.streak,i);
  }
- const g=t.open();assert.equal(g.state.points,13);assert.equal(g.account.state.coins,325);assert.equal(g.account.state.gems,50);assert.ok(g.account.state.unlocks.archer);
+ const g=t.open();assert.equal(g.state.points,13);assert.equal(g.account.state.coins,325);assert.equal(g.account.state.gems,50);assert.equal(g.account.state.wallet.stars.earned,7,"a gift that had to wait pays its star once");
 });
 test("a gift half paid by an older release still gives its embers, without paying gold twice",()=>{
  const t=gift(),g=t.open();g.account.login(1);assert.equal(giftOwed(g.state,g.account),null);
@@ -168,11 +168,11 @@ test("tower: a refused save holds the floor until it is saved, then climbs once"
  assert.equal(g.account.refresh().floor,2);assert.equal(g.account.state.coins,15+40);
  t.win();tick(g,120);assert.equal(g.wave,3,"the next floor saves and climbs by itself");
 });
-test("tower: leaving without the save keeps the old floor, and the last floor waits for its hero",async()=>{
+test("tower: leaving without the save keeps the old floor, and the last floor waits for its reward",async()=>{
  const t=tower(7);full();t.win();tick(t.g,120);t.$("save-leave").click();await 0;
  assert.equal(t.left,1);assert.equal(t.g.mode,"title");room();assert.equal(t.g.account.refresh().floor,7);
  const top=tower(30);full();top.win();tick(top.g,120);assert.equal(top.g.mode,"playing");
- room();top.$("save-retry").click();assert.equal(top.g.mode,"victory");assert.ok(top.g.account.refresh().unlocks.madar);
+ room();top.$("save-retry").click();assert.equal(top.g.mode,"victory");assert.deepEqual([top.g.account.refresh().peak,top.g.account.state.wallet.flags.earned],[30,1]);
 });
 
 // ------------------------------------------------------------------ two balances, no paid stub

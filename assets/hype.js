@@ -39,7 +39,8 @@ export const takesOf=(job,mood)=>mood==="ult"?1:linesOf(job,mood).length;
 
 // Draws lines from a shuffled bag for each speaker, mood and language. A bag is filled again only when it is empty,
 // and a full bag never starts with the line that was said last.
-export function shuffler(lang,random=Math.random){
+// `lookup` names all lines of a speaker in a mood. spokenLines() of voice-extra.js knows more of them.
+export function shuffler(lang,random=Math.random,lookup=linesOf){
  const bags=new Map(),keyOf=(job,mood)=>job+":"+mood+":"+lang;
  const refill=(bag,all)=>{
   const fresh=all.map((_,i)=>i);
@@ -52,7 +53,7 @@ export function shuffler(lang,random=Math.random){
   // With `strict` the answer is -1 when nothing else is left. Otherwise the bag is filled again for other words,
   // and when this speaker has none, at least the words said just before are not repeated.
   peek(job,mood,said=[],strict=false){
-   const key=keyOf(job,mood),all=linesOf(job,mood);let bag=bags.get(key);
+   const key=keyOf(job,mood),all=lookup(job,mood);let bag=bags.get(key);
    // left: still to come. planned: reserved and not said yet, in their order. last: the take that was said last.
    if(!bag)bags.set(key,bag={left:[],planned:[],last:-1,before:-1});
    const before=bag.planned.at(-1)??bag.last,fresh=i=>all.length<2||i!==before;
@@ -76,7 +77,7 @@ export function shuffler(lang,random=Math.random){
    const bag=bags.get(keyOf(job,mood)),at=bag?bag.planned.indexOf(take):-1;
    if(!bag)return take;
    if(at>=0)bag.planned.splice(at,1);
-   const all=linesOf(job,mood),fresh=i=>i!==bag.last,other=i=>fresh(i)&&all[i]!==heard,any=ok=>all.some((_,i)=>ok(i));
+   const all=lookup(job,mood),fresh=i=>i!==bag.last,other=i=>fresh(i)&&all[i]!==heard,any=ok=>all.some((_,i)=>ok(i));
    // With two lines both may be taken. The words everybody just heard are worse to repeat than this speaker's own last line.
    const apart=i=>all[i]!==heard,fits=any(other)?other:any(apart)?apart:fresh;
    if(!fits(take)&&any(fits)){
@@ -153,7 +154,7 @@ const moods={ult:{word:4,level:.3,rise:.16,stretch:2.3,bend:1.55},call:{word:5,l
 // One shout as plain syllables: {at, time, tone, from, peak, to, mouth:[Hz,Hz], level, over, shine}.
 // A hero played as the girl moves a deep voice up into the heroines' range and keeps its own character.
 export function voiceNotes(job,mood,girl=false){
- const voice=cast[job]??cast.warrior,[pitch,size,tone,pace]=voice,{word,level,rise,stretch,bend}=moods[mood];
+ const voice=cast[job]??cast.warrior,[pitch,size,tone,pace]=voice,{word,level,rise,stretch,bend}=moods[mood]??(mood.startsWith("ult-")?moods.ult:moods.call);
  const lift=girl&&!women.includes(job),base=lift?pitch*1.25+115:pitch,mouth=lift?Math.max(1.12,size*1.22):size,letters=[...voice[word]];
  let at=0;
  return letters.map((letter,i)=>{

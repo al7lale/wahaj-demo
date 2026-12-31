@@ -99,7 +99,7 @@ export function removed(wear,id){
 }
 export function totals(wear){
   const sum=Object.fromEntries(statKeys.map(k=>[k,0]));
-  for(const item of pieces(wear))for(const [k,v] of Object.entries(item.stats))sum[k]+=v;
+  if(wear)for(const item of pieces(wear))for(const [k,v] of Object.entries(item.stats))sum[k]+=v;
   return sum;
 }
 // Adventure softens very high damage stacks. The game and the stat sheet share this curve.

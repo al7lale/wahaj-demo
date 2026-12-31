@@ -30,12 +30,14 @@ export function tr(value,form){
   }
   return text;
 }
+// Puts names and numbers into a sentence that is already translated: fillIn(tr("… {n} …"),{n:5}).
+export const fillIn=(text,values)=>text.replace(/\{(\w+)\}/g,(whole,key)=>key in values?String(values[key]):whole);
 function translate(value){
   // A whole sentence comes first: it may contain the separator itself.
   if(Object.hasOwn(phrases,value))return phrases[value];
   const boss=/^الزعيم: (.*)$/.exec(value);
   if(boss)return "Boss · "+tr(boss[1]);
-  return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.endsWith("!")&&Object.hasOwn(phrases,s.slice(0,-1))?phrases[s.slice(0,-1)]+"!":s.replace(/^٢٠ ثانية ?(.*)$/,(_,rest)=>rest?"20s "+tr(rest):"20s").replace(/^الجولة /,"Round ").replace(/^سلسلة (?=\d)/,"Chain ").replace(/^التحوّل$/,"Phase II").replace(/^شفاء الفريق بعد الجولة (?=\d)/,"Team heals after round ")).join(" · ");
+  return value.split(" · ").map(s=>Object.hasOwn(phrases,s)?phrases[s]:s.endsWith("!")&&Object.hasOwn(phrases,s.slice(0,-1))?phrases[s.slice(0,-1)]+"!":s.replace(/^٢٠ ثانية ?(.*)$/,(_,rest)=>rest?"20s "+tr(rest):"20s").replace(/^الجولة /,"Round ").replace(/^الطابق (?=\d)/,"Floor ").replace(/^سلسلة (?=\d)/,"Chain ").replace(/^التحوّل$/,"Phase II").replace(/^شفاء الفريق بعد الجولة (?=\d)/,"Team heals after round ")).join(" · ");
 }
 export function localize(classes,arts,tree) {
   for(const button of document.querySelectorAll("#language [data-language]")){

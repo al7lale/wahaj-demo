@@ -4,6 +4,8 @@ import {dyeScythe} from "./arts.js";
 import {We as Standard,ne as Mesh,ie as Color,at as DoubleSide,De as Basic} from "./three-runtime.js";
 import {lit} from "./radiance.js";
 import {dressCosmetics} from "./cosmetic-art.js";
+import {dressStyleSets} from "./style-set-art.js";
+import {wornStyleSets} from "./style-sets.js";
 import {tr} from "./locale.js";
 
 // Stable identifiers. Purchased once per profile, mixed independently on every hero.
@@ -227,10 +229,12 @@ export function adorn(hero,state,preview,shine=false){
  for(const part of hero.finishing||[]){unseat(part);part.material.dispose()}
  clearTwinkles(hero);
  hero.finishing=[];hero.customTrail=null;hero.nextStyleFx=0;hero.sway=null;hero.shineT=0;
- const chosen=slot=>index.get(preview?.slot===slot?preview.id:worn(state,hero.job,slot));
+ const occupied=new Set(wornStyleSets(state,hero.job,preview?.styleSet).map(item=>item.slot));
+ const mapped={hat:"head",lens:"face",mitt:"hands",blade:"weapon"};
+ const chosen=slot=>occupied.has(mapped[slot])?undefined:index.get(preview?.slot===slot?preview.id:worn(state,hero.job,slot));
  const hat=chosen("hat"),glasses=chosen("lens");
- hero.hatted=!!hat;
- fitHeadgear(hero,{covered:hat,glasses});
+ hero.hatted=occupied.has("head")||!!hat;
+ fitHeadgear(hero,{covered:hero.hatted,glasses:occupied.has("face")||!!glasses});
  dyeScythe(weaponShape(hero.grip),{skin:chosen("blade")??null});
  for(const slot of Object.keys(ranges)){
    const item=chosen(slot);
@@ -267,7 +271,8 @@ export function adorn(hero,state,preview,shine=false){
      }
    }
  }
- dressCosmetics(hero,state,preview?.cosmetic);
+ dressCosmetics(hero,state,preview?.cosmetic,preview?.styleSet);
+ dressStyleSets(hero,state,preview?.styleSet);
 }
 // Worn pieces follow the head bone exactly. On top of that a small damped spring lets them lag on
 // turns, press back at a run and settle with a tiny bounce, so they read as worn rather than glued.

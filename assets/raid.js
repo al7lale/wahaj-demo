@@ -1,4 +1,5 @@
 import {bag,loadout} from "./gear.js";
+import {cleared,isFloor,points} from "./floors.js";
 
 // Transmit just the worn pieces; combat stats are always derived from them.
 export function packKit(g){
@@ -19,4 +20,13 @@ export function readKit(raw){
  }
  return loadout({items,wear:[1,2,3,4,5]});
 }
-export const checkpoint=n=>[1,11,21,31].includes(n)?n:1;
+export const checkpoint=n=>isFloor(n)?n:1;
+// Two numbers go along with the worn pieces: how many floors this hero has won, and the highest of them.
+export function packFloors(g){const b=bag(g.account.state,g.discipline);return [cleared(b),b.top]}
+export function readFloors(raw){
+ const [won,top]=Array.isArray(raw)?raw:[];
+ return Number.isSafeInteger(top)&&top>=0&&top<=1e6&&Number.isSafeInteger(won)&&won>=0&&won<=top?[won,top]:[0,0];
+}
+// The server's own count, one more for every new floor of this run.
+export function climb([won,top],wave){return wave>top?[won+1,wave]:[won,top]}
+export const memberPoints=m=>points(readKit(m.kit),m.floors[0]);

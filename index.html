@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="./assets/home.css" />
     <link rel="stylesheet" href="./assets/hype.css" />
     <link rel="stylesheet" href="./assets/picker.css" />
+    <link rel="stylesheet" href="./assets/floor-hub.css" />
     <link rel="stylesheet" href="./assets/guardian.css" />
   </head>
   <body>
@@ -52,7 +53,7 @@
       <header><strong id="chest-title"></strong><button id="chest-equip"></button><button id="chest-close" aria-label="إغلاق">×</button></header>
       <strong id="guarantee"></strong><div id="coffers"></div>
     </dialog>
-    <dialog id="power-hub" class="forge-panel route-panel"></dialog>
+    <dialog id="power-hub"></dialog>
     <dialog id="tier-chests" class="forge-panel" aria-labelledby="pick-heading"></dialog>
     <dialog id="podium" class="forge-panel route-panel" aria-labelledby="podium-heading"></dialog>
     <dialog id="round-loot" class="forge-panel route-panel"></dialog>
@@ -67,8 +68,10 @@
     <dialog id="bot-picker" aria-labelledby="pick-title">
       <header><b id="pick-step" aria-hidden="true"></b><strong id="pick-title">اختر رفاقك</strong><span id="pick-count" aria-live="polite"></span><span id="pick-mode" class="pick-mode"></span></header>
       <div id="pick-slots"></div>
+      <p id="pick-rule" hidden></p>
       <p id="pick-hint" class="pick-hint" role="status" hidden></p>
       <p id="pick-warning" role="status" aria-live="polite" hidden></p>
+      <div id="pick-gate" role="status" hidden></div>
       <aside id="pick-stage"></aside>
       <div id="pick-grid"></div>
       <footer><button type="button" id="pick-back"></button><button type="button" id="pick-friends"></button><button type="button" id="pick-clear"></button><button type="button" id="pick-random"></button><button type="button" id="pick-next"></button><button type="button" id="pick-go" disabled></button></footer>
@@ -290,9 +293,9 @@
           <button type="button" id="story">المسبك</button>
           <button type="button" id="train">ساحة التدريب</button>
           <button type="button" id="open-gifts">هدية اليوم</button>
-          <button type="button" id="open-gear">العتاد</button>
+          <button type="button" id="open-gear">عتاد البطل</button>
           <button type="button" id="open-chests">الصناديق</button>
-          <button type="button" id="open-tree">التطوير</button>
+          <button type="button" id="open-tree">ترقيات كل الأبطال</button>
         </div>
       </dialog>
       <dialog id="board-sheet" class="home-sheet" aria-labelledby="board-heading">
@@ -322,8 +325,7 @@
       <dialog id="chronicle" aria-labelledby="chron-name">
           <h2 id="chron-name"></h2><p id="chron-speech"></p><p id="chron-goal"></p><div id="chron-actions"></div>
         </dialog>
-        <dialog id="unlock-card" aria-labelledby="lock-name"><h2 id="lock-name"></h2>
-        <div id="lock-icons" aria-hidden="true"></div><p id="lock-info"></p><p id="lock-goal"></p><button id="lock-close"></button></dialog>
+        <dialog id="unlock-card" aria-labelledby="lock-name"></dialog>
         <dialog id="market" aria-labelledby="market-title">
         <header><h2 id="market-title">سوق اللعبة</h2><small id="market-free"></small><strong id="balance"></strong><button type="button" id="closet">المهام</button><button type="button" id="market-close">✕</button></header>
         <nav id="market-tabs"></nav>
@@ -492,10 +494,11 @@
         <button class="accept" type="button">تم</button>
       </dialog>
       <dialog id="tree">
-        <h2>شجرة الجمر</h2>
+        <h2>ترقيات كل الأبطال</h2>
         <p>اهزم زعيمًا لتكسب جمرتين. يبقى التطوير محفوظًا على هذا المتصفح.</p>
         <b id="wallet"></b>
         <div class="tree-hero"><button type="button" id="tree-hero"></button><button id="mastery" type="button"></button></div>
+        <p id="tree-note">لا شيء هنا يقوّيك في القوة والتحدي. وفي اللعب الجماعي تعمل ترقيات الجمر عند المضيف فقط.</p>
         <div id="branches"></div>
         <p id="secret"></p>
         <button class="accept" type="button">عودة</button>

@@ -83,6 +83,7 @@
 .about{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
 .about strong{font-size:15px;line-height:1.45;color:#fff6e0}
 .about small{font-size:12.5px;line-height:1.4;color:#bccae0}
+.about .scope,#shelves>.scope{color:#ffcf8a}#shelves>.scope{display:block;margin:-2px 2px 6px;font-size:13px;line-height:1.35}
 .tags,.chips{display:flex;flex-wrap:wrap;gap:3px 4px}
 .tags em{font-style:normal;font-size:12px;line-height:1.25;font-weight:700;padding:1px 6px;border-radius:6px;border:1px solid}
 .tags .rarity{color:var(--rare);border-color:color-mix(in srgb,var(--rare) 55%,transparent);background:#070b19a6}
@@ -121,6 +122,12 @@
 #market #fashion-tabs button{flex:1 1 auto;min-width:0;padding:3px 5px;font-size:14px;color:#d3e2f8;background:#131d36;border-color:#435377;white-space:nowrap}
 #market #fashion-tabs button[aria-pressed=true]{color:#2a1505;background:linear-gradient(#ffe9ae,#f2ab49);border-color:#ffe3a0;font-weight:800}
 #fashion-tabs .tab-count{display:inline-block;margin-inline-start:3px;padding:0 4px;border-radius:6px;background:#ffffff14;font-size:11px;font-variant-numeric:tabular-nums}
+#style-set-tabs{display:flex;flex-wrap:wrap;gap:5px;flex:none}
+#market #style-set-tabs button{flex:1 1 28%;min-width:0;padding:3px 5px;min-height:44px;font-size:13px;color:#d3e2f8;background:#131d36;border-color:#435377}
+#market #style-set-tabs button[aria-pressed=true]{color:#2a1505;background:linear-gradient(#ffe9ae,#f2ab49);border-color:#ffe3a0;font-weight:800}
+.style-set-pages{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px}
+.style-set-pages output{min-width:76px;text-align:center;color:#ffe5b0;font-variant-numeric:tabular-nums}
+#market .style-set-pages button{min-width:52px;min-height:44px}
 #fashion-tabs [aria-pressed=true] .tab-count{background:#4b2b0d26}
 #shelves:is([data-slot=suit],[data-slot=hat],[data-slot=lens],[data-slot=mitt],[data-slot=blade],[data-slot=flash],[data-slot=glow]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,236px),1fr));grid-auto-rows:max-content;gap:7px}
 #shelves[data-slot]>.row,#shelves[data-slot]>h4{grid-column:1/-1;margin:0}

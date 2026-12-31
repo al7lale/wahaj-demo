@@ -117,7 +117,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.waitForSelector("#route-skip:visible");assert.equal(await p.getAttribute("#route-skip","aria-disabled"),"false");
   await p.evaluate(()=>{const g=inspectRun();g.kill(g.active())});await p.waitForFunction(()=>document.getElementById("route-skip").getAttribute("aria-disabled")==="true");
   await p.locator("#route-skip").dispatchEvent("click");assert.equal(await p.evaluate(()=>!!inspectRun().trial.skip),false);
-  assert.match(await p.locator("#gift-toast").textContent(),lang==="ar"?/بطلك يرجع بعد الجولة 5/:/returns after Round 5/);await shot(p,"skip-held-"+lang);await p.context().close();
+  assert.match(await p.locator("#gift-toast").textContent(),lang==="ar"?/بطلك يرجع بعد الطابق 5/:/returns after floor 5/);await shot(p,"skip-held-"+lang);await p.context().close();
  };
  // Alone on the machine: three guardians, their smoke, and the time between pictures.
  const pace=async()=>{

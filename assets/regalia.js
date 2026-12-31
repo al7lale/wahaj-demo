@@ -1,3 +1,4 @@
+import {fit} from "./rounds.js";
 import {forge,plateSeat} from "./insignia.js";
 import {colors,loadout,bag,plateGuard} from "./gear.js";
 import {weaponSeat} from "./seats.js";
@@ -112,4 +113,5 @@ export function applyGear(g,h,kit=loadout(bag(g.account.state,h.job))){
  // Only the rounds route checks how well this particular hero is prepared.
  const forged=Math.min(4,kit.parts.filter(p=>p&&p.rank>=3&&p.level>=5).length);
  h.bonus={score:kit.power,forged,paired:kit.counts.some(n=>n>=2),atk,crit,evade,taken:(1-ward)/(1+def)};
+ fit(g,h);
 }

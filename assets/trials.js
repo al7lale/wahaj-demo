@@ -1,6 +1,7 @@
 import {tierLabel,tierSays,skipCount,roundGold} from "./gear.js";
-import {en,tr} from "./locale.js";
+import {en,fillIn,tr} from "./locale.js";
 import {returnRound} from "./party.js";
+import {isRoute} from "./rounds.js";
 const say=(ar,eng)=>en?eng:ar;
 export const cards={
  // [picture, number, Arabic, English, full sentence in Arabic and English]
@@ -25,7 +26,7 @@ export function grade(time,harm){
  return cost<=105?"S":cost<=160?"A":cost<=240?"B":"C";
 }
 export function startTrial(id){
- return {id,...(/^power(1|11|21|31)$/.test(id)?{power:true,tier:0,loot:[],count:0,found:[]}:{}),...(/^farm[0-3]$/.test(id)?{tier:Number(id[4]),loot:[],count:0}:{}),damage:0,time:0,perks:{},mines:[],chainAt:0,grade:""};
+ return {id,...(isRoute(id)?{power:true,tier:0,loot:[],count:0,found:[]}:{}),...(/^farm[0-3]$/.test(id)?{tier:Number(id[4]),loot:[],count:0}:{}),damage:0,time:0,perks:{},mines:[],chainAt:0,grade:""};
 }
 export function claim(g,key){
  const t=g.trial,h=g.active();
@@ -60,21 +61,23 @@ export function next(g,skip=0){
 }
 // Pays the round that was just won. A failed save leaves the round owed, so it can be tried again.
 export function payWave(g){
- const t=g.trial,before=t.owed===g.wave?t.before:t.saved;
- t.paid=g.account.gear(g.discipline,{type:"round",wave:g.wave,cleared:true,squad:!!g.party,double:t.mod==="double"});
+ const t=g.trial;if(t.owed!==g.wave)t.tokens=g.takeReward?.();
+ const before=t.owed===g.wave?t.before:t.saved;
+ t.paid=g.account.gear(g.discipline,{type:"round",wave:g.wave,cleared:true,squad:!!g.party,double:t.mod==="double"},t.tokens);
  t.owed=t.paid?0:g.wave;t.before=before;t.saved=t.paid?before:false;
- if(t.paid)g.notifyScore?.();
+ if(t.paid){g.notifyScore?.();g.showReward?.(t.tokens)}
  return t.paid;
 }
 export function finishWave(g){
  const t=g.trial;if(g.phase==="celebrate")return;
  if(t.power&&g.payRound)g.payRound();
  else if(t.power)payWave(g);
+ else g.payTokens?.();
  g.phase="celebrate";g.celebrateT=1.05;
  for(const a of g.telegraphs)if(a)a.done=true;
  for(const p of g.projectiles)p.life=0;
  for(const u of g.enemies){u.alive=false;u.dying=1.1;g.cancelThreats(u.uid)}
- if(t.power&&g.wave%10)g.banner("✦",tr("الجولة ")+g.wave+" ✓",t.paid?"+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" :coin:":"",.95,"done");
+ if(t.power&&g.wave%10)g.banner("✦",tr("الطابق ")+g.wave+" ✓",t.paid?"+"+roundGold(g.wave)*(t.mod==="double"?2:1)+" :coin:":"",.95,"done");
  else if(t.power)g.banner("✦",tr(tierSays.cleared[t.tier]),"",1.05,"cup");
  if(t.id==="survival"){
   if(!g.account.survived(g.wave))g.feedback(g.active(),"تعذّر الحفظ",155);
@@ -91,7 +94,7 @@ export function skipHeld(g,wave=g.wave){
  const team=g.party,due=returnRound(wave);
  return team?.waits(team.players[team.slot])&&due>wave&&due<=wave+3?due:0;
 }
-export const heldText=due=>say("احتفظنا ببطاقة التخطي: بطلك يرجع بعد الجولة "+due,"Skip card kept: your hero returns after Round "+due);
+export const heldText=due=>fillIn(tr("احتفظنا ببطاقة التخطي: بطلك يرجع بعد الطابق {n}"),{n:due});
 // The tenth round is down: open the reward chests, then hand control back to the menu.
 function finishTier(g){
  const t=g.trial,cleared=g.wave;
@@ -115,6 +118,11 @@ export function choose(g){
          next(g);return true;
        });
        return;
+     }
+     // A failed floor payout must be resolved before advancing, including before spending a skip.
+     if(t.owed===cleared){
+       g.reading=true;
+       return g.holdFloor?.(()=>{if(g.trial===t&&g.wave===cleared){g.reading=false;choose(g)}});
      }
      // Ten rounds run without a stop. An armed skip card jumps three of them.
      if(cleared%10){

@@ -7,6 +7,8 @@ import {classes} from "./embers.js";
 import {en,tr} from "./locale.js";
 import {modeOf,unlockPlan} from "./menu.js";
 import {heroFace} from "./portraits.js";
+import {tokenArt} from "./chest-art.js";
+import {tokenBar} from "./unlock-card.js";
 import {pickFlow,seats} from "./picks.js";
 import {sigil} from "./sigils.js";
 
@@ -30,7 +32,7 @@ export function bindPickers(game){
  const owns=job=>available(game,job),jobs=Object.keys(classes);
  bindSolo(game,owns,jobs);bindTeam(game,owns,jobs);
  // A hero bought from an open picker takes the first place at once. Says whether a picker was there to take it.
- game.onBought=key=>[by("bot-picker"),by("hero-picker")].some(box=>box.open&&(box.take(key),true));
+ game.onBought=key=>[by("bot-picker"),by("hero-picker"),by("power-hub")].some(box=>box.open&&(box.take(key),true));
 }
 
 // ---- One hero ----
@@ -58,12 +60,12 @@ function bindSolo(game,owns,jobs){
  dice.onclick=()=>{flow.focus(0);flow.random(jobs);draw();document.querySelector('#classes [aria-pressed="true"]')?.scrollIntoView?.({block:"nearest"})};
  // `start(job)` runs when the choice is confirmed. The window stays behind any question that follows, so a
  // "no" there loses nothing, and closes with all the others when the fight begins.
- game.pickHero=({mode,note="",label=goText,icon="swords",start,back})=>{
+ game.pickHero=({mode,note="",label=goText,icon="swords",start,back,lead=null})=>{
   if(box.open)return;
   // Results can unlock a hero without a trip back through the lobby.
   game.account.refresh();
   game.paintHeroCards();
-  plan={start,back};flow=pickFlow({open:owns});
+  plan={start,back};flow=pickFlow({open:owns,lead});
   sign(by("hero-mode"),mode,note);fill(go,icon,label);draw();
   box.showModal();
   by("classes").scrollTop=0;by("classes").firstElementChild?.focus({preventScroll:true});
@@ -93,6 +95,8 @@ function bindTeam(game,owns,jobs){
   flow.step===step?draw():turn();
  }
  box.take=job=>{flow.focus(0);flow.choose(job);turn()};
+ // A hero opened over this window is no longer closed in it.
+ game.paintPicks=()=>{if(box.open)draw();game.syncFloors?.()};
  function place(i){
   const job=i?flow.state.allies[i-1]:flow.state.lead,slot=make("button","slot "+(i?"ally":"lead")),role=i?words.ally:words.lead;
   slot.type="button";slot.onclick=()=>{flow.focus(i);turn()};
@@ -115,11 +119,22 @@ function bindTeam(game,owns,jobs){
  }
  function draw(){
   const {lead,allies}=flow.state,team=flow.team,leading=flow.step==="lead",note=by("pick-warning");
+  tokenBar(box.querySelector("header"),game.account.state);
   const alone=team.length>0&&team.every(locked),lines=[];
   // With only locked allies both facts matter: there is no backup, and why.
   if(alone)lines.push(tr("⚠ ما عندك بديل تتحكم به: إذا سقط بطلك تنتهي الجولة. أضف رفيقاً مفتوحاً."));
   if(team.some(locked))lines.push("🔒 "+botOnly);
-  const extra=lead&&plan.warn?.(lead);if(extra)lines.push(extra);
+    // Another hero may not have come as far as the chosen floor. Nothing is changed until the player says what to do.
+  const stop=lead&&plan.gate?.(lead);box.classList.toggle("stopped",!!stop);
+  if(stop)lines.length=0;
+  by("pick-gate").hidden=!stop;by("pick-gate").replaceChildren();
+  if(stop){
+   by("pick-gate").append(make("p","",stop.text));
+   const own=make("button","own"),other=make("button");own.type=other.type="button";own.id="gate-own";other.id="gate-other";
+   fill(own,"play",stop.label);fill(other,"team",tr("بطل آخر"));
+   own.onclick=()=>{sign(by("pick-mode"),plan.mode,stop.use());draw()};other.onclick=()=>{flow.focus(0);turn()};
+   by("pick-gate").append(own,other);
+  }
   note.hidden=!lines.length;note.classList.toggle("alone",alone);
   if(note.textContent!==lines.join(""))note.replaceChildren(...lines.map(text=>make("span","",text)));
   box.dataset.step=flow.step;
@@ -127,7 +142,7 @@ function bindTeam(game,owns,jobs){
   by("pick-title").textContent=leading?tr("اختر بطلك"):tr("اختر حلفاءك");
   by("pick-count").textContent=team.length+"/"+seats;
   by("pick-count").setAttribute("aria-label",team.length?partyLabel(team.length):tr("١–٣ رفاق"));
-  go.disabled=!flow.ready;
+  go.disabled=!flow.ready||!!stop;
   // A room sends the hero to the others, so it needs a chosen one as well.
   by("pick-friends").disabled=!lead;by("pick-clear").disabled=!lead&&!team.length;
   by("pick-next").hidden=!leading||!lead;by("pick-random").hidden=leading&&!!lead;
@@ -151,8 +166,8 @@ function bindTeam(game,owns,jobs){
    if(red||i>=0)tag(card,"role",red?words.lead:words.ally);
    // An ally keeps the words of an ally at the first step too.
    if(shut&&leading&&i<0){
-    const goal=unlockPlan(game,job),line=tag(card,"lock-goal","");
-    line.innerHTML=boost(goal.icon)+'<b dir="ltr">'+goal.have+"/"+goal.goal+"</b>";
+    const goal=unlockPlan(game,job),line=tag(card,goal.ready?"lock-goal ready":"lock-goal","");
+    line.innerHTML=tokenArt[goal.kind]+'<b dir="ltr">'+goal.have+"/"+goal.goal+"</b>";
     card.setAttribute("aria-label",classes[job].name+tr(" · مقفل · ")+goal.text);
    }else if(shut){tag(card,"bot-lock",words.bot);card.setAttribute("aria-label",lockName(job))}
    else if(red)card.setAttribute("aria-label",words.lead+" · "+classes[job].name+" · "+change);
@@ -161,10 +176,13 @@ function bindTeam(game,owns,jobs){
   }
  }
  // `lead` is a hero this mode has asked for already. The main menu never passes one.
- game.pickTeam=({mode,note="",lead=null,start,friends,warn,back:left})=>{
+ game.pickTeam=({mode,note="",rule="",lead=null,start,friends,gate,back:left})=>{
   if(box.open)return;
-  plan={start,friends,warn,back:left};flow=pickFlow({team:true,open:owns,lead});
+  // The saved journey is read again, so a hero won a moment ago is no longer a computer player only.
+  game.account.refresh();game.paintHeroCards?.();
+  plan={mode,start,friends,gate,back:left};flow=pickFlow({team:true,open:owns,lead});
   box.dir=en?"ltr":"rtl";sign(by("pick-mode"),mode,note);
+  by("pick-rule").textContent=rule;by("pick-rule").hidden=!rule;box.classList.toggle("ruled",!!rule);
   for(const [id,icon,text] of [["pick-back","back",tr("رجوع")],["pick-next","play",tr("التالي")],["pick-random","replay",tr("عشوائي")],
    ["pick-clear","brush",tr("مسح الكل")],["pick-friends","team",tr("أصدقاء")],["pick-go","swords",goText]])fill(by(id),icon,text);
   by("pick-friends").hidden=!friends;

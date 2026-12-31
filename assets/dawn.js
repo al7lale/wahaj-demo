@@ -8,6 +8,7 @@ import {boost,chip,dressCard} from "./boost-art.js";
 import {rich} from "./chest-art.js";
 import {heroFace} from "./portraits.js";
 import {arenaSpread} from "./arena.js";
+import {pays} from "./tokens.js";
 export const chapters=[
  ["gold",0,"rectangle","escort","القرية الخافتة","أعد النور والطفلة إلى القرية.","Dim village","Bring back the light and the girl."],
  ["forest",2,"bridge","seals","غابة المرايا","احمل ضوء المرآة إلى الحارس.","Mirror forest","Carry the mirror light to the warden."],
@@ -98,12 +99,18 @@ function scene(g,decision,onExit){
  }
  show(0);
 }
+// The chapter and the stars it pays, in one write.
+function keep(g,decision){
+ const reward=g.takeReward?.()??pays.chapter,ok=g.account.dawnWin(g.wave,decision,reward);
+ if(ok)g.showReward?.(reward);
+ return ok;
+}
 export function finishChapter(g,skipScene=false){
  const s=g.shard,boss=s?.arena?.boss,at=(boss?boss.pos:g.pilot().pos).clone();
  if(s)clearArena(g,s);
  // The road is won: keep it now, tell the story after the celebration.
  if(g.wave<4&&g.narrate){
-  const decision=s?.peace?"peace":"fight",ok=g.account.dawnWin(g.wave,decision);
+  const decision=s?.peace?"peace":"fight",ok=keep(g,decision);
   s.won={decision,ok};forget(g,g.wave);
  }
  if(s)celebrateFreed(g,at);
@@ -114,7 +121,7 @@ export function finishChapter(g,skipScene=false){
 }
 function tellEnding(g,skipScene){
  const done=(decision,skip=skipScene)=>{
-   const ok=g.shard?.won?g.shard.won.ok:g.account.dawnWin(g.wave,decision);
+   const ok=g.shard?.won?g.shard.won.ok:keep(g,decision);
    g.storySaved=ok;forget(g,g.wave);
    const exit=()=>{
    if(g.wave===4){

@@ -41,7 +41,7 @@ export function bindArmory(g,sound=()=>{}){
  by("kit-turn").innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><path d="M4 12c0-3 3.600-5 8-5s8 2 8 5-3.600 5-8 5M12 17l3-3M12 17l3 3"/></svg>';
  by("kit-turn").setAttribute("aria-label",tr("تدوير البطل"));
  by("kit-close").onclick=()=>box.close();
- box.removeAttribute("aria-labelledby");box.setAttribute("aria-label",tr("العتاد"));
+ box.removeAttribute("aria-labelledby");box.setAttribute("aria-label",tr("عتاد البطل"));
  // A dot on the home button says how many new pieces and boxes are waiting for this hero.
  const home=by("open-gear");
  function badge(){

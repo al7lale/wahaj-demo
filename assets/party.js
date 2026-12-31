@@ -1,11 +1,13 @@
 import { lateIds } from "./realms.js";
 import { record } from "./season.js";
 import { classes } from "./embers.js";
+import { impacts } from "./hype.js";
 import { R as Vec, ie as Color } from "./three-runtime.js";
 import { missile, palette } from "./arts.js";
 import { teamSpec, botPressure } from "./rounds.js";
 import { telegraph, readWarning } from "./danger.js";
 import { available } from "./progression.js";
+import { pays } from "./tokens.js";
 import { cues } from "./boss-cues.js";
 import { bonds, shroud, validSlot } from "./shadow.js";
 import { evolveLook } from "./insignia.js";
@@ -201,6 +203,12 @@ function applyShot(shot, weapon, vel, tint) {
 export const roundsToHeal = wave => 5 - ((wave - 1) % 5);
 // With bots, the player's own fallen hero comes back only after a round whose number divides by five.
 export const returnRound = wave => Math.ceil(wave / 5) * 5;
+// The power in a frame. An older host does not send it: then it is taken for the hero's own.
+function firedArt({ art }, own) {
+  if (!Array.isArray(art)) return [own, 0];
+  // A power this version has never heard of is shown as a general one, never called by the name of the hero's own.
+  return Object.hasOwn(impacts, art[0]) ? [art[0], art[1] === 0 ? 0 : 1] : [own, 1];
+}
 export class Party {
   survival = 0;
   spent = false;
@@ -667,6 +675,8 @@ export class Party {
       cdMax: round(hero.cdMax),
       charge: round(c.ultCharge[0]),
       storm: round(c.stormT),
+      // Which power it is and from which place, so every screen names the right one.
+      art: c.stormT > 0 ? [c.activeUlt, c.activeSlot] : undefined,
       combo: c.combo,
     }));
     return {
@@ -805,7 +815,7 @@ export class Party {
       }
       // A teammate's ultimate starts when their storm does.
       const storm = number(view.storm);
-      if (index !== this.slot && this.players[index].storm === 0 && storm > 0) g.announceUlt(index, classes[hero.job].ult);
+      if (index !== this.slot && this.players[index].storm === 0 && storm > 0) g.announceUlt(index, ...firedArt(view, classes[hero.job].ult));
       this.players[index].storm = storm;
       applyStrike(hero, view);
       applyUnit(hero, view);
@@ -814,6 +824,12 @@ export class Party {
     for (const [, kind, body] of this.news("cues", frame.cues))
       if (typeof kind === "string" && Object.hasOwn(cues, kind) && Number.isInteger(body) && body >= 0 && body < 8) g.bossCue({ originBoss: body }, kind);
     if (save&&!frame.power) record(g, victory);
+    // The host keeps its own record. A guest is paid here, once for each round it saw being won.
+    if (victory && !frame.power && this.greeted && this.paidWave !== frame.wave) {
+      this.paidWave = frame.wave;
+      g.payTokens(pays.team);
+    }
+    this.greeted = true;
     g.active().cd = me.cd;
     g.active().secondCd = me.secondCd||0;
     g.active().cdMax = me.cdMax;
@@ -821,13 +837,13 @@ export class Party {
     g.ultCharge[0] = me.charge;
     g.charge = me.charge;
     if (!g.stormT && me.storm > 0) {
-      this.api.sound(g.activeUlt);
-      g.announceUlt(this.slot, g.activeUlt);
+      this.api.sound(firedArt(me, g.activeUlt)[0]);
+      g.announceUlt(this.slot, ...firedArt(me, g.activeUlt));
     }
     // The voices of this frame, in the order things happened: the ultimates above, a bonus boss, the boss of the round.
     // One frame may hold the end of the first and the arrival of the second. The cheers come after every scream.
-    for (const [type] of frame.events) if (type === "laugh" || type === "cry") this.api.bossVoice?.(type === "cry", frame.wave);
-    if (bossTurn) this.api.bossVoice?.(frame.phase === "celebrate", frame.wave);
+    for (const [type] of frame.events) if (type === "laugh" || type === "cry") this.api.bossVoice?.(type === "cry", frame.wave, frame.units);
+    if (bossTurn) this.api.bossVoice?.(frame.phase === "celebrate", frame.wave, frame.units);
     // The host says who beat a boss, and only when it was a person. The first frame just sets the count.
     const [count, star] = Array.isArray(frame.cheer) ? frame.cheer : [];
     if (Number.isSafeInteger(count)) {

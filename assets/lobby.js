@@ -8,7 +8,9 @@ import {sheet} from "./wares.js";
 import {en,tr} from "./locale.js";
 import {boost,dressCard,chip} from "./boost-art.js";
 import {rich} from "./chest-art.js";
-import {dressMenu,resumeCard,tile,bindUnlock,bindHome,unlockPlan} from "./menu.js";
+import {closeSheets,dressMenu,resumeCard,tile,bindHome,unlockPlan,visitTask} from "./menu.js";
+import {bindUnlock,tokenBar} from "./unlock-card.js";
+import {tokenArt} from "./chest-art.js";
 import {bindPickers,heroButton} from "./picker.js";
 import {heroFace} from "./portraits.js";
 import { classes, tree, price, buy, saveProgress } from "./embers.js";
@@ -61,7 +63,15 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     infoPanel.showModal();
     infoPanel.scrollTop=0;
   };
-  const showLock=bindUnlock(game,{classes,sigil,face:heroFace,bought:key=>{redraw();chime();if(!game.onBought?.(key))game.chooseHero(key)}});
+  const showLock=bindUnlock(game,{plan:key=>unlockPlan(game,key),classes,sigil,face:heroFace,
+    changed:()=>{redraw();chime();game.paintPicks?.()},
+    go:(key,plan)=>visitTask(game,key,plan),
+    // An open hero window takes the new hero at once. From anywhere else a solo fight with it is one tap away.
+    play:key=>{
+      if(game.onBought?.(key))return;
+      closeSheets();if(game.mode!=="title")get("home").click();
+      game.pickHero({mode:"start",lead:key,start:job=>game.startSolo(job)});
+    }});
   game.showLock=showLock;
   // The hero whose skills the picker shows. Looking at one changes nothing outside that window.
   let shown="warrior";
@@ -183,7 +193,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     redraw();
     const kept=daily(state).claimed;
     get("gift-status").textContent = kept
-      ? tr("استخدم الجمر في شجرة التطوير")
+      ? tr("استخدم الجمر في ترقيات كل الأبطال")
       : tr("تعذّر الحفظ على الجهاز. هديتك ما زالت هنا، حاول مرة أخرى.");
     if(kept)chime();
   };
@@ -196,6 +206,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
     if(ready.cost&&ready.xp>=ready.cost)get("points").textContent+=tr(" · خبرة ↑");
   }
   game.paintHeroCards = () => {
+    tokenBar(document.querySelector("#hero-picker>header"),game.account.state);
     for(const card of get("classes").children){
       const id=card.dataset.key;
       const open=available(game,id),old=card.querySelector(".lock-goal");
@@ -205,7 +216,7 @@ export function setupLobby(game, ult, preferences, applyQuality, chime) {
       if(open){card.removeAttribute("aria-label");continue}
       // What wins this hero, and how far the player is.
       const plan=unlockPlan(game,id),goal=document.createElement("small");
-      goal.className="lock-goal";goal.innerHTML=boost(plan.icon);
+      goal.className="lock-goal"+(plan.ready?" ready":"");goal.innerHTML=tokenArt[plan.kind];
       const count=document.createElement("b");count.dir="ltr";count.textContent=plan.have+"/"+plan.goal;goal.append(count);
       card.append(goal);card.setAttribute("aria-label",classes[id].name+tr(" · مقفل · ")+plan.text+" · "+plan.have+"/"+plan.goal);
     }

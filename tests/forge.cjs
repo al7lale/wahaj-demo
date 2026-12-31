@@ -27,8 +27,8 @@ for(let wave=1;wave<=3;wave++){
  }throw Error(__WAHAJ.phase)});
 }
 await page.waitForSelector('#end.on');await snap('victory');
-assert.equal(await page.evaluate(()=>localStorage.getItem('wahaj-forge-v1')),'won');
-await page.tap('#home');await snap('unlocked');await page.waitForSelector('[data-key="gunner"]:not(.locked)',{state:"attached"});
+assert.equal(await page.evaluate(()=>JSON.parse(localStorage['wahaj-expedition-v1']).wallet.skulls.earned),12);
+await page.tap('#home');await home.tap(page,'[data-key="gunner"]');await home.pay(page,'#lock-open','#lock-later');await snap('unlocked');await page.tap('#hero-back');await page.waitForSelector('[data-key="gunner"]:not(.locked)',{state:"attached"});
 await page.reload();await page.waitForFunction(()=>window.__WAHAJ?.ready);
 await home.tap(page,'[data-key="gunner"]');await home.tap(page,'#train');await page.waitForFunction(()=>__WAHAJ.style==='bazooka');
 await snap('gunner');await page.tap('#btn-light');await page.waitForFunction(()=>__WAHAJ.practiceDamage>0);await snap('blast');

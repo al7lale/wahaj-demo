@@ -60,6 +60,20 @@ for(const bots of [0,2])test("a refused milestone save keeps the player there un
  assert.equal(g.account.state.gear[bots?"teamBest":"soloBest"],10);
  g.party?.close();
 });
+test("a refused ordinary floor waits too, then credits its chest and points once before a skip",async()=>{
+ const {$,g}=menus();at(g,3);
+ assert.ok(g.account.gear("warrior",{type:"reward",kind:"bonus",wave:3,tier:0,expected:0}));
+ g.trial.skip=true;
+ try{
+   full();finishWave(g);g.advanceRound();$("save-retry").click();
+   assert.ok(g.reading&&$("round-loot").open);assert.equal(g.wave,3);
+   assert.equal(g.account.state.gear.spent,undefined);
+ }finally{room()}
+ $("save-retry").click();await sleep(0);
+ assert.equal(g.wave,7);assert.equal(g.reading,false);assert.equal(g.account.state.gear.spent,1);
+ const b=bag(run().account.state,"warrior");
+ assert.deepEqual(b.boxes.map(x=>x.wave),[3]);assert.equal(b.top,3);assert.deepEqual(b.gaps,[[1,2]]);
+});
 test("leaving without the save is the player's own choice",async()=>{
  const ui=menus(),{$,g}=ui;at(g,10);full();win(g);g.advanceRound();
  $("save-leave").click();await sleep(0);
@@ -189,13 +203,14 @@ test("the gift button keeps its gold and gem amounts however often the lobby is 
  const code=await readFile(new URL("../assets/lobby.js",import.meta.url),"utf8");
  assert.doesNotMatch(code,/get\("claim"\)\.(textContent|innerHTML)/,"only rich() writes the label");
 });
-test("the archer meter counts kept days, exactly like the next gift",()=>{
+test("kept gift days count exactly like the next gift, and a missed day takes no star back",()=>{
  saved.clear();const g=run(),today=dayNumber(),state=(streak,lastDay)=>Object.assign(g.progress,{streak,lastDay});
- const have=()=>unlockPlan(g,"archer").have;
+ const have=()=>claimedDays(g.progress);
  state(6,today);assert.equal(have(),6);state(6,today-1);assert.equal(have(),6);
  state(6,today-2);assert.equal(have(),6,"one missed day is free");assert.equal(daily(g.progress).streak,7);
  state(5,today-4);assert.equal(have(),3);assert.equal(daily(g.progress).streak,4,"two more days step back two");claim(g.progress);assert.equal(have(),4);
  state(0,0);assert.equal(have(),0);assert.equal(claimedDays({streak:3,lastDay:9},10),3);
+ assert.ok(g.account.login(1));assert.equal(unlockPlan(g,"archer").have,1);state(0,0);assert.equal(unlockPlan(g,"archer").have,1);
 });
 test("the leaderboard marks only the row the server calls ours, and still has no name form",async()=>{
  const {$,g}=menus(),fetched=globalThis.fetch,place=globalThis.location;
@@ -205,11 +220,11 @@ test("the leaderboard marks only the row the server calls ours, and still has no
  globalThis.location={href:"http://127.0.0.1/x/"};let reply;
  globalThis.fetch=async()=>({ok:true,json:async()=>reply});
  try{
-   const twin=g.heroName,row=own=>({name:twin,wave:7,...(own?{own}:{})});
-   reply={solo:[row(),row(true)],team:[]};bindPodium(g);await sleep(5);
+   const twin=g.heroName,row=own=>({name:twin,job:"warrior",best:8,sword:2,shield:2,...(own?{own}:{})});
+   reply={power:[row(),row(true)]};bindPodium(g);await sleep(5);
    const marks=()=>$("podium").querySelectorAll(".podium-row").map(r=>r.classList.contains("self"));
    assert.deepEqual(marks(),[false,true]);
-   reply={solo:[row(),row()],team:[]};g.notifyScore();await sleep(5);assert.deepEqual(marks(),[false,false],"no guess");
+   reply={power:[row(),row()]};g.notifyScore();await sleep(5);assert.deepEqual(marks(),[false,false],"no guess");
    assert.equal($("podium").querySelectorAll("input,form").length,0);
  }finally{globalThis.fetch=fetched;globalThis.location=place}
 });

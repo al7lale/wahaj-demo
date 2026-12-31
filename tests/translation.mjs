@@ -44,14 +44,14 @@ test("an online Power Round sends no notice, boss name or title that an English 
   for(const p of g.party.players)p.hero.iFrame=999;
   go(4);const q=g.trial.encounter;q.pending=true;go(84);assert.ok(q.foe);
   if(n%2)g.kill(q.foe);else g.trial.time=q.end;
-  go(4);for(let i=0;i<60&&g.phase==="hunt";i++){g.fillMobs();const u=g.enemies.find(u=>u.alive&&!u.node&&!u.hunter);u?g.kill(u):go(1)}
+  go(4);for(let i=0;i<60&&g.phase==="hunt";i++){g.fillMobs();const u=g.enemies.find(u=>u.alive&&!u.node&&!u.prize);u?g.kill(u):go(1)}
   go(4);const b=g.enemies.find(u=>u.alive&&u.enemyKind==="boss");if(b){b.shields=0;g.kill(b)}go(4);g.party.close();
  }
  // The probe really met each kind of notice.
- for(const part of ["قفزة صعوبة","ظهر زعيم المكافأة","هرب زعيم المكافأة","ربحتم","وحش الصندوق","ذهب مضاعف","زعيم رئيسي","زعيم مصغّر","أنهيت","كسوف · 31"])assert.ok([...seen].some(t=>t.includes(part)),part);
+ for(const part of ["الطابق 31","ظهر زعيم المكافأة","هرب زعيم المكافأة","ربحتم","وحش الصندوق","ذهب مضاعف","زعيم رئيسي","زعيم مصغّر","أنهيت"])assert.ok([...seen].some(t=>t.includes(part)),part);
  const left=await english('const {tr}=await import("./assets/locale.js");console.log(JSON.stringify(JSON.parse(process.argv[1]).map(t=>[t,tr(t)])))',JSON.stringify([...seen]));
  assert.deepEqual(left.filter(([,e])=>arabic.test(e)),[]);
- const say=Object.fromEntries(left);assert.equal(say["أنهيت المستوى البرونزي!"],"You cleared Bronze!");assert.equal(say["كسوف · 31"],"Eclipse · 31");assert.equal(say["قفزة صعوبة جديدة!"],"Difficulty jump!");
+ const say=Object.fromEntries(left);assert.equal(say["أنهيت المستوى البرونزي!"],"You cleared Bronze!");assert.equal(say["الطابق 31"],"Floor 31");
 });
 test("two allies in resonance are named in English for every pair of bosses",async()=>{
  const names=await english(`const {tr}=await import("./assets/locale.js"),{resonance}=await import("./assets/embers.js"),kits=["pauldrons","runes","wind","halo","ice","crescent","sun","wings"];
@@ -95,7 +95,9 @@ test("lists and tables of the interface hold no Arabic with its English beside i
  // What may stay as [Arabic, English], and how many pairs: catalogues of names, spoken lines, story chapters,
  // privacy sentences, words needed before a language is known, and the camera window, which has a language switch of its own.
  const kept={"finery.js":20,"wares.js":48,"marks.js":18,"second.js":36,"trials.js":18,"hazards.js":5,"home-board.js":6,"guest-save.js":14,
-  "hype.js":43,"dawn.js":4,"game.js":3,"player-panel.js":7,"letter.js":1,"failure.js":3,"locale.js":3,"camera.js":15};
+  "hype.js":43,"voice-extra.js":142,"dawn.js":4,"game.js":3,"player-panel.js":7,"letter.js":1,"failure.js":3,"locale.js":3,"camera.js":15,
+  // The style-set catalogue: 240 names and 4 styles, each beside its shape. tests/style-sets.mjs checks that every one has both languages.
+  "style-set-data.js":244};
  const literal='"(?:[^"\\\\\\n]|\\\\.)*"',pair=()=>new RegExp("(tr\\(\\s*)?("+literal+")(?=\\s*,\\s*("+literal+"))","g");
  const pairs=text=>[...text.matchAll(pair())].filter(([,call,ar,eng])=>!call&&arabic.test(ar)&&!arabic.test(eng)&&/[a-z]/i.test(eng)&&!/^"#[\da-f]{6}"$/i.test(eng)).map(m=>m[2]+" "+m[3]);
  // The check itself notices a table, also behind other texts, and leaves a second form alone.

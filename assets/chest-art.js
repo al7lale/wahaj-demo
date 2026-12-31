@@ -103,7 +103,14 @@ export function money(el,unit,amount){
  return el;
 }
 // Sentences mark money with :coin:, :gem: and :star:, and the reader always sees the picture.
-const token=/(:coin:|:gem:|:star:)/,pictures={":coin:":coin,":gem:":gemIcon,":star:":starIcon};
+// The three tokens that open heroes: a flag, a skull and a gold star. Shape first, colour second.
+const badge=(name,body)=>'<svg class="coin" data-token="'+name+'" aria-hidden="true" viewBox="0 0 24 24" stroke="#1a0f05" stroke-width="1.600" stroke-linejoin="round">'+body+"</svg>";
+export const tokenArt={
+ flags:badge("flags",'<path d="M4 1.500H7V22.500H4Z" fill="#c98a4a"/><path d="M7 3C12 .5 15 6 22 3V14C15 17 12 11.500 7 14Z" fill="#ff5a4a"/><path d="M8.500 5C11.500 4 14 7.500 18 6.500C14.500 9 11.500 6.500 8.500 8.500Z" fill="#fff" opacity=".6" stroke="none"/>'),
+ skulls:badge("skulls",'<path d="M12 1.500C19 1.500 22 6 21.300 11.500C20.900 14.500 18.300 15 18 17.500V21.500H6V17.500C5.700 15 3.100 14.500 2.700 11.500C2 6 5 1.500 12 1.500Z" fill="#f2f4ff"/><path d="M5.500 10Q9.500 8.500 10.500 11.500Q9.500 15 6.500 14ZM18.500 10Q14.500 8.500 13.500 11.500Q14.500 15 17.500 14Z" fill="#1a0f05" stroke="none"/><path d="M12 14L13.500 16.500H10.500Z" fill="#1a0f05" stroke="none"/><path d="M9.700 18.500V21M12 18.500V21M14.300 18.500V21" fill="none" stroke-width="1.200"/>'),
+ stars:badge("stars",'<path d="M12 1.200L15.300 8.100L22.900 9.100L17.400 14.400L18.700 22L12 18.300L5.300 22L6.600 14.400L1.100 9.100L8.700 8.100Z" fill="#ffd23a"/><path d="M12 4.300L14 8.700L12 10L8.300 9.300Z" fill="#fff6c8" stroke="none"/>')
+};
+const token=/(:coin:|:gem:|:star:|:flags:|:skulls:|:stars:)/,pictures={":coin:":coin,":gem:":gemIcon,":star:":starIcon,...Object.fromEntries(Object.entries(tokenArt).map(([k,art])=>[":"+k+":",art]))};
 export function rich(el,text){
  const value=String(text);
  if(el.dataset?.rich===value)return el;

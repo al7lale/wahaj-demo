@@ -22,8 +22,8 @@ export const cosmetics=[
  {id:"star-halo",spot:"top",price:300,rarity:3,name:"هالة النجوم",line:"طوق من ضوء النجوم يحوم فوق رأسك",base:"#ffc94d",trim:"#fff3c9",sparks:6},
  {id:"wind-scarf",spot:"neck",price:90,rarity:1,name:"وشاح الريح",line:"وشاح خفيف يرفرف خلفك مع كل خطوة",base:"#11897f",trim:"#ffd36e",sparks:0},
  {id:"crescent-crown",spot:"top",price:240,rarity:2,name:"تاج الهلال",line:"تاج معدني لامع يعلوه هلال",base:"#c9892a",trim:"#ffe9a8",sparks:0},
- {id:"glow-steps",spot:"ground",price:110,rarity:1,name:"أثر الأقدام المتوهج",line:"خطواتك تترك أثرًا مضيئًا ثم يخبو",base:"#ff9a2e",trim:"#ffe08a",sparks:26},
- {id:"spark-gloves",spot:"hands",price:95,rarity:1,name:"قفازات الشرر",line:"شرر ذهبي هادئ حول يديك يزداد مع ضرباتك",base:"#ffb52e",trim:"#fff0b0",sparks:26}
+ {id:"glow-steps",spot:"ground",price:110,rarity:1,name:"أثر الأقدام المتوهج",line:"خطواتك تترك أثرًا مضيئًا ثم يخبو",base:"#ff9a2e",trim:"#ffe08a",sparks:38},
+ {id:"spark-gloves",spot:"hands",price:95,rarity:1,name:"قفازات الشرر",line:"شرر ذهبي هادئ حول يديك يزداد مع ضرباتك",base:"#ffb52e",trim:"#fff0b0",sparks:36}
 ].map(item=>Object.freeze({...item,category:"glow",stats:none}));
 const index=new Map(cosmetics.map(item=>[item.id,item]));
 export const cosmetic=id=>index.get(id);

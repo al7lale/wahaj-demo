@@ -1,0 +1,111 @@
+/* Power & Challenge: one hero on the left, all heroes on the right, and the way to go on in one button. */
+#power-hub[open]{display:grid;grid-template:auto minmax(0,1fr)/minmax(230px,30%) minmax(0,1fr);box-sizing:border-box;gap:8px 12px;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;overflow:hidden;
+ padding:max(6px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+ color:#fff7e2;background:radial-gradient(circle at 50% 0,#1c2a4c,#0a1122 70%);font-family:Cairo,system-ui,sans-serif;text-align:center}
+#power-hub::backdrop{background:#0a1122}
+#power-hub button{font:inherit;color:inherit;margin:0;cursor:pointer;touch-action:manipulation}
+#power-hub button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#power-hub>header{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid #ffffff1c;min-width:0}
+#hub-title{margin:0;font-size:19px;line-height:1.2;white-space:nowrap}
+.hub-mode{color:#ffd88a;font-weight:700;font-size:13px;line-height:1.2}
+.hub-tools{display:flex;gap:6px;margin-inline-start:auto;min-width:0}
+#power-hub .pill{display:flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;min-height:44px;padding:0 10px;border-radius:14px;border:1.5px solid #ffffff3a;background:#ffffff12;font-weight:700;font-size:13px;line-height:1.15}
+#power-hub .pill .boost{width:24px;height:24px;flex:none}
+#power-hub .pill:disabled{opacity:.45}
+#power-hub .pill.full{border-color:#c274ff;background:#3a2a66}
+.hub-tools .pill b{min-width:20px;padding:0 4px;border-radius:10px;background:#c274ff;color:#160b2c;font-size:13px}
+#power-hub .pill.wide{width:100%;font-size:14px;flex:none}
+.hub-stage{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;min-height:0;padding:8px;overflow:hidden auto;border:1.5px solid #ffd36a66;border-radius:20px;background:linear-gradient(160deg,#24355f,#121b34)}
+.hub-stage>*{flex:none}
+.hub-stage>.hero-face{box-sizing:border-box;width:auto;height:clamp(58px,19vh,74px);aspect-ratio:1;border:2px solid #ffd36a;border-radius:18px;margin:0}
+.hub-name{font-size:18px;line-height:1.2}
+.hub-stats{display:flex;justify-content:center;gap:7px;width:100%}
+.hub-stat{flex:1;min-width:0;max-width:120px;display:grid;justify-items:center;padding:3px 2px;border:1px solid #ffffff22;border-radius:14px;background:#0d1530;line-height:1.15}
+.hub-stat .boost{width:24px;height:24px}
+.hub-stat strong{font-size:18px;font-variant-numeric:tabular-nums}
+.hub-stat span{font-size:12px;color:#d6def4}
+#power-hub .go{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:46px;padding:2px 8px;border:0;border-radius:16px;background:linear-gradient(#ffd766,#f1a32c);color:#2a1700;font-weight:800;font-size:17px;line-height:1.15}
+#power-hub .go .boost{width:26px;height:26px;flex:none}
+.hub-stop{margin:0;padding:5px 8px;border-radius:12px;border:1.5px solid #ffb04a;background:#4a2c08;color:#ffeec2;font-weight:800;font-size:14px;line-height:1.3}
+.hub-side{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.hub-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:9px;align-content:start;padding:3px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin}
+#power-hub .hub-card{position:relative;display:grid;gap:3px;justify-items:center;box-sizing:border-box;min-width:0;padding:5px;border:2px solid #ffffff22;border-radius:16px;background:#16213f;touch-action:pan-y}
+#power-hub .hub-card[aria-pressed=true]{border-color:#ffd36a;background:#2b3a68;box-shadow:0 0 0 2px #ffd36a55}
+.hub-pic{position:relative;display:block;width:100%;aspect-ratio:1.95;overflow:hidden;border-radius:11px}
+.hub-pic .hero-face{position:absolute;top:0;left:0;box-sizing:border-box;width:100%;height:auto;aspect-ratio:1;margin:0;border:0;border-radius:0;transform:translateY(-14%)}
+.hub-pic>.boost{position:absolute;inset:0;margin:auto;width:40px;height:40px}
+.hub-card.shut .hero-face{filter:grayscale(.75) brightness(.55)}
+.hub-card>b{font-size:14px;line-height:1.15}
+.hub-row{display:flex;justify-content:space-between;gap:2px;width:100%}
+.hub-row i{display:flex;align-items:center;gap:2px;min-width:0;font-style:normal;font-weight:800;font-size:14.5px;font-variant-numeric:tabular-nums}
+.hub-row .boost{width:17px;height:17px;flex:none}
+.hub-row.price{justify-content:center;gap:5px;color:#ffe9a4}
+.hub-card.new .hub-row{opacity:.75}
+.hub-card.far{opacity:.4}
+.hub-hint{flex:none;margin:0;padding:4px 10px;border-radius:12px;border:1.5px solid #ffd45e;background:#4a3208;color:#fff0b8;font-weight:900;font-size:15px}
+.hub-rule{flex:none;margin:0;color:#ffe7a5;font-weight:800;font-size:14px;line-height:1.3}
+#power-hub .picks-ready{flex:none}
+/* "safe": what does not fit runs off below, where it can be scrolled to, never above. */
+.floors .hub-side{overflow:hidden auto;justify-content:safe space-evenly}
+@media(orientation:landscape) and (max-height:699px){.hub-stage:has(.hub-stop)>.hero-face{display:none}}
+.hub-steps{display:flex;align-items:center;justify-content:center;gap:8px}
+#power-hub .hub-steps button{min-width:54px;min-height:48px;padding:0 8px;border-radius:15px;border:2px solid #8ba8dc;background:#223a6b;font-size:20px;font-weight:900}
+#power-hub .hub-steps button:disabled{opacity:.35}
+#hub-floor{display:flex;align-items:center;justify-content:center;gap:6px;min-width:150px;color:#ffe7a5;font-size:24px;line-height:1.2}
+#hub-floor .boost{width:34px;height:34px}
+.hub-info{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:14px}
+@media(min-height:700px){
+ #hub-title{font-size:24px}.hub-mode{font-size:16px}
+ #power-hub .pill{font-size:15px;min-height:48px;padding-inline:14px}#power-hub .pill .boost{width:28px;height:28px}
+ .hub-stage{justify-content:center;gap:12px;padding:14px}
+ .hub-stage>.hero-face{height:auto;width:min(70%,260px)}
+ .hub-name{font-size:26px}.hub-stat{padding:7px 4px}.hub-stat .boost{width:34px;height:34px}.hub-stat strong{font-size:26px}.hub-stat span{font-size:14px}
+ #power-hub .go{min-height:56px;font-size:20px}#power-hub .pill.wide{font-size:16px}
+ .hub-stop{font-size:17px;padding:10px 12px}.hub-rule{font-size:18px}
+ .hub-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+ .hub-pic{aspect-ratio:1.62}.hub-pic .hero-face{transform:translateY(-8%)}
+ .hub-card>b{font-size:18px}.hub-row i{font-size:19px;gap:3px}.hub-row .boost{width:22px;height:22px}
+ #hub-floor{font-size:32px}#power-hub .hub-steps button{min-width:66px;min-height:58px;font-size:24px}.hub-info{font-size:17px}
+ .floors .hub-side{justify-content:safe center;gap:26px}#power-hub .danger .boost{width:24px;height:24px}
+}
+/* An upright screen puts the hero above the others. */
+@media(orientation:portrait){
+ #power-hub[open]{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
+ #power-hub>header{flex-wrap:wrap}
+ .hub-tools{flex:1 0 100%;margin:0}.hub-tools .pill{flex:1;min-width:0}
+ .hub-stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;padding:10px}
+ .hub-stage>.hero-face{width:clamp(84px,24vw,200px);height:auto;grid-row:1/3;align-self:center}
+ .hub-stage>.hub-name{align-self:end}
+ .hub-stage>:is(.go,.wide,.hub-stop){grid-column:1/-1}
+}
+@media(orientation:portrait) and (max-width:560px){
+ #power-hub[open]{padding-inline:10px}
+ #power-hub .hub-tools .pill{flex-direction:column;gap:0;padding:3px 2px;font-size:11.5px;position:relative}
+ .hub-tools .pill b{position:absolute;top:2px;inset-inline-end:4px}
+ #power-hub .pill .boost{width:24px;height:24px}
+ .hub-stage>.hero-face{width:84px}.hub-name{font-size:20px}.hub-stat{padding:3px 2px}.hub-stat .boost{width:22px;height:22px}.hub-stat strong{font-size:18px}.hub-stat span{font-size:12px}
+ #power-hub .go{min-height:50px;font-size:18px}
+ .hub-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .hub-card>b{font-size:14px}.hub-row i{font-size:12.5px;gap:1px}.hub-row .boost{width:14px;height:14px}
+ .hub-rule{font-size:15px}.floors .hub-side{gap:10px}
+ #hub-floor{min-width:0;flex:1;font-size:21px}#power-hub .hub-steps button{min-width:46px;padding:0 4px;font-size:18px}
+}
+/* A short, narrow phone held sideways keeps the pictures of the tools and drops their names. */
+/* Stack the two headings to leave room for the five actions with enlarged phone text. */
+@media(orientation:landscape) and (min-width:761px) and (max-width:1024px){
+ #power-hub>header{display:grid;grid-template-columns:auto auto minmax(0,1fr);row-gap:0}
+ #hub-back,.hub-tools{grid-row:1/3}
+ #hub-back{grid-column:1}.hub-tools{grid-column:3;gap:4px}
+ #hub-title,.hub-mode{grid-column:2}
+ #power-hub header .pill{padding-inline:6px;gap:3px}
+}
+@media(orientation:landscape) and (max-width:760px){.hub-tools .pill span{display:none}.hub-mode{display:none}}
+@media(prefers-reduced-motion:reduce){#power-hub *{animation:none!important}}
+
+/* The question of the team window when the chosen floor is too high for the hero. */
+#pick-gate{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;padding:6px 10px;border-radius:13px;border:2px solid #ffb04a;background:#4a2c08;color:#ffeec2;font-weight:800}
+#pick-gate[hidden]{display:none}
+#pick-gate p{margin:0;font-size:clamp(14px,1.8vw,18px)}
+#pick-gate button{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:2px 14px;border-radius:14px;border:2px solid #8ba8dc;background:#223a6b;color:#fff;font:800 15px/1.2 Cairo,system-ui,sans-serif;cursor:pointer}
+#pick-gate .own{border-color:#fff1b0;background:linear-gradient(#ffeaa0,#ffc13d 55%,#f0942a);color:#3a1c04}
+#pick-gate .boost{width:24px;height:24px}

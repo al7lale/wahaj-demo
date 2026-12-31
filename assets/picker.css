@@ -182,8 +182,9 @@ body.calm .pick-hint{animation:none}
  #hero-stage{padding:5px;gap:3px}#class-line{display:none}#hero-now .hero-face{width:min(100%,29vh)}#details p{margin:2px 0}
  /* Three whole rows of heroes with their names. */
  #classes{gap:5px;padding-bottom:8px;scroll-padding:5px 0 8px}
- #classes button{padding:3px 3px 2px}
- #classes .portrait{width:min(100%,clamp(38px,14.6vh,62px))}
+ /* Leave room for the wallet and a second line on long names. */
+ #classes button{padding:3px 3px 2px;gap:1px}
+ #classes .portrait{width:min(100%,clamp(38px,14vh,62px))}
  #hero-picker footer button,#bot-picker footer button{min-height:46px}
 }
 @media(orientation:portrait),(max-width:560px){
@@ -211,6 +212,18 @@ body.calm .pick-hint{animation:none}
  #pick-stage{grid-area:5/3/6/4;width:clamp(150px,22vw,290px);box-sizing:border-box}
  #bot-picker>footer{grid-area:6/1/7/-1}
 }
+/* The rule of Power & Challenge, one quiet line under the team. */
+#pick-rule{flex:none;margin:0;color:#ffe7a5;text-align:center;font:800 clamp(13px,1.6vw,18px)/1.3 Cairo,system-ui,sans-serif}
+#pick-rule[hidden]{display:none}
+@media(orientation:landscape) and (min-width:561px){
+ #bot-picker.ruled[open]{grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto}
+ #pick-rule{grid-area:3/1/4/-1}
+ .ruled #pick-hint{grid-area:4/1/5/-1}.ruled #pick-warning{grid-area:5/1/6/-1}
+ .ruled #pick-grid{grid-area:6/1/7/-1}#bot-picker.ruled[data-step=lead] #pick-grid{grid-area:6/1/7/3}
+ .ruled #pick-stage{grid-area:6/3/7/4}#bot-picker.ruled>footer{grid-area:7/1/8/-1}
+}
+/* A wide phone has the team beside the title, so the line takes the empty row below them. */
+@media(orientation:landscape) and (max-height:470px) and (min-width:700px){#pick-rule{grid-area:2/1/3/-1;font-size:13px;line-height:1.2}}
 #bot-picker{--me:#ff2f3f;--ally:#27d45f}
 #bot-picker>header{display:flex;align-items:center;justify-content:center;gap:9px;flex:none;font-size:clamp(18px,2.8vw,26px);line-height:1.2}
 #pick-step{width:30px;height:30px;border-radius:50%;background:var(--me);color:#fff;font:900 19px/30px system-ui}
@@ -275,6 +288,8 @@ body.calm #pick-slots .here{animation:none}
  #bot-picker>header{grid-area:1/1/2/2;gap:6px;font-size:16px}
  #pick-slots{grid-area:1/2/2/-1;gap:6px;padding:2px}
  #bot-picker #pick-mode span{display:none}
+ #bot-picker .token-bar{padding-inline:6px;gap:5px}
+ #pick-slots .slot.empty{flex-direction:column;gap:0;line-height:1}
 }
 @media(orientation:portrait),(max-width:560px){
  #pick-grid{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 auto}
@@ -293,6 +308,8 @@ body.calm #pick-slots .here{animation:none}
  #pick-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
  #bot-picker[data-step=lead] #pick-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
  #bot-picker[data-step=lead] #pick-grid .ally .role{padding-inline:2px}
+ #bot-picker[data-step=lead] #pick-grid .hero-face{width:min(100%,13vh)}
+ #bot-picker[data-step=lead] #pick-grid button{scroll-margin-block:2px}
  #hero-picker[open]{grid-template-columns:minmax(0,1fr) 168px}
  #classes{grid-template-columns:repeat(5,minmax(0,1fr))}
  #classes button{padding-inline:0}
@@ -318,11 +335,6 @@ body.calm #pick-slots .here{animation:none}
 /* Tablets: room for the longest hero name on one line. */
 @media(min-width:1000px) and (min-height:700px){#bot-picker[open]{width:min(1080px,94vw)}#hero-picker[open]{width:min(960px,94vw)}}
 
-/* ---- Power Rounds: whose rounds these are, and one tap to change it. ---- */
-#power-hub header .route-hero{display:flex;align-items:center;gap:7px;min-height:46px;margin-inline-start:auto;padding:2px 10px 2px 4px;border-radius:14px;border:2px solid #ff6b77;background:#4a1420;color:#fff;font:800 15px/1.15 Cairo,system-ui,sans-serif;cursor:pointer}
-[dir=rtl] #power-hub header .route-hero{padding:2px 4px 2px 10px}
-.route-hero .hero-face{flex:none;width:38px;height:38px;margin:0;border:0;border-radius:10px}
-.route-hero .boost{width:22px;height:22px;flex:none}
 /* ---- Results: the same heroes again, or others. ---- */
 #end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;width:min(94vw,680px);margin-top:4px}
 #end #end-actions button{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:1 1 auto;box-sizing:border-box;min-height:52px;margin:0;padding:5px 14px;border-radius:15px;border:2px solid #8ba8dc;background:#223a6b;color:#fff;font:900 clamp(15px,2vw,19px)/1.2 Cairo,system-ui,sans-serif;clip-path:none;cursor:pointer}

@@ -141,7 +141,7 @@ test("both lanes hold the player once, ranked among marked bots, with the closes
   assert.equal(rows.findIndex(r=>r.mine),1,"a tie goes to the player");assert.deepEqual(rows.map(r=>r.away),[1,0,2,3]);
   g.note(mode,{round:99});assert.equal(laneRows(g,{},mode)[0].mine,true);
  }
- assert.equal(laneBest(guestProfile(device()),{soloBest:7,teamBest:4,onlineBest:9},"team"),9);
+ assert.equal(laneBest(guestProfile(device()),{soloBest:7,teamBest:4,onlineBest:9},"team"),0);
  // Real rows can replace the bots later without touching the board.
  const online=laneRows(g,{},"team",[{ref:"#WHJ-AAAA",name:"بدر",round:120},{...g.card(),round:1}]);
  assert.deepEqual(online.map(r=>r.ref),["#WHJ-AAAA",g.ref]);
@@ -187,9 +187,9 @@ test("automated pages start on the menu and can still ask for the guide",()=>{
  for(const t of ["debug=1","shot=boss"])assert.equal(wantsGuide(q(t),g),false);
  assert.equal(wantsGuide(q(""),g,true),false);assert.equal(wantsGuide(q("guide=1&debug=1"),g,true),true);
 });
-test("release 1.4.6-playtest ships every new file",async()=>{
+test("release 1.4.7 ships every new file",async()=>{
  const [sw,gradle,html]=await Promise.all(["sw.js","android/build.gradle","index.html"].map(source));
- assert.equal(version,"1.4.6-playtest");assert.match(gradle,/versionCode 15\b/);assert.match(sw,/PREFIX \+ "1421"/);
+ assert.equal(version,"1.4.7");assert.match(gradle,/versionCode 16\b/);assert.match(sw,/PREFIX \+ "1428"/);
  for(const f of ["home-board.js","guide.js","home.css","sun.js","music.js","seats.js"])assert.ok(sw.includes('"./assets/'+f+'"'),f);
  assert.match(html,/id="home-board"/);assert.match(html,/assets\/home\.css/);
 });

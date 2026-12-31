@@ -111,7 +111,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.waitForFunction(()=>inspectRun().simClock>inspectRun().floor);await p.evaluate(()=>{foe.hp=foe.maxHp*.2});await p.waitForFunction(()=>boss.length===2);await p.waitForFunction(()=>inspectRun().simClock>inspectRun().floor);
   await p.evaluate(()=>{const g=inspectRun();g.kill(foe,g.active())});await p.waitForFunction(()=>said.length===4,null,{timeout:20000});
   r=await p.evaluate(()=>({played:[...played],boss:[...boss],said:said.slice(1)}));assert.deepEqual(r.boss.map(x=>x.moment),["enter","low","fall"]);
-  const spoken=r.played.filter(x=>x.name.startsWith("vc-boss"));assert.deepEqual(spoken.map(x=>x.name),r.boss.map(x=>"vc-boss-"+x.moment+"-"+lang+(x.take?"-"+(x.take+1):"")));
+  assert.match(r.boss[0].job,/^g[0-7]$/);assert.equal(r.boss[2].job,r.boss[0].job);
+  const spoken=r.played.filter(x=>/^vc-(boss|g[0-7])-/.test(x.name));assert.deepEqual(spoken.map(x=>x.name),r.boss.map(x=>"vc-"+x.job+"-"+x.moment+"-"+lang+(x.take?"-"+(x.take+1):"")));
   const cheers=r.played.filter(x=>x.name.includes("-cheer-"));assert.equal(cheers.length,3);assert.ok(cheers.every(x=>x.at>=spoken[2].end),"the team waits for the scream "+JSON.stringify(r.played));
   apart(r.played,"boss and cheers");assert.ok(r.played.every(x=>!x.cut),"nobody was cut");
   assert.ok(r.played.every(x=>x.name.includes("-"+lang)),"one language only");
@@ -134,8 +135,8 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  };
  // A tower and a rush open with their boss. The laugh is heard to its end, with cold files and with warm ones.
  const openings=lang=>async()=>{
-  const p=await open(844,390,lang),laughs=()=>p.evaluate(()=>played.filter(x=>x.name.startsWith("vc-boss-enter")));
-  const whole=async tag=>{const x=await finished(p,"vc-boss-enter",tag);assert.equal((await laughs()).length,1,tag);assert.ok(x.name.includes("-"+lang),tag)};
+  const p=await open(844,390,lang),laughs=()=>p.evaluate(()=>played.filter(x=>x.name.includes("-enter-")));
+  const whole=async tag=>{const x=await finished(p,tag.startsWith("rush")?"vc-m0-enter":"vc-boss-enter",tag);assert.equal((await laughs()).length,1,tag);assert.ok(x.name.includes("-"+lang),tag)};
   // The same fight again out of the pause, where the way out was closed.
   const again=async tag=>{await p.tap("#btn-pause");await p.waitForSelector("#pause.on");await p.waitForTimeout(250);await p.evaluate(()=>{played.length=0;window.stall=0});await p.tap("#restart");await p.waitForFunction(()=>inspectRun().mode==="playing"&&!inspectRun().paused);await whole(tag+" restarted")};
   for(const visit of ["cold","warm"]){
@@ -159,11 +160,12 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await quiet();await p.evaluate(()=>{played.length=0;inspectRun().bossSays("fall")});await p.waitForFunction(()=>played.length===1);await p.waitForTimeout(200);await p.evaluate(()=>strike());
   await finished(p,ult,"ultimate after the scream");all=await sounding();assert.deepEqual(all.map(x=>x.name.slice(0,12)),[fall.slice(0,12),ult.slice(0,12)]);apart(all,"ultimate in a scream");assert.ok(all.every(x=>!x.cut&&!x.lost));
   // The last boss of a rush. The results open on time, whoever speaks is cut then, and nobody speaks behind them.
+  const rushFall="vc-m0-fall-";
   const last=async()=>{await p.evaluate(()=>{const g=inspectRun();g.startRun(false,false,false,0,"rush")});await quiet();await p.evaluate(()=>{const g=inspectRun();g.wave=4;g.active().hp=g.active().maxHp=99999;played.length=0;window.stall=0;window.shown=0;const t=track[0].node.context,look=()=>{if(document.querySelector("#end.on"))shown=t.currentTime;else if(g.mode!=="title")requestAnimationFrame(look)};look()})};
   await last();await p.evaluate(()=>{strike();fell()});assert.equal(await p.evaluate(()=>inspectRun().mode),"victory");
-  await p.waitForSelector("#end.on");await p.waitForTimeout(2600);const shown=await p.evaluate(()=>window.shown);all=await sounding();assert.ok(all.length&&all.every(x=>x.end<=shown+.001),"silent results "+JSON.stringify([shown,all]));assert.ok(!all.some(x=>x.name.startsWith(fall)),"the scream that still waited is given up");apart(all,"final");await shot(p,"rush-won-"+lang);
+  await p.waitForSelector("#end.on");await p.waitForTimeout(2600);const shown=await p.evaluate(()=>window.shown);all=await sounding();assert.ok(all.length&&all.every(x=>x.end<=shown+.001),"silent results "+JSON.stringify([shown,all]));assert.ok(!all.some(x=>x.name.startsWith(rushFall)),"the scream that still waited is given up");apart(all,"final");await shot(p,"rush-won-"+lang);
   // Without an ultimate the scream begins at once, and the results cut it.
-  await last();await p.evaluate(()=>fell());await p.waitForSelector("#end.on");await p.waitForTimeout(1500);{const cut=await p.evaluate(()=>window.shown),heard=await sounding();assert.equal(heard.length,1);assert.ok(heard[0].name.startsWith(fall)&&heard[0].cut&&heard[0].end<=cut+.001,JSON.stringify([cut,heard]))}
+  await last();await p.evaluate(()=>fell());await p.waitForSelector("#end.on");await p.waitForTimeout(1500);{const cut=await p.evaluate(()=>window.shown),heard=await sounding();assert.equal(heard.length,1);assert.ok(heard[0].name.startsWith(rushFall)&&heard[0].cut&&heard[0].end<=cut+.001,JSON.stringify([cut,heard]))}
   // Switched off, the last ultimate and the scream make no sound and the results come. Switched on again they stay, and no scream follows.
   await last();const muted=await p.evaluate(async()=>{
    const frame=()=>new Promise(requestAnimationFrame),end=document.getElementById("end"),flip=()=>document.getElementById("voices").click();
@@ -171,21 +173,21 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
    const came=end.classList.contains("on");flip();let gone=0;for(const until=performance.now()+3000;performance.now()<until;){await frame();if(!end.classList.contains("on"))gone++}
    return {came,gone,on:document.getElementById("voices").checked};
   });
-  assert.deepEqual(muted,{came:true,gone:0,on:true});assert.ok(!(await names()).some(n=>n.startsWith(fall)),"no scream behind the results");
+  assert.deepEqual(muted,{came:true,gone:0,on:true});assert.ok(!(await names()).some(n=>n.startsWith(rushFall)),"no scream behind the results");
   // The next boss of a tower arrives during the scream of the last one, and then comes an ultimate: scream, power, laugh.
   await p.evaluate(()=>{const g=inspectRun();played.length=0;g.freshTower=true;g.startRun(false,false,true)});await finished(p,"vc-boss-enter-","tower laugh");await quiet();
   await p.evaluate(()=>{const g=inspectRun();g.active().hp=g.active().maxHp=99999;played.length=0;fell()});await p.waitForFunction(()=>inspectRun().lines.some(x=>x.moment==="enter"));await p.evaluate(()=>strike());
   await finished(p,"vc-boss-enter-","laugh after the ultimate");all=await sounding();assert.deepEqual(all.map(x=>x.name.slice(0,12)),["vc-boss-fall","vc-ninja-ult","vc-boss-ente"]);apart(all,"tower");assert.ok(all.every(x=>!x.cut&&!x.lost));
   // Left while it still waits: never heard. Left in the middle of it: silent at once.
-  await last();await p.evaluate(()=>{strike();fell();document.getElementById("retitle").click()});await p.waitForTimeout(2600);assert.ok(!(await names()).some(n=>n.startsWith(fall)),"left before the scream");
-  await last();await p.evaluate(()=>fell());await p.waitForFunction(()=>played.some(x=>x.name.startsWith("vc-boss-fall")));await p.evaluate(()=>document.getElementById("retitle").click());assert.ok((await sounding()).at(-1).cut,"left in the scream");
+  await last();await p.evaluate(()=>{strike();fell();document.getElementById("retitle").click()});await p.waitForTimeout(2600);assert.ok(!(await names()).some(n=>n.startsWith(rushFall)),"left before the scream");
+  await last();await p.evaluate(()=>fell());await p.waitForFunction(()=>played.some(x=>x.name.startsWith("vc-m0-fall")));await p.evaluate(()=>document.getElementById("retitle").click());assert.ok((await sounding()).at(-1).cut,"left in the scream");
   await p.context().close();
   // The scream of the final boss is still loading when the run is won.
-  const q=await open(844,390,lang);await q.evaluate(()=>{window.slow="vc-boss-fall"});await q.tap("#open-modes");await climb(q);await finished(q,"vc-boss-enter","cold");
+  const q=await open(844,390,lang);await q.evaluate(()=>{window.slow="vc-m0-fall"});await q.tap("#open-modes");await climb(q);await finished(q,"vc-boss-enter","cold");
   await q.evaluate(()=>{const g=inspectRun();g.startRun(false,false,false,0,"rush");g.wave=4});await q.waitForFunction(()=>inspectRun().simClock>inspectRun().floor);
   await q.evaluate(()=>{const g=inspectRun();played.length=0;g.kill(g.enemies.find(e=>e.enemyKind==="boss"&&e.alive&&e.team==="foe"),g.active())});await q.waitForTimeout(400);await q.evaluate(()=>{window.slow=""});
   // Still loading when the results open: it is given up, not said behind them.
-  await q.waitForSelector("#end.on");await q.waitForTimeout(2600);assert.ok(!(await q.evaluate(()=>played.some(x=>x.name.startsWith("vc-boss-fall")&&!x.cut))),"no late scream behind the results");await q.context().close();
+  await q.waitForSelector("#end.on");await q.waitForTimeout(2600);assert.ok(!(await q.evaluate(()=>played.some(x=>x.name.startsWith("vc-m0-fall")&&!x.cut))),"no late scream behind the results");await q.context().close();
  };
  // An ultimate while a recording is still loading: the laugh and the low-health line follow it, and a teammate's line is not used up.
  const loading=lang=>async()=>{
@@ -199,7 +201,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
 
   const q=await open(844,390,lang);await q.evaluate(()=>{window.slow=["vc-boss-low","vc-warrior-hype"]});await q.tap("#open-room");for(const j of ["mage","warrior"])await q.tap('#pick-grid [data-hero="'+j+'"]');await go(q,"#pick-go",()=>inspectRun().party);
   await q.evaluate(()=>{const g=inspectRun();g.fillMobs=()=>{};g.killGoal=1e9;for(const e of g.enemies){e.alive=false;e.remove=true}for(const x of g.party.players){x.hero.hp=x.hero.maxHp=99999;const c=x.controller;x.fire=c.tryUlt.bind(c);if(c!==g)c.tryUlt=()=>{}}window.fire=i=>{const c=g.party.players[i].controller;g.offerId=null;c.stormT=0;c.ultCharge[0]=100;g.party.players[i].fire(0)};g.nextBoast=g.nextHype=1e9;g.beginBoss();window.foe=g.enemies.find(e=>e.enemyKind==="boss"&&e.alive);foe.hp=foe.maxHp=1e7});
-  await finished(q,"vc-boss-enter-"+lang,"before the low line");await q.evaluate(()=>{foe.hp=1e6});await q.waitForFunction(()=>inspectRun().bossLoading()?.moment==="low"&&(played.length=0,fire(0),window.slow="vc-warrior-hype",true));
+  await finished(q,"vc-"+await q.evaluate(()=>inspectRun().bossJob)+"-enter-"+lang,"before the low line");await q.evaluate(()=>{foe.hp=1e6});await q.waitForFunction(()=>inspectRun().bossLoading()?.moment==="low"&&(played.length=0,fire(0),window.slow="vc-warrior-hype",true));
   await finished(q,"vc-boss-low-"+lang,"low line read late");assert.deepEqual(await q.evaluate(()=>played.map(x=>x.name.split("-").slice(1,3).join(" "))),["mage ult","boss low"]);
   // A teammate's line is cut off while it loads. Nobody heard it, so it is the next one again.
   const calm=()=>q.waitForFunction(()=>{const g=inspectRun();return g.simClock>g.floor&&!g.lines.length&&!g.boast&&!g.faint});

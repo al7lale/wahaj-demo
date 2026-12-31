@@ -50,7 +50,7 @@ test("tapping chains too, waiting starts over, and a dodge cuts any strike short
 });
 
 // Only heroes the player owns can be taken over.
-const unlock=(g,roster)=>{g.gunnerUnlocked=true;for(const job of roster)g.account.state.unlocks[job]=true};
+const unlock=(g,roster)=>{for(const job of roster)g.account.state.unlocks[job]=true};
 const team=(roster=["warrior","mage","archer","ninja"])=>{const g=run(roster[0]),party=new Party(g,partyAPI(g),roster,0,true);unlock(g,roster);calm(g);return {g,party}};
 // Down for this round, so the bots do not revive the player in the middle of a check.
 const fall=(g,party,index=0,forRound=true)=>{const p=party.players[index];p.hero.hp=0;p.hero.alive=false;p.rescued=forRound};

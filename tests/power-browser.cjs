@@ -23,7 +23,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    }
  });
  await home.tap(p,"#power-mode");await snap("checkpoints");
- await p.tap("#power-hub footer button");await p.selectOption("#kit-hero","mage");await p.waitForTimeout(510);await snap("mage-kit");
+ await p.tap("#route-gear");await p.selectOption("#kit-hero","mage");await p.waitForTimeout(510);await snap("mage-kit");
  await p.tap("#kit-close");await p.tap("#route-team");// The hero was chosen before the levels, so only allies are asked for.
  assert.equal(await p.getAttribute("#bot-picker","data-step"),"ally");
  for(const job of ["ninja","mage","heavy"])await p.tap('#pick-grid [data-hero="'+job+'"]');
@@ -50,10 +50,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await p.tap("#round-loot .play-route button");await p.tap("#round-loot .play-route button:last-child");
  await p.tap("#kit-close");await p.tap("#route-next");await p.tap("#resume");
  for(const [i,venue] of ["black-ice","bridge","round5","round6"].entries()){await flow(i+3);await p.waitForTimeout(570);await snap(venue)}
- assert.deepEqual(await p.evaluate(()=>[gameTest.wave,gameTest.squadPlan.step,gameTest.trial.hit]),[6,1,1.2198]);
+ const {factors}=await import("../assets/floors.js");
+ assert.deepEqual(await p.evaluate(()=>[gameTest.wave,gameTest.squadPlan.step,gameTest.trial.hit]),[6,1,factors(6).hit]);
  await p.evaluate(()=>{delete gameTest.damage});
  await p.tap("#btn-light");await p.tap("#btn-dodge");await p.waitForTimeout(850);
  await p.tap("#btn-pause");await p.tap("#retitle");await p.waitForSelector("#title.on");
+ await p.waitForSelector("#open-batch");await p.tap("#chest-close");
  await p.evaluate(()=>gameTest.account.gear(gameTest.discipline,{type:"round",wave:30,cleared:true}));
  await home.tap(p,"#power-mode");await snap("eclipse-menu");await p.tap("#route-solo");
  if(await p.isVisible('#welcome-go'))await p.tap('#welcome-go');

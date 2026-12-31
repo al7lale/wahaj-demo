@@ -1,41 +1,20 @@
-import {bag,tierLabel} from "./gear.js";
+import {bag,strength} from "./gear.js";
+import {botShare,factors,helpShare,isFloor,might,openFloor,suggested} from "./floors.js";
 import {Dt as Box, Qe as Group, ne as Mesh,on as Torus,De as Basic,ie as Color} from "./three-runtime.js";
-import {en,tr} from "./locale.js";
+import {tr} from "./locale.js";
 
-export const isRoute=id=>/^power(1|11|21|31)$/.test(id);
+export const isRoute=id=>/^power[1-9]\d{0,6}$/.test(id)&&isFloor(Number(id.slice(5)));
 export const tierOf=n=>Math.min(3,Math.floor((n-1)/10));
-export const target=n=>[100,210,340,480][tierOf(n)]+(n<=30&&(n-1)%10>=5?50:0)+Math.max(0,n-31)*4;
-// Which Power Rounds end in a boss. Team clients only know the round number, so this never needs the round's setup.
+// Which floors end in a boss. Team clients only know the number, so this never needs the setup of the floor.
 export const mainBoss=n=>n>0&&n%10===0,miniBoss=n=>n>=21&&n%10===5;
 export const bossRound=n=>mainBoss(n)||miniBoss(n);
-export const goal=n=>4+2*tierOf(n)+Math.floor(((n-1)%10)/3)+(n>5?1:0);
-// Keep tier anchors at 1, 11, 21, 31. Insert a second step halfway through each tier.
-export function combatSpec(n,r){
- const p=spec(n,r);
- if(n>=6&&n<=30&&(n-1)%10>=5){
-   p.life*=[1.30,1.21,1.19][p.tier];
-   p.hit*=[1.20,1.16,1.14][p.tier];
-   p.speed*=[1.07,1.045,1.045][p.tier];
- }
- if(n>=36){
-   const steps=Math.min(6,Math.floor((n-31)/5));
-   p.life+=steps*.22;p.hit+=steps*.11;p.speed+=steps*.018;
- }
- // Small steps inside each bracket. Keep the checkpoint stat baselines.
- const climb=n>65?1:((n-1)%5)/4;
- p.life+=.045*climb;
- p.hit+=.04*climb;
- p.speed=p.speed*1.025+.01*climb;
- const push=n>=30?.135:n>=20?.10:n>=10?.065:.025;
- p.life*=1+push;
- p.hit*=1+push*.66;
- p.bossLife=Math.round(p.bossLife*(1+push*1.25));
- return p;
-}
-export function entry(g){
- const b=bag(g.account.state,g.discipline),n=Number(g.trial.id.slice(5));
- // The cards offer only what this hero has reached. Any other way in begins at the last checkpoint, not at round 1.
- return g.authoritative?n:Math.min(n,b.checkpoint||1);
+// Fourteen monsters on every floor. A small boss stands for five of them and a main boss for ten.
+export const goal=n=>mainBoss(n)?4:miniBoss(n)?9:14;
+export const crowd=(n,calm)=>Math.min(calm?4:6,3+n);
+// The help that the last loss brought, or nothing.
+export const giftOf=g=>{const {gift}=bag(g.account.state,g.discipline);return gift?.floor===g.wave?gift:null};
+export function canEnter(g,id){
+ return g.authoritative||Number(id.slice(5))<=openFloor(bag(g.account.state,g.discipline));
 }
 // A squad brings more swords, so the arena answers: tougher foes, harder hits and a longer hunt.
 export const teamSpec=allies=>allies>0?{mob:1+.7*allies,boss:1+1.05*allies,hit:1.18+.13*allies,quota:2*allies}:{mob:1,boss:1,hit:1,quota:0};
@@ -46,32 +25,46 @@ export function botPressure(n,bots){
  return {mob:1+.34*climb,boss:1+.5*climb,hit:1+.24*climb,quota:Math.floor(3.4*climb),extra:climb>=.55?1:0};
 }
 export function spec(n,r){
- const tier=tierOf(n),extra=Math.min(2,Math.max(0,n-40)*.028);
- const main=mainBoss(n),mini=miniBoss(n);
+ const {life,hit,speed}=factors(n),main=mainBoss(n),mini=miniBoss(n);
  const mod=n<=10?"":r<.18?"rush":r<.35?"double":"";
- return {tier,main,mini,mod,life:[1,1.75,2.95,4.9][tier]+extra,
-   hit:[1,1.5,2.2,3.35][tier]+extra*.45,speed:[1,1.11,1.2,1.32][tier]*(mod==="rush"?1.14:1),
-   bossLife:Math.round(([1020,1850,3050,4900][tier]+extra*800)*(mini?.55:1))};
+ return {tier:tierOf(n),main,mini,mod,life,hit,speed:Math.min(1.25,speed*(mod==="rush"?1.14:1)),bossLife:Math.round(100*life*(mini?5:10))};
 }
-// An under-equipped hero can still play, but cannot erase eclipse enemies with starter gear.
-export function efficiency(g,hero){
- if(!g.trial?.power||!hero?.bonus)return 1;
- const b=hero.bonus,deficit=Math.max(0,target(g.wave)-b.score);
- const resistance=Math.min(.36,deficit*.0012);
- const eclipse=g.trial.tier===3?.06*(4-b.forged)+(b.paired?0:.08):0;
- return Math.max(.42,1-resistance-eclipse);
+// Sword and shield of one hero in this fight. A computer player carries 85% of what the floor asks for.
+export function armed(g,h){
+ const player=g.party?.players?.find(p=>p.hero===h);
+ if(player?.bot||!player&&h!==g.active()){const n=botShare*suggested(g.wave);return {sword:n,shield:n}}
+ if(g.memberStrength)return g.memberStrength(player?.index??0);
+ return strength(g.account.state,h.job);
+}
+// Everything bought or trained for the whole account rests in this mode: the ember tree and its hidden talent, the
+// shop's upgrades and worn wares, and skill training. Potions still work. Nothing in the save changes, and every
+// other mode reads the same numbers in full. `powerRoom` is set while an online room is built, before its trial.
+export const resting=g=>!!(g.trial?.power||g.powerRoom);
+const none=Object.freeze({heart:0,edge:0,bond:0,forge:0,echo:0});
+export const heroLevels=g=>resting(g)?none:g.progress.levels;
+export const treeBlade=g=>.07*heroLevels(g).edge;
+export const shopBlade=g=>g.party||resting(g)?1:1+.07*g.account.state.weapon;
+export const shopHaste=g=>g.teamRun||resting(g)?1:1-.06*g.account.state.skill;
+export const trained=(g,job)=>g.teamRun||g.authoritative||resting(g)?0:g.account.mastery(job).rank;
+export const talent=g=>g.progress.secret&&!resting(g);
+// In this mode sword and shield decide alone what a blow does. Health, speed, skills and dodges keep their gear.
+export function fit(g,h){
+ if(!g.trial?.power||!h?.bonus)return;
+ const {sword,shield}=armed(g,h),help=!g.authoritative&&h===g.active()&&bag(g.account.state,h.job).help===g.wave?1+helpShare:1;
+ h.bonus.atk=might(sword)*help-1;h.bonus.taken=1/(might(shield)*help);
 }
 export function configure(g,n,slot){
  const t=g.trial;
- Object.assign(t,combatSpec(n,g.compositionRoll()),{found:[],spawned:0,treasure:(g.boxRandom||Math.random)()<.155});
+ Object.assign(t,spec(n,g.compositionRoll()),{found:[],spawned:0,treasure:(g.boxRandom||Math.random)()<.155});
  t.master=t.mini?Math.floor((n-25)/10)%4:n>=50?Math.floor(n/10-5)%4:t.tier;
  g.runMods[slot]="none";g.runWaves[slot]=t.tier?"mages":"skirmish";
  if(!g.account.gear(g.discipline,{type:"round",wave:n}))t.saved=false;
- t.id="power"+(t.tier*10+1);
- const jump=n>1&&n%5===1;
+ // "Again" starts this very floor. A floor that was won a moment ago has already raised the points.
+ t.id="power"+n;
+ for(const h of [g.active(),...(g.party?.players||[]).map(p=>p.hero)])fit(g,h);
  const notice=t.mod==="double"?tr("ذهب مضاعف ×٢"):t.mod==="rush"?tr("موجة سريعة"):t.main?tr("زعيم رئيسي"):t.mini?tr("زعيم مصغّر"):"";
- g.banner(tierLabel(t.tier,en)+" · "+n,jump?tr("قفزة صعوبة جديدة!"):g.biomeLabel(n),
-   (jump&&g.squadPlan?g.squadPlan.title+(notice||t.treasure?" · ":""):"")+(t.treasure?tr("وحش الصندوق · ٢٠ ثانية "):"")+notice,2.4);
+ g.banner(tr("الطابق ")+n,g.biomeLabel(n),
+   (t.treasure?tr("وحش الصندوق · ٢٠ ثانية "):"")+notice,2.4);
 }
 const halo=new Torus(.68,.038,5,22);
 const cube=new Box(1,1,1);

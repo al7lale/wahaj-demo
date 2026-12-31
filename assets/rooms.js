@@ -2,7 +2,8 @@ import {tr} from "./locale.js";
 import { voiceChat } from "./voice.js";
 import { ledger, alias, flag } from "./season.js";
 import { classes } from "./embers.js";
-import { bag } from "./gear.js";
+import { strength } from "./gear.js";
+import { notReached, powerRule, sayFloor } from "./floor-hub.js";
 import { partyLabel } from "./picker.js";
 import { Party, controls, validRoster } from "./party.js";
 
@@ -200,17 +201,20 @@ export function setupRooms(game, api, startUi, unlock) {
   // `lead`: the mode already asked for the hero. `again`: heroes are changed from the results of a fight.
   game.pickBots=(route=null,{lead=null,again=false}={})=>{
     if (!again && (session || game.party)) return;
-    const from = route ? Number(route.slice(5)) : 0, held = (job) => bag(game.account.state, job).checkpoint || 1;
+    let from = route ? Number(route.slice(5)) : 0;
+    const open = (job) => strength(game.account.state, job).open;
     game.pickTeam({
-      mode: route ? "power-mode" : "open-room", note: route ? tr("الجولة ") + from : "", lead,
-      // Another hero may not have come this far. The fight then begins at that hero's own checkpoint, and says so.
-      warn: route ? (job) => held(job) < from ? classes[job].name + ": " + tr("تبدأ من الجولة ") + held(job) : "" : null,
+      mode: route ? "power-mode" : "open-room", note: route ? sayFloor(from) : "", rule: route ? powerRule : "", lead,
+      // Another hero may not have come this far. The window then asks: that hero's own floor, or another hero.
+      gate: route ? (job) => open(job) < from ? { text: notReached(from), label: sayFloor(open(job)), use: () => sayFloor(from = open(job)) } : null : null,
       friends: route || again ? null : (job) => { game.lendHero(job); showRoom(); },
       start: ({ lead, allies }) => game.beforeBattle(() => {
         if (session || game.party) { close(); game.backToTitle(); }
+        game.account.refresh();
+        if(route&&open(lead)<from)return game.openPower(lead,from);
         game.chooseHero(lead);
         unlock();
-        session = { host: true, bots: true, route, links: [], size: game.arenaSize };
+        session = { host: true, bots: true, route: route && "power" + from, links: [], size: game.arenaSize };
         play(session, [lead, ...allies], 0, game.arenaSize);
         if (!route) game.banner(tr("فرقة وهج"), partyLabel(allies.length), tr("اقترب من رفيقك لإنعاشه"), 1.7);
       }),

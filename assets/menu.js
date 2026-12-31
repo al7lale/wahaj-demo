@@ -1,9 +1,9 @@
 // Home menu: every mode is one big picture with one short name, and a closed hero
 // shows a picture of what opens it with a button that goes straight there.
 import {boost,boostTint} from "./boost-art.js";
-import {rich} from "./chest-art.js";
+import {tokenArt} from "./chest-art.js";
 import {available,prices} from "./progression.js";
-import {claimedDays} from "./journey.js";
+import {balance,heroPrice} from "./tokens.js";
 import {tr} from "./locale.js";
 import {heroFace} from "./portraits.js";
 import {bindSun} from "./sun.js";
@@ -18,10 +18,10 @@ export const entries={
  trials:["play","medal",tr("تحديات اليوم","home")],
  train:["play","target",tr("ساحة التدريب")],
  story:["play","hammer",tr("المسبك")],
- highscores:["fame","cup",tr("لوحة الصدارة")],
- "open-gear":["kit","bag",tr("العتاد")],
+ highscores:["fame","cup",tr("القوة والتحدي")],
+ "open-gear":["kit","bag",tr("عتاد البطل")],
  "open-chests":["kit","chest",tr("الصناديق","home")],
- "open-tree":["kit","ember",tr("التطوير")],
+ "open-tree":["kit","ember",tr("ترقيات كل الأبطال")],
  "open-gifts":["gift","gift",tr("هدية اليوم","home")],
  "open-league":["fame","crown",tr("نتائجي","home")],
 };
@@ -53,9 +53,9 @@ export function dressMenu(){
   // The longest single word may break in the middle when the phone's own text size is large.
   const word=make(make(btn,"span"),"bdi","",name);if(word.textContent==="Leaderboard")word.replaceChildren("Leader",document.createElement("wbr"),"board");
  }
- by("story").title=tr("أكمل ثلاثة فصول لفتح رامي البازوكا");
+ by("story").title=tr("ثلاثة فصول، وكل فصل يعطيك جماجم");
  make(by("open-tree"),"small").id="points";
- for(const [sheet,open,name] of [["modes","open-modes",tr("كل الأطوار")],["board","open-board",tr("لوحة الصدارة")]]){
+ for(const [sheet,open,name] of [["modes","open-modes",tr("كل الأطوار")],["board","open-board",tr("مغامرة")]]){
   const box=by(sheet+"-sheet"),close=box.querySelector(".sheet-close");
   by(sheet+"-heading").textContent=name;close.setAttribute("aria-label",tr("إغلاق"));
   close.onclick=()=>box.close();by(open).onclick=()=>{if(!box.open)box.showModal()};
@@ -65,29 +65,26 @@ export function dressMenu(){
 export function closeSheets(){
  for(const id of ["modes-sheet","board-sheet","guardian-book","tales","power-hub","market","tree","hero-picker","bot-picker","unlock-card"]){const box=by(id);if(box?.open)box.close()}
 }
-const digits=n=>{let c=0;for(;n;n>>=1)c+=n&1;return c};
-// What opens each closed hero: picture, home button, goal, progress, words.
+// The suggested task of each closed hero: picture, the button that leads there and words. The price is in tokens.js.
 export const unlocks={
- falcon:["tower","tower",10,g=>g.account.state.peak,tr("اهزم زعيم الطابق 10")],
- tide:["tower","tower",5,g=>g.account.state.peak,tr("اهزم زعيم الطابق 5")],
- madar:["tower","tower",30,g=>g.account.state.peak,tr("اهزم زعيم الطابق 30")],
- mirror:["book","dawn",2,g=>g.account.state.cleared,tr("أنهِ الفصل 2")],
- tayf:["book","dawn",3,g=>g.account.state.cleared,tr("أنهِ الفصل 3")],
- roots:["book","dawn",4,g=>g.account.state.cleared,tr("أنهِ الفصل 4")],
- wameed:["shards","dawn",4,g=>digits(g.account.state.memories),tr("اجمع 4 ذكريات")],
- archer:["gift","open-gifts",7,g=>claimedDays(g.progress),tr("خذ هديتك 7 أيام")],
- dragon:["boss","start",10,g=>g.bestRound?.()??0,tr("اهزم زعيم الجولة 10")],
- shadow:["boss","start",15,g=>g.bestRound?.()??0,tr("اهزم زعيم الجولة 15")],
- gunner:["hammer","story",3,g=>g.gunnerUnlocked?3:0,tr("أنهِ فصول المسبك الثلاثة")]
+ tide:["tower","tower",tr("اهزم زعيمًا في برج الزعماء")],
+ falcon:["rush","power-mode",tr("أكمل صيدًا إضافيًا")],
+ madar:["team","open-room",tr("فز بمعركة مع فريق")],
+ dragon:["boss","start",tr("اهزم زعيمًا وحدك")],
+ gunner:["hammer","story",tr("أنهِ فصلًا في المسبك")],
+ shadow:["dodge","start",tr("تفادَ بإتقان مرتين")],
+ mirror:["book","dawn",tr("أنهِ فصلًا من القصة")],
+ archer:["gift","open-gifts",tr("خذ هدية اليوم")],
+ tayf:["chest","open-chests",tr("افتح الصناديق")],
+ roots:["bolt","start",tr("استخدم مهارتك ثلاث مرات")],
+ wameed:["shards","dawn",tr("اكتشف ذكرى مخفية")]
 };
 // Picture and name of a mode, also of the two big buttons.
 export const modeOf=id=>entries[id]?.slice(1,3)??starts[id]??bar[id];
 const modeName=id=>modeOf(id)[1];
 export function unlockPlan(game,key){
- const [icon,target,goal,read,text]=unlocks[key];
- // A closed hero is never shown as finished: reaching a round is not the same as winning it.
- const have=Math.max(0,Math.min(available(game,key)?goal:goal-1,Math.floor(read(game))||0));
- return {icon,target,goal,have,text,mode:modeName(target),price:prices[key]||0};
+ const [icon,target,text]=unlocks[key],[kind,goal]=heroPrice[key],owned=balance(game.account.state,kind);
+ return {icon,target,text,kind,goal,owned,have:Math.min(goal,owned),ready:owned>=goal,mode:key==="falcon"?tr("تحدٍّ سريع"):modeName(target),price:prices[key]||0};
 }
 // The closed hero the player is closest to. Equal progress goes to the shorter goal.
 export function nextHero(game){
@@ -119,49 +116,21 @@ export function bindHome(game,classes){
   btn.replaceChildren(heroFace(next.key));btn.dataset.job=next.key;btn.dataset.target=next.target;
   const words=make(btn,"span","next-words");
   make(words,"b","",name);
-  const goal=make(words,"span","next-goal");make(goal,"small","",tr("البطل القادم"));goal.append(next.text);
+  const task=next.ready?tr("جاهز للفتح!"):next.text;btn.classList.toggle("ready",next.ready);
+  const goal=make(words,"span","next-goal");make(goal,"small","",tr("البطل القادم"));goal.append(task);
   const line=make(words,"span","next-line"),meter=make(line,"span","next-meter");
   make(meter,"i").style.width=100*next.have/next.goal+"%";make(line,"strong","",next.have+"/"+next.goal).dir="ltr";
-  btn.insertAdjacentHTML("beforeend",boost(next.icon));
-  btn.setAttribute("aria-label",tr("البطل القادم: ")+name+" · "+next.text+" · "+next.have+"/"+next.goal);
-  btn.onclick=()=>by(next.target).click();
+  btn.insertAdjacentHTML("beforeend",tokenArt[next.kind]);
+  btn.setAttribute("aria-label",tr("البطل القادم: ")+name+" · "+task+" · "+next.have+"/"+next.goal);
+  // The window of the hero says what to do and spends nothing.
+  btn.onclick=()=>game.showLock(next.key);
  };
 }
-export function bindUnlock(game,{classes,sigil,face,bought}){
- const card=by("unlock-card");document.body.append(card);
- const close=by("lock-close"),goal=by("lock-goal"),icons=by("lock-icons");
- const portrait=make(card,"div","unlock-hero");
- const go=make(card,"button","unlock-go"),buy=make(card,"button","unlock-buy");
- go.id="lock-go";buy.id="lock-buy";go.type=buy.type="button";
- const row=make(card,"div","unlock-actions");row.append(go,buy);
- by("lock-info").hidden=true;
- card.prepend(close,portrait,by("lock-name"),goal,icons,row);
- close.textContent="×";close.setAttribute("aria-label",tr("إغلاق"));close.onclick=()=>card.close();
- return key=>{
-  const plan=unlockPlan(game,key),coins=game.account.state.coins;
-  by("lock-name").textContent=classes[key].name;
-  portrait.replaceChildren(face(key));make(portrait,"i","unlock-lock").innerHTML=boost("lock");
-  icons.innerHTML=[0,1,2].map(slot=>sigil(key,slot)).join("");
-  goal.replaceChildren();goal.style.setProperty("--tint",boostTint(plan.icon));
-  make(goal,"i","unlock-mode").innerHTML=boost(plan.icon);
-  const words=make(goal,"span","unlock-words");make(words,"small","",plan.mode);make(words,"strong","",plan.text);
-  const meter=make(goal,"span","unlock-meter");
-  meter.setAttribute("role","progressbar");meter.setAttribute("aria-valuemin","0");meter.setAttribute("aria-valuemax",plan.goal);meter.setAttribute("aria-valuenow",plan.have);
-  // Short goals show one step per milestone; long ones a single filling bar.
-  if(plan.goal<=7)for(let i=0;i<plan.goal;i++)make(meter,"i",i<plan.have?"on":"");
-  else{meter.classList.add("long");make(meter,"i").style.width=100*plan.have/plan.goal+"%"}
-  make(goal,"b","unlock-count",plan.have+"/"+plan.goal).dir="ltr";
-  go.innerHTML=boost("play");make(go,"span","",tr("اذهب"));go.dataset.target=plan.target;
-  go.setAttribute("aria-label",tr("اذهب إلى ")+plan.mode);
-  go.onclick=()=>{
-   closeSheets();
-   // Daily Gift lives inside the title screen, which is hidden behind results.
-   if(plan.target==="open-gifts"&&game.mode!=="title")by("home").click();
-   by(plan.target).click();
-  };
-  buy.hidden=!plan.price;
-  if(plan.price){rich(buy,plan.price+" :coin:");buy.disabled=coins<plan.price;buy.setAttribute("aria-label",tr("اشترِ مقابل ")+plan.price+tr(" ذهب"));
-   buy.onclick=()=>{if(game.account.buy(key,plan.price)&&available(game,key)){card.close();bought(key)}}}
-  card.showModal();
- };
+// "Play now" in the window of a closed hero: straight to the mode of its task.
+export function visitTask(game,key,{target}){
+ closeSheets();
+ // The home windows live inside the title screen, which is hidden behind results.
+ if(["open-gifts","open-chests"].includes(target)&&game.mode!=="title")by("home").click();
+ if(key==="falcon")return game.pickHero({mode:"power-mode",label:tr("التالي"),icon:"play",start:game.quickHunt});
+ by(target).click();
 }

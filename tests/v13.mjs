@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {run,tick,saved} from "./harness.mjs";
-import {profile} from "../assets/progression.js";
+import {available,profile} from "../assets/progression.js";
 import {catalog,adorn,refit,fitOf,tendFinery} from "../assets/finery.js";
 import {weaponSeats,cleanFit,plainFit} from "../assets/seats.js";
 import {classes} from "../assets/embers.js";
@@ -150,8 +150,8 @@ test("the next hero is a closed one, the nearest first, and has a home button to
  const s=device(),account=profile(s,()=>7),g={account,progress:{}};
  const first=nextHero(g);assert.ok(first&&unlocks[first.key]);assert.deepEqual(first.text,unlockPlan(g,first.key).text);
  for(let i=1;i<=4;i++){
-  const n=nextHero(g);assert.ok(n.have<n.goal);assert.ok(entries[n.target]||n.target==="story"||n.target==="start",n.target);
-  for(const key of Object.keys(unlocks))if(unlockPlan(g,key).have<unlockPlan(g,key).goal)assert.ok(n.have/n.goal>=unlockPlan(g,key).have/unlockPlan(g,key).goal-1e-9,key);
+  const n=nextHero(g);assert.ok(entries[n.target]||["story","start","open-room"].includes(n.target),n.target);
+  for(const key of Object.keys(unlocks))if(!available(g,key))assert.ok(n.have/n.goal>=unlockPlan(g,key).have/unlockPlan(g,key).goal-1e-9,key);
   account.dawnWin(i,"share");
  }
 });

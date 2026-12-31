@@ -7,12 +7,12 @@ import {bag,generate,loadout,duplicates,stats,resale,boxRank} from "../assets/ge
 import {packKit,readKit} from "../assets/raid.js";
 import {Party} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
-import {spec,combatSpec,tierOf} from "../assets/rounds.js";
+import {spec,tierOf} from "../assets/rounds.js";
 import {guaranteed} from "../assets/store-service.js";
 
 function start(bots=false){
  saved.clear();
- const g=run();g.bonusRandom=()=>1;
+ const g=run();g.bonusRandom=()=>1;g.boxRandom=()=>1;
  if(bots)new Party(g,partyAPI(g),["warrior","mage","falcon","heavy"],0,true,false,[],"power1");
  else g.startRun(false,false,false,0,"power1");
  return g;
@@ -34,13 +34,13 @@ test("defeat in round 12, 23, 31 or 41 preserves each earned box without droppin
    g.roundSummary=advance=>advance();
    for(let n=1;n<wave;n++){
      killWave(g);
-     assert.equal(satchel(g).boxes.length,Math.floor(n/10));
+     assert.equal(satchel(g).boxes.length,n+Math.floor(n/10));
      assert.equal(satchel(g).items.length,0);
      g.advanceRound();
    }
    assert.equal(g.wave,wave);g.defeatHero();g.party?.close();
    const h=run(),b=satchel(h);
-   const ranks=[2,3,5,5].slice(0,Math.floor(wave/10));
+   const ranks=Array.from({length:wave-1},(_,i)=>i+1).flatMap(n=>n%10?[boxRank(n)]:[boxRank(n),boxRank(n)]);
    assert.deepEqual(b.boxes.map(x=>x.rank),ranks);
    const open={type:"unseal",ids:b.boxes.map(x=>x.id)};
    assert.ok(!h.account.gear("mage",open));
@@ -85,7 +85,7 @@ test("all hero weapons mount, both blades follow sockets, online kit values matc
  const g=run();
  const party=new Party(g,partyAPI(g),["warrior","falcon","mage","ninja"],0,true,false,[],"power1");
  for(const p of party.players){
-   assert.ok(p.hero.bonus.atk>=.14);
+   if(p.bot)assert.equal(p.hero.bonus.atk,0);else assert.ok(p.hero.bonus.atk>=.14);
    assert.ok(p.hero.gearMeshes.some(m=>m.name==="gear-4"));
  }
  party.close();
@@ -140,16 +140,16 @@ test("old save migration and full bag retain boxes through reload and failed ope
  for(let i=0;i<120;i++)op({type:"pickup",item:generate(0)});
  const old=JSON.parse(raw);old.gear.heroes.mage.wear=[1,0,0,0];delete old.gear.heroes.mage.boxes;raw=JSON.stringify(old);
  const clear={type:"delivery",kind:"clear",tier:2,run:"aa".repeat(12),seq:1,wave:30};
- assert.ok(op(clear)&&op(clear));assert.equal(bag(a.state,"mage").boxes.length,1);
+ assert.ok(op(clear)&&op(clear));assert.equal(bag(a.state,"mage").boxes.length,2);
  const open={type:"unseal",ids:[1]};assert.ok(!op(open));
  assert.ok(op({type:"sell",id:120}));fail=true;assert.ok(!op(open));fail=false;
- assert.equal(bag(profile(storage).state,"mage").boxes.length,1);
+ assert.equal(bag(profile(storage).state,"mage").boxes.length,2);
  assert.ok(op(open));assert.equal(bag(a.state,"mage").items.at(-1).rank,5);
  assert.deepEqual(bag(a.state,"mage").wear,[1,0,0,0,0]);
 });
 test("progressive pressure increases and known checkpoint ranks",()=>{
- for(const n of [1,10,20,30,40]){
-   const p=combatSpec(n,1),b=spec(n,1);
+ for(const n of [10,20,30,40]){
+   const p=spec(n+10,1),b=spec(n,1);
    for(const k of ["life","hit","bossLife"])assert.ok(p[k]>b[k]);
  }
  assert.deepEqual([10,20,30,40,50].map(boxRank),[2,3,5,5,5]);

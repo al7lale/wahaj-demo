@@ -246,7 +246,7 @@ test("a skip card never jumps over the hero's return, and is not spent for tryin
   assert.ok(g.account.gear("warrior",{type:"eclipseWin",tier:0,item:generate(1),expected:0}));g.wave=wave;g.applyRound(wave);return {g,party}};
  const go=(wave,fallen)=>{const {g}=make(wave),said=[];if(fallen)g.kill(g.active());g.notify=m=>said.push(m);g.trial.skip=true;g.phase="celebrate";g.advanceRound();return {g,said,cards:skipCount(g.account.state.gear)}};
  for(const [wave,due] of [[1,0],[2,5],[3,5],[4,5],[5,0],[6,0],[7,10]]){const {g}=make(wave);assert.equal(skipHeld(g),0);g.kill(g.active());assert.equal(skipHeld(g),due,"round "+wave)}
- const held=go(2,true);assert.equal(held.g.wave,3);assert.equal(held.cards,1,"the card is kept");assert.equal(held.g.trial.skip,false);assert.deepEqual(held.said,[heldText(5)]);assert.match(held.said[0],/بعد الجولة 5/);
+ const held=go(2,true);assert.equal(held.g.wave,3);assert.equal(held.cards,1,"the card is kept");assert.equal(held.g.trial.skip,false);assert.deepEqual(held.said,[heldText(5)]);assert.match(held.said[0],/بعد الطابق 5/);
  const free=go(2,false);assert.equal(free.g.wave,6);assert.equal(free.cards,0);assert.deepEqual(free.said,[]);
  const near=go(1,true);assert.equal(near.g.wave,5,"up to the milestone is fine");assert.equal(near.cards,0);
  // The purchase itself and the step to the next round refuse as well.

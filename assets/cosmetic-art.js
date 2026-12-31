@@ -4,6 +4,8 @@
 import {forge,crownTop,headSeat} from "./insignia.js";
 import {lit} from "./radiance.js";
 import {wornCosmetics} from "./cosmetics.js";
+import {wornStyleSets} from "./style-sets.js";
+import {shedStyleSets,tendStyleSets,tallStyleSets} from "./style-set-art.js";
 import {
  Et as Geometry, yt as Attribute, We as Standard, De as Basic, Yn as Shader, ne as Mesh, Qe as Group, ie as Color, R as Vec, at as DoubleSide
 } from "./three-runtime.js";
@@ -39,8 +41,8 @@ const glowing=()=>glowMaterial??=new Shader({
    }else{
     // Two soft pads: a sole and a heel, warm at the rim and pale inside.
     float sole=oval(vAt,vec2(0.,.3),vec2(.62,.52)),heel=oval(vAt,vec2(0.,-.56),vec2(.45,.28)),d=min(sole,heel);
-    if(d>1.5)discard;
-    glow=smoothstep(1.5,.75,d)*.8;hot=smoothstep(1.,.25,d)*vLook.z;cover=glow*.55;
+    if(d>1.3)discard;
+    glow=smoothstep(1.3,.92,d)*.85;hot=smoothstep(.95,.3,d)*vLook.z*.6;cover=glow*.7;
    }
    gl_FragColor=vec4((tone*glow+mix(tone,vec3(1.),.6)*hot)*vLook.x,clamp(cover*vLook.x,0.,.9));
    if(gl_FragColor.a<.004)discard;
@@ -152,11 +154,25 @@ const wispShape=()=>shape("wisp",({lathe,jewel,finish})=>{
  for(const d of [-1,1]){jewel(d*.04,.012,.093,.017,.027,.013,0x3a1408);jewel(d*.034,.022,.105,.006,.008,.004,0xffffff)}
  return finish();
 });
-const cuffShape=()=>shape("cuff",({triangle,quad,finish})=>{
- hoop(quad,.25,.02,.02,18,5,j=>j<2?white:gold);
- for(let i=0;i<4;i++)star(triangle,i*tau/4+.4,.265,0,.062,gold,white);
+// A light gauntlet in the hand bone's own measure: a shell around the fist, a flared cuff towards the elbow and a ring
+// of stars. `room` is how far a hand reaches there.
+const room=.155,cuffShape=()=>shape("cuff",({triangle,quad,finish})=>{
+ const steps=14,ring=(y,r)=>Array.from({length:steps},(_,i)=>[Math.sin(i*tau/steps)*r,y,Math.cos(i*tau/steps)*r]);
+ const rows=[[-.17,.1,0xffe08a],[-.16,room+.004,0xffe08a],[-.135,room+.02,gold],[-.11,room+.022,0xc2571a],[-.03,room+.01,0xc2571a],[-.02,room+.022,gold],[.0,room+.022,gold],[.01,room+.012,0xe27a22],[.09,room+.012,0xf08c2a],[.16,room*.86,0xf59a34],[.205,room*.55,0xffb24a],[.22,0,0xffb24a]].map(([y,r,tone])=>({at:ring(y,r),tone}));
+ for(let k=0;k+1<rows.length;k++)for(let i=0;i<steps;i++){const j=(i+1)%steps;quad(rows[k].at[i],rows[k].at[j],rows[k+1].at[j],rows[k+1].at[i],rows[k].tone)}
+ for(let i=0;i<4;i++)star(triangle,i*tau/4,room+.022,.075,.062,gold,white);
  return finish();
 });
+// Heroes who fight with claws or armoured fists hide their hands in them, so the light has to reach past those.
+function fistReach(hand){
+ let r=0;hand.updateWorldMatrix(true,true);inverse.copy(hand.matrixWorld).invert();
+ for(const child of hand.children)child.traverse(part=>{
+  if(!part.isMesh||!part.visible||mine(part))return;
+  const p=part.geometry.attributes.position;local.multiplyMatrices(inverse,part.matrixWorld);
+  for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i).applyMatrix4(local);r=Math.max(r,q.length())}
+ });
+ return r>.3&&r<.8?r:0;
+}
 
 // ------------------------------------------------------------- the headwear
 // Heads differ from hero to hero: horns, antlers, plumes, brims, hoods, a wardrobe hat, a forged helm. The pieces that
@@ -270,7 +286,7 @@ const builders={
   const body=new Mesh(wispShape(),bright());body.name="flair-ember";group.add(body);
   const lights=new Lights(item.sparks,hero.root),head=hero.rig.getObjectByName("head");
   lights.paint(0,tint.set(item.base));for(let i=1;i<item.sparks;i++)lights.paint(i,tint.set(i%2?item.trim:item.base));
-  let out=.95,seen=null,lag=0,wait=0;
+  let out=.95,seen=null,lag=0,wait=0,lean=0;
   return {group,tend(hero,dt,clock,calm){
    const look=survey(head),seat=headSeat(hero)??[.866,.7],y=seat[0]+.2;
    if(look!==seen){
@@ -278,7 +294,11 @@ const builders={
     // Beside the shoulder, clear of everything the head carries at that height, horns and wings included.
     for(let h=y-.3;h<=y+.42;h+=.04)out=Math.max(out,reach(look.side,(h-seat[0])/seat[1])*seat[1]);
    }
-   const wide=Math.max(out,hero.suitShape?1.12:0)+.3,t=clock*(calm?.35:1.25);
+   // A head that leans over in a blow pushes the ember aside instead of touching it.
+   inverse.copy(hero.root.matrixWorld).invert();head.updateWorldMatrix(true,false);local.multiplyMatrices(inverse,head.matrixWorld);
+   q.set(0,.45,0).applyMatrix4(local);const wants=Math.max(0,q.x)+Math.max(0,Math.abs(q.y-(seat[0]+.45*seat[1]))-.05)*.6;
+   lean=wants>lean?wants:lean+(wants-lean)*Math.min(1,dt*5);
+   const wide=Math.max(out,hero.suitShape?1.12:0)+.32+lean,t=clock*(calm?.35:1.25);
    // It is carried by the air: a runner leaves it a little behind.
    lag+=(clamp(Math.hypot(hero.vel?.x||0,hero.vel?.z||0)*.045,0,.34)-lag)*Math.min(1,dt*4);
    group.position.set(wide+.09*Math.cos(t),y+.07*Math.sin(t*1.7),.05+.2*Math.sin(t)-lag);
@@ -295,58 +315,77 @@ const builders={
  },
  "spark-gloves"(hero,item){
   const hands=["handl","handr"].map(name=>hero.rig.getObjectByName(name)),cuffs=[];
-  for(const hand of hands){const cuff=new Mesh(cuffShape(),bright());cuff.name="flair-cuff";cuff.position.y=-.015;hand.add(cuff);cuffs.push(cuff)}
+  const material=lit(new Standard({vertexColors:true,side:DoubleSide,emissive:0xff8a1c,emissiveIntensity:.34}),"cloth");material.userData.owned=true;
+  for(const hand of hands){const cuff=new Mesh(cuffShape(),material);cuff.castShadow=true;cuff.name="flair-cuff";hand.add(cuff);cuffs.push(cuff)}
   const lights=new Lights(item.sparks,hero.root);for(let i=0;i<item.sparks;i++)lights.paint(i,tint.set(i<2||i%3?item.base:item.trim));
+  const glow=hands.map(hand=>.36+.45*fistReach(hand));
   let wait=0;
   return {tend(hero,dt,clock,calm){
    const busy=!calm&&(hero.anim==="attack"||hero.anim==="skill"||hero.anim==="finisher"||hero.anim==="heavy"||hero.anim==="dodge");
    inverse.copy(hero.root.matrixWorld).invert();
-   wait-=dt;const spark=wait<=0;if(spark)wait=calm?.4:busy?.035:.16;
+   wait-=dt;const spark=wait<=0;if(spark)wait=calm?.3:busy?.03:.08;
    for(let i=0;i<2;i++){
-    cuffs[i].rotation.y=calm?0:clock*(i?-1.1:1.1);
     local.multiplyMatrices(inverse,hands[i].matrixWorld);
     q.set(0,.02,0).applyMatrix4(local);
-    lights.put(i,q.x,q.y,q.z,busy?.27:.21,busy?.42:.24,.1);
+    lights.put(i,q.x,q.y,q.z,glow[i]*(busy?1.35:1)+(calm?0:.03*Math.sin(clock*6+i)),busy?.7:.38,.1);
     if(!spark)continue;
-    const s=Math.random()*tau,r=.15+Math.random()*.05;
-    lights.emit(2,item.sparks,q.x+Math.sin(s)*r,q.y+(Math.random()-.5)*.14,q.z+Math.cos(s)*r,Math.sin(s)*.12,.22+Math.random()*.3,Math.cos(s)*.12,busy?.062:.045,busy?.42:.6,.95);
+    const s=Math.random()*tau,r=glow[i]*.6+Math.random()*.07;
+    lights.emit(2,item.sparks,q.x+Math.sin(s)*r,q.y+(Math.random()-.5)*.2,q.z+Math.cos(s)*r,Math.sin(s)*.2,.3+Math.random()*.4,Math.cos(s)*.2,busy?.12:.09,busy?.5:.7,1);
    }
    lights.drift(2,item.sparks,dt);lights.send();
-  },free(){for(const cuff of cuffs)cuff.removeFromParent();lights.free()}};
+  },free(){for(const cuff of cuffs)cuff.removeFromParent();material.dispose();lights.free()}};
  },
  "glow-steps"(hero,item,show){
-  // Follow the hero between scenes and inherit visibility. The fixed identity world matrix keeps marks on the floor.
-  const prints=12,lights=new Lights(item.sparks,hero.root),mesh=lights.mesh;
-  mesh.name="flair-steps";mesh.renderOrder=1;mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=false;
+  // Two lights. The soles belong to the hero: a print shines under each foot wherever the hero goes, stands or turns.
+  // The trail stays on the floor of the arena where it was left, so its world matrix never moves. It still hangs on the
+  // hero, to change scene and visibility together. In the fitting room the trail walks around the hero and turns along.
+  const prints=11,lights=new Lights(item.sparks,hero.root),mesh=lights.mesh,soles=new Lights(2,hero.root);
+  mesh.name="flair-steps";soles.mesh.name="flair-soles";mesh.renderOrder=soles.mesh.renderOrder=1;
+  if(!show)mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=false;
   for(let i=0;i<item.sparks;i++)lights.paint(i,tint.set(i<prints||i%2?item.base:item.trim));
-  const last=new Vec(),life=new Float32Array(prints),span=show?2.6:1.7;let known=false,gone=0,foot=1,next=0,turn=0,wait=0;
+  for(let i=0;i<2;i++)soles.paint(i,tint.set(item.base));
+  const feet=["footl","footr"].map(name=>hero.rig.getObjectByName(name));
+  const last=new Vec(),life=new Float32Array(prints),span=show?3:2.4;let known=false,gone=0,foot=1,next=0,turn=0,wait=0;
+  const lay=(to,i,x,y,z,dx,dz,w,l)=>{for(let k=0;k<4;k++){const u=k===1||k===2?w:-w,v=k>1?l:-l;to.xyz.setXYZ(i*4+k,x+dz*u+dx*v,y,z-dx*u+dz*v)}};
   const press=(x,y,z,dx,dz)=>{
-   const i=next,w=.105,l=.185;next=(next+1)%prints;life[i]=span;foot=-foot;
-   x+=dz*.125*foot;z-=dx*.125*foot;
-   for(let k=0;k<4;k++){const u=k===1||k===2?w:-w,v=k>1?l:-l;lights.xyz.setXYZ(i*4+k,x+dz*u+dx*v,y,z-dx*u+dz*v)}
-   for(let k=0;k<2;k++){const s=Math.random()*tau;lights.emit(prints,item.sparks,x+Math.sin(s)*.08,y+.04,z+Math.cos(s)*.08,Math.sin(s)*.12,.4+Math.random()*.35,Math.cos(s)*.12,.05,.8,.8)}
+   const i=next;next=(next+1)%prints;life[i]=span;foot=-foot;
+   x+=dz*.2*foot;z-=dx*.2*foot;lay(lights,i,x,y,z,dx,dz,.2,.34);
+   for(let k=0;k<2;k++){const s=Math.random()*tau;lights.emit(prints,item.sparks,x+Math.sin(s)*.12,y+.05,z+Math.cos(s)*.12,Math.sin(s)*.14,.5+Math.random()*.45,Math.cos(s)*.14,.095,.9,.95)}
   };
   return {tend(hero,dt,clock,calm){
-   const floor=hero.root.position.y-(hero.hop||0)-(hero.hover||0)+.02;
+   const scale=hero.root.scale.x||1,lift=(hero.hop||0)+(hero.hover||0),floor=hero.root.position.y-lift+.02,ground=.02/scale-lift/scale;
+   inverse.copy(hero.root.matrixWorld).invert();
+   for(let i=0;i<2;i++){
+    let x=(i?-1:1)*.15,z=.04,dx=0,dz=1,up=0;
+    if(feet[i]){
+     feet[i].updateWorldMatrix(true,false);local.multiplyMatrices(inverse,feet[i].matrixWorld);
+     const e=local.elements,l=Math.hypot(e[8],e[10]);x=e[12];z=e[14];up=Math.max(0,e[13]-ground-.16);
+     // The foot points forwards in its own space. A foot that hangs straight down keeps the hero's direction.
+     if(l>.35){dx=e[8]/l;dz=e[10]/l}
+    }
+    lay(soles,i,x+dx*.05,ground,z+dz*.05,dx,dz,.215,.33);
+    const power=(hero.alive===false?0:1.15)*clamp(1-up*2.2,.25,1)*(calm?1:.92+.08*Math.sin(clock*4+i*2));
+    for(let k=i*4;k<i*4+4;k++)soles.look.setXYZW(k,0,power,1,.35);
+   }
+   soles.send();
    if(show){
-    // The hero stands still in the fitting room, so the steps walk around the stage by themselves.
-    wait-=dt;if(wait<=0){wait=calm?.6:.24;turn+=.4;press(Math.sin(turn)*.98,.006,Math.cos(turn)*.98,Math.cos(turn),-Math.sin(turn))}
+    wait-=dt;if(wait<=0){wait=calm?.6:.26;turn+=.5;press(Math.sin(turn)*.98,.012,Math.cos(turn)*.98,Math.cos(turn),-Math.sin(turn))}
    }else{
     const p=hero.pos,dx=p.x-last.x,dz=p.z-last.z,far=Math.hypot(dx,dz);
     if(!known||far>2.5)gone=0;
     else if(hero.alive!==false&&far>1e-4){
      gone+=far;
-     if(gone>=.62){gone%=.62;press(p.x,floor,p.z,dx/far,dz/far)}
+     if(gone>=.8){gone%=.8;press(p.x,floor,p.z,dx/far,dz/far)}
     }
     known=true;last.copy(p);
    }
    for(let i=0;i<prints;i++){
     if(life[i]>0)life[i]=Math.max(0,life[i]-dt);
-    const t=life[i]/span,power=.95*Math.min(1,t*1.5);
-    for(let k=i*4;k<i*4+4;k++)lights.look.setXYZW(k,0,power,1,t*t);
+    const t=life[i]/span,power=1.1*Math.min(1,t*1.6);
+    for(let k=i*4;k<i*4+4;k++)lights.look.setXYZW(k,0,power,1,.25+.75*t*t);
    }
    lights.drift(prints,item.sparks,dt);lights.send();
-  },free(){mesh.matrixAutoUpdate=true;lights.free()}};
+  },free(){mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=true;lights.free();soles.free()}};
  },
  "wind-scarf":windScarf
 };
@@ -355,15 +394,15 @@ const builders={
 // Two light ribbons of nine points each, pulled along by the hero, bent by the air and laid over whatever hangs at the
 // back: hair, hood, armour and the cape in its present swing. The points move in the arena and are written in the
 // hero's own space, so the knot can never come loose from the body.
-const points=9,link=.088,tails=2,across=[-1,-.7,.7,1],ribbons=[],capeRows=new Map();
+const points=9,link=.112,tails=2,across=[-1,-.7,.7,1],ribbons=[],capeRows=new Map();
 function ribbonShape(){
- const g=new Geometry(),n=tails*points*4,index=[],tones=new Float32Array(n*3),body=new Color(0x12a093),dark=new Color(0x0b6f74),trim=new Color(0xffcf62);
+ const g=new Geometry(),n=tails*points*4,index=[],tones=new Float32Array(n*3),body=new Color(0x18c2ae),dark=new Color(0x0f9aa2),trim=new Color(0xffd66e);
  for(let t=0;t<tails;t++)for(let i=0;i<points;i++)for(let k=0;k<4;k++){
   const at=(t*points+i)*4+k,tone=k===0||k===3||i===points-1?trim:t?dark:body;tones.set([tone.r,tone.g,tone.b],at*3);
   if(i<points-1&&k<3)index.push(at,at+1,at+5,at,at+5,at+4);
  }
- for(const name of ["position","normal"])g.setAttribute(name,new Attribute(new Float32Array(n*3),3));
- g.setAttribute("color",new Attribute(tones,3));g.setIndex(index);return g;
+ g.setAttribute("position",new Attribute(new Float32Array(n*3),3));
+ g.setAttribute("color",new Attribute(tones.slice(),3));g.userData.tones=tones;g.setIndex(index);return g;
 }
 // How far back the cape reaches at each height, in its own space.
 function capeBack(cape){
@@ -376,8 +415,8 @@ function capeBack(cape){
  return list;
 }
 const knotShape=()=>shape("knot",({lathe,jewel,finish})=>{
- for(const d of [-1,1])lathe(d*.035,0,0,.6,[[-.05,.02,0x0b6f74,d*.03],[-.005,.05,0x12a093,d*.055],[.05,.036,0x18b8a6,d*.075],[.075,0,0xffcf62,d*.08]],6);
- jewel(0,.005,-.03,.036,.042,.03,0xffcf62);return finish();
+ for(const d of [-1,1])lathe(d*.05,0,0,.95,[[-.05,.02,0x14a9ae,d*.03],[-.005,.05,0x1fd3bd,d*.055],[.05,.036,0x35e6cf,d*.075],[.075,0,0xffcf62,d*.08]],6);
+ jewel(0,.005,-.05,.055,.062,.045,0xffd66e);return finish();
 });
 // A soft roll around the collar, as wide as the hero's own armour is there.
 const collars=new Map();
@@ -390,19 +429,21 @@ function collarShape(hero){
   if(y<.1||y>.36||r>.5)continue;
   const k=Math.round(Math.atan2(x,z)/tau*steps+steps)%steps;for(const j of [k-1,k,k+1])out[(j+steps)%steps]=Math.max(out[(j+steps)%steps],r);
  }
- const {quad,finish}=forge(),smooth=i=>{let r=0;for(let j=-2;j<=2;j++)r+=out[(i+j+steps*2)%steps];return Math.max(r/5,out[(i+steps)%steps]*.97)+.035};
- const at=(i,j)=>{const t=i*tau/steps,s=j*tau/7,r=smooth(i%steps)+.045*Math.cos(s);return [Math.sin(t)*r,.225-.035*Math.cos(t)+.062*Math.sin(s)+.008*Math.sin(i*2.1),Math.cos(t)*r]};
- for(let i=0;i<steps;i++)for(let j=0;j<7;j++)quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),j===2?0xffcf62:j%2?0x12a093:0x0f8c86);
+ const {quad,finish}=forge(),smooth=i=>{let r=0;for(let j=-2;j<=2;j++)r+=out[(i+j+steps*2)%steps];return Math.max(r/5,out[(i+steps)%steps]*.97)+.045};
+ const at=(i,j)=>{const t=i*tau/steps,s=j*tau/7,r=smooth(i%steps)+.066*Math.cos(s);return [Math.sin(t)*r,.205-.05*Math.cos(t)+.08*Math.sin(s)+.008*Math.sin(i*2.1),Math.cos(t)*r]};
+ for(let i=0;i<steps;i++)for(let j=0;j<7;j++)quad(at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1),j===2?0xffd66e:j%2?0x13b3a2:0x0f9a94);
  const g=finish();collars.set(base,g);return g;
 }
 function windScarf(hero){
  const chest=hero.rig.getObjectByName("chest"),head=hero.rig.getObjectByName("head");
- const material=lit(new Standard({vertexColors:true,side:DoubleSide,emissive:0x0c5c58,emissiveIntensity:.28}),"cloth");material.userData.owned=true;
- const geometry=ribbons.pop()??ribbonShape(),mesh=new Mesh(geometry,material),knot=new Mesh(knotShape(),material);
+ // The edge light of the bodies and strong lamps wash a flat ribbon out to white, so the tails keep
+ // their own colour and only the folds shade it.
+ const material=lit(new Standard({vertexColors:true,side:DoubleSide,emissive:0x0d8f84,emissiveIntensity:.4}),"cloth");material.userData.owned=true;
+ const geometry=ribbons.pop()??ribbonShape(),sheet=new Basic({vertexColors:true,side:DoubleSide}),mesh=new Mesh(geometry,sheet),knot=new Mesh(knotShape(),material);
  const wrap=new Mesh(collarShape(hero),material);wrap.name="flair-wrap";chest.add(wrap);
  mesh.name="flair-scarf";mesh.frustumCulled=false;knot.name="flair-knot";hero.root.add(mesh,knot);
  const n=tails*points,now=new Float32Array(n*3),old=new Float32Array(n*3),headIn=inverse.clone(),capeIn=inverse.clone(),rootIn=inverse.clone();
- const xyz=geometry.attributes.position,normals=geometry.attributes.normal,anchor=new Vec(),back=new Vec(),right=new Vec();
+ const xyz=geometry.attributes.position,shades=geometry.attributes.color,tones=geometry.userData.tones,anchor=new Vec(),back=new Vec(),right=new Vec();
  let look=null,cape=null,scale=1,floor=0,ready=false;
  // Moves one point out of everything it may not enter.
  const clear=v=>{
@@ -427,15 +468,20 @@ function windScarf(hero){
   if(cape){hero.cape.updateWorldMatrix(false,false);capeIn.copy(hero.cape.matrixWorld).invert()}
   back.set(-e[8],0,-e[10]).normalize();right.set(e[0],0,e[2]).normalize();
   // The knot lies at the nape, on top of the hair or the hood that covers it.
-  anchor.setFromMatrixPosition(chest.matrixWorld);anchor.y+=.13*scale;anchor.addScaledVector(back,.3*scale);clear(anchor);clear(anchor);
+  anchor.setFromMatrixPosition(chest.matrixWorld);anchor.y+=.13*scale;anchor.addScaledVector(back,.3*scale);
+  // Under the rim of a helmet or a hood there is room near the neck. Without this the tails would hang in the air behind it.
+  const top=anchor.y;let k=0;
+  for(;k<6;k++){q.copy(anchor).applyMatrix4(headIn);if(reach(look.back,q.y)<.45)break;anchor.y-=.045*scale}
+  if(k===6)anchor.y=top;
+  clear(anchor);clear(anchor);
   const first=!ready||Math.abs(anchor.x-now[0])+Math.abs(anchor.z-now[2])>2.5;ready=true;
   const h=clamp(dt,.004,.034),keep=Math.pow(.05,h),fall=-5.2*h*h,gust=calm?.25:1,length=link*scale;
   for(let t=0;t<tails;t++){
    const start=t*points,d=t?1:-1;
    for(let i=0;i<points;i++){
     const k=(start+i)*3;
-    if(first){a.copy(anchor).addScaledVector(right,d*.03*scale).addScaledVector(back,i*length*.45);a.y-=i*length*.88;now[k]=old[k]=a.x;now[k+1]=old[k+1]=a.y;now[k+2]=old[k+2]=a.z}
-    if(i<1){a.copy(anchor).addScaledVector(right,d*.03*scale);now[k]=a.x;now[k+1]=a.y;now[k+2]=a.z;continue}
+    if(first){a.copy(anchor).addScaledVector(right,d*.07*scale).addScaledVector(back,i*length*.45);a.y-=i*length*.88;now[k]=old[k]=a.x;now[k+1]=old[k+1]=a.y;now[k+2]=old[k+2]=a.z}
+    if(i<1){a.copy(anchor).addScaledVector(right,d*.07*scale);now[k]=a.x;now[k+1]=a.y;now[k+2]=a.z;continue}
     // Air: a breeze from the front and a slow wave that travels down the cloth.
     const wave=Math.sin(clock*3.1-i*.75+t*1.9)*gust,air=(1.5+1.1*Math.sin(clock*1.3+t))*gust*h*h,sway=wave*1.9*h*h;
     const x=now[k],y=now[k+1],z=now[k+2];
@@ -455,36 +501,43 @@ function windScarf(hero){
   aside.copy(right).transformDirection(rootIn);
   for(let t=0;t<tails;t++)for(let i=0;i<points;i++){
    const k=(t*points+i)*3,n0=(t*points+Math.max(0,i-1))*3,n1=(t*points+Math.min(points-1,i+1))*3;
-   a.set(now[k],now[k+1],now[k+2]).applyMatrix4(rootIn);
+   // The drawn line is a little smoother than the pulled one, so a push from the body never crumples the cloth.
+   const ease=i>0&&i<points-1?.25:0;
+   a.set(now[k]*(1-2*ease)+(now[n0]+now[n1])*ease,now[k+1]*(1-2*ease)+(now[n0+1]+now[n1+1])*ease,now[k+2]*(1-2*ease)+(now[n0+2]+now[n1+2])*ease).applyMatrix4(rootIn);
    b.set(now[n1]-now[n0],now[n1+1]-now[n0+1],now[n1+2]-now[n0+2]).transformDirection(rootIn);
-   const turn=(calm?.12:.3*Math.sin(clock*2.3-i*.6+t*2))*(i/points);
+   const turn=(calm?.08:.16*Math.sin(clock*2.3-i*.6+t*2))*(i/points);
    c.copy(aside).multiplyScalar(Math.cos(turn)).addScaledVector(up,Math.sin(turn));c.addScaledVector(b,-c.dot(b));
    if(c.lengthSq()<1e-4)c.copy(aside);c.normalize();away.crossVectors(b,c);
-   const wide=(.036+.05*Math.min(1,i/3))*(i===points-1?.92:1);
+   const fold=.62+.38*Math.min(1,Math.abs(away.z)*.75+Math.abs(away.y)*.55);
+   const wide=(.06+.1*Math.min(1,i/3))*(i===points-1?.92:1);
    for(let j=0;j<4;j++){
-    const at=(t*points+i)*4+j,s=across[j]*wide,tip=i===points-1&&(j===0||j===3)?.05:0;
-    xyz.setXYZ(at,a.x+c.x*s+b.x*tip,a.y+c.y*s+b.y*tip,a.z+c.z*s+b.z*tip);normals.setXYZ(at,away.x,away.y,away.z);
+    const at=(t*points+i)*4+j,s=across[j]*wide,tip=i===points-1&&(j===0||j===3)?.08:0;
+    xyz.setXYZ(at,a.x+c.x*s+b.x*tip,a.y+c.y*s+b.y*tip,a.z+c.z*s+b.z*tip);shades.setXYZ(at,tones[at*3]*fold,tones[at*3+1]*fold,tones[at*3+2]*fold);
    }
   }
-  xyz.needsUpdate=normals.needsUpdate=true;
+  xyz.needsUpdate=shades.needsUpdate=true;
   knot.position.copy(anchor).applyMatrix4(rootIn);knot.position.z-=.015;
- },free(){mesh.removeFromParent();knot.removeFromParent();wrap.removeFromParent();material.dispose();if(ribbons.length<4)ribbons.push(geometry);else geometry.dispose()}};
+ },free(){mesh.removeFromParent();knot.removeFromParent();wrap.removeFromParent();material.dispose();sheet.dispose();if(ribbons.length<4)ribbons.push(geometry);else geometry.dispose()}};
 }
 
 // ------------------------------------------------------------- on and off
 export function shedCosmetics(hero){
+ shedStyleSets(hero);
  for(const piece of hero.flair?.pieces||[]){piece.free();piece.group?.removeFromParent()}
  hero.flair=null;
 }
 // `trial` is the piece being tried on in the fitting room.
-export function dressCosmetics(hero,state,trial){
+export function dressCosmetics(hero,state,trial,styleTrial){
  shedCosmetics(hero);
- const list=hero.root&&hero.rig?wornCosmetics(state,hero.job,trial):[];
+ const occupied=new Set(wornStyleSets(state,hero.job,styleTrial).map(item=>item.slot));
+ const blocked={top:"head",neck:"neck_back",hands:"hands"};
+ const list=(hero.root&&hero.rig?wornCosmetics(state,hero.job,trial):[]).filter(item=>!occupied.has(blocked[item.spot]));
  if(!list.length)return;
  hero.flair={clock:0,items:list.map(item=>item.id),pieces:list.map(item=>builders[item.id](hero,item,trial===item.id))};
 }
 // Once per drawn frame, after the body is posed.
 export function tendCosmetics(hero,dt,calm=false){
+ tendStyleSets(hero);
  const flair=hero.flair;if(!flair)return;
  dt=clamp(dt,0,.05);flair.clock=(flair.clock+dt)%3600;
  hero.root.updateWorldMatrix(false,false);
@@ -502,5 +555,6 @@ export function tendCosmetics(hero,dt,calm=false){
 }
 // What a picture of the whole hero has to leave room for.
 export function tallCosmetics(hero,visit){
+ tallStyleSets(hero,visit);
  for(const piece of hero.flair?.pieces||[])if(piece.group)piece.group.traverse(part=>{if(part.isMesh&&part.name!=="flair-lights")visit(part)});
 }

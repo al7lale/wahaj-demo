@@ -53,6 +53,7 @@ import { boost, boosts, boostTint, chip } from "./boost-art.js";
 import { rich } from "./chest-art.js";
 import { setupRooms } from "./rooms.js";
 import {profile,available,award} from "./progression.js";
+import {add as addTokens,battleReward,freshFight,some as someTokens} from "./tokens.js";
 import { artShapes, dyeScythe, emblemFX, signatureWeapon, missile, elementalFX } from "./arts.js";
 import {setupPanels} from "./player-panel.js";
 import {guestProfile,cleanName} from "./guest-save.js";
@@ -60,7 +61,8 @@ import {bindHomeBoard,noteRun} from "./home-board.js";
 import {bindGuide,wantsGuide} from "./guide.js";
 import {conductor,trackFor,hold,ducker,pausable} from "./music.js";
 import { setupLobby } from "./lobby.js";
-import {answers,boastGap,callGap,lineOf,lowHealth,praise,shuffler,talk,voiceNotes,women} from "./hype.js";
+import {answers,boastGap,callGap,lowHealth,praise,shuffler,voiceNotes,women} from "./hype.js";
+import {bossVoiceOf,extras,spokenLine,spokenLines,talkOf,teamWords,ultMood,wanted} from "./voice-extra.js";
 import {clipPlayer,voiceTurns} from "./voice-clips.js";
 import {closeSheets,modeOf} from "./menu.js";
 import {bindCutIn,stripTime} from "./cutin.js";
@@ -277,11 +279,11 @@ function xt(s, e, t, n, i, r = 0, level=preferences.effectsLevel, out=null) {
 const tagOf = moment => moment === "fall" ? "scream" : "boss";
 // One of the boss's three moments: the recording, or the drawn roar when the file cannot be played.
 // `dropped` is told when the line was called off before it began.
-function bossVoice(moment, take, wave, clock, dropped) {
+function bossVoice(moment, take, wave, clock, dropped, job = "boss") {
   if (moment === "enter" && nn?.state === "suspended") {
     // The first tap of a visit has only just woken the audio. The laugh follows a moment later, unless it was hushed by then.
     const mine = waking = { dropped };
-    nn.resume().then(() => { if (waking === mine) { waking = null; bossVoice(moment, take, wave, clock, dropped); } }).catch(() => {});
+    nn.resume().then(() => { if (waking === mine) { waking = null; bossVoice(moment, take, wave, clock, dropped, job); } }).catch(() => {});
     return;
   }
   if (!mayShout()) return;
@@ -289,7 +291,7 @@ function bossVoice(moment, take, wave, clock, dropped) {
   // which stands still meanwhile, so the opening laugh of a tower or a rush is not dropped.
   // The last blow of a run may already have won it. That scream is still heard.
   const allowed = moment === "fall" ? () => mayShout() && !!fight && screamFits(fight) : inFight, tag = tagOf(moment);
-  turns.ask(tag, () => voiceClips().play("boss", moment, { take, tag, clock, allowed, dropped, late: moment === "low" ? undefined : 1.5, synth: () => bossRoar(moment, wave) }), { allowed, dropped });
+  turns.ask(tag, () => voiceClips().play(job, moment, { take, tag, clock, allowed, dropped, late: moment === "low" ? undefined : 1.5, synth: () => bossRoar(moment, wave) }), { allowed, dropped });
 }
 // A pair of detuned vocal folds, filtered into vowel bands. Keep voices on the mute bus.
 function bossRoar(moment, wave) {
@@ -367,7 +369,7 @@ function musicOut() {
 }
 function voiceClips() {
   return shouts ??= clipPlayer({
-    audio: nn, lang: english ? "en" : "ar", out: fightOut, volume: () => preferences.effectsLevel / 100,
+    audio: nn, extra: extras, lang: english ? "en" : "ar", out: fightOut, volume: () => preferences.effectsLevel / 100,
     allowed: inFight,
     duck: (from, to) => { musicOut(); duckMusic(from, to); },
     unduck: at => duckMusic?.release(at),
@@ -389,7 +391,11 @@ const speaking = tag => mayShout() && (heard(tag) || turns.waiting(tag));
 // and a boss who opens the fight is speaking by now.
 function warmVoices(game) {
   fight = game;
-  if (nn && preferences.voices) voiceClips().preload([...(game.party ? game.party.players.map(p => p.hero.job) : [game.active()?.job ?? game.discipline]), "boss"]);
+  if (!nn || !preferences.voices) return;
+  // The names of the powers everybody carries now, the calls for help, and one encouragement each.
+  const cast = game.party ? game.party.players.map(p => ({ job: p.hero.job, loadout: p.controller?.loadout })) : [{ job: game.active()?.job ?? game.discipline, loadout: game.loadout }];
+  const more = wanted(cast.map(x => ({ ...x, own: classes[x.job]?.ult })), null).filter(([, mood]) => game.party || mood.startsWith("ult-"));
+  voiceClips().preload([...cast.map(x => x.job), "boss"], more);
 }
 // One short shout: the hero's recording, or the drawn voice of hype.js when the file cannot be played.
 function heroVoice(hero, mood, tag = "", take = 0, dropped) {
@@ -2776,7 +2782,7 @@ export function partyAPI(a) {
   return {
     hero(job, girl = false) {
       const unit = gx(["rashid","tariq","noura"][heroFrame(job,girl)], a.lib);
-      outfit(unit, job, a.lib, a.progress.levels, girl);
+      outfit(unit, job, a.lib, rounds.heroLevels(a), girl);
       a.resetHero(unit, true);
       a.scene.add(unit.root);
       return unit;
@@ -2811,7 +2817,7 @@ export function partyAPI(a) {
     },
     sound: artSound,
     lootSound:xt,
-    bossVoice: (defeated) => a.shoutBoss(defeated),
+    bossVoice: a.shoutBoss,
     // Opens or closes the way out of the fight at once, not with the next picture.
     hearing: () => fightBus.hold(halted(a)),
     dress,
@@ -2946,8 +2952,16 @@ export class Wx {
   bossLine = null;
   // `heard`: the words of the last teammate who spoke.
   heard = null;
-  chatter = shuffler(english ? "en" : "ar", () => (this.hypeRandom ?? Math.random)());
-  shoutBoss = (defeated) => this.bossSays(defeated ? "fall" : "enter");
+  chatter = shuffler(english ? "en" : "ar", () => (this.hypeRandom ?? Math.random)(), spokenLines);
+  // Calls for help and encouragement. `bossJob`: whose voice the boss of now speaks with.
+  words = teamWords(this.chatter);
+  listeners = [];
+  bossJob = "boss";
+  // On a joined screen: `units` are those of the host's frame, because the boss itself is only built after this.
+  shoutBoss = (defeated, wave, units) => {
+    const view = defeated ? null : units?.find((u) => u.kind === "boss" && u.team === "foe" && u.alive && !u.prize), at = view ? bn.findIndex((b) => b.kit === view.kit) : -1;
+    this.bossSays(defeated ? "fall" : "enter", at < 0 ? null : { originBoss: view.body ?? at, name: view.name ?? bn[at].name });
+  };
   onSize = () => {};
   onEclipse = () => {};
   onGlow = () => {};
@@ -3041,7 +3055,9 @@ export class Wx {
     return e;
   }
   account=profile({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
-  gunnerUnlocked = (()=>{try{return localStorage.getItem("wahaj-forge-v1")==="won"}catch{return false}})();
+  // What the player did in the battle under way, and tokens that are won but not yet kept on the device.
+  fight = freshFight();
+  tokenDebt = null;
   chapter(){
     if(this.dawn)return chapters[this.wave-1];
     return this.story && [
@@ -3061,6 +3077,12 @@ export class Wx {
     this.coaching = false;
   }
   startRun(training = false, story=false,tower=false,dawn=0,trial=null,team=false) {
+    // Recheck the chosen floor against the latest save before changing the fight or its hero.
+    this.account.refresh();
+    if(!this.party&&!training&&!story&&!tower&&rounds.isRoute(trial)&&!rounds.canEnter(this,trial)){
+      this.openPower?.(this.discipline,Number(trial.slice(5)));
+      return false;
+    }
     this.endLessons();
     // Before anything of the new fight speaks: a tower or a rush opens with the laugh of its boss.
     hushVoices();
@@ -3071,13 +3093,13 @@ export class Wx {
     // A party starts its run before attaching itself. Solo upgrades must already be off by then.
     this.teamRun=!!team||!!this.party;
     this.trial=!this.party&&!training&&!story&&!tower&&(rounds.isRoute(trial)||["rush","survival","farm0","farm1","farm2","farm3"].includes(trial))?startTrial(trial):null;
-    this.account.refresh();
     this.tower=!!tower&&!story&&!training&&!this.party;
     if(this.tower)this.nextRunSeed=347;
     this.story=!!story && !training && !this.party;
     endTrail(this);this.dawn=!!dawn&&this.story;this.shard=null;this.reading=false;
     if(this.story)this.nextRunSeed=2026;
     this.defeatReason = "";
+    this.fight = freshFight();
     this.assisted = false;
     this.blessed = {};
     this.blessDue = 0;
@@ -3103,6 +3125,9 @@ export class Wx {
     this.lines = [];
     this.faint = null;
     this.bossWarned = false;
+    this.words.reset();
+    this.listeners.length = 0;
+    this.bossJob = "boss";
     this.caster = null;
     this.lastEcho = null;
     this.earned = 0;
@@ -3113,10 +3138,10 @@ export class Wx {
     this.activeIndex = this.heroPick >= 0 && this.heroPick < this.heroes.length ? this.heroPick : 0;
     const e = this.heroes[this.activeIndex];
     ((e.name = this.heroName),
-      outfit(e, this.discipline, this.lib, this.progress.levels, this.avatarIndex===2),
+      outfit(e, this.discipline, this.lib, rounds.heroLevels(this), this.avatarIndex===2),
       (e.drainEnd=0),
-      (e.masteryRank=this.teamRun||this.authoritative?0:this.account.mastery(e.job).rank),
-      (e.cdMax*=this.teamRun?1:(1-.06*this.account.state.skill)*(1-.03*e.masteryRank)),
+      (e.masteryRank=rounds.trained(this,e.job)),
+      (e.cdMax*=rounds.shopHaste(this)*(1-.03*e.masteryRank)),
       dress(e, this.account.equipped(this.discipline,this.progress)),
       adorn(e,this.account.state),
       boons.equipWares(this,e),
@@ -3128,7 +3153,7 @@ export class Wx {
       e.pos.set(0, 0, 0),
       (e.yaw = sn),
       (this.mode = "playing"),
-      (this.wave = this.trial?.power?rounds.entry(this):this.dawn?Math.min(this.account.state.chapter||1,dawn):1),
+      (this.wave = this.trial?.power?Number(this.trial.id.slice(5)):this.dawn?Math.min(this.account.state.chapter||1,dawn):1),
       (this.phase = "hunt"),
       (this.kills = 0),
       (this.killGoal = this.goalFor(this.wave)));
@@ -3556,12 +3581,12 @@ export class Wx {
       return true;
     }
     hero.secondCd=art.cd*(1-.03*(hero.masteryRank||0));
-    award(this,"skill");
+    award(this,"skill");this.noteDeed("skills");
     Ye.skill(["heavy","gunner","warrior"].includes(hero.job)?"slam":["ninja","tayf","lancer","samurai","falcon"].includes(hero.job)?"dash":"spin");
     return true;
   }
   startSkill() {
-    award(this,"skill");
+    award(this,"skill");this.noteDeed("skills");
     const e = this.pilot();
     this.claim(e);
     e.restartClip = true;
@@ -3648,7 +3673,7 @@ export class Wx {
     const team = this.party, own = !team || index === team.lead.index, hero = own ? this.pilot() : team.players[index].hero;
     const native = slot === 0 && classes[hero.job]?.ult === kind;
     this.onUltimate({ own, index, kind, native, job: hero.job, name: native ? marks[hero.job][english ? 1 : 0] : Bn(kind).name });
-    if (!own) return this.allyShout(team.players[index]);
+    if (!own) return this.allyShout(team.players[index], ultMood(kind, native));
     this.cutT = stripTime / 1000;
     // Nobody talks over the player's own hero. Only the last scream of a boss is heard to its end first.
     const scream = this.screaming(), wait = scream ? Math.max(0, this.held - this.simClock) : 0;
@@ -3659,16 +3684,17 @@ export class Wx {
     else hushVoices();
     // The next boss may have arrived during that scream. Its laugh is still to come, after the name of the power.
     // Hushed while loading, its take went back into the bag and is drawn again.
-    const laugh = this.lines.find((x) => x.moment === "enter") ?? (cut?.moment === "enter" ? { ...cut, take: this.chatter.next("boss", "enter") } : null);
+    const laugh = this.lines.find((x) => x.moment === "enter") ?? (cut?.moment === "enter" ? { ...cut, take: this.chatter.next(cut.job, "enter") } : null);
     // The low-health line is said after this, if the boss still stands.
     if (cut?.moment === "low") this.bossWarned = false;
     this.lines = this.lines.filter((x) => x.moment === "fall");
-    this.floor = this.held = this.simClock + wait + talk.ult;
-    if (scream) this.lines.push({ hero, left: wait });
-    else heroVoice(hero, "ult");
+    const spoken = ultMood(kind, native), turn = wait + talkOf(hero.job, spoken);
+    this.floor = this.held = this.simClock + turn;
+    if (scream) this.lines.push({ hero, spoken, left: wait });
+    else this.nameUlt(hero, spoken);
     if (laugh) {
-      this.lines.push({ ...laugh, left: wait + talk.ult });
-      this.floor += talk.enter;
+      this.lines.push({ ...laugh, left: turn });
+      this.floor += talkOf(laugh.job, "enter");
     }
     // A cheer for a beaten boss is never replaced by an ordinary callout.
     if (!team || this.simClock < this.nextHype || this.hypes.some((h) => h.mood === "cheer")) return;
@@ -3689,19 +3715,32 @@ export class Wx {
     this.boast = null;
   }
   saying(unit, mood, take, at) {
-    return { unit, mood, take, at, text: lineOf(unit.job, mood, take) };
+    return { unit, mood, take, at, text: spokenLine(unit.job, mood, take) };
+  }
+  // The recording names the power that was fired: the hero's own by its special name, any other by its plain one. A power
+  // without a recording, from a newer host, gets a general line, so nobody ever hears a name that is not on the screen.
+  nameUlt(hero, spoken) {
+    if (spoken !== "hype") return heroVoice(hero, spoken);
+    const take = this.chatter.next(hero.job, "hype", this.heard ? [this.heard] : []);
+    this.heard = spokenLine(hero.job, "hype", take);
+    heroVoice(hero, "hype", "", take, () => this.chatter.unsay(hero.job, "hype", take));
   }
   // A teammate the game plays names their ultimate and adds a line of their own. One at a time, never into another voice,
   // and with a pause between two of them. People in a room are left alone: their own device speaks for them.
-  allyShout({ bot, hero }) {
+  allyShout({ bot, hero }, spoken = "ult") {
     if (!this.party.bots || !bot || !hero.alive || this.simClock < this.nextBoast || this.simClock < this.floor || this.boast || this.hypes.length || this.faint || this.lines.length || speaking()) return;
     this.nextBoast = this.simClock + boastGap;
-    this.floor = this.simClock + talk.ult + talk.hype;
-    this.boast = this.saying(hero, "hype", this.chatter.reserve(hero.job, "hype"), this.simClock + talk.ult);
-    heroVoice(hero, "ult", "team");
+    // A power without a recorded name gets only the general line.
+    const named = spoken === "hype" ? 0 : talkOf(hero.job, spoken);
+    this.floor = this.simClock + named + talkOf(hero.job, "hype");
+    this.boast = this.saying(hero, "hype", this.chatter.reserve(hero.job, "hype"), this.simClock + named);
+    if (named) heroVoice(hero, spoken, "team");
   }
   // The boss speaks: "enter", "low" or "fall". Teammates make way, the player's own shout is waited for.
-  bossSays(moment) {
+  bossSays(moment, unit = null) {
+    // A joined screen hears of a defeat when the boss is gone already, so the voice of its entrance is kept.
+    if (moment === "enter" || unit) this.bossJob = bossVoiceOf(unit ?? this.enemies.find((u) => u.alive && u.team === "foe" && u.enemyKind === "boss" && !u.prize), moment);
+    const job = moment === "low" ? "boss" : this.bossJob;
     if (moment !== "low") {
       this.bossWarned = moment === "fall";
       this.faint = null;
@@ -3710,21 +3749,23 @@ export class Wx {
     // Callouts wait behind the low-health line. An arrival or a defeat makes them pointless, a cheer never is.
     this.planHypes(this.hypes.filter((h) => h.mood === "cheer" || moment === "low"));
     hushVoices("team");
-    const wait = Math.max(0, this.held - this.simClock), take = this.chatter.next("boss", moment);
+    const wait = Math.max(0, this.held - this.simClock), take = this.chatter.next(job, moment);
     // A laugh or a low line gives way even when it has not begun. A scream and the player's own shout are waited for.
     hushVoices("boss");
     this.lines = this.lines.filter((x) => x.hero || x.moment === "fall");
-    this.floor = this.simClock + wait + talk[moment];
+    this.floor = this.simClock + wait + talkOf(job, moment);
     if (moment === "fall") this.held = this.screamT = this.floor;
-    this.onBossLine({ moment, take, wait, text: lineOf("boss", moment, take)[english ? 1 : 0] });
+    this.onBossLine({ job, moment, take, wait, text: spokenLine(job, moment, take)[english ? 1 : 0] });
     // The host's frame that stops the fight may bring a boss too. Those words wait for the end of the pause.
-    if (!wait && !this.lines.length && !halted(this) && !speaking()) return this.sayBoss({ moment, take, wave: this.wave });
-    this.lines.push({ moment, take, wave: this.wave, left: wait });
-    if (mayShout()) voiceClips().warm("boss", moment, take);
+    if (!wait && !this.lines.length && !halted(this) && !speaking()) return this.sayBoss({ job, moment, take, wave: this.wave });
+    this.lines.push({ job, moment, take, wave: this.wave, left: wait });
+    if (mayShout()) voiceClips().warm(job, moment, take);
   }
-  sayBoss({ moment, take, wave }) {
-    this.bossLine = { moment, take, wave };
-    bossVoice(moment, take, wave, () => this.simClock, () => this.chatter.unsay("boss", moment, take));
+  sayBoss({ job, moment, take, wave }) {
+    this.bossLine = { job, moment, take, wave };
+    bossVoice(moment, take, wave, () => this.simClock, () => this.chatter.unsay(job, moment, take), job);
+    // The words of the defeat are read long before they are needed.
+    if (moment === "enter" && mayShout()) for (let i = 0; i < spokenLines(job, "fall").length; i++) voiceClips().warm(job, "fall", i);
   }
   // The laugh or low-health line that was begun, but whose recording is not there yet.
   bossLoading() {
@@ -3765,11 +3806,11 @@ export class Wx {
     }
     this.lines.shift();
     if (next.moment === "fall" ? !screamFits(this) : this.mode !== "playing" || next.hero && !next.hero.alive) return;
-    const end = this.simClock + talk[next.moment ?? "ult"];
+    const end = this.simClock + (next.hero ? talkOf(next.hero.job, next.spoken) : talkOf(next.job, next.moment));
     this.floor = Math.max(this.floor, end);
     if (next.moment === "fall") this.screamT = Math.max(this.screamT, end);
     if (next.hero || next.moment === "fall") this.held = Math.max(this.held, end);
-    if (next.hero) heroVoice(next.hero, "ult");
+    if (next.hero) this.nameUlt(next.hero, next.spoken);
     else this.sayBoss(next);
   }
   // Once in every boss fight. A joined screen sees the same health, so it needs no message for it.
@@ -3780,10 +3821,13 @@ export class Wx {
   }
   speak({ unit, mood, take: planned }) {
     // Only now is the line used up. One that was called off has gone back, and then this one may have to change.
-    const before = this.heard, take = this.chatter.spend(unit.job, mood, planned, before), text = this.heard = lineOf(unit.job, mood, take);
+    const before = this.heard, take = this.chatter.spend(unit.job, mood, planned, before), text = this.heard = spokenLine(unit.job, mood, take);
+    this.voiceLine(unit, mood, take, text, before);
+  }
+  voiceLine(unit, mood, take, text, before) {
     // The words stand beside the teammate's health, never over the arena.
     this.onHype({ unit, text: text[english ? 1 : 0], proud: mood === "cheer" });
-    this.floor = Math.max(this.floor, this.simClock + talk[mood]);
+    this.floor = Math.max(this.floor, this.simClock + talkOf(unit.job, mood));
     // Called off while the recording was still loading: nobody heard it, so it is not used up after all.
     heroVoice(unit, mood, "team", take, () => {
       this.chatter.unsay(unit.job, mood, take);
@@ -3814,6 +3858,31 @@ export class Wx {
       if (next.unit.alive && this.mode === "playing") return this.speak(next);
       this.chatter.release(next.unit.job, next.mood, next.take);
     }
+  }
+  // A fallen teammate calls for help, the nearest one encourages a player in the red. Both come after everything that is planned.
+  tickWords() {
+    const team = this.party;
+    if (!team || this.training || this.mode !== "playing" || this.phase === "celebrate" || halted(this)) return;
+    const self = this.pilot(), listeners = this.listeners;
+    // Reuse the party slots in the render loop. Distance matters only when choosing an encourager.
+    for (let i = 0; i < team.players.length; i++) {
+      const p = team.players[i], slot = listeners[i] ??= {};
+      slot.hero = p.hero;
+      slot.open = !p.rescued && !team.waits(p);
+      slot.helped = p.aid > 0;
+      slot.far = self.pos.distanceToSquared(p.hero.pos);
+    }
+    listeners.length = team.players.length;
+    const { hush, line } = this.words.tick({
+      now: this.simClock, self,
+      free: this.simClock >= this.floor && !this.lines.length && !this.boast && !this.faint && !this.hypes.length && !speaking(),
+      team: listeners,
+    });
+    if (hush) hushVoices("team");
+    if (!line) return;
+    const before = this.heard;
+    this.heard = line.text;
+    this.voiceLine(line.unit, line.mood, line.take, line.text, before);
   }
   // A boss went down. The team is proud only when a person started the last blow: with their own hero,
   // or with the teammate they were steering. A bot's kill, a spirit's or the arena's is never cheered.
@@ -4433,9 +4502,9 @@ export class Wx {
         t*=.92;
     }
     if (u && d) {
-      const stacked=rounds.efficiency(this,source) * boons.boonAttack(this) * blessAttack(this) * (1+((source?.bonus??this.active().bonus)?.atk||0)) *
-        (this.party?1:1+.07*this.account.state.weapon) *
-        (1+.07*this.progress.levels.edge+.05*(this.legend?.tier||0)) * (this.buffT>0?1.25:1);
+      const stacked=boons.boonAttack(this) * blessAttack(this) * (1+((source?.bonus??this.active().bonus)?.atk||0)) *
+        rounds.shopBlade(this) *
+        (1+rounds.treeBlade(this)+.05*(this.legend?.tier||0)) * (this.buffT>0?1.25:1);
       // Keep all upgrades meaningful while reducing marginal damage at high stacks.
       const scale=this.soloAdventure()?soften(stacked):stacked;
       t=Math.round(t*scale*boons.brewAttack(this));
@@ -4696,7 +4765,8 @@ export class Wx {
     }
   }
   returnCue(named = false) {
-    return (named ? tr("بطلك يرجع بعد الجولة ") : tr("يرجع بعد الجولة ")) + returnRound(this.wave);
+    const floor = this.trial?.power;
+    return (named ? floor ? tr("بطلك يرجع بعد الطابق ") : tr("بطلك يرجع بعد الجولة ") : floor ? tr("يرجع بعد الطابق ") : tr("يرجع بعد الجولة ")) + returnRound(this.wave);
   }
   offerSoul(e) {
     const t = this.allies.filter((n) => n.alive);
@@ -4742,7 +4812,7 @@ export class Wx {
       (i.anim = "dead"),
       (i.swing = null),
       i.vel.set(0, 0, 0),
-      this.banner("روح الزعيم", n.name, "أكمل هذه الجولة", 1.3));
+      this.banner("روح الزعيم", n.name, this.trial?.power ? "أكمل هذا الطابق" : "أكمل هذه الجولة", 1.3));
   }
   // `reason` is a short sentence in the player's language. The end screen repeats it.
   defeatHero(reason = "") {
@@ -4757,8 +4827,17 @@ export class Wx {
       this.saveRecord(),
       (this.mode = "defeat"),
       (this.endDelay = 0.7),
-      this.banner("سقوط", "انتهت الجولة", reason, reason ? 2.6 : 1.2),
+      this.banner("سقوط", this.trial?.power ? "انتهت المحاولة" : "انتهت الجولة", reason, reason ? 2.6 : 1.2),
       Ye.lose());
+    this.loseFloor();
+  }
+  // Two losses in a row on one floor bring a small gift for the weaker side.
+  loseFloor() {
+    this.helpNote = "";
+    if (!this.trial?.power || this.authoritative) return;
+    if (!this.account.gear(this.discipline, { type: "loss", wave: this.wave })) return;
+    const gift = rounds.giftOf(this);
+    if (gift) this.helpNote = gift.kind === "help" ? tr("هذا الطابق أسهل الآن حتى تفوز به") : gift.side === "sword" ? tr("هدية مساعدة: سيفك أقوى") : tr("هدية مساعدة: درعك أقوى");
   }
   // The fight is torn down while a spirit is borrowed or being chosen. No reward and no quarter of health.
   dropSoul() {
@@ -4849,9 +4928,30 @@ export class Wx {
       if(this.account.bounty(id)&&this.account.state.gems>before)this.feedback(this.active(),"+10 :gem:",1130);
     }
   }
+  // Only what the player did counts, never a bot or a friend.
+  noteDeed(kind){
+    const world=this.party?.game??this;
+    if(!world.training&&!world.authoritative&&this.pilot()===world.pilot())world.fight[kind]++;
+  }
+  // The flags, skulls and stars of the battle that was just won. They are paid once.
+  takeReward(){
+    const reward=battleReward(this);
+    if(reward)this.fight=freshFight();
+    return reward;
+  }
+  showReward(reward){
+    if(someTokens(reward))this.vfx.popup(vt(this.pilot().pos,2.6),["flags","skulls","stars"].filter(k=>reward[k]).map(k=>"+"+reward[k]+" :"+k+":").join("  "));
+  }
+  // For battles that keep nothing else. A refused save is said, and the tokens wait for the next one.
+  payTokens(reward=this.takeReward()){
+    if(!someTokens(reward)||this.training)return;
+    const due=addTokens(this.tokenDebt,reward);
+    if(this.account.earn(due)){this.tokenDebt=null;this.showReward(reward)}
+    else{this.tokenDebt=due;this.notify(tr("تعذّر الحفظ. جوائزك تنتظر."))}
+  }
   pressure(n){strain(this,this.enemies.find(x=>x.alive&&x.master!=null),n)}
   onPerfect(e) {
-    this.pressure(28);this.bounty?.("dodge");
+    this.pressure(28);this.bounty?.("dodge");this.noteDeed("dodges");
     this.ultCharge[0]=Math.min(100,this.ultCharge[0]+12);
     xt(.14,740,1320,"sine",.11);
     this.counterTime = 1.5;
@@ -4860,7 +4960,7 @@ export class Wx {
       this.award(3);
       this.banner("سرّ مكتشف", "رجع الزمن", "التفادي المثالي يعيد المهارة ويعزّز الضرر", 2);
     }
-    if (this.progress.secret) {
+    if (rounds.talent(this)) {
       this.pilot().cd = 0;
       this.pilot().secondCd = 0;
       this.buffT = 2.5;
@@ -5032,7 +5132,7 @@ export class Wx {
       (e.attack = "swipe"),
       this.forward(e.yaw, Ee),
       e.to.set(e.pos.x + Ee.x * 1.15, 0, e.pos.z + Ee.z * 1.15),
-      this.pushCircle(e, e.to, 1.2, 0.42, this.threat(9), 3.2),
+      this.pushCircle(e, e.to, 1.2, 0.42, this.threat(9,e), 3.2),
       Ye.telegraph());
   }
   beginBrute(e, t) {
@@ -5040,7 +5140,7 @@ export class Wx {
     const n = t.pos.clone();
     (this.clampPos(n, 0.2),
       e.to.copy(n),
-      this.pushCircle(e, n, 2.55, 0.78, this.threat(18), 5.5),
+      this.pushCircle(e, n, 2.55, 0.78, this.threat(18,e), 5.5),
       Ye.telegraph(),
       this.vfx.warn(e.pos));
   }
@@ -5073,7 +5173,7 @@ export class Wx {
         const r = vt(e.pos, 1.15),
           o = new R(e.to.x - e.pos.x, 0, e.to.z - e.pos.z);
         (o.lengthSq() < 0.01 && o.set(1, 0, 0),
-          this.launch(r, o.normalize(), this.threat(11), e.uid),
+          this.launch(r, o.normalize(), this.threat(11,e), e.uid),
           e.aim?.dispose(),
           (e.aim = null),
           Ye.shoot());
@@ -5802,10 +5902,12 @@ export class Wx {
     const a = e !== "boss" && this.compositionRoll() < 0.14;
     if (((i.name = `${a ? "نادر " : ""}${S_(e, o)}`), Mx(i, o, a), e !== "boss")) {
       const push=plan&&!this.trial;
-      const l = (this.trial?.life??difficulty(this.wave).life) * (a ? 1.18 : 1)*(push?(this.party?1.17:1.12):1);
-      ((i.maxHp = Math.round(i.maxHp * l)),
+      // Power uses one ordinary enemy as its unit, independent of the model or rare tint.
+      const power = this.trial?.power;
+      const life = power ? 100*this.trial.life : i.maxHp*(this.trial?.life??difficulty(this.wave).life)*(a?1.18:1)*(push?(this.party?1.17:1.12):1);
+      ((i.maxHp = Math.round(life)),
         (i.hp = i.maxHp),
-        (i.speed *= (this.trial?.speed??difficulty(this.wave).speed) * (a ? 1.1 : 1)*(push?1.065:1)));
+        (i.speed *= (this.trial?.speed??difficulty(this.wave).speed) * (a&&!power ? 1.1 : 1)*(push?1.065:1)));
     }
     if(this.trial?.loot&&!this.trial.power&&!i.node){i.hp=i.maxHp=Math.round(i.maxHp*(1+.21*this.trial.tier));i.speed*=1+.04*this.trial.tier}
     this.party?.scaleEnemy(i);
@@ -5813,7 +5915,6 @@ export class Wx {
     if(this.trial?.power&&(squad||role==="squad")){
       const t=this.trial,idx=t.spawned++;
       if(!squad)role=["flanker","charger","caster"][idx%3];
-      if(t.tier>=2&&idx%3===0){i.veteran=true;rounds.mark(i,false);i.hp=i.maxHp=Math.round(i.hp*1.34);i.speed*=1.06}
     }
     if(e!=="boss"&&role&&(!this.party||this.trial?.power||squad))enlist(this,i,role==="squad"?null:role);
     return (this.scene.add(i.root), this.enemies.push(i), At(i), i);
@@ -5849,6 +5950,7 @@ export class Wx {
   }
   poseAll(e) {
     this.tickHype();
+    this.tickWords();
     ringTime=(ringTime+e)%3600;
     const t = (n) => {
       n.orbit && (n.orbit.rotation.y += e * 1.35);
@@ -5878,7 +5980,7 @@ export class Wx {
     if (n) this.watchBoss(n);
     ((this.hud.mode = this.mode),
       (this.hud.wave = this.wave),
-      (this.hud.waveLabel = this.trial?.power?tr("الجولة ")+this.wave:this.trial?.loot?tr("الموجة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):tr("الموجة ")+this.wave):this.tower?tr("الطابق ")+this.wave+"/30":this.dawn?tr("الفصل ")+this.wave+"/4":this.story?tr("الفصل ")+this.wave+"/3":`الجولة ${this.wave}`),
+      (this.hud.waveLabel = this.trial?.power?tr("الطابق ")+this.wave:this.trial?.loot?tr("الموجة ")+this.wave+"/3":this.trial?(this.trial.id==="rush"?this.wave+"/4 · "+seconds(this.trial.time):tr("الموجة ")+this.wave):this.tower?tr("الطابق ")+this.wave+"/30":this.dawn?tr("الفصل ")+this.wave+"/4":this.story?tr("الفصل ")+this.wave+"/3":`الجولة ${this.wave}`),
       (this.hud.heroName = c === this ? e.name : classes[e.job].name),
       (this.hud.heroHp = Math.max(0, e.hp)),
       (this.hud.heroMax = e.maxHp),
@@ -5927,8 +6029,9 @@ export class Wx {
       (this.hud.win = this.mode==="victory"),
       (this.hud.time = this.fightTime),
       (this.hud.endTitle = this.trial&&this.hud.win?"✦ "+this.trial.grade:this.hud.win&&this.dawn?tr("عاد التوازن"):this.hud.win&&this.tower?tr("بطل البرج"):this.hud.win?tr("تحرّر المسبك"):"هزيمة"),
-      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?tr("تعذّر حفظ بعض الغنائم"):tr("مفتاح · ")+[2,4,8,14][this.trial.tier]+tr(" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?this.wave+" · "+seconds(this.trial.time)+" · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?tr("تعذّر الحفظ"):this.ending==="share"?tr("في كل بيت شعلة، وفي ظلها ذكرى."):tr("صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?tr("٣٠ / ٣٠ · انفتح مدار"):tr("تعذّر الحفظ")):this.hud.win?(tr("انفتح رامي البازوكا!")+ (this.storySaved?"":tr(" لهذه الجلسة فقط"))):`الجولة ${this.wave}`));
-    if (this.mode === "defeat" && this.defeatReason) this.hud.endSub = this.defeatReason + " · " + this.hud.endSub;
+      (this.hud.endSub = this.trial?.loot&&this.hud.win?(this.trial.saved===false?tr("تعذّر حفظ بعض الغنائم"):tr("مفتاح · ")+[2,4,8,14][this.trial.tier]+tr(" شظايا · ")+(this.trial.tier+1)*20+" :coin:"):this.trial?(this.trial.power?tr("الطابق "):"")+this.wave+" · "+seconds(this.trial.time)+" · ♥ −"+Math.round(this.trial.damage)+(this.trial.saved===false?" · !":""):this.hud.win&&this.dawn?(!this.storySaved?tr("تعذّر الحفظ"):this.ending==="share"?tr("في كل بيت شعلة، وفي ظلها ذكرى."):tr("صار للّيل حارسان، وللفجر طريق.")):this.hud.win&&this.tower?(this.towerSaved?tr("٣٠ / ٣٠ · أنهيت برج الزعماء!"):tr("تعذّر الحفظ")):this.hud.win?(this.storySaved?tr("أنهيت المسبك!"):tr("تعذّر الحفظ")):`الجولة ${this.wave}`));
+    if (this.mode === "defeat" && this.helpNote && this.trial?.power) this.hud.endSub = this.helpNote;
+    else if (this.mode === "defeat" && this.defeatReason) this.hud.endSub = this.defeatReason + " · " + this.hud.endSub;
   }
   // The local player's own hero while the camera looks through its eyes. Teammates, bots and other players never.
   looks(hero) {
@@ -6054,14 +6157,14 @@ export class Wx {
     }
     if (this.phase !== "hunt") return;
     rounds.fillHunter(this,xt);
-    const e = this.enemies.filter((a) => a.alive&&!a.node&&!a.hunter&&!a.prize).length,
+    const e = this.enemies.filter((a) => a.alive&&!a.node&&(this.trial?.power||!a.hunter&&!a.prize)).length,
       t = this.dawn&&this.wave===1?3-this.kills:this.dawn&&this.wave===3?Math.min(6,2+Math.floor((this.challenge?.elapsed||0)/4)):this.killGoal - this.kills,
       n = this.roundMod === "assault" ? 2 : 0,
       i = this.arenaSize === "large" ? 2 : this.arenaSize === "mid" ? 1 : 0,
       // Larger parties face one earlier reinforcement, within the original cap and kill goal.
       pressure = this.party?.players.length >= 3 ? 1 : 0,
       push = this.party?.pressure().extra ?? 0,
-      r = Math.min(7 + i + push, 3 + this.wave + n + i + pressure + push, Math.max(0, t));
+      r = this.trial?.power ? Math.min(rounds.crowd(this.wave,this.calmCrowd)-Number(!!this.trial.encounter?.pending),Math.max(0,t)) : Math.min(7 + i + push, 3 + this.wave + n + i + pressure + push, Math.max(0, t));
     let o = 0;
     for (; e + o < r;) (this.spawnTrash(), (o += 1));
   }
@@ -6196,7 +6299,7 @@ export class Wx {
     rimLight(i);
     this.book?.meet(i);
     const r = this.biomeLabel(this.wave);
-    (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), this.bossSays("enter"));
+    (this.banner(`الزعيم: ${i.name}`, `${r}!`, Tr[this.roundWave], 1.5), this.bossSays("enter", i));
   }
   showRecruit(unit){
     if(unit.joinShown||unit.team!=="ally"||!unit.alive)return;
@@ -6227,7 +6330,7 @@ export class Wx {
       const j=this.trial;
       const rank=grade((j.time-j.bossAt)*4,(j.damage-j.harmAt)*4);
       if(["A","S"].includes(rank))this.bounty("rank");
-      this.vfx.finisher(e.pos,e.accent);this.bossSays("fall");finishWave(this);return;
+      this.vfx.finisher(e.pos,e.accent);this.bossSays("fall",e);finishWave(this);return;
     }
     if(!this.tower&&!this.shard?.peace)award(this,"boss");
     if(this.tower){
@@ -6236,9 +6339,11 @@ export class Wx {
       e.alive=false;e.anim="dead";e.dying=0;
       this.phase="celebrate";this.celebrateT=1.05;
       this.vfx.finisher(e.pos,e.accent);
-      this.towerSaved=this.account.towerWin(this.wave);
+      this.towerReward=this.takeReward();
+      this.towerSaved=this.account.towerWin(this.wave,this.towerReward);
+      if(this.towerSaved)this.showReward(this.towerReward);
       this.banner(this.towerSaved?"+15":"!",this.towerSaved?tr("اجتزت الطابق"):tr("تعذّر حفظ التقدّم"),this.wave+"/30",1.4,this.towerSaved?"cup":"");
-      this.bossSays("fall");return;
+      this.bossSays("fall",e);return;
     }
     // Every beaten boss screams. A new ally gets the bond chime as well.
     if (this.party) {
@@ -6278,7 +6383,7 @@ export class Wx {
       this.cancelThreats(e.uid),
       (this.enemies = this.enemies.filter((n) => n !== e)));
     for (const n of this.enemies) n.alive && ((n.alive = !1), (n.hp = 0), (n.anim = "dead"), (n.dying = 0));
-    if(!this.shard?.peace)this.bossSays("fall");
+    if(!this.shard?.peace)this.bossSays("fall",e);
     if (retained) {
       e.alive = false;
       wr(e);
@@ -6307,6 +6412,8 @@ export class Wx {
       ),
       retained&&Ye.win());
     if(this.dawn)return finishChapter(this);
+    // Several bosses in a row are one battle.
+    if(!this.gauntlet||this.gauntlet.index+1>=this.gauntlet.total)this.payTokens();
     if(this.story){
       const lines=english?[
         ["Gatekeeper","I hid the ember beneath the ice.","Hero — Then guide me to it."],
@@ -6327,7 +6434,7 @@ export class Wx {
     this.reading=true;
     const floor=this.wave;
     this.saveTrouble({
-      retry:()=>this.towerSaved=this.account.towerWin(floor),
+      retry:()=>this.towerSaved=this.account.towerWin(floor,this.towerReward),
       done:()=>{this.reading=false;this.advanceRound()},
       leave:()=>ge("#retitle").click()
     });
@@ -6353,8 +6460,7 @@ export class Wx {
     }
     if(this.story && !this.dawn && this.phase==="celebrate" && this.wave===3){
       this.mode="victory";this.endDelay=0;
-      this.gunnerUnlocked=true;
-      try{localStorage.setItem("wahaj-forge-v1","won");this.storySaved=true}catch{this.storySaved=false}
+      this.storySaved=!this.tokenDebt;
       this.syncHud();
       return;
     }
@@ -6700,7 +6806,7 @@ export class Wx {
     e.radius = Math.min(0.79, e.radius);
     e.speed = Math.min(5.4, e.speed * 1.35);
     e.hp = e.maxHp = Math.round(
-      this.active().maxHp * (this.isRanged(e) ? 1.22 : 1.38) * (1 + this.progress.levels.bond * 0.15),
+      this.active().maxHp * (this.isRanged(e) ? 1.22 : 1.38) * (1 + rounds.heroLevels(this).bond * 0.15),
     );
   }
   notify(message) {
@@ -6742,13 +6848,14 @@ export class Wx {
     } catch {}
   }
   goalFor(e) {
-    if(this.trial?.power)return rounds.goal(e)+rounds.teamSpec((this.party?.players.length||1)-1).quota+(this.party?.pressure(e).quota??0);
+    if(this.trial?.power)return rounds.goal(e);
     if(this.trial?.loot)return 3+e+this.trial.tier;
     if(this.trial)return Math.min(20,4+Math.floor(e*.7));
     return (e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3)) + (this.party?.pressure(e).quota ?? 0);
   }
   // The one who attacks may add its own fury: a boss below its last sliver hits harder.
   threat(e, owner) {
+    if (this.trial?.power && owner?.enemyKind && owner.enemyKind !== "boss" && e > 0) e = 20;
     return Math.max(1, Math.round(e * (owner?.enrageDamageMult ?? 1) * (this.party?.pressure().hit ?? 1) * (this.trial?.power?this.trial.hit*rounds.teamSpec((this.party?.players.length||1)-1).hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?1.1:1))));
   }
   claimFoes() {
@@ -7192,7 +7299,7 @@ export class Wx {
   dropLegend(e) {
     if (this.drops.length > 0) this.clearDrops();
     const n = ["fire", "bolt", "ice"][this.legendDrops % 3],
-      i = Math.min(12, 1 + Math.floor(this.legendDrops / 3) + this.progress.levels.forge);
+      i = Math.min(12, 1 + Math.floor(this.legendDrops / 3) + rounds.heroLevels(this).forge);
     this.legendDrops += 1;
     const r = Gt[n],
       o = new Qe(),
@@ -9185,8 +9292,7 @@ async function ev(s) {
       a.chooseHero(job);
       Mr();
       a.setProfile(I, M.value, E, A);
-      run();
-      f();
+      if(run()!==false)f();
     });
   const f = () => {
       closeSheets();
@@ -9351,6 +9457,8 @@ async function ev(s) {
     shaded = level !== "low" && preferences.shadows;
     restShadows(e, i.sun, !shaded);
     i.setQuality(level);
+    // A phone that is weak or hot meets four monsters at once in Power & Challenge, never six.
+    a.calmCrowd=level==="low";
     o.scorch.capacity = level === "low" || !preferences.effects ? 5 : o.scorch.count;
     o.limit = level === "low" || !preferences.effects ? 9 : ultra ? 20 : 16;
     const scale = Math.min(preferences.particles/100,level==="low"?.45:1);
@@ -9522,7 +9630,7 @@ async function ev(s) {
   // `fit` tries on a costume or one accessory: {suit,finishing,cosmetic,portrait}. A portrait frames the face.
   a.gearStudio=(canvas,parts,job=a.discipline,wear=wearOf(a.account.state),fit={})=>{
     const h=partyAPI(a).hero(job,I),cam=n.clone(),ctx=canvas.getContext("2d");
-    dress(h,fit.suit??a.account.equipped(job,a.progress));adorn(h,a.account.state,fit.finishing??(fit.cosmetic?{cosmetic:fit.cosmetic}:undefined),!!fit.finishing);boons.dressWares(h,wear);attach(h,parts);rimLight(h);
+    dress(h,fit.suit??a.account.equipped(job,a.progress));adorn(h,a.account.state,fit.finishing??((fit.cosmetic||fit.styleSet)?{cosmetic:fit.cosmetic,styleSet:fit.styleSet}:undefined),!!fit.finishing);boons.dressWares(h,wear);attach(h,parts);rimLight(h);
     let studioTime=0;
     h.pos.set(0,0,0);h.yaw=0;
     const tall=h.job==="heavy",eye=h.heroId==="noura"?1.33:tall?1.95:1.62;
@@ -10386,7 +10494,7 @@ function ov(s) {
     },
     inspecting: !!s.inspecting,
     training: s.training,
-    tower:s.tower,story:s.story,unlocked:s.gunnerUnlocked,
+    tower:s.tower,story:s.story,unlocked:available(s,"gunner"),
     practiceDamage: s.practiceDamage,
     ready: s.ready,
     partySlot: s.party?.slot,

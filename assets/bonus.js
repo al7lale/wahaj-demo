@@ -49,7 +49,7 @@ export function summon(g,make,sound,voice){
  q.end=t.time+seconds;
  g.flash=.44;g.vfx.burst(b.pos,gold,18,5);g.vfx.ring(b.pos,gold,.1,4,.73);
  for(const [i,hz] of [220,330,554,880].entries())sound(.46,hz*.7,hz,"triangle",.16,.11*i);
- g.banner("✦",tr("ظهر زعيم المكافأة!"),tr("٢٨ ثانية · اربح بطاقة تخطي ٣ جولات"),1.85,"boss");
+ g.banner("✦",tr("ظهر زعيم المكافأة!"),tr("٢٨ ثانية · اربح بطاقة تخطي ٣ طوابق"),1.85,"boss");
 }
 export function resolve(g,b,sound,voice){
  const t=g.trial,q=t.encounter;
@@ -60,6 +60,7 @@ export function resolve(g,b,sound,voice){
  q.foe=null;
  if(t.time<q.end){
    voice?.(true,g.wave);g.vfx.relay?.("cry",[0,0]);
+   if(g.fight)g.fight.hunts=1;
    if(g.personalDrop){
      g.personalDrop(b,"bonus");q.won=true;
      g.banner("✦","ربحتم بطاقة تخطي +٣","جواهر وبطاقة لكل لاعب",2,"ticket");
@@ -75,7 +76,7 @@ export function resolve(g,b,sound,voice){
    }
  }else{
    b.remove=true;
-   g.banner("◷",tr("هرب زعيم المكافأة"),tr("أكمل الجولة"),1.35);
+   g.banner("◷",tr("هرب زعيم المكافأة"),tr("أكمل هذا الطابق"),1.35);
  }
  if(g.kills>=g.killGoal)g.beginBoss();
 }

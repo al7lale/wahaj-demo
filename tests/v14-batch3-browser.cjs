@@ -29,7 +29,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   const v=await p.evaluate(home.look);assert.ok(v.clear>.55,tag+" clear art "+v.clear);assert.deepEqual([v.touching,v.outside,v.hidden,v.small],[[],[],[],[]],tag);
   const picture=await home.art(p);home.assertArt(picture,tag);console.log(tag,"clear art",(v.clear*100).toFixed(1)+"% between the controls,",(picture.clear*100).toFixed(1)+"% of the eclipse seen");
   await p.evaluate(()=>{const e=document.createElement("div");e.id="probe";e.style.cssText="position:fixed;left:-50px;top:0;width:90px;height:20px";document.body.append(e)});assert.match(await fits(p,"#probe"),/^offscreen/,"the check itself notices a dialog that leaves the screen");await p.evaluate(()=>document.getElementById("probe").remove());
-  const badge=await p.locator(".home .build-badge").boundingBox();assert.ok(badge.y<h*.25);assert.match(await p.textContent(".home .build-badge"),/^v\d+\.\d+\.\d+$/);
+  const badge=await p.locator(".home .build-badge").boundingBox();assert.ok(badge.y<h*.25);assert.match(await p.textContent(".home .build-badge"),/^v\d+\.\d+\.\d+(-[a-z]+)?$/);
   assert.deepEqual([await p.textContent("#start"),await p.textContent("#open-room")],ar?["لعب فردي","لعب جماعي"]:["Solo Play","Team Play"]);
   assert.equal(await p.locator("#classes:visible").count(),0,"no heroes on the home screen");await shot(p,"home-"+tag);
 
@@ -87,7 +87,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   for(const job of ["archer","tide"])await p.tap('#pick-grid [data-hero="'+job+'"]');
   const note=await p.locator("#pick-warning").innerText();assert.match(note,ar?/ما عندك بديل/:/No backup you can control/);assert.ok(note.includes(ar?"للبوت فقط — غير قابل للتحكم حتى تفتحه":"AI bot only — not controllable until unlocked"),note);
   assert.equal(await p.locator("#pick-warning span:visible").count(),2);assert.equal(await fits(p,"#bot-picker"),"ok",tag);await shot(p,"alone-"+tag);
-  await p.tap("#pick-slots .lead");await p.tap('#pick-grid [data-hero="archer"]');await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-buy");await p.waitForFunction(()=>!document.getElementById("unlock-card").open);
+  await p.tap("#pick-slots .lead");await p.tap('#pick-grid [data-hero="archer"]');await home.pay(p,"#lock-buy");
   const team=()=>p.evaluate(()=>({red:[...document.querySelectorAll("#pick-grid .lead")].map(e=>e.dataset.hero),slot:document.querySelector("#pick-slots .slot.lead").dataset.hero,green:[...document.querySelectorAll("#pick-grid .ally")].map(e=>e.dataset.hero),slots:document.querySelectorAll("#pick-slots .slot.ally:not(.empty)").length,shut:document.querySelector('#pick-grid [data-hero="archer"]').matches(".shut,.bot-only"),count:document.getElementById("pick-count").textContent}));
   assert.deepEqual(await team(),{red:["archer"],slot:"archer",green:["tide"],slots:1,shut:false,count:"1/3"},tag);await shot(p,tag);
   await p.tap("#pick-go");if(await p.isVisible("#welcome-go"))await p.tap("#welcome-go");await p.waitForFunction(()=>inspectRun().party);

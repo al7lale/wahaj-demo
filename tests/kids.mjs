@@ -11,13 +11,14 @@ import {boost,boosts} from "../assets/boost-art.js";
 import {chestArt,chestKinds,chestKind,tierChest,keyArt,coin,gemIcon} from "../assets/chest-art.js";
 import {bag,pickCount} from "../assets/gear.js";
 import {chestsShown,openPick,waiting} from "../assets/prizes.js";
-import {spec,combatSpec,teamSpec} from "../assets/rounds.js";
-import {records,heroBoard,boardTitle} from "../assets/podium.js";
+import {spec,teamSpec} from "../assets/rounds.js";
+import {records,powerRecord,boardTitle} from "../assets/podium.js";
 import {guideOf} from "../assets/trail.js";
 import {chapters} from "../assets/dawn.js";
 import {plate} from "../assets/dawn-scenes.js";
 import {buildWorld} from "../assets/trail-world.js";
 import {entries,unlocks,unlockPlan} from "../assets/menu.js";
+import {heroPrice} from "../assets/tokens.js";
 import {prices} from "../assets/progression.js";
 
 const read=file=>readFile(new URL("../"+file,import.meta.url),"utf8");
@@ -58,15 +59,15 @@ test("gold and gems are drawings everywhere, never a tiny diamond glyph",async()
 });
 
 // ------------------------------------------------------------------ 8 leaderboard
-test("the leaderboard is a plain ranking with a solo and a team lane and no name form",async()=>{
+test("the leaderboard is a single Power ranking with separate Adventure scores and no name form",async()=>{
  assert.ok(["لوحة الصدارة","Leaderboard"].includes(boardTitle));
  const code=await read("assets/podium.js");assert.doesNotMatch(code,/"(form|input)"|<input|Save score/);
  for(const file of ["index.html","assets/podium.js","assets/power-menu.js"])assert.doesNotMatch(await read(file),/صدارة الراوندات|Round leaders/,file);
  assert.deepEqual(records({soloBest:12,teamBest:4,onlineBest:9}),{solo:12,team:9});
  assert.deepEqual(records({teamBest:15,onlineBest:9}),{solo:0,team:15});assert.deepEqual(records(null),{solo:0,team:0});
- const board=heroBoard({soloBest:20,teamBest:7,heroes:{warrior:{solo:9,team:7},ninja:{solo:20},nobody:{solo:99}}},"solo","صقر");
- assert.deepEqual(board.map(r=>r.wave),[20,9]);assert.equal(board[0].job,"ninja");
- assert.equal(heroBoard({soloBest:5,heroes:{}},"solo","صقر")[0].name,"صقر");
+ const board=powerRecord({soloBest:20,teamBest:7,heroes:{warrior:{solo:9,team:7},ninja:{solo:20},nobody:{solo:99}}});
+ assert.equal(board.leader.job,"ninja");assert.equal(board.earlier,0);
+ assert.deepEqual(powerRecord({soloBest:5,heroes:{}}),{leader:null,earlier:5});
 });
 test("runs with bots land in the team lane, runs alone in the solo lane",()=>{
  for(const bots of [0,2]){
@@ -105,13 +106,13 @@ test("three chests in bronze, silver and gold, two in eclipse, with mixed prizes
 });
 test("every tier is a clear step up and a squad always meets more than one hero does",()=>{
  for(const n of [11,21,31])for(const key of ["life","hit","speed","bossLife"]){
-   assert.ok(spec(n,1)[key]>spec(n-10,1)[key],n+" "+key);assert.ok(combatSpec(n,1)[key]>=combatSpec(n-1,1)[key]||key==="bossLife");
+   assert.ok(spec(n,1)[key]>spec(n-10,1)[key],n+" "+key);assert.ok(spec(n,1)[key]>spec(n-1,1)[key]||key==="bossLife");
  }
- for(const [a,b] of [[1,11],[11,21],[21,31]])assert.ok(spec(b,1).life/spec(a,1).life>=1.6);
+ for(const [a,b] of [[1,11],[11,21],[21,31]])assert.ok(spec(b,1).life/spec(a,1).life>=1.15);
  for(let n=1;n<4;n++)for(const key of ["mob","boss","hit","quota"])assert.ok(teamSpec(n)[key]>teamSpec(n-1)[key]);
  const alone=challenge(0,12),squad=challenge(3,12);
  alone.compositionRoll=squad.compositionRoll=()=>.99;
- assert.ok(squad.killGoal>alone.killGoal);assert.ok(squad.threat(100)>alone.threat(100)*1.2);
+ assert.equal(squad.killGoal,alone.killGoal,"fourteen on every floor");assert.ok(squad.threat(100)>alone.threat(100)*1.2);
  assert.ok(squad.spawnEnemy("swarmer",1,1).maxHp>alone.spawnEnemy("swarmer",1,1).maxHp*2);squad.party.close();
 });
 
@@ -161,22 +162,22 @@ test("each home button is one picture and one short name",async()=>{
    // The English is the form that this very button asks for.
    const form=menu.match(new RegExp('"'+icon+'",tr\\("'+ar+'"(?:,"(\\w+)")?\\)'))?.[1],eng=words[form?ar+"#"+form:ar];assert.ok(eng,id);
    assert.ok(html.includes('id="'+id+'"'),id);svgOk(boost(icon),icon);icons.add(icon);
-   assert.match(ar,/[\u0600-\u06ff]/);assert.ok(ar.length<=14&&eng.length<=13,id);
+   assert.match(ar,/[\u0600-\u06ff]/);assert.ok(ar.length<=(id==="open-tree"?17:14)&&eng.length<=(["power-mode","highscores","open-tree"].includes(id)?17:13),id);
  }
  assert.equal(icons.size,Object.keys(entries).length,"no two buttons share a picture");
 });
-test("every closed hero shows a goal, honest progress and a button to a real mode",async()=>{
+test("every closed hero shows a task, a price, honest progress and a button to a real mode",async()=>{
  const html=await read("index.html");saved.clear();const g=run();
  const closed=["falcon","archer","dragon","shadow","gunner","tayf","wameed","madar","roots","tide","mirror"];
- assert.deepEqual(Object.keys(unlocks).sort(),closed.sort());
+ assert.deepEqual(Object.keys(unlocks).sort(),closed.sort());assert.deepEqual(Object.keys(heroPrice).sort(),closed);
+ assert.equal(new Set(closed.map(key=>unlockPlan(g,key).text)).size,11,"eleven different tasks");
  for(const key of closed){
    assert.ok(classes[key]);const plan=unlockPlan(g,key);
    assert.ok(boosts.includes(plan.icon));assert.ok(html.includes('id="'+plan.target+'"'),plan.target);
-   assert.ok(plan.have<plan.goal,key);assert.equal(plan.price,prices[key]||0);assert.ok(plan.mode&&plan.text);
+   assert.deepEqual([plan.kind,plan.goal],heroPrice[key]);assert.ok(plan.have<plan.goal&&!plan.ready,key);assert.equal(plan.price,prices[key]||0);assert.ok(plan.mode&&plan.text);
  }
- g.bestRound=()=>10;assert.equal(unlockPlan(g,"dragon").have,9,"reaching round ten is not beating it");
- g.account.dawnWin(1,"fight");assert.equal(unlockPlan(g,"mirror").have,1);
- g.account.memory(1);assert.equal(unlockPlan(g,"wameed").have,1);
+ g.account.dawnWin(1,"fight");assert.equal(unlockPlan(g,"mirror").have,3);
+ g.account.memory(1);assert.equal(unlockPlan(g,"wameed").have,6);assert.ok(unlockPlan(g,"mirror").ready);
 });
 test("new files are linked, precached and free of paid prompts",async()=>{
  const [worker,html]=await Promise.all([read("sw.js"),read("index.html")]);

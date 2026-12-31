@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import {run,tick,saved} from "./harness.mjs";
 import {Party} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
-import {bag,generate} from "../assets/gear.js";
-import {spec,goal,target,botPressure} from "../assets/rounds.js";
+import {bag,generate,strength} from "../assets/gear.js";
+import {might,suggested} from "../assets/floors.js";
+import {spec,goal,botPressure} from "../assets/rounds.js";
 import {buildArena,shapes,steer} from "../assets/arena.js";
 import {watch} from "../assets/pursuit.js";
 
@@ -15,14 +16,14 @@ function clear(g){
    assert.ok(foe);g.kill(foe);
  }
 }
-test("41 rounds, no early entry, boss rewards, all four venues, checkpoints and reloading",()=>{
+test("41 floors, no early entry, boss rewards, all four venues, checkpoints and reloading",()=>{
  saved.clear();const g=run();
- enter(g,31);assert.equal(g.wave,1);
+ assert.equal(enter(g,31),false);enter(g);assert.equal(g.wave,1);
  let resume;
  g.tierReward=advance=>{resume=advance};
  for(let n=1;n<=41;n++){
    assert.equal(g.wave,n);assert.equal(g.killGoal,goal(n));
-   const b=bag(g.account.state,"warrior");assert.equal(b.highest,n);
+   const b=bag(g.account.state,"warrior");assert.equal(b.highest,n);assert.equal(b.best,n);
    assert.equal(b.checkpoint||1,1+Math.min(3,Math.floor((n-1)/10))*10);
    assert.equal(g.layout.shape,["octagon","natural","hexagon","bridge"][(n-1)%4]);
    assert.equal(g.sanctum.parent,g.scene);
@@ -36,21 +37,20 @@ test("41 rounds, no early entry, boss rewards, all four venues, checkpoints and 
    }
    // Nine rounds flow on their own; only the tenth stops, for the reward chests.
    resume=null;
-   g.advanceRound();assert.equal(!!g.reading,n%10===0);assert.equal(!!resume,n%10===0);assert.equal(bag(g.account.state,"warrior").boxes.length,Math.floor(n/10));
+   g.advanceRound();assert.equal(!!g.reading,n%10===0);assert.equal(!!resume,n%10===0);assert.equal(bag(g.account.state,"warrior").boxes.length,n+Math.floor(n/10));
    assert.equal(g.trial.loot.length,0);assert.notEqual(g.trial.saved,false);
    if(n%10===0)assert.ok(g.trial.found.some(x=>x.key));
    for(const item of [...bag(g.account.state,"warrior").items])g.account.gear("warrior",{type:"salvage",id:item.id});
    if(n<41)resume?.();
  }
- const again=run();enter(again,31);assert.equal(again.wave,31);
+ const again=run();enter(again,31);assert.equal(again.wave,31);enter(again,42);assert.equal(again.wave,42);
  assert.equal(bag(again.account.state,"warrior").highest,42);
- const other=run("ninja");enter(other,31);assert.equal(other.wave,1);
+ const other=run("ninja");assert.equal(enter(other,31),false);assert.equal(strength(other.account.state,"ninja").open,1);
 });
-test("silver boundary, elite and eclipse curves and modifiers",()=>{
- const bronze=spec(10,1),silver=spec(11,1);
- assert.equal(silver.life/bronze.life,1.75);assert.equal(silver.hit/bronze.hit,1.5);
- for(const n of [11,21,31])for(const key of ["speed","life","hit","bossLife"])assert.ok(spec(n,1)[key]>spec(n-1,1)[key]);
- assert.ok(target(31)>target(21));assert.equal(spec(10,.22).mod,"");
+test("every floor is a little harder than the last, and quick or golden floors begin at 11",()=>{
+ for(const n of [2,11,21,31,60])for(const key of ["speed","life","hit"])assert.ok(spec(n,1)[key]>spec(n-1,1)[key],n+key);
+ assert.ok(spec(11,1).life/spec(10,1).life<1.05,"no sudden jump");
+ assert.ok(suggested(31)>suggested(21));assert.equal(spec(10,.22).mod,"");
  assert.equal(spec(11,.22).mod,"double");assert.equal(spec(11,0).mod,"rush");
 });
 test("hunter escapes without changing quota or issues one sealed Epic and a key on double gold",()=>{
@@ -136,12 +136,12 @@ test("actual silver scaling and live phase change on round 20, with and without 
      const u=g.spawnEnemy("swarmer",1,1);return [u.maxHp,g.threat(100),g.pace(u)];
    };
    enter(g);const bronze=sample();enter(g,11);const silver=sample();
-   assert.ok(silver[0]>bronze[0]*1.75);assert.equal(silver[1],156);assert.ok(silver[2]>bronze[2]);
+   assert.ok(silver[0]>bronze[0]*1.4);assert.equal(silver[1],Math.round(100*spec(11,1).hit));assert.ok(silver[2]>bronze[2]);
    if(grouped)new Party(g,partyAPI(g),["warrior","ninja","mage","heavy"],0,true,false,[],"power11");
    g.clearCombat();g.wave=20;g.applyRound(20);g.beginBoss();
-   const b=g.enemies.find(u=>u.enemyKind==="boss");
+   const b=g.enemies.find(u=>u.enemyKind==="boss"),life=spec(20,1).bossLife;
    // Alone the boss is untouched. A squad whose player can take over a bot also meets the spare-life weight.
-   assert.equal(b.maxHp,grouped?Math.round(2081*4.15*botPressure(20,3).boss):2081);
+   assert.equal(b.maxHp,grouped?Math.round(life*4.15*botPressure(20,3).boss):life);
    b.ai="chase";b.hp=Math.floor(b.maxHp*.49);g.updateBoss(b,.02);assert.ok(b.evolved);
    g.active().iFrame=60;tick(g,150);assert.ok(b.alive&&g.layout.contains(b.pos,b.radius));
  }
@@ -165,5 +165,7 @@ test("eclipse strikes with an upgraded four-piece hero, unarmored ally and reloa
  }
  assert.equal(battle.active().bonus.forged,4);assert.ok(battle.active().bonus.paired);
  const geared=strike(battle),base=strike(team.players[1].controller);
- console.log({geared,base});assert.ok(geared>base*1.5);
+ // The bot carries 85% of what floor 31 suggests, whatever it wears; the hero has exactly its own sword.
+ const own=strength(battle.account.state,"warrior").sword,want=might(own)/might(.85*suggested(31));
+ assert.equal(geared,Math.round(100*might(own)));assert.ok(Math.abs(geared/base/want-1)<.02);
 });

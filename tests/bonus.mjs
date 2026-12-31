@@ -5,7 +5,7 @@ import {Party} from "../assets/party.js";
 import {partyAPI} from "../assets/game.js";
 import {odds,seconds} from "../assets/bonus.js";
 import {skipCount,generate,bag} from "../assets/gear.js";
-import {combatSpec} from "../assets/rounds.js";
+import {spec} from "../assets/rounds.js";
 function play(bots=0,n=1){
  saved.clear();
  const g=run();g.bonusRandom=()=>0;
@@ -28,7 +28,7 @@ test("chance responds to clear speed and damage; no fixed round, either outcome 
    g.wave=n;g.bonusRandom=()=>.999;g.applyRound(n);assert.equal(g.trial.encounter.pending,false);
    g.bonusRandom=()=>0;g.applyRound(n);assert.equal(g.trial.encounter.pending,true);
  }
- assert.ok(combatSpec(5,1).hit>combatSpec(1,1).hit);
+ assert.ok(spec(5,1).hit>spec(1,1).hit);
 });
 test("bonus encounter, real simulation, countdown and pause; winner keeps card across reload",()=>{
  const g=play();tick(g,160);
@@ -69,7 +69,7 @@ test("opt in after round 7 skips 8–10 exactly once; loot, checkpoint, leaderbo
    assert.equal(a.gear[bots?"teamBest":"soloBest"],7);
    assert.equal(skipCount(a.gear),0);assert.equal(a.gear.keys[0],v.keys[0]+1);
    assert.equal(a.coins,s.coins);assert.equal(bag(a,"warrior").checkpoint,11);
-   assert.equal(bag(a,"warrior").items.length,items);assert.deepEqual(bag(a,"warrior").boxes.map(p=>p.rank),[2]);
+   assert.equal(bag(a,"warrior").items.length,items);assert.deepEqual(bag(a,"warrior").boxes.map(p=>[p.wave,p.source]),[[7,"floor"],[10,"checkpoint"]]);
    g.party?.close();
  }
 });
@@ -125,5 +125,11 @@ test("friends board checks origin, best-only per lane and never returns player t
      assert.doesNotMatch(text,/[0-9a-f]{32}|"id"/,"no private token");
    }
    assert.deepEqual(await (await fetch(url)).json(),{solo:[{name:"صقر",wave:9},{name:"بطل",wave:7},{name:"بطل",wave:7},{name:"برق",wave:1}],team:[{name:"برق",wave:8},{name:"صقر",wave:4}]});
+   const rank=async(id,best,top,solo)=>await (await fetch(url,{method:"POST",headers:{origin,"Content-Type":"application/json"},
+     body:JSON.stringify({id:id.repeat(32),name:id,solo,team:0,power:{job:"mage",sword:40,shield:43,best,top,solo}})})).json();
+   await rank("a",25,21,19);await rank("b",25,22,18);await rank("c",25,22,21);await rank("d",26,18,17);
+   const list=(await rank("d",5,3,2)).power;
+   assert.deepEqual(list.map(p=>p.name),["d","c","b","a"]);assert.equal(list[0].best,26);
+   assert.equal(list[0].own,true);assert.equal(list[1].shield,43);
  }finally{host.server.close();await fs.unlink(page);await fs.rmdir(dir)}
 });

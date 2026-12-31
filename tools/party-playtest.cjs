@@ -12,14 +12,20 @@ const {hub}=require("../coop-server.cjs");
 // the reply to a player only marks which row is theirs.
 function standings(){
  const board=new Map();
+ const order=(a,b)=>b.best-a.best||b.top-a.top||b.solo-a.solo;
  return function scores(req,res,origin){
    const end=(status,payload={})=>{
      res.writeHead(status,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"});
      res.end(JSON.stringify(payload));
    };
-   const list=me=>end(200,Object.fromEntries(["solo","team"].map(mode=>[mode,
+   const list=me=>{
+     const power=[...board].filter(([,p])=>p.power).sort(([,a],[,b])=>order(a.power,b.power)).slice(0,20)
+       .map(([id,p])=>({...p.power,name:p.name,...(id===me?{own:true}:{})}));
+     // Keep the old lanes in replies to older clients.
+     end(200,{...(power.length?{power}:{}),...Object.fromEntries(["solo","team"].map(mode=>[mode,
      [...board].filter(([,p])=>p[mode]>0).sort(([,a],[,b])=>b[mode]-a[mode]).slice(0,20)
-       .map(([id,p])=>({name:p.name,wave:p[mode],...(id===me?{own:true}:{})}))])));
+       .map(([id,p])=>({name:p.name,wave:p[mode],...(id===me?{own:true}:{})}))]))});
+   };
    if(req.method==="GET")return list();
    if(req.method!=="POST"||!origin||req.headers.origin!==origin||
       req.headers["content-type"]!=="application/json")return end(403);
@@ -33,10 +39,18 @@ function standings(){
      const {id,name,solo,team}=data||{};
      if(typeof id!=="string"||!/^[0-9a-f]{32}$/.test(id)||typeof name!=="string"||
         !name.trim()||!/^[\p{L}\p{M}\p{N}_ -]{1,16}$/u.test(name)||
-        ![solo,team].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=99999))return end(400);
+        ![solo,team].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e6))return end(400);
      const old=board.get(id);
      if(!old&&board.size>=512)return end(429);
-     board.set(id,{name:name.trim(),solo:Math.max(solo,old?.solo||0),team:Math.max(team,old?.team||0)});
+     let power=old?.power;
+     if(data.power!=null){
+       const {job,best,top,solo:won,sword,shield}=data.power;
+       if(typeof job!=="string"||!/^[a-z]{1,16}$/.test(job)||![best,top,won,sword,shield].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=3e6)||
+          best<1||best>1e6||top>best||won>top)return end(400);
+       const row={job,best,top,solo:won,sword,shield};
+       if(!power||order(row,power)<=0)power=row;
+     }
+     board.set(id,{power,name:name.trim(),solo:Math.max(solo,old?.solo||0),team:Math.max(team,old?.team||0)});
      list(id);
    });
  };

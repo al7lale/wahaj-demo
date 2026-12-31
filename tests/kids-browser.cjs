@@ -10,7 +10,8 @@ const dir=process.env.KIDS_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".
   p.setDefaultTimeout(18000);p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
   await p.route("**/assets/game.js*",async route=>{const r=await route.fetch();await route.fulfill({response:r,body:(await r.text()).replace("window.__WAHAJ = {","window.inspectRun=()=>s;window.__WAHAJ = {")})});
   await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&seed=7&lang="+lang);await p.waitForSelector("#start:enabled");
-  await p.evaluate(()=>{localStorage["wahaj-expedition-v1"]=JSON.stringify({version:1,coins:160,gems:0,unlocks:{},daily:{},chapter:2,cleared:1,memories:1,peak:4})});
+  // Specify a current balance. A legacy profile also earns migration credit for chapters, memories and gift days.
+  await p.evaluate(()=>{localStorage["wahaj-expedition-v1"]=JSON.stringify({version:1,coins:160,gems:0,unlocks:{},daily:{},chapter:2,cleared:1,memories:1,peak:4,wallet:{flags:{earned:4,spent:0},skulls:{earned:0,spent:0},stars:{earned:3,spent:0}}})});
   await p.reload();await p.waitForSelector("#start:enabled");return p;
  };
  const clipped=p=>p.evaluate(()=>[...document.querySelectorAll("#title .menu-tile b,.home button span,#unlock-card[open] button,#unlock-card[open] strong,#tales[open] strong")]
@@ -18,8 +19,8 @@ const dir=process.env.KIDS_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".
  try{
   await Promise.all([["ar",844,390],["en",390,844],["ar",1180,820]].map(async([lang,w,h])=>{
    const p=await visit(lang,w,h),tag=lang+w,ar=lang==="ar";
-   assert.equal(await p.locator("#title .menu-tile .boost").count(),12);assert.equal(await p.locator(".play-options>:not(#home-rank) .boost").count(),2);assert.equal(await p.locator(".home-bar .boost").count(),6);
-   assert.equal(await p.textContent("#dawn"),ar?"طور القصّة":"Story Mode");assert.equal(await p.textContent("#highscores"),ar?"لوحة الصدارة":"Leaderboard");
+   assert.equal(await p.locator("#title .menu-tile .boost").count(),11);assert.equal(await p.locator("#next-hero>.coin").count(),1);assert.equal(await p.locator(".play-options>:not(#home-rank) .boost").count(),2);assert.equal(await p.locator(".home-bar .boost").count(),6);
+   assert.equal(await p.textContent("#dawn"),ar?"طور القصّة":"Story Mode");assert.equal(await p.textContent("#highscores"),ar?"القوة والتحدي":"Power & Challenge");
    if(w>h){
     // In landscape every mode is in sight at once inside its window.
     await p.tap("#open-modes");
@@ -34,7 +35,7 @@ const dir=process.env.KIDS_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".
    await p.waitForSelector("#unlock-card[open]");assert.ok(await p.isVisible("#lock-buy"));
    assert.equal(await p.getAttribute("#lock-goal [role=progressbar]","aria-valuemax"),"7");await p.tap("#lock-close");
    await p.evaluate(()=>document.querySelector('[data-key="mirror"]').click());
-   assert.equal(await p.textContent(".unlock-count"),"1/2");assert.equal(await p.locator(".unlock-meter .on").count(),1);
+   assert.equal(await p.textContent(".unlock-count"),"3/6");assert.equal(await p.locator(".unlock-meter .on").count(),3);
    assert.ok(await p.isVisible(".unlock-hero .hero-face"));assert.deepEqual(await clipped(p),[]);await shot(p,tag+"-lock");
    await p.tap("#lock-go");await p.waitForSelector("#tales[open]");
    assert.equal(await p.locator(".tale-card:not(:disabled)").count(),2);assert.deepEqual(await clipped(p),[]);await shot(p,tag+"-tales");
