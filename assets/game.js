@@ -2782,7 +2782,7 @@ export function partyAPI(a) {
   return {
     hero(job, girl = false) {
       const unit = gx(["rashid","tariq","noura"][heroFrame(job,girl)], a.lib);
-      outfit(unit, job, a.lib, a.progress.levels, girl);
+      outfit(unit, job, a.lib, rounds.heroLevels(a), girl);
       a.resetHero(unit, true);
       a.scene.add(unit.root);
       return unit;
@@ -3138,7 +3138,7 @@ export class Wx {
     this.activeIndex = this.heroPick >= 0 && this.heroPick < this.heroes.length ? this.heroPick : 0;
     const e = this.heroes[this.activeIndex];
     ((e.name = this.heroName),
-      outfit(e, this.discipline, this.lib, this.progress.levels, this.avatarIndex===2),
+      outfit(e, this.discipline, this.lib, rounds.heroLevels(this), this.avatarIndex===2),
       (e.drainEnd=0),
       (e.masteryRank=this.teamRun||this.authoritative?0:this.account.mastery(e.job).rank),
       (e.cdMax*=this.teamRun?1:(1-.06*this.account.state.skill)*(1-.03*e.masteryRank)),
@@ -4503,8 +4503,8 @@ export class Wx {
     }
     if (u && d) {
       const stacked=boons.boonAttack(this) * blessAttack(this) * (1+((source?.bonus??this.active().bonus)?.atk||0)) *
-        (this.party?1:1+.07*this.account.state.weapon) *
-        (1+.07*this.progress.levels.edge+.05*(this.legend?.tier||0)) * (this.buffT>0?1.25:1);
+        rounds.shopBlade(this) *
+        (1+rounds.treeBlade(this)+.05*(this.legend?.tier||0)) * (this.buffT>0?1.25:1);
       // Keep all upgrades meaningful while reducing marginal damage at high stacks.
       const scale=this.soloAdventure()?soften(stacked):stacked;
       t=Math.round(t*scale*boons.brewAttack(this));

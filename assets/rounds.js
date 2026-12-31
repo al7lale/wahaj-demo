@@ -36,6 +36,11 @@ export function armed(g,h){
  if(g.memberStrength)return g.memberStrength(player?.index??0);
  return strength(g.account.state,h.job);
 }
+// The All-Hero Upgrades for damage and health rest in this mode, for the player and every teammate. Nothing in the
+// save changes: every other mode reads the same levels in full.
+export const heroLevels=g=>g.trial?.power?{...g.progress.levels,edge:0,heart:0}:g.progress.levels;
+export const treeBlade=g=>g.trial?.power?0:.07*g.progress.levels.edge;
+export const shopBlade=g=>g.party||g.trial?.power?1:1+.07*g.account.state.weapon;
 // In this mode sword and shield decide alone what a blow does. Health, speed, skills and dodges keep their gear.
 export function fit(g,h){
  if(!g.trial?.power||!h?.bonus)return;
