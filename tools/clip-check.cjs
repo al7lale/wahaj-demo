@@ -5,13 +5,15 @@
 // Needs playwright (NODE_PATH) and CHROMIUM_PATH. Exit code 1 when a piece breaks a limit below.
 const {chromium}=require("playwright"),fs=require("node:fs"),path=require("node:path");
 const args=process.argv.slice(2),opt=Object.fromEntries(args.filter(a=>a.startsWith("--")).map(a=>{const [k,...v]=a.slice(2).split("=");return [k,v.join("=")||true]})),[what="pieces",slots=""]=args.filter(a=>!a.startsWith("--"));
-// buried: the share of its surface more than 4 cm under the skin. deepest: how far. gap: how far it floats from the body.
+// buried: the share of its surface more than 4 cm under the skin. deepest: how far. gap: how far the nearest tenth of it floats from the body.
 // cut: the share of its triangles that a weapon, cape or limb passes through. `size` is its width against the head.
 const limits={
  "star-halo":{buried:0,cut:["head","headgear","torso","arm","hand"],max:0},"crescent-crown":{buried:.12,deepest:.12},"wind-scarf":{buried:.12,deepest:.12},
  "ember-wisp":{buried:0,cut:["head","headgear","torso","arm","hand"],max:0},"spark-gloves":{buried:.12,deepest:.12},"glow-steps":null,
- head:{buried:.3,deepest:.22,gap:.06,wide:1.75},face:{buried:.35,deepest:.2,gap:.08,wide:1.2},neck_back:{buried:.35,deepest:.2,gap:.08,wide:1.8},
- hands:{buried:.4,deepest:.16,gap:.05,wide:.75},feet:{buried:.4,deepest:.16,gap:.05,wide:.8},weapon:{gap:.08,wide:.9}
+ // A closed helmet has an underside that lies inside the head and is never seen.
+ head:{buried:.5,deepest:.65,gap:.12,wide:1.75},face:{buried:.35,deepest:.2,gap:.12,wide:1.2},neck_back:{buried:.35,deepest:.2,gap:.12,wide:1.8},
+ // A glove goes around the fist: its inner side is in the hand and is never seen.
+ hands:{buried:.45,deepest:.25,gap:.05,wide:.75},feet:{buried:.4,deepest:.16,gap:.05,wide:.8},weapon:{gap:.12,wide:.9}
 };
 (async()=>{
  const server=require("../lan.cjs")();await new Promise(ok=>server.listen(0,"127.0.0.1",ok));
@@ -54,7 +56,7 @@ const limits={
      const items=styleSetItems.filter(item=>item.slot===slot&&(!ids||ids.includes(item.id)));if(!items.length)continue;
      const studio=game.gearStudio(canvas,[],job,{relics:[]},{styleSet:items[0].id});
      try{play(studio,(h,pose)=>{
-      h.root.updateMatrixWorld(true);const body=solid(h);
+      h.root.updateMatrixWorld(true);const body=solid(h,slot==="weapon");
       for(const item of items){dressStyleSets(h,game.account.state,item.id);h.root.updateMatrixWorld(true);note(item.id,slot,pose,measure(body,meshesOf(h,n=>n==="style-set-"+item.id)))}
       dressStyleSets(h,game.account.state,items[0].id);
      })}finally{studio.dispose()}

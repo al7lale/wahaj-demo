@@ -12,7 +12,7 @@ const out=path.resolve(process.argv[2]||"evidence/cosmetics-gallery"),only=proce
   await p.route("**/assets/game.js*",async r=>{const s=await r.fetch(),t=await s.text(),body=t.replace("window.__WAHAJ = {","window.inspectRun=()=>s;window.__WAHAJ = {").replace("dispose(){wr(h)}","hero:h,dispose(){wr(h)}");if(!body.includes("hero:h,dispose"))throw Error("the hooks of this tool no longer match game.js");await r.fulfill({response:s,body})});
   await p.goto("http://127.0.0.1:"+server.address().port+"/?debug=1&seed=5&lang=ar&previewCosmetics=1&previewStyleSets=1");await p.waitForSelector("#start:enabled");
   const info=await p.evaluate(async()=>{
-   const [{cosmetics},{styleSetItems,styleSetStyles,styleSetSlots},{classes},{words},{dressStyleSets}]=await Promise.all(["cosmetics","style-sets","embers","words","style-set-art"].map(f=>import("/assets/"+f+".js")));
+   const [{cosmetics},{styleSetItems,styleSetStyles,styleSetSlots},{classes},{words}]=await Promise.all(["cosmetics","style-sets","embers","words"].map(f=>import("/assets/"+f+".js")));
    const g=inspectRun(),big=document.createElement("canvas");big.width=big.height=720;
    const front=.42,back=Math.PI-.45,side=1.15;
    // [turn, left, top, size] of the part of the picture that shows a piece best.
@@ -25,7 +25,12 @@ const out=path.resolve(process.argv[2]||"evidence/cosmetics-gallery"),only=proce
      const c=document.createElement("canvas");c.width=c.height=size;c.getContext("2d").drawImage(big,x*720,y*720,s*720,s*720,0,0,size,size);return c.toDataURL("image/webp",.84);
     }finally{st.dispose()}
    };
-   window.__all=(job,style)=>({view:[style.back?back:front,0,.02,.98],after:h=>dressStyleSets(h,{styleSets:{own:Object.fromEntries(style.ids.map(id=>[id,true])),wear:{[job]:Object.fromEntries(style.ids.map(id=>[styleSetItems.find(i=>i.id===id).slot,id]))}}})});
+   // A whole outfit is worn the way the game wears it, so headgear and capes step aside as they do in play.
+   window.__all=(job,style)=>{
+    const state=g.account.state,old=state.styleSets,ids=style.ids;
+    state.styleSets={own:Object.fromEntries(ids.map(id=>[id,true])),wear:{[job]:Object.fromEntries(ids.map(id=>[styleSetItems.find(i=>i.id===id).slot,id]))},missions:{}};
+    try{return __shot(job,{},{size:380,view:[style.back?back:front,0,.02,.98]})}finally{state.styleSets=old}
+   };
    const name=v=>typeof v==="string"?v:v?.ar;
    return {jobs:Object.fromEntries(Object.entries(classes).map(([k,c])=>[k,c.name])),
     pieces:cosmetics.map(c=>({id:c.id,ar:c.name,en:words[c.name],price:c.price})),slots:styleSetSlots,styles:styleSetStyles.map(s=>({id:s.id,ar:s.name_ar,en:s.name_en})),
@@ -36,7 +41,7 @@ const out=path.resolve(process.argv[2]||"evidence/cosmetics-gallery"),only=proce
   if(only!=="pieces"&&only!=="full")for(const [i,item] of info.sets.entries())save(item.id,await p.evaluate(([job,id,slot])=>__shot(job,{styleSet:id},{view:slot}),[jobs[i%jobs.length],item.id,item.slot]));
   const styles=[...new Set(info.sets.map(i=>i.id.split("-")[0]))],full=["warrior","shadow","heavy","mage","tide","gunner"];
   if(only!=="pieces")for(const style of styles)for(const job of full)for(const back of [false,true])
-   save("full-"+style+"-"+job+(back?"-back":""),await p.evaluate(([job,style])=>__shot(job,{},{size:380,...__all(job,style)}),[job,{ids:info.slots.map(s=>style+"-"+s+"-01"),back}]));
+   save("full-"+style+"-"+job+(back?"-back":""),await p.evaluate(([job,style])=>__all(job,style),[job,{ids:info.slots.map(s=>style+"-"+s+"-01"),back}]));
   fs.writeFileSync(path.join(out,"data.js"),"window.gallery="+JSON.stringify({...info,styleKeys:styles,full,host:Object.fromEntries(info.sets.map((s,i)=>[s.id,jobs[i%jobs.length]]))})+";\n");
   fs.copyFileSync(path.join(__dirname,"cosmetics-gallery.html"),path.join(out,"index.html"));
   console.log(fs.readdirSync(path.join(out,"img")).length+" pictures, "+errors.length+" page errors",errors.slice(0,3));

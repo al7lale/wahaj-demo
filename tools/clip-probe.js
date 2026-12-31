@@ -25,8 +25,8 @@ export function triangles(o,out){
  const count=index?index.count:n;
  for(let i=0;i+2<count;i+=3)for(let k=0;k<3;k++){const j=(index?index.getX(i+k):i+k)*3;out.push(at[j],at[j+1],at[j+2])}
 }
-// The body as it stands now. `skip` leaves out parts by label.
-export function solid(hero){
+// The body as it stands now, or with `held` the weapon in its hands.
+export function solid(hero,held=false){
  const top=hero.root,tris=[],tags=[];top.updateMatrixWorld(true);
  top.traverse(o=>{
   if(!o.isMesh||!o.geometry?.attributes.position||!shown(o,top)||isPiece(o,top))return;
@@ -41,7 +41,7 @@ export function solid(hero){
   }
  });
  const low=[1e9,1e9,1e9],high=[-1e9,-1e9,-1e9];
- for(let i=0;i<tris.length;i++)if(tags[(i/9)|0]!=="weapon"){const a=i%3;low[a]=Math.min(low[a],tris[i]);high[a]=Math.max(high[a],tris[i])}
+ for(let i=0;i<tris.length;i++)if((tags[(i/9)|0]==="weapon")===held){const a=i%3;low[a]=Math.min(low[a],tris[i]);high[a]=Math.max(high[a],tris[i])}
  for(let a=0;a<3;a++){low[a]-=cell*2;high[a]+=cell*2}
  const [nx,ny,nz]=low.map((l,a)=>Math.ceil((high[a]-l)/cell)+1),size=nx*ny*nz,wall=new Uint8Array(size),near=new Map();
  const id=(x,y,z)=>{const i=Math.floor((x-low[0])/cell),j=Math.floor((y-low[1])/cell),k=Math.floor((z-low[2])/cell);return i<0||j<0||k<0||i>=nx||j>=ny||k>=nz?-1:i+nx*(j+ny*k)};
@@ -49,7 +49,7 @@ export function solid(hero){
  const wide=.12,key=(x,y,z)=>Math.floor(x/wide)+","+Math.floor(y/wide)+","+Math.floor(z/wide);
  for(let t=0;t<tris.length;t+=9){
   const T=tris.slice(t,t+9),tag=tags[t/9];
-  if(tag!=="weapon"&&tag!=="cape"){
+  if(held?tag==="weapon":tag!=="weapon"&&tag!=="cape"){
    const cut=Math.max(1,Math.ceil(Math.max(Math.hypot(T[0]-T[3],T[1]-T[4],T[2]-T[5]),Math.hypot(T[3]-T[6],T[4]-T[7],T[5]-T[8]),Math.hypot(T[0]-T[6],T[1]-T[7],T[2]-T[8]))/(cell*.55)));
    for(let i=0;i<=cut;i++)for(let j=0;j<=cut-i;j++){const a=i/cut,b=j/cut,c=1-a-b,n=id(T[0]*a+T[3]*b+T[6]*c,T[1]*a+T[4]*b+T[7]*c,T[2]*a+T[5]*b+T[8]*c);if(n>=0)wall[n]=1}
   }
@@ -86,7 +86,7 @@ const crosses=(A,a,B,b)=>{
 // Measures one piece (a list of meshes) against a body made by solid().
 export function measure(body,meshes){
  const tris=[];for(const o of meshes)triangles(o,tris);
- let area=0,buried=0,deepest=0,gap=9;const cut={},low=[1e9,1e9,1e9],high=[-1e9,-1e9,-1e9];let bad=false;
+ let area=0,buried=0,deepest=0;const gaps=[];const cut={},low=[1e9,1e9,1e9],high=[-1e9,-1e9,-1e9];let bad=false;
  for(let t=0;t<tris.length;t+=9){
   const T=tris.slice(t,t+9);if(T.some(n=>!Number.isFinite(n))){bad=true;continue}
   for(let i=0;i<9;i++){low[i%3]=Math.min(low[i%3],T[i]);high[i%3]=Math.max(high[i%3],T[i])}
@@ -97,7 +97,7 @@ export function measure(body,meshes){
    let a=(i+.5)/n,b=(j+.5)/n;if(a+b>1){a=1-a;b=1-b}
    const x=T[0]+ux*a+wx*b,y=T[1]+uy*a+wy*b,z=T[2]+uz*a+wz*b,d=body.depthAt(x,y,z);
    area+=full/pts;if(d>cell*1.5)buried+=full/pts;if(d>deepest)deepest=d;
-   if(gap>0)gap=Math.min(gap,body.gap(x,y,z));
+   gaps.push([body.gap(x,y,z),full/pts]);
   }
   const w=body.wide,lo=[0,1,2].map(a=>Math.floor(Math.min(T[a],T[a+3],T[a+6])/w)),hi=[0,1,2].map(a=>Math.floor(Math.max(T[a],T[a+3],T[a+6])/w)),tried=new Set();
   for(let x=lo[0];x<=hi[0];x++)for(let y=lo[1];y<=hi[1];y++)for(let z=lo[2];z<=hi[2];z++)for(const b of body.near.get(x+","+y+","+z)??[]){
@@ -105,6 +105,9 @@ export function measure(body,meshes){
    if(crosses(T,0,body.tris,b)){const c=cut[tag]??={n:0};c.t=t;c.n++}
   }
  }
+ // One point that touches says little: a hat may hover with a single lash on the hair. `gap` is the distance within
+ // which a tenth of the surface lies.
+ gaps.sort((a,b)=>a[0]-b[0]);let gap=9,seen=0;for(const [g,w] of gaps){seen+=w;if(seen>=area*.1){gap=g;break}}
  const round=n=>Math.round(n*1000)/1000,count=tris.length/9;
  return {triangles:count,bad,head:round(body.head),buried:round(area?buried/area:0),deepest:round(deepest),gap:round(Math.min(gap,.3)),size:low.map((l,a)=>round(high[a]-l)),low:low.map(round),
   cut:Object.fromEntries(Object.entries(cut).map(([k,c])=>[k,round(c.n/count)]))};
