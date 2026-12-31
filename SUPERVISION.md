@@ -397,3 +397,55 @@ Open issues:
 - Not checked on the S24 Ultra, iPad or WebKit. No Android build was made.
 
 Ask: review. Do not merge without Abdulrahman's explicit green light.
+
+## Workflow upgrades, report for Muse (1 January 2027)
+
+Task: Workflow upgrades: balance file, decision log, agent index, benchmark, animation trial
+Branch: feature/wahj-workflow-upgrades, from main af2aa2d. Not merged.
+
+What changed:
+- **Balance file.** `assets/balance.js` holds the balance numbers that were spread over 26 game modules and the room server. No number, rule or picture changed. The name is not `tuning.js`, because that file already holds screen and control options.
+- **Decision log.** `docs/DECISIONS.md`, with dates, reasons, evidence and turned-down ideas. What the repository does not prove is marked uncertain.
+- **Small index.** `CLAUDE.md` is now a short index with the hard rules and a definition of done. The details moved to `docs/WORKFLOW.md`. There is no `AGENTS.md` in the repository, so none was changed.
+- **Benchmark.** `npm run bench` plays one fixed fight on a phone and an iPad screen, for one build or two.
+- **Animation trial.** `tools/anim-preview.html` shows KayKit and Quaternius moves on our hero bodies, beside the moves of today. Nothing is in the game. The owner decides.
+
+Evidence:
+- **Same behaviour:** the references in `tests/fixtures/balance-before.json` were recorded on the untouched main code, before the first edit: formulas, prices, rewards and 26 seeded fights. The new code gives the same results.
+- **The tests can fail:** changing one monster's health from 40 to 41 turned the values test and the fights test red.
+- **Speed**, 2026-12-31, 3 runs of 12 seconds each, median, in `evidence/bench/main-vs-workflow.json`:
+
+| Build | Screen | Average FPS | 1% low FPS | Frame time p95 | Draw calls |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **main** `af2aa2d` (baseline) | Phone 915×412 | 97.42 | 57.8 | 12.5 ms | 269.1 |
+| **main** `af2aa2d` (baseline) | iPad 1180×820 | 98.48 | 57.27 | 12.9 ms | 267.3 |
+| this branch `08a9e32` | Phone 915×412 | 96.68 | 53.12 | 13 ms | 269.2 |
+| this branch `08a9e32` | iPad 1180×820 | 98.05 | 55.71 | 12.6 ms | 267.9 |
+
+  **These are headless numbers from a laptop. They are relative and not true measurements of a Galaxy S24 Ultra or an iPad.** In this run the phone 1% low of the branch was 8% lower. That was checked again with 7 runs each (`evidence/bench/phone-repeat.json`) and it turned around: 54.5 on main, 56.1 on the branch, with the same p95 of 12.6 ms. So no speed difference was found. The commits after `08a9e32` changed no game file.
+- **Animations:** pictures in `evidence/anim-preview/`, notes with sources, sizes, checksums and licences in `docs/ANIMATION_PREVIEW.md`. Both downloads contain a CC0 licence file. The packs are not in the repository, the Android build or the offline cache.
+
+Tests:
+- `npm test`: 743 of 743 passed, plus the ranks check. It was 737 before; 6 are new.
+- New: `tests/balance.mjs` (3) and `tests/workflow.mjs` (3).
+- `test:browser`: all 31 suites pass, run at most two at a time. 27 passed the first time. `mobile`, `v13-batch3-browser`, `v14-batch2-browser` and `minimap-browser` failed beside another suite (two of them on timing: a 30 second tap limit and a 50 ms frame) and each passed when run alone. No uncaught page errors in the passing runs.
+- `test:party`: passed after the balance numbers moved. No game file changed after that.
+- Not run: WebKit, the long soak test, and the suites outside `test:browser`.
+
+Balance numbers outside the new file: They belong to one move, one animation or one screen, so moving them would separate them from the code that gives them meaning.
+
+- **Blows and skills:** weight, timing, reach, knockback and stagger of each blow (`combos.js`); skill radii, timings and safe moments (`game.js`, hero files); 1.3 and 45% of the resonance hero (`dawn-heroes.js`).
+- **Boss patterns:** damage and timing of each scripted pattern (`duels.js`), and of ground dangers and round tasks (`arena.js`, `hazards.js`, `tasks.js`, the shelter in `coop-server.cjs`).
+- **Special targets:** health of shields and crystals, and of the mirror double.
+- **Helpers and monsters:** AI timings, the 68% cover share in `squad.js`, and which monster appears next.
+- **Small gains in a fight:** ultimate charge for a perfect dodge and similar, potion drop chances and effects, recruit and soul values, coaching for beginners, story healing, status times.
+- **Outside normal play:** the training dummy, debug damage, prices of preview-only looks, chest places, login gifts of the season.
+- **Texts** that repeat a percentage. They are words in two languages and must be changed together with the number.
+
+Known gaps:
+- Not measured on a Galaxy S24 Ultra or an iPad. No Android build was made.
+- **For the owner:** the feedback button's mail link still carries an address inside it, although the screen shows none. If "no email address inside the game" covers that too, it needs its own change. See `docs/DECISIONS.md`, open point 1.
+- The preview shows three base bodies, not the finished costumes. If a pack is approved, fitting new moves to the present timing is a separate task.
+- GitHub Pages serves the whole repository, so after a merge the empty preview page and three small pictures can be opened by address. No link leads to them, and the packs are not there.
+
+Ask: review. Do not merge without Abdulrahman's explicit green light.
