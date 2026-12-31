@@ -4,6 +4,8 @@
 import {forge,crownTop,headSeat} from "./insignia.js";
 import {lit} from "./radiance.js";
 import {wornCosmetics} from "./cosmetics.js";
+import {wornStyleSets} from "./style-sets.js";
+import {shedStyleSets,tendStyleSets,tallStyleSets} from "./style-set-art.js";
 import {
  Et as Geometry, yt as Attribute, We as Standard, De as Basic, Yn as Shader, ne as Mesh, Qe as Group, ie as Color, R as Vec, at as DoubleSide
 } from "./three-runtime.js";
@@ -473,18 +475,22 @@ function windScarf(hero){
 
 // ------------------------------------------------------------- on and off
 export function shedCosmetics(hero){
+ shedStyleSets(hero);
  for(const piece of hero.flair?.pieces||[]){piece.free();piece.group?.removeFromParent()}
  hero.flair=null;
 }
 // `trial` is the piece being tried on in the fitting room.
-export function dressCosmetics(hero,state,trial){
+export function dressCosmetics(hero,state,trial,styleTrial){
  shedCosmetics(hero);
- const list=hero.root&&hero.rig?wornCosmetics(state,hero.job,trial):[];
+ const occupied=new Set(wornStyleSets(state,hero.job,styleTrial).map(item=>item.slot));
+ const blocked={top:"head",neck:"neck_back",hands:"hands"};
+ const list=(hero.root&&hero.rig?wornCosmetics(state,hero.job,trial):[]).filter(item=>!occupied.has(blocked[item.spot]));
  if(!list.length)return;
  hero.flair={clock:0,items:list.map(item=>item.id),pieces:list.map(item=>builders[item.id](hero,item,trial===item.id))};
 }
 // Once per drawn frame, after the body is posed.
 export function tendCosmetics(hero,dt,calm=false){
+ tendStyleSets(hero);
  const flair=hero.flair;if(!flair)return;
  dt=clamp(dt,0,.05);flair.clock=(flair.clock+dt)%3600;
  hero.root.updateWorldMatrix(false,false);
@@ -502,5 +508,6 @@ export function tendCosmetics(hero,dt,calm=false){
 }
 // What a picture of the whole hero has to leave room for.
 export function tallCosmetics(hero,visit){
+ tallStyleSets(hero,visit);
  for(const piece of hero.flair?.pieces||[])if(piece.group)piece.group.traverse(part=>{if(part.isMesh&&part.name!=="flair-lights")visit(part)});
 }

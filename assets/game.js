@@ -9522,7 +9522,7 @@ async function ev(s) {
   // `fit` tries on a costume or one accessory: {suit,finishing,cosmetic,portrait}. A portrait frames the face.
   a.gearStudio=(canvas,parts,job=a.discipline,wear=wearOf(a.account.state),fit={})=>{
     const h=partyAPI(a).hero(job,I),cam=n.clone(),ctx=canvas.getContext("2d");
-    dress(h,fit.suit??a.account.equipped(job,a.progress));adorn(h,a.account.state,fit.finishing??(fit.cosmetic?{cosmetic:fit.cosmetic}:undefined),!!fit.finishing);boons.dressWares(h,wear);attach(h,parts);rimLight(h);
+    dress(h,fit.suit??a.account.equipped(job,a.progress));adorn(h,a.account.state,fit.finishing??((fit.cosmetic||fit.styleSet)?{cosmetic:fit.cosmetic,styleSet:fit.styleSet}:undefined),!!fit.finishing);boons.dressWares(h,wear);attach(h,parts);rimLight(h);
     let studioTime=0;
     h.pos.set(0,0,0);h.yaw=0;
     const tall=h.job==="heavy",eye=h.heroId==="noura"?1.33:tall?1.95:1.62;

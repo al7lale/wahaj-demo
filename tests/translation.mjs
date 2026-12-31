@@ -95,7 +95,9 @@ test("lists and tables of the interface hold no Arabic with its English beside i
  // What may stay as [Arabic, English], and how many pairs: catalogues of names, spoken lines, story chapters,
  // privacy sentences, words needed before a language is known, and the camera window, which has a language switch of its own.
  const kept={"finery.js":20,"wares.js":48,"marks.js":18,"second.js":36,"trials.js":18,"hazards.js":5,"home-board.js":6,"guest-save.js":14,
-  "hype.js":43,"dawn.js":4,"game.js":3,"player-panel.js":7,"letter.js":1,"failure.js":3,"locale.js":3,"camera.js":15};
+  "hype.js":43,"dawn.js":4,"game.js":3,"player-panel.js":7,"letter.js":1,"failure.js":3,"locale.js":3,"camera.js":15,
+  // The style-set catalogue: 240 names and 4 styles, each beside its shape. tests/style-sets.mjs checks that every one has both languages.
+  "style-set-data.js":244};
  const literal='"(?:[^"\\\\\\n]|\\\\.)*"',pair=()=>new RegExp("(tr\\(\\s*)?("+literal+")(?=\\s*,\\s*("+literal+"))","g");
  const pairs=text=>[...text.matchAll(pair())].filter(([,call,ar,eng])=>!call&&arabic.test(ar)&&!arabic.test(eng)&&/[a-z]/i.test(eng)&&!/^"#[\da-f]{6}"$/i.test(eng)).map(m=>m[2]+" "+m[3]);
  // The check itself notices a table, also behind other texts, and leaves a second form alone.

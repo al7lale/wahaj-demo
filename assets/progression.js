@@ -4,6 +4,7 @@ import {operate} from "./gear.js";
 import {openPick} from "./prizes.js";
 import {trade,tidy} from "./wares.js";
 import {tidyCosmetics,tradeCosmetic} from "./cosmetics.js";
+import {tidyStyleSets,tradeStyleSet,recordStyleMissions,styleSetsOn} from "./style-sets.js";
 import {classes,count} from "./embers.js";
 import {dayNumber,wardrobe} from "./journey.js";
 export const dawnKeys=["falcon","tayf","wameed","madar"];
@@ -67,6 +68,7 @@ export function profile(storage,clock=dayNumber){
     if(s.market!==undefined)s.market=tidy(s.market);
     if(s.fits!==undefined)s.fits=tidyFits(s.fits,classes);
     if(s.cosmetics!==undefined)s.cosmetics=tidyCosmetics(s.cosmetics,classes);
+    if(s.styleSets!==undefined)s.styleSets=tidyStyleSets(s.styleSets,classes);
     s.weapon=Math.min(5,s.weapon);s.skill=Math.min(5,s.skill);
     return s;
   }
@@ -132,6 +134,7 @@ export function profile(storage,clock=dayNumber){
     market(action){return commit(s=>trade(s,action))},
     // Purely cosmetic pieces, bought once with gold and worn hero by hero.
     cosmetic(job,action){return Object.hasOwn(classes,job)&&commit(s=>tradeCosmetic(s,job,action))},
+    styleSet(job,action){return Object.hasOwn(classes,job)&&commit(s=>tradeStyleSet(s,job,action))},
     bounty(key){
       const goal=({dodge:5,break:3,rank:1})[key];if(!goal)return false;
       return commit(s=>{
@@ -247,9 +250,9 @@ export function profile(storage,clock=dayNumber){
     event(name,wave=0,tower=false){
       if(!Object.hasOwn(quests,name))return false;
       const [goal]=quests[name];
-      if(name!=="boss" && data.day===clock() && data.daily[name]>=goal)return false;
+      if(name!=="boss" && data.day===clock() && data.daily[name]>=goal && !styleSetsOn())return false;
       return commit(s=>{
-        track(s,name);
+        track(s,name);recordStyleMissions(s,name);
         if(name==="boss"){
           s.coins+=tower?15:5;
           if(tower)s.peak=Math.max(s.peak,wave);

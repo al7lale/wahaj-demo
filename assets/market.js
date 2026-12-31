@@ -8,6 +8,7 @@ import {fitRules,fitSteps,cleanFit,isPlain} from "./seats.js";
 import {wares,ware,rarities,sheet,wearOf,fitted,removed,isWorn,deals,dealPrice,stockLimit,rerollLimit,rerollPrice} from "./wares.js";
 import {wareIcon,forgeIcon,garmentIcon,cosmeticIcon,styleRarity,glyph,coin,gem} from "./ware-art.js";
 import {cosmetics,cosmetic,shelf,wearsCosmetic} from "./cosmetics.js";
+import {styleSetShelf,styleSet,styleSetSlots,wearsStyleSet,styleSetRarity,styleMissionProgress} from "./style-sets.js";
 import {chestArt,chestKind,rich} from "./chest-art.js";
 import {guaranteed} from "./store-service.js";
 import {bag,colors,quality,loadout} from "./gear.js";
@@ -23,7 +24,8 @@ const tabs={
   relics:[tr("الآثار"),tr("الآثار والقدرات")],
   potions:[tr("الجرعات"),tr("الجرعات والمستهلكات")],
   style:[tr("المظهر"),tr("الهالات والأزياء")],
-  deals:[tr("العروض"),tr("عروض اليوم والصناديق")]
+  deals:[tr("العروض"),tr("عروض اليوم والصناديق")],
+  sets:[tr("المجموعات"),tr("مجموعات المظهر ثلاثية الأبعاد")]
 };
 const stats={
   atk:[tr("الهجوم")],hp:[tr("الصحة")],crit:[tr("ضربة حاسمة"),"%"],speed:[tr("السرعة")],
@@ -42,7 +44,7 @@ export function setupMarket(game,redraw){
   const main=get("shelves"),message=get("receipt"),canvas=get("fitting"),rail=get("market-tabs");
   const calm=()=>globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   let studio,frame=0,last=0,angle=.35,idle=0;
-  let tab="style",slot="suit",front=true,previewId=0,cosmeticPreview="",detail="",picked=null,prize=null,noteTimer;
+  let tab="style",slot="suit",front=true,previewId=0,cosmeticPreview="",styleSetPreview="",setPage=0,detail="",picked=null,prize=null,noteTimer;
   const saved=tr("تعذّر الحفظ. لم نخصم شيئًا.");
   const scrollCue=el(get("stall"),"button","scroll-cue");scrollCue.type="button";scrollCue.id="shelves-more";scrollCue.hidden=true;
   el(scrollCue,"b","","↓");el(scrollCue,"span","",tr("مرّر لرؤية المزيد"));scrollCue.setAttribute("aria-label",tr("مرّر لرؤية المزيد"));
@@ -52,9 +54,9 @@ export function setupMarket(game,redraw){
   const countFor=key=>key==="weapons"?wares.filter(item=>item.kind==="weapon").length+2:
     key==="relics"||key==="potions"?wares.filter(item=>item.kind===key.slice(0,-1)).length:
     key==="style"?1+wardrobe.length+catalog.length+wares.filter(item=>item.kind==="aura").length+shelf().length:
-    key==="deals"?deals(wallet.state).list.length+guaranteed.length:cosmetics.length;
+    key==="deals"?deals(wallet.state).list.length+guaranteed.length:key==="sets"?styleSetShelf().length:cosmetics.length;
   const subCount=key=>key==="suit"?1+wardrobe.length:key==="aura"?wares.filter(item=>item.kind==="aura").length:
-    key==="glow"?shelf().length:1+catalog.filter(item=>item.slot===key).length;
+    key==="glow"?shelf().length:styleSetSlots.includes(key)?styleSetShelf().filter(item=>item.slot===key).length:1+catalog.filter(item=>item.slot===key).length;
   const showCount=(button,n)=>{button.dataset.count=n;const badge=button.querySelector(".tab-count");if(badge)badge.textContent=n};
 
   get("market-title").textContent=tr("سوق اللعبة");
@@ -67,7 +69,7 @@ export function setupMarket(game,redraw){
   for(const [key,names] of Object.entries(tabs)){
     const button=el(rail,"button");button.type="button";button.dataset.tab=key;
     button.innerHTML=glyph(key)+"<span></span><small class=\"tab-count\"></small>";button.querySelector("span").textContent=names[0];
-    button.title=names[1];button.setAttribute("aria-label",names[0]+" · "+countFor(key)+" "+tr("عناصر"));showCount(button,countFor(key));
+    button.title=names[1];button.setAttribute("aria-label",names[0]+" · "+countFor(key)+" "+tr("عناصر"));showCount(button,countFor(key));button.hidden=key==="sets"&&!styleSetShelf().length;
     button.onclick=()=>open(key);
   }
   rail.setAttribute("aria-label",tr("أقسام السوق"));
@@ -78,6 +80,15 @@ export function setupMarket(game,redraw){
     const button=el(bar,"button");button.type="button";button.dataset.slot=key;el(button,"span","",title);el(button,"small","tab-count",subCount(key));
     button.setAttribute("aria-label",title+" · "+subCount(key)+" "+tr("عناصر"));
     button.onclick=()=>{slot=key;front=true;picked=null;previewId=wallet.equipped(game.discipline,game.progress);paint();main.scrollTop=0;updateScrollCue()};
+  }
+  const setBar=el(get("stall"),"nav");setBar.id="style-set-tabs";get("stall").insertBefore(setBar,main);
+  const setNames={head:tr("الرأس"),face:tr("الوجه"),neck_back:tr("الرقبة والظهر"),hands:tr("اليدان"),feet:tr("القدمان"),weapon:tr("السلاح")};
+  const styleNames={sunknight:tr("فارس الشمس"),ninja:tr("النينجا"),ice:tr("الجليد"),samurai:tr("الساموراي")};
+  setBar.setAttribute("aria-label",tr("خانات مجموعات المظهر"));
+  for(const key of styleSetSlots){
+    const button=el(setBar,"button");button.type="button";button.dataset.setSlot=key;el(button,"span","",setNames[key]);el(button,"small","tab-count",subCount(key));
+    button.setAttribute("aria-label",setNames[key]+" · "+subCount(key)+" "+tr("عناصر"));
+    button.onclick=()=>{slot=key;setPage=0;front=true;picked=null;paint();main.scrollTop=0;updateScrollCue()};
   }
   get("closet").onclick=()=>open(tab==="quests"?"style":"quests");
 
@@ -131,7 +142,10 @@ export function setupMarket(game,redraw){
   dialog.addEventListener("cancel",e=>{if(tuning){e.preventDefault();tuneMode(false)}});
 
   function open(key){
-    tab=key;front=true;picked=null;prize=null;say("");
+    if(key==="sets"&&!styleSetShelf().length)return;
+    if(key==="sets"&&!styleSetSlots.includes(slot))slot="head";
+    if(key==="style"&&styleSetSlots.includes(slot))slot="suit";
+    tab=key;setPage=0;front=true;picked=null;prize=null;say("");
     previewId=wallet.equipped(game.discipline,game.progress);
     paint();main.scrollTop=0;
   }
@@ -187,6 +201,13 @@ export function setupMarket(game,redraw){
     for(const card of main.querySelectorAll(".look"))card.classList.toggle("preview",card.dataset.cosmetic===id);
     title(classes[game.discipline].name+" · "+tr(item.name));turnLabel();
     stage(undefined,{cosmetic:id});tuneMode(false);
+  }
+  function inspectStyleSet(id){
+    const item=styleSet(id);if(!item)return;
+    styleSetPreview=id;detail=id;
+    for(const card of main.querySelectorAll(".look"))card.classList.toggle("preview",card.dataset.styleSet===id);
+    title(classes[game.discipline].name+" · "+(en?item.name_en:item.name_ar));turnLabel();
+    stage(undefined,{styleSet:id,portrait:slot==="head"||slot==="face"});tuneMode(false);
   }
   function show(id){
     previewId=id;
@@ -334,6 +355,11 @@ export function setupMarket(game,redraw){
     }
   }
   const gridOf=()=>el(main,"div","wares");
+  function styleSetIcon(item){
+    const base=item.materials[0].color,trim=item.materials[1]?.color??"#fff2ba";
+    const paths={head:"M13 43l3-24 10 12 8-17 8 17 10-12 3 24Z M13 49h42",face:"M12 24q20-12 40 0l-4 20-12 6H28l-12-6Z M20 32h8m8 0h8",neck_back:"M20 15q12 10 24 0l5 9-9 7 5 24-9-4-4 8-4-8-9 4 5-24-9-7Z",hands:"M20 50V28l-5-8 4-5 6 7V9l5-1 1 14 3-15 5 1-1 16 5-11 5 3-7 22v12Z",feet:"M18 12h13v25l8 5v9H12V38l6-5Z M42 12h13l-1 21 6 6v12H39V41l4-5Z",weapon:"M29 50l5-19-6-3 5-18 5 18-6 3 5 19Z M20 29h24 M25 51h16"};
+    return '<svg aria-hidden="true" viewBox="0 0 64 64"><path d="'+paths[item.slot]+'" fill="'+base+'" stroke="'+trim+'" stroke-width="3" stroke-linejoin="round"/><circle cx="52" cy="12" r="5" fill="'+trim+'"/></svg>';
+  }
   // Show the picked item, or invite the player with the first thing they do not own yet.
   function focusItem(kind){
     const state=s(),item=ware(picked)?.kind===kind?ware(picked):null,wear=wearOf(state);
@@ -348,6 +374,16 @@ export function setupMarket(game,redraw){
   }
 
   // --------------------------------------------------------------- sections
+  const lookRarity=item=>item.rank??(item.coins?styleRarity(item.coins):0);
+  const face=(box,item,act)=>{
+    box.style.setProperty("--rare",rarities[lookRarity(item)].color);
+    const preview=el(box,"button","try-on");preview.type="button";
+    preview.insertAdjacentHTML("beforeend",item.icon??(item.cosmetic?cosmeticIcon(item):garmentIcon(slot,item,lookRarity(item))));
+    const words=el(preview,"span");el(words,"strong","",item.title);
+    el(words,"small","",item.line??label(rarities[lookRarity(item)])+" · "+tr("معاينة"));
+    if(item.cosmetic)el(words,"small","",label(rarities[lookRarity(item)])+" · "+tr("للمظهر فقط"));
+    preview.onclick=act;
+  };
   const sections={
     weapons(){
       heading(tabs.weapons[1],tr("تعمل مع كل الأبطال في اللعب الفردي"));
@@ -411,16 +447,6 @@ export function setupMarket(game,redraw){
         const grid=gridOf();for(const item of wares)if(item.kind==="aura")wareCard(grid,item);
         return focusItem("aura");
       }
-      const rarity=item=>item.coins?styleRarity(item.coins):0;
-      const face=(box,item,act)=>{
-        box.style.setProperty("--rare",rarities[rarity(item)].color);
-        const preview=el(box,"button","try-on");preview.type="button";
-        preview.insertAdjacentHTML("beforeend",item.cosmetic?cosmeticIcon(item):garmentIcon(slot,item,rarity(item)));
-        const words=el(preview,"span");el(words,"strong","",item.title);
-        el(words,"small","",item.line??label(rarities[rarity(item)])+" · "+tr("معاينة"));
-        if(item.cosmetic)el(words,"small","",label(rarities[rarity(item)])+" · "+tr("للمظهر فقط"));
-        preview.onclick=act;
-      };
       if(slot==="glow"){
         const list=shelf();heading(tr("إضافات تجميلية"),tr("جمال فقط · بلا تغيير في القدرات"));
         for(const item of list){
@@ -450,7 +476,7 @@ export function setupMarket(game,redraw){
           else{price(buy,item.coins);buy.setAttribute("aria-label",tr("شراء ")+label(item)+" · "+item.coins+tr(" ذهب"))}
           buy.onclick=()=>settle(wallet.customize(job,slot,item.id,item.coins),()=>{
             say(tr("تم التجهيز · متاح لكل الشخصيات"));
-            if(!owned)fanfare(rarity(item),garmentIcon(slot,item,rarity(item)),label(item));
+            if(!owned)fanfare(lookRarity(item),garmentIcon(slot,item,lookRarity(item)),label(item));
           });
         }
         row(tr("للمظهر فقط"),tr("اشترِ مرة واحدة ونسّق كل شخصية على حدة. اختر الأصل لإزالة القطعة."));
@@ -476,7 +502,7 @@ export function setupMarket(game,redraw){
           btn.onclick=()=>{
             const ok=wallet.wear(job,id,legacy.unlocked,cost,unit==="free"?null:unit);
             if(ok)previewId=id;
-            settle(ok,()=>{say(tr("تم تجهيز الزي"));if(!owned)fanfare(rarity(item),garmentIcon("suit",item,rarity(item)),name)});
+            settle(ok,()=>{say(tr("تم تجهيز الزي"));if(!owned)fanfare(lookRarity(item),garmentIcon("suit",item,lookRarity(item)),name)});
           };
         }
       }
@@ -489,6 +515,33 @@ export function setupMarket(game,redraw){
       }
       row(tr("تبقى لك دائمًا ولكل الأبطال"),tr("تُكسب الجواهر من المهام واللعب فقط. اضغط اسم الزي للمعاينة."));
       show(previewId);
+    },
+    sets(){
+      const state=s(),job=game.discipline,list=styleSetShelf().filter(item=>item.slot===slot),pageSize=6,pages=Math.max(1,Math.ceil(list.length/pageSize));
+      setPage=Math.max(0,Math.min(pages-1,setPage));get("fit-stats").hidden=true;
+      heading(tabs.sets[1],tr("معاينة محلية · لكل الأبطال الثمانية عشر"));
+      const grid=gridOf(),shown=list.slice(setPage*pageSize,(setPage+1)*pageSize);
+      for(const item of shown){
+        const owned=state.styleSets?.own?.[item.id]===true,on=wearsStyleSet(state,job,item.id),rank=styleSetRarity(item),mission=styleMissionProgress(state,item);
+        const name=en?item.name_en:item.name_ar;
+        const box=el(grid,"article","look style-set"+(on?" worn":"")+(owned||item.unlock.type!=="coins"||state.coins<item.unlock.price?"":" afford"));box.dataset.styleSet=item.id;
+        face(box,{...item,rank,title:name,icon:styleSetIcon(item),line:styleNames[item.style]+" · "+label(rarities[rank])},()=>inspectStyleSet(item.id));
+        if(mission)el(box.querySelector(".try-on span"),"small","mission-progress",(en?mission.name_en:mission.name_ar)+" · "+mission.progress+"/"+mission.goal);
+        const act=el(box,"button");act.type="button";act.dataset.styleSetBuy=item.id;
+        if(owned){act.textContent=on?tr("نزع"):tr("تجهيز");act.classList.add(on?"off-hand":"equip")}
+        else if(item.unlock.type==="coins"){price(act,item.unlock.price);act.disabled=state.coins<item.unlock.price;act.setAttribute("aria-label",tr("شراء ")+name+" · "+item.unlock.price+tr(" ذهب"))}
+        else{act.textContent=tr("مهمة");act.disabled=true}
+        act.onclick=()=>settle(wallet.styleSet(job,{type:owned?(on?"remove":"equip"):"buy",id:item.id,quote:item.unlock.price}),()=>{
+          styleSetPreview=item.id;say(name+" · "+(owned&&on?tr("تم النزع"):tr("تم التجهيز")));
+          if(!owned)fanfare(rank,styleSetIcon(item),name,[tr("للمظهر فقط")]);
+        });
+      }
+      const pager=el(main,"nav","style-set-pages");pager.setAttribute("aria-label",tr("صفحات المجموعة"));
+      const previous=el(pager,"button","",tr("السابق")),page=el(pager,"output","",(setPage+1)+" / "+pages),next=el(pager,"button","",tr("التالي"));
+      previous.type=next.type="button";previous.disabled=setPage===0;next.disabled=setPage===pages-1;
+      previous.onclick=()=>{setPage--;paint()};next.onclick=()=>{setPage++;paint()};
+      const selected=styleSet(styleSetPreview)?.slot===slot?styleSetPreview:list.find(item=>wearsStyleSet(state,job,item.id))?.id??shown[0]?.id;
+      inspectStyleSet(selected);
     },
     quests(){
       const state=s();
@@ -536,15 +589,16 @@ export function setupMarket(game,redraw){
       const chip=el(purse,"span",unit);chip.innerHTML=icon;const value=el(chip,"b","",n.toLocaleString("en-US"));value.dir="ltr";
       el(chip,"small","",unit==="gold"?tr("ذهب المراحل"):tr("جواهر المتجر"));
     }
-    dialog.dataset.tab=tab;dialog.dataset.slot=tab==="style"?slot:"";
+    dialog.dataset.tab=tab;dialog.dataset.slot=tab==="style"||tab==="sets"?slot:"";
     get("closet").textContent=tab==="quests"?tr("السوق"):tr("المهام");
-    standHero();get("fit").hidden=tab==="quests";bar.hidden=tab!=="style";main.dataset.slot=tab==="style"?slot:"";
+    standHero();get("fit").hidden=tab==="quests";bar.hidden=tab!=="style";setBar.hidden=tab!=="sets";main.dataset.slot=tab==="style"||tab==="sets"?slot:"";
     for(const button of rail.children){
       const key=button.dataset.tab;button.setAttribute("aria-pressed",String(key===tab));showCount(button,countFor(key));
       button.setAttribute("aria-label",tabs[key][0]+" · "+countFor(key)+" "+tr("عناصر"));
     }
     rail.querySelector('[data-tab="deals"]').classList.toggle("fresh",deals(state).list.some(d=>!d.sold&&!state.market.own[d.id]&&dealPrice(d)<=state.coins));
-    for(const button of bar.children){const key=button.dataset.slot;button.setAttribute("aria-pressed",String(slot===key));showCount(button,subCount(key))}
+    for(const button of bar.children){const key=button.dataset.slot;button.setAttribute("aria-pressed",String(tab==="style"&&slot===key));showCount(button,subCount(key))}
+    for(const button of setBar.children){const key=button.dataset.setSlot;button.setAttribute("aria-pressed",String(tab==="sets"&&slot===key));showCount(button,subCount(key))}
     main.replaceChildren();
     if(tab==="quests")stop();
     detail="";tuneMode(false);
