@@ -54,26 +54,46 @@ test("preview shows exactly the six new pieces, including through the address fl
  try{assert.equal(cosmeticsOn(),true);assert.equal(shelf().length,6)}finally{delete globalThis.location}
 });
 
-test("footprints follow the hero into the studio and hide with the body without moving old marks",()=>{
+const printAt=(marks,i=0)=>new Vec().fromBufferAttribute(marks.geometry.attributes.position,i*4).applyMatrix4(marks.matrixWorld);
+const steps={cosmetics:{own:{"glow-steps":true},wear:{warrior:{ground:"glow-steps"}}}};
+test("footprints shine under the hero's own feet wherever the hero stands, runs or turns",()=>{
  globalThis.__wahjPreviewCosmetics=true;
  try{
-  const arena=new Scene(),studio=new Scene(),root=new Group(),hero={root,rig:root,job:"warrior"};
-  arena.add(root);
-  dressCosmetics(hero,{},"glow-steps");
-  tendCosmetics(hero,.016);
-  const marks=arena.getObjectByName("flair-steps");
+  const arena=new Scene(),root=new Group(),hero={root,rig:root,job:"warrior",pos:root.position};arena.add(root);
+  dressCosmetics(hero,steps);const soles=arena.getObjectByName("flair-soles");
+  const middle=()=>{let x=0,z=0;for(let i=0;i<8;i++){const v=new Vec().fromBufferAttribute(soles.geometry.attributes.position,i).applyMatrix4(soles.matrixWorld);x+=v.x/8;z+=v.z/8;assert.ok(Math.abs(v.y-.02)<1e-4)}return [x,z]};
+  for(const [x,z,turn] of [[0,0,0],[4,-3,0],[-6,2,Math.PI/2],[9,9,2.5]]){
+   root.position.set(x,0,z);root.rotation.y=turn;tendCosmetics(hero,.016);arena.updateMatrixWorld(true);
+   const [px,pz]=middle();assert.ok(Math.hypot(px-x,pz-z)<.15,"the light is "+[px,pz]+" and the hero "+[x,z]);
+   assert.ok(soles.geometry.attributes.look.getY(0)>.5);
+  }
+ }finally{delete globalThis.__wahjPreviewCosmetics}
+});
+test("the trail stays where the hero stepped, changes scene with the hero and hides with the body",()=>{
+ globalThis.__wahjPreviewCosmetics=true;
+ try{
+  const arena=new Scene(),studio=new Scene(),root=new Group(),hero={root,rig:root,job:"warrior",pos:root.position};arena.add(root);
+  dressCosmetics(hero,steps);const marks=arena.getObjectByName("flair-steps");
+  for(let i=0;i<30;i++){root.position.x=2+i*.2;tendCosmetics(hero,.016)}
+  const look=marks.geometry.attributes.look,lit=[...Array(11).keys()].filter(i=>look.getY(i*4)>.1);
+  assert.ok(lit.length>=5,"a run leaves several prints");
+  for(const i of lit){const v=printAt(marks,i);assert.ok(v.x>1.5&&v.x<8.4&&Math.abs(v.z)<.7,"each print lies on the path of the hero")}
+  const before=printAt(marks);
+  studio.add(root);assert.equal(studio.getObjectByName("flair-steps"),marks);assert.equal(arena.getObjectByName("flair-steps"),undefined);
+  root.rotation.y=.6;root.position.set(3,0,-2);studio.updateMatrixWorld(true);assert.deepEqual(printAt(marks),before);
+  arena.add(root);root.visible=false;arena.traverseVisible(part=>assert.ok(part!==marks&&part.name!=="flair-soles"));
+  shedCosmetics(hero);assert.equal(arena.getObjectByName("flair-steps"),undefined);assert.equal(arena.getObjectByName("flair-soles"),undefined);
+ }finally{delete globalThis.__wahjPreviewCosmetics}
+});
+test("in the fitting room the trail turns together with the hero, not with the stage",()=>{
+ globalThis.__wahjPreviewCosmetics=true;
+ try{
+  const stage=new Scene(),root=new Group(),hero={root,rig:root,job:"warrior",pos:root.position};stage.add(root);
+  dressCosmetics(hero,{},"glow-steps");tendCosmetics(hero,.016);
+  const marks=stage.getObjectByName("flair-steps"),turned=()=>{stage.updateMatrixWorld(true);return root.worldToLocal(printAt(marks))};
   assert.ok(marks.geometry.attributes.look.getY(0)>0);
-  const corner=()=>new Vec().fromBufferAttribute(marks.geometry.attributes.position,0).applyMatrix4(marks.matrixWorld);
-  const before=corner();
-  studio.add(root);
-  assert.ok(studio.getObjectByName("flair-steps")===marks);
-  assert.equal(arena.getObjectByName("flair-steps"),undefined);
-  root.rotation.y=.6;root.position.set(3,0,-2);studio.updateMatrixWorld(true);
-  assert.deepEqual(corner(),before);
-  arena.add(root);root.visible=false;
-  arena.traverseVisible(part=>assert.notEqual(part,marks));
-  shedCosmetics(hero);
-  assert.equal(arena.getObjectByName("flair-steps"),undefined);
+  const before=turned();root.rotation.y=1.2;root.position.set(3,0,-2);const after=turned();
+  assert.ok(before.distanceTo(after)<1e-5);
  }finally{delete globalThis.__wahjPreviewCosmetics}
 });
 
