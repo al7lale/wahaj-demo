@@ -84,13 +84,19 @@ const server=require("../lan.cjs")();
     await p.waitForFunction(()=>__view.viewport[0]===390);
     await check("classic",15.5,48);
     await capture("portrait");
-    await p.tap("#switch-camera");await check("third",6,58);await capture("third");
+    await p.tap("#switch-camera");await check("third",6,63);await capture("third");
     await p.tap("#switch-camera");await check("first",0,72);await capture("first");
     await p.tap("#switch-camera");
     await p.setViewportSize({width:844,height:390});
     await p.waitForFunction(()=>__view.viewport[0]===844);
     await check("classic",15.5,48);
     await capture("rotated-back");
+    for(const [width,height] of [[1180,820],[820,1180]]){
+      await p.setViewportSize({width,height});
+      await p.waitForFunction(w=>__view.viewport[0]===w,width);
+      await check("classic",15.5,48);
+      await capture("tablet-"+width);
+    }
     await p.reload();await p.waitForFunction(()=>window.__WAHAJ?.ready);
     await home.tap(p,"#start");
     await p.waitForFunction(()=>window.__view);
