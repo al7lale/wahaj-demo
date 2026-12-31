@@ -3,7 +3,7 @@ import test from "node:test";
 import {run,tick,saved} from "./harness.mjs";
 import {partyAPI} from "../assets/game.js";
 import {Party} from "../assets/party.js";
-import {spec} from "../assets/rounds.js";
+import {spec,teamSpec} from "../assets/rounds.js";
 import {tactics,planFor,reserve} from "../assets/squad.js";
 import server from "../coop-server.cjs";
 
@@ -23,9 +23,14 @@ test("fifth to sixth across solo and every bot count, power and normal",()=>{
    round(g,5);assert.equal(g.squadPlan,null);
    const old=g.spawnEnemy("swarmer",2,2,"squad"),before=g.threat(100);
    round(g,6);const fresh=g.spawnEnemy("swarmer",2,2,"squad");
-   assert.ok(g.threat(100)>before);assert.ok(fresh.maxHp>=1.2*old.maxHp);
+   assert.ok(g.threat(100)>before);
+   if(power){
+     const pressure=g.party?.pressure().mob??1;
+     assert.equal(fresh.maxHp,Math.round(Math.round(100*spec(6,1).life)*teamSpec(bots).mob*pressure));
+     assert.ok(fresh.maxHp>old.maxHp);
+   }else assert.ok(fresh.maxHp>=1.2*old.maxHp);
    assert.ok(fresh.speed>old.speed);
-   if(power)assert.equal(g.threat(100),[122,160,176,192][bots]);
+   if(power)assert.equal(g.threat(9,fresh),Math.round(20*spec(6,1).hit*teamSpec(bots).hit*(g.party?.pressure().hit??1)));
    g.fillMobs();assert.deepEqual(g.enemies.filter(u=>u.role).slice(0,4).map(u=>u.role),["flanker","flanker","caster","charger"]);
    tick(g,150,{x:.35,y:.5,ult:-1,lightHeld:true});
    assert.ok(g.enemies.every(u=>Number.isFinite(u.pos.x+u.pos.z)));

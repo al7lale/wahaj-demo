@@ -144,7 +144,7 @@ export function charge(g,u,dt){
  u.pos.x+=step*Math.sin(u.yaw);u.pos.z+=step*Math.cos(u.yaw);
  for(const h of g.friendlies())if(!u.connected&&g.dist(h.pos,u.pos)<1.15){
   u.connected=!(h.iFrame>0||h.anim==="dodge");
-  g.hurtFriend(h,g.threat(14),4,u.pos);
+  g.hurtFriend(h,g.threat(14,u),4,u.pos);
  }
  if(step<.05||u.aiT>1.08){
   if(!u.connected){u.stagger=2;g.feedback(u,"ذهول",260)}

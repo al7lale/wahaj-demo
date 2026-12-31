@@ -60,6 +60,20 @@ for(const bots of [0,2])test("a refused milestone save keeps the player there un
  assert.equal(g.account.state.gear[bots?"teamBest":"soloBest"],10);
  g.party?.close();
 });
+test("a refused ordinary floor waits too, then credits its chest and points once before a skip",async()=>{
+ const {$,g}=menus();at(g,3);
+ assert.ok(g.account.gear("warrior",{type:"reward",kind:"bonus",wave:3,tier:0,expected:0}));
+ g.trial.skip=true;
+ try{
+   full();finishWave(g);g.advanceRound();$("save-retry").click();
+   assert.ok(g.reading&&$("round-loot").open);assert.equal(g.wave,3);
+   assert.equal(g.account.state.gear.spent,undefined);
+ }finally{room()}
+ $("save-retry").click();await sleep(0);
+ assert.equal(g.wave,7);assert.equal(g.reading,false);assert.equal(g.account.state.gear.spent,1);
+ const b=bag(run().account.state,"warrior");
+ assert.deepEqual(b.boxes.map(x=>x.wave),[3]);assert.equal(b.top,3);assert.deepEqual(b.gaps,[[1,2]]);
+});
 test("leaving without the save is the player's own choice",async()=>{
  const ui=menus(),{$,g}=ui;at(g,10);full();win(g);g.advanceRound();
  $("save-leave").click();await sleep(0);

@@ -119,6 +119,11 @@ export function choose(g){
        });
        return;
      }
+     // A failed floor payout must be resolved before advancing, including before spending a skip.
+     if(t.owed===cleared){
+       g.reading=true;
+       return g.holdFloor?.(()=>{if(g.trial===t&&g.wave===cleared){g.reading=false;choose(g)}});
+     }
      // Ten rounds run without a stop. An armed skip card jumps three of them.
      if(cleared%10){
        const v=g.account.state.gear,held=t.skip&&skipHeld(g);

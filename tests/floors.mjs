@@ -37,6 +37,22 @@ test("the curve is the table of the proposal, and every floor up to 10,000 is ha
   }
  }
 });
+test("the actual solo monsters and their attack warnings match the curve, even with a rare tint",()=>{
+ const g=load();enter(g,1);
+ for(const wave of [1,5,20,50,100,10000]){
+   g.clearCombat();g.wave=wave;g.applyRound(wave);
+   const {life,hit}=factors(wave);
+   for(const roll of [0,.99])for(const kind of ["swarmer","caster","brute"]){
+     g.compositionRoll=()=>roll;
+     const u=g.spawnEnemy(kind,1,1);
+     assert.equal(u.maxHp,Math.round(100*life),kind+" "+wave);
+     assert.equal(g.threat(9,u),Math.round(20*hit));
+     if(kind==="swarmer"){
+       g.beginSwarmer(u);assert.equal(g.telegraphs.at(-1).dmg,Math.round(20*hit));
+     }
+   }
+ }
+});
 test("bosses, counts and crowds: a main boss each ten floors, a small one on 25, 35, 45, fourteen monsters, six at once and four on weak phones",()=>{
  for(let n=1;n<=60;n++){
   const main=n%10===0,mini=n>=25&&n%10===5,s=spec(n,.9);
@@ -194,6 +210,16 @@ test("fresh and old saves: every record becomes the hero's floor, and nothing is
  for(const k of ["keys","dust","hunts","spent","soloBest","teamBest","onlineBest","serial"])assert.deepEqual(s.gear[k],raw.gear[k],k);
  // Old floors were paid long ago.
  const boxesNow=w.boxes.length;win(g,"warrior",10);assert.equal(bag(g.account.state,"warrior").boxes.length,boxesNow);assert.equal(bag(g.account.state,"warrior").picks.length,1);
+});
+test("an old skip across a milestone grants access without points or a second milestone payout",()=>{
+ const g=load(gear({warrior:old({highest:11,checkpoint:11,solo:7})}));
+ assert.deepEqual(strength(g.account.state,"warrior"),{sword:14,shield:14,best:11,open:11});
+ enter(g,11);win(g,"warrior",11);
+ assert.equal(strength(g.account.state,"warrior").shield,16);
+ const back=again();enter(back,10);win(back,"warrior",10);
+ const b=bag(store(),"warrior");
+ assert.equal(cleared(b),9);assert.deepEqual(b.gaps,[[8,9]]);
+ assert.deepEqual(b.boxes.map(x=>x.source),["floor","floor"]);assert.ok(!b.picks?.length);
 });
 test("the move happens once: a second start, a refresh and an older app in between change only what was played",()=>{
  const g=load(gear({warrior:old({highest:14,checkpoint:11})}));enter(g,12);

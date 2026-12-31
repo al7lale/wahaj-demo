@@ -5132,7 +5132,7 @@ export class Wx {
       (e.attack = "swipe"),
       this.forward(e.yaw, Ee),
       e.to.set(e.pos.x + Ee.x * 1.15, 0, e.pos.z + Ee.z * 1.15),
-      this.pushCircle(e, e.to, 1.2, 0.42, this.threat(9), 3.2),
+      this.pushCircle(e, e.to, 1.2, 0.42, this.threat(9,e), 3.2),
       Ye.telegraph());
   }
   beginBrute(e, t) {
@@ -5140,7 +5140,7 @@ export class Wx {
     const n = t.pos.clone();
     (this.clampPos(n, 0.2),
       e.to.copy(n),
-      this.pushCircle(e, n, 2.55, 0.78, this.threat(18), 5.5),
+      this.pushCircle(e, n, 2.55, 0.78, this.threat(18,e), 5.5),
       Ye.telegraph(),
       this.vfx.warn(e.pos));
   }
@@ -5173,7 +5173,7 @@ export class Wx {
         const r = vt(e.pos, 1.15),
           o = new R(e.to.x - e.pos.x, 0, e.to.z - e.pos.z);
         (o.lengthSq() < 0.01 && o.set(1, 0, 0),
-          this.launch(r, o.normalize(), this.threat(11), e.uid),
+          this.launch(r, o.normalize(), this.threat(11,e), e.uid),
           e.aim?.dispose(),
           (e.aim = null),
           Ye.shoot());
@@ -5902,10 +5902,12 @@ export class Wx {
     const a = e !== "boss" && this.compositionRoll() < 0.14;
     if (((i.name = `${a ? "نادر " : ""}${S_(e, o)}`), Mx(i, o, a), e !== "boss")) {
       const push=plan&&!this.trial;
-      const l = (this.trial?.life??difficulty(this.wave).life) * (a ? 1.18 : 1)*(push?(this.party?1.17:1.12):1);
-      ((i.maxHp = Math.round(i.maxHp * l)),
+      // Power uses one ordinary enemy as its unit, independent of the model or rare tint.
+      const power = this.trial?.power;
+      const life = power ? 100*this.trial.life : i.maxHp*(this.trial?.life??difficulty(this.wave).life)*(a?1.18:1)*(push?(this.party?1.17:1.12):1);
+      ((i.maxHp = Math.round(life)),
         (i.hp = i.maxHp),
-        (i.speed *= (this.trial?.speed??difficulty(this.wave).speed) * (a ? 1.1 : 1)*(push?1.065:1)));
+        (i.speed *= (this.trial?.speed??difficulty(this.wave).speed) * (a&&!power ? 1.1 : 1)*(push?1.065:1)));
     }
     if(this.trial?.loot&&!this.trial.power&&!i.node){i.hp=i.maxHp=Math.round(i.maxHp*(1+.21*this.trial.tier));i.speed*=1+.04*this.trial.tier}
     this.party?.scaleEnemy(i);
@@ -6853,6 +6855,7 @@ export class Wx {
   }
   // The one who attacks may add its own fury: a boss below its last sliver hits harder.
   threat(e, owner) {
+    if (this.trial?.power && owner?.enemyKind && owner.enemyKind !== "boss" && e > 0) e = 20;
     return Math.max(1, Math.round(e * (owner?.enrageDamageMult ?? 1) * (this.party?.pressure().hit ?? 1) * (this.trial?.power?this.trial.hit*rounds.teamSpec((this.party?.players.length||1)-1).hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?1.1:1))));
   }
   claimFoes() {

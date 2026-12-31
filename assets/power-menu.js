@@ -23,14 +23,12 @@ export function bindPower(g,launch){
  }
  // Ten rounds are done. Chests first, then back to the tier cards with the next one open.
  const home=()=>{const job=g.discipline;if(g.trial)g.trial.boxExit=true;by("retitle").click();g.openPower(job)};
+ g.holdFloor=done=>halt({retry:()=>payWave(g),done,leave:home});
  g.tierReward=next=>{
    // Whatever was put on at the chests belongs on the hero before the next round begins.
    const deeper=()=>{g.refreshLook();refit();return next()};
    // A tenth floor that was won before has no chests left to give, so the climb simply goes on.
-   const reward=()=>{if(!g.openPicks({next:deeper,menu:home}))deeper()};
-   // Without a saved round there are no chests yet. Leaving now would throw the reward away.
-   if(g.trial?.owed===g.wave)halt({retry:()=>payWave(g),done:reward,leave:home});
-   else reward();
+   if(!g.openPicks({next:deeper,menu:home}))deeper();
  };
  // The device refused a save: say so and let the player try again or leave on purpose.
  function halt(plan){

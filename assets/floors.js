@@ -10,7 +10,10 @@ export function tidyFloors(b){
  if(b.top===undefined){
   // First time: wins that were kept, or the floor before the checkpoint, count as won. Nothing is taken away.
   const gate=int(b.checkpoint);
-  b.top=Math.max(own,gate>1?gate-1:0);b.best=Math.max(int(b.highest),b.top,gate>1?gate:0);b.gaps=[];
+  // A skip could pay the milestone and raise the checkpoint without a win.
+  // Prefer this hero's recorded wins. Only use the checkpoint when that history is absent.
+  b.top=own||Math.max(0,gate-1);b.best=Math.max(int(b.highest),b.top,gate>1?gate:0);b.gaps=[];
+  if(own&&own<gate-1&&[11,21,31].includes(gate))b.paid=[gate-1];
   return b;
  }
  // Later only what an older version of the app has played in the meantime is added.
