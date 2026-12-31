@@ -5,8 +5,6 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
  const url="http://127.0.0.1:"+server.address().port+"/",errors=[],key="wahaj-expedition-v1";
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--use-angle=d3d11"]});
  const closed=["falcon","tide","madar","mirror","tayf","roots","wameed","archer","dragon","shadow","gunner"];
- // What wins each hero in the saved journey. The first ones leave out the unlock itself, as an interrupted save did.
- const won={falcon:{peak:10},tide:{peak:5},madar:{peak:30},mirror:{cleared:2,chapter:3},tayf:{cleared:3,chapter:4},roots:{cleared:4,chapter:4},wameed:{memories:15},archer:{unlocks:{archer:true}},dragon:{unlocks:{dragon:true}},shadow:{unlocks:{shadow:true}}};
  const open=async lang=>{
   const c=await browser.newContext({viewport:{width:932,height:430},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();p.setDefaultTimeout(30000);
   p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
@@ -27,11 +25,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.tap("#pick-back");await p.tap("#pick-back");
   for(const [i,job] of closed.entries()){
    // Won while this page is open: only the saved journey changes, nothing draws the home screen again.
-   await p.evaluate(([key,job,won])=>{
-    if(job==="gunner"){inspectRun().gunnerUnlocked=true;return}
+   await p.evaluate(([key,job])=>{
     const s={version:1,coins:0,gems:0,daily:{},unlocks:{},...JSON.parse(localStorage[key]||"{}")};
-    for(const [k,v] of Object.entries(won))s[k]=k==="unlocks"?{...s.unlocks,...v}:Math.max(s[k]||0,v);localStorage[key]=JSON.stringify(s);
-   },[key,job,won[job]]);
+    s.unlocks[job]=true;localStorage[key]=JSON.stringify(s);
+   },[key,job]);
    await p.tap("#open-room");await p.tap(card(job));
    assert.equal(await p.locator("#unlock-card[open]").count(),0,job+" is not closed");
    assert.equal(await p.locator("#pick-grid .lead").getAttribute("data-hero"),job,job+" leads");

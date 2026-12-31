@@ -95,7 +95,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await p.locator('#book-list [data-id="dragon"]').tap();await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-close");
   // Bought on top of the open book: the card and the total follow without closing it.
   const total=()=>p.textContent('#book-tabs [data-page="heroes"] strong'),was=await total();await p.evaluate(()=>{localStorage["wahaj-expedition-v1"]=JSON.stringify({...inspectRun().account.state,coins:5000});inspectRun().account.refresh()});
-  await p.locator('#book-list [data-id="shadow"]').tap();await p.waitForSelector("#unlock-card[open]");await p.tap("#lock-buy");await p.waitForSelector('#book-list [data-id="shadow"].open');assert.notEqual(await total(),was);assert.ok(await p.isVisible("#guardian-book"));await shot(p,tag+"-bought");
+  await p.locator('#book-list [data-id="shadow"]').tap();await home.pay(p,"#lock-buy","#lock-later");await p.waitForSelector('#book-list [data-id="shadow"].open');assert.notEqual(await total(),was);assert.ok(await p.isVisible("#guardian-book"));await shot(p,tag+"-bought");
   await p.evaluate(()=>window.wahjBack?.());await p.waitForFunction(()=>!document.getElementById("guardian-book").open);await p.context().close();
  };
  const gifts=(w,h,lang)=>async()=>{

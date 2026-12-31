@@ -147,7 +147,7 @@ test("the question names the cost, the rest and the other hero, and a double tap
  show("tide");$("lock-open").click();assert.equal(card.dataset.step,"ask");
  assert.match(card.textContent,/هل تفتح راقصة المدّ؟/);assert.match(card.textContent,/ستصرف 5 أعلام، ويبقى معك 5/);assert.match(card.textContent,/الأعلام نفسها تفتح صقر الكسوف أيضًا\. اختر واحدًا!/);
  $("lock-yes").click();$("lock-yes").click();assert.deepEqual([wallet(a),card.dataset.step],[[10,0,0],"ask"],"the second tap of a double tap does nothing");
- $("lock-back").click();assert.equal(card.dataset.step,"look");assert.deepEqual(wallet(a),[10,0,0]);
+ $("lock-back").click();assert.equal(card.dataset.step,"ask","not even on Back");await wait(560);$("lock-back").click();assert.equal(card.dataset.step,"look");assert.deepEqual(wallet(a),[10,0,0]);
  $("lock-open").click();await wait(560);const yes=$("lock-yes");yes.click();yes.click();
  assert.equal(card.dataset.step,"done");assert.deepEqual([wallet(a),wallet(open(s))],[[5,0,0],[5,0,0]]);assert.ok(available(g,"tide"));
  $("lock-play").click();assert.ok(card.open,"nor does it leave the welcome");await wait(560);$("lock-play").click();await 0;

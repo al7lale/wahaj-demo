@@ -35,14 +35,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    await p.evaluate(mode=>{
      const g=inspectRun();
      if(mode==="tower"){
-       for(let floor=1;floor<=5;floor++)g.account.towerWin(floor);
+       for(let floor=1;floor<=5;floor++)g.account.towerWin(floor);if(g.account.state.unlocks.tide)throw Error("tide opened by itself");
        g.defeatHero();
      }else{
-       g.wave=3;g.phase="celebrate";g.advanceRound();
+       g.account.earn({skulls:12});g.wave=3;g.phase="celebrate";g.advanceRound();
      }
    },mode);
    await p.tap("#change-heroes");
-   const card=p.locator('#classes [data-key="'+job+'"]');
+   const card=p.locator('#classes [data-key="'+job+'"]');await card.tap();await home.pay(p);
    assert.equal(await card.evaluate(e=>e.matches(".locked,[aria-label]")||!!e.querySelector(".lock-goal")),false,job);
    await card.tap();assert.equal(await card.getAttribute("aria-pressed"),"true");
    await shot(job+"-unlocked");
@@ -56,7 +56,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
    }
  }
  console.log("PASS market and tree unlock shortcuts leave battle controls usable");
- console.log("PASS results show newly earned Tide and Gunner and open Daily Gift for Archer");
+ console.log("PASS results open Tide and Gunner for what was earned and open Daily Gift for Archer");
  await tap("start");
  await p.evaluate(()=>{const g=inspectRun();g.beginBoss();const b=g.enemies.find(x=>x.enemyKind==="boss");g.kill(b,g.active());g.advanceRound()});
  const original=await saved();assert.equal(JSON.parse(original).wave,2);

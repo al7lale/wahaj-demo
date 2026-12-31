@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {run,tick,saved} from "./harness.mjs";
-import {profile} from "../assets/progression.js";
+import {available,profile} from "../assets/progression.js";
 import {catalog,adorn,refit,fitOf,tendFinery} from "../assets/finery.js";
 import {weaponSeats,cleanFit,plainFit} from "../assets/seats.js";
 import {classes} from "../assets/embers.js";

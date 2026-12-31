@@ -34,7 +34,7 @@ const dir=process.env.KIDS_DIR,shot=(p,id)=>dir?p.screenshot({path:dir+"/"+id+".
    await p.waitForSelector("#unlock-card[open]");assert.ok(await p.isVisible("#lock-buy"));
    assert.equal(await p.getAttribute("#lock-goal [role=progressbar]","aria-valuemax"),"7");await p.tap("#lock-close");
    await p.evaluate(()=>document.querySelector('[data-key="mirror"]').click());
-   assert.equal(await p.textContent(".unlock-count"),"1/2");assert.equal(await p.locator(".unlock-meter .on").count(),1);
+   assert.equal(await p.textContent(".unlock-count"),"3/6");assert.equal(await p.locator(".unlock-meter .on").count(),3);
    assert.ok(await p.isVisible(".unlock-hero .hero-face"));assert.deepEqual(await clipped(p),[]);await shot(p,tag+"-lock");
    await p.tap("#lock-go");await p.waitForSelector("#tales[open]");
    assert.equal(await p.locator(".tale-card:not(:disabled)").count(),2);assert.deepEqual(await clipped(p),[]);await shot(p,tag+"-tales");

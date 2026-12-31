@@ -1194,6 +1194,7 @@ export const words={
 "تعذّر الحفظ. حاول مرة أخرى.":"Couldn't save. Try again.",
 "تعذّر الحفظ. جوائزك تنتظر.":"Couldn't save. Your rewards are waiting.",
 "بطل جديد في فريقك!":"A new hero joins you!",
+"بطلة جديدة في فريقك!":"A new hero joins you!",
 "العب بها الآن":"Play now",
 "العب به الآن":"Play now",
 "لاحقًا":"Later",

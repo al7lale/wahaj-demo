@@ -49,7 +49,7 @@ export function bindUnlock(game,{plan:planOf,classes,sigil,face,changed,play,go:
   const btn=make(parent,"button",cls);btn.type="button";btn.id=id;btn.innerHTML=icon&&boost(icon);make(btn,"span","",text);btn.onclick=fn;return btn;
  };
  // A second tap that belongs to the button before must never press the one that took its place.
- const rest=btn=>{btn.disabled=true;clearTimeout(timer);timer=setTimeout(()=>{btn.disabled=false;if(card.open)btn.focus({preventScroll:true})},500)};
+ const rest=row=>{const list=[...row.children];for(const btn of list)btn.disabled=true;clearTimeout(timer);timer=setTimeout(()=>{for(const btn of list)btn.disabled=false;if(card.open)list[0].focus({preventScroll:true})},500)};
  function frame(step,heading,locked=true){
   clearTimeout(timer);
   card.dataset.step=step;card.dir=en?"ltr":"rtl";card.replaceChildren();card.setAttribute("aria-labelledby","lock-name");
@@ -71,7 +71,7 @@ export function bindUnlock(game,{plan:planOf,classes,sigil,face,changed,play,go:
   // Small prices show one step for each token; large ones a single filling bar.
   if(plan.goal<=7)for(let i=0;i<plan.goal;i++)make(meter,"i",i<plan.have?"on":"");
   else{meter.classList.add("long");make(meter,"i").style.width=100*plan.have/plan.goal+"%"}
-  make(goal,"b","unlock-count").innerHTML=tokenArt[kind]+'<span dir="ltr">'+plan.owned+"/"+plan.goal+"</span>";
+  make(goal,"b","unlock-count").innerHTML=tokenArt[kind]+'<span dir="ltr">'+plan.have+"/"+plan.goal+"</span>";
   const list=make(card,"div","unlock-ways");make(list,"small","",tr("تجمعها من:"));
   for(const [icon,reward,text] of ways[kind]){
    const way=make(list,"span","");way.innerHTML=boost(icon);make(way,"em","",text);rich(make(way,"b"),"+"+reward[kind]+" :"+kind+":");
@@ -107,21 +107,21 @@ export function bindUnlock(game,{plan:planOf,classes,sigil,face,changed,play,go:
    if(ok&&available(game,key))return welcome();
    // Another window may have opened the hero or spent the tokens a moment ago.
    if(!game.account.blocked){changed();return available(game,key)?close():look()}
-   status.textContent=tr("تعذّر الحفظ. حاول مرة أخرى.");rest(yes);
+   status.textContent=tr("تعذّر الحفظ. حاول مرة أخرى.");rest(row);
   });
   button(row,"","lock-back","back",tr("رجوع"),look);
-  rest(yes);
+  rest(row);
  }
  function welcome(){
   changed();
   frame("done",classes[key].name,false);
   const shine=make(card.querySelector(".unlock-hero"),"i","unlock-shine");shine.setAttribute("aria-hidden","true");
   shine.innerHTML=Array.from({length:10},(_,i)=>'<b style="--a:'+i*36+'deg"></b>').join("");
-  const line=make(card,"p","unlock-joined",tr("بطل جديد في فريقك!"));line.setAttribute("role","status");
+  const line=make(card,"p","unlock-joined",women.includes(key)?tr("بطلة جديدة في فريقك!"):tr("بطل جديد في فريقك!"));line.setAttribute("role","status");
   const row=actions();
-  const start=button(row,"unlock-go","lock-play","play",women.includes(key)?tr("العب بها الآن"):tr("العب به الآن"),()=>{close();play(key)});
-  button(row,"","lock-later","done",tr("لاحقًا"),close);
-  rest(start);
+  button(row,"unlock-go","lock-play","play",women.includes(key)?tr("العب بها الآن"):tr("العب به الآن"),()=>{close();play(key)});
+  button(row,"","lock-later","",tr("لاحقًا"),close);
+  rest(row);
  }
  return job=>{
   if(available(game,job))return;

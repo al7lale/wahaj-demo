@@ -32,9 +32,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),serv
   await home.tap(p,"#dawn");await p.waitForSelector("dialog[open]");await p.reload();await ready(p);
   await p.tap("#open-modes");const chip=await p.locator("#next-hero").evaluate(e=>({job:e.dataset.job,text:e.textContent,h:e.getBoundingClientRect().height}));
   assert.ok(chip.job&&chip.h>=44&&(lang==="ar"?/البطل القادم/:/Next hero/).test(chip.text));
-  const target=await p.getAttribute("#next-hero","data-target");
+  const target=await p.getAttribute("#next-hero","data-target");await home.tap(p,"#next-hero");await p.waitForSelector("#unlock-card[open]");
   await p.evaluate(id=>document.getElementById(id).addEventListener("click",()=>window.reached=id),target);
-  await home.tap(p,"#next-hero");assert.equal(await p.evaluate(()=>window.reached),target);
+  await p.tap("#lock-go");assert.equal(await p.evaluate(()=>window.reached),target);
   await p.context().close();
  };
  // The modes window keeps every mode within reach on the smallest screens, with a cutout and with a saved run.
