@@ -221,6 +221,18 @@ test("an old skip across a milestone grants access without points or a second mi
  assert.equal(cleared(b),9);assert.deepEqual(b.gaps,[[8,9]]);
  assert.deepEqual(b.boxes.map(x=>x.source),["floor","floor"]);assert.ok(!b.picks?.length);
 });
+test("chests of floors 40, 50 and 60 that an old skip has paid are not given again after the move",()=>{
+ // The old checkpoint stops at 31, so only the furthest floor tells that a later tenth floor was passed.
+ for(const [milestone,more] of [[40,{solo:37}],[50,{solo:47,team:20}],[60,{solo:57}],[40,{}]]){
+  const g=load(gear({warrior:old({highest:milestone+1,checkpoint:31,...more})}));
+  enter(g,milestone);win(g,"warrior",milestone);
+  const b=bag(store(),"warrior");
+  assert.ok(!b.picks?.length,String(milestone));assert.deepEqual(b.boxes.map(x=>x.source),["floor"]);
+ }
+ // A tenth floor that was only started has paid nothing yet.
+ const g=load(gear({warrior:old({highest:40,checkpoint:31,solo:39})}));win(g,"warrior",40);
+ assert.equal(bag(store(),"warrior").picks.length,1);
+});
 test("the move happens once: a second start, a refresh and an older app in between change only what was played",()=>{
  const g=load(gear({warrior:old({highest:14,checkpoint:11})}));enter(g,12);
  const first=store().gear.heroes.warrior;assert.deepEqual([first.best,first.top,first.gaps],[14,10,[]]);

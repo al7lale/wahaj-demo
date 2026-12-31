@@ -13,7 +13,9 @@ export function tidyFloors(b){
   // A skip could pay the milestone and raise the checkpoint without a win.
   // Prefer this hero's recorded wins. Only use the checkpoint when that history is absent.
   b.top=own||Math.max(0,gate-1);b.best=Math.max(int(b.highest),b.top,gate>1?gate:0);b.gaps=[];
-  if(own&&own<gate-1&&[11,21,31].includes(gate))b.paid=[gate-1];
+  // So a tenth floor above the wins that the hero has left behind was paid by its skip. The checkpoint stops at 31.
+  const paid=[];for(let n=10*Math.floor(b.top/10)+10;n<Math.min(b.best,1e4);n+=10)if(gate>=Math.min(31,n+1))paid.push(n);
+  if(paid.length)b.paid=paid;
   return b;
  }
  // Later only what an older version of the app has played in the meantime is added.
