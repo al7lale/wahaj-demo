@@ -565,7 +565,7 @@ export function setupMarket(game,redraw){
         const level=state[id],cost=50+25*level;
         row((id==="weapon"?tr("تقوية السلاح"):tr("تسريع المهارة"))+"  "+level+"/5",
           id==="weapon"?tr("ضرر الفردي +٧٪ لكل رتبة"):tr("انتظار المهارة −٦٪ لكل رتبة"),
-          level===5?"✓":cost+" :coin:",level<5&&state.coins>=cost?buy(id,cost):null);
+          level===5?"✓":cost+" :coin:",level<5&&state.coins>=cost?()=>settle(wallet.buy(id,cost)):null);
       }
       row(tr("اللعب دون اتصال"),tr("المكافآت من اللعب فقط. لا توجد مشتريات بمال حقيقي."));
       row(tr("الخصوصية"),tr("نسخة أندرويد تحفظ تقدّمك على الجهاز. حذف بيانات التطبيق يمسح الحفظ. لا تُجمع بيانات أو تُرسل لخادم في هذه النسخة."));

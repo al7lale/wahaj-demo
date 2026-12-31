@@ -73,6 +73,14 @@ const key="wahaj-expedition-v1";
   await n.waitForFunction(v=>document.querySelector("#balance .gold b").textContent===String(v),left);
   assert.match(await n.locator("#shelves h4").nth(1).innerText(),/1\/120/);
   assert.equal(await n.evaluate(c=>[...document.querySelectorAll("#shelves .price:enabled")].every(b=>+b.querySelector("span").textContent<=c),left),true);
+  // Rendering the quest list is free. Only a tap on the quoted upgrade spends the saved balance.
+  await n.tap("#closet");
+  const progress=()=>n.evaluate(k=>{const {coins,weapon,skill}=JSON.parse(localStorage[k]);return [coins,weapon,skill]},key);
+  assert.deepEqual(await progress(),[left,0,2]);
+  await n.locator("#shelves .row").filter({hasText:"Weapon power"}).locator("button").tap();
+  assert.deepEqual(await progress(),[left-50,1,2]);
+  await n.locator("#shelves .row").filter({hasText:"Skill speed"}).locator("button").tap();
+  assert.deepEqual(await progress(),[left-150,1,3]);
   await n.close();console.log("PASS one cooldown everywhere, market refresh after nested windows");
 
   for(const [lang,w,h] of [["ar",390,844],["en",390,844],["ar",740,360],["ar",844,390],["ar",915,515],["ar",1180,820]]){
