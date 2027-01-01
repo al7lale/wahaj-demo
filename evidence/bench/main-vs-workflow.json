@@ -1,0 +1,398 @@
+{
+ "note": "Headless numbers of one computer. Good for comparing builds, not a measurement of a Galaxy S24 Ultra or an iPad.",
+ "date": "2026-12-31T22:40:49.106Z",
+ "machine": {
+  "cpu": "Intel(R) Core(TM) i7-4710HQ CPU @ 2.50GHz",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 970M (0x000013D8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "software": false,
+  "chromium": "159.0.8154.113",
+  "platform": "win32"
+ },
+ "scene": {
+  "seed": 2026,
+  "wave": 6,
+  "seconds": 12,
+  "frames": 720,
+  "runs": 3,
+  "quality": "high",
+  "camera": "one full turn, two slow nods"
+ },
+ "builds": {
+  "a": {
+   "name": "af2aa2d",
+   "commit": "af2aa2d",
+   "uncommittedChanges": false,
+   "results": {
+    "phone": {
+     "viewport": {
+      "width": 915,
+      "height": 412
+     },
+     "deviceScaleFactor": 3,
+     "avgFps": 97.42,
+     "low1Fps": 57.8,
+     "frameP95Ms": 12.5,
+     "drawCalls": 269.1,
+     "drawCallsMax": 354,
+     "triangles": 143073,
+     "runs": [
+      {
+       "frames": 720,
+       "avgFps": 95.71,
+       "low1Fps": 52.81,
+       "frameP95Ms": 13,
+       "drawCalls": 269.1,
+       "drawCallsMax": 354,
+       "triangles": 143073,
+       "enemiesMost": 11,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 12,
+        "defeated": 12,
+        "hero": [
+         -1.24,
+         -14.94
+        ],
+        "buffer": [
+         1601,
+         721
+        ]
+       }
+      },
+      {
+       "frames": 720,
+       "avgFps": 97.42,
+       "low1Fps": 58.78,
+       "frameP95Ms": 12.5,
+       "drawCalls": 271.1,
+       "drawCallsMax": 327,
+       "triangles": 143605,
+       "enemiesMost": 10,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 12,
+        "defeated": 12,
+        "hero": [
+         -2.72,
+         -14.94
+        ],
+        "buffer": [
+         1601,
+         721
+        ]
+       }
+      },
+      {
+       "frames": 720,
+       "avgFps": 100.46,
+       "low1Fps": 57.8,
+       "frameP95Ms": 12.5,
+       "drawCalls": 268.4,
+       "drawCallsMax": 387,
+       "triangles": 142717,
+       "enemiesMost": 12,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 11,
+        "defeated": 11,
+        "hero": [
+         -1.89,
+         -14.94
+        ],
+        "buffer": [
+         1601,
+         721
+        ]
+       }
+      }
+     ]
+    },
+    "ipad": {
+     "viewport": {
+      "width": 1180,
+      "height": 820
+     },
+     "deviceScaleFactor": 2,
+     "avgFps": 98.48,
+     "low1Fps": 57.27,
+     "frameP95Ms": 12.9,
+     "drawCalls": 267.3,
+     "drawCallsMax": 386,
+     "triangles": 142653,
+     "runs": [
+      {
+       "frames": 720,
+       "avgFps": 98.83,
+       "low1Fps": 59.17,
+       "frameP95Ms": 12.4,
+       "drawCalls": 267.3,
+       "drawCallsMax": 386,
+       "triangles": 142653,
+       "enemiesMost": 12,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 11,
+        "defeated": 11,
+        "hero": [
+         -1.89,
+         -14.94
+        ],
+        "buffer": [
+         2065,
+         1435
+        ]
+       }
+      },
+      {
+       "frames": 720,
+       "avgFps": 98.48,
+       "low1Fps": 57.27,
+       "frameP95Ms": 12.9,
+       "drawCalls": 269.1,
+       "drawCallsMax": 371,
+       "triangles": 142733,
+       "enemiesMost": 12,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 12,
+        "defeated": 12,
+        "hero": [
+         -1.77,
+         -14.94
+        ],
+        "buffer": [
+         2065,
+         1435
+        ]
+       }
+      },
+      {
+       "frames": 720,
+       "avgFps": 94.19,
+       "low1Fps": 54.98,
+       "frameP95Ms": 13.5,
+       "drawCalls": 267.3,
+       "drawCallsMax": 386,
+       "triangles": 142653,
+       "enemiesMost": 12,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 11,
+        "defeated": 11,
+        "hero": [
+         -1.89,
+         -14.94
+        ],
+        "buffer": [
+         2065,
+         1435
+        ]
+       }
+      }
+     ]
+    }
+   }
+  },
+  "b": {
+   "name": "HEAD",
+   "commit": "08a9e32",
+   "uncommittedChanges": false,
+   "results": {
+    "phone": {
+     "viewport": {
+      "width": 915,
+      "height": 412
+     },
+     "deviceScaleFactor": 3,
+     "avgFps": 96.68,
+     "low1Fps": 53.12,
+     "frameP95Ms": 13,
+     "drawCalls": 269.2,
+     "drawCallsMax": 354,
+     "triangles": 143073,
+     "runs": [
+      {
+       "frames": 720,
+       "avgFps": 97.86,
+       "low1Fps": 53.12,
+       "frameP95Ms": 13,
+       "drawCalls": 269.2,
+       "drawCallsMax": 354,
+       "triangles": 143073,
+       "enemiesMost": 11,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 12,
+        "defeated": 12,
+        "hero": [
+         -1.24,
+         -14.94
+        ],
+        "buffer": [
+         1601,
+         721
+        ]
+       }
+      },
+      {
+       "frames": 720,
+       "avgFps": 96.68,
+       "low1Fps": 51.22,
+       "frameP95Ms": 13,
+       "drawCalls": 269.2,
+       "drawCallsMax": 354,
+       "triangles": 143073,
+       "enemiesMost": 11,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 12,
+        "defeated": 12,
+        "hero": [
+         -1.24,
+         -14.94
+        ],
+        "buffer": [
+         1601,
+         721
+        ]
+       }
+      },
+      {
+       "frames": 720,
+       "avgFps": 96,
+       "low1Fps": 53.8,
+       "frameP95Ms": 13.4,
+       "drawCalls": 271.1,
+       "drawCallsMax": 327,
+       "triangles": 143605,
+       "enemiesMost": 10,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 12,
+        "defeated": 12,
+        "hero": [
+         -2.73,
+         -14.94
+        ],
+        "buffer": [
+         1601,
+         721
+        ]
+       }
+      }
+     ]
+    },
+    "ipad": {
+     "viewport": {
+      "width": 1180,
+      "height": 820
+     },
+     "deviceScaleFactor": 2,
+     "avgFps": 98.05,
+     "low1Fps": 55.71,
+     "frameP95Ms": 12.6,
+     "drawCalls": 267.9,
+     "drawCallsMax": 371,
+     "triangles": 142733,
+     "runs": [
+      {
+       "frames": 720,
+       "avgFps": 97.2,
+       "low1Fps": 55.71,
+       "frameP95Ms": 13.2,
+       "drawCalls": 269.1,
+       "drawCallsMax": 371,
+       "triangles": 142733,
+       "enemiesMost": 12,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 12,
+        "defeated": 12,
+        "hero": [
+         -1.77,
+         -14.94
+        ],
+        "buffer": [
+         2065,
+         1435
+        ]
+       }
+      },
+      {
+       "frames": 720,
+       "avgFps": 99.63,
+       "low1Fps": 54.72,
+       "frameP95Ms": 12.4,
+       "drawCalls": 267.1,
+       "drawCallsMax": 386,
+       "triangles": 142653,
+       "enemiesMost": 12,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 11,
+        "defeated": 11,
+        "hero": [
+         -1.89,
+         -14.94
+        ],
+        "buffer": [
+         2065,
+         1435
+        ]
+       }
+      },
+      {
+       "frames": 720,
+       "avgFps": 98.05,
+       "low1Fps": 56.06,
+       "frameP95Ms": 12.6,
+       "drawCalls": 267.9,
+       "drawCallsMax": 353,
+       "triangles": 142807,
+       "enemiesMost": 11,
+       "scene": {
+        "mode": "playing",
+        "wave": 6,
+        "kills": 12,
+        "defeated": 12,
+        "hero": [
+         -1.24,
+         -14.94
+        ],
+        "buffer": [
+         2065,
+         1435
+        ]
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ "changePercent": {
+  "phone": {
+   "avgFps": -0.8,
+   "low1Fps": -8.1,
+   "frameP95Ms": 4,
+   "drawCalls": 0
+  },
+  "ipad": {
+   "avgFps": -0.4,
+   "low1Fps": -2.7,
+   "frameP95Ms": -2.3,
+   "drawCalls": 0.2
+  }
+ }
+}

@@ -1,0 +1,62 @@
+# Pixel differences of the bare 3D picture, Arabic screen, same fight and frame
+## skeleton against before
+ipad-w6-166.png              max   1  changed 0.0039%  over2 0.0000%  over16 0.0000%
+ipad-w6-340.png              max   1  changed 0.0028%  over2 0.0000%  over16 0.0000%
+ipad-w6-60.png               max   1  changed 0.0002%  over2 0.0000%  over16 0.0000%
+phone-w6-166.png             max   7  changed 0.0147%  over2 0.0003%  over16 0.0000%
+phone-w6-340.png             max   5  changed 0.0116%  over2 0.0003%  over16 0.0000%
+phone-w6-60.png              max   1  changed 0.0036%  over2 0.0000%  over16 0.0000%
+largest difference 7
+## culling against skeleton
+ipad-w6-166.png              max   1  changed 0.0038%  over2 0.0000%  over16 0.0000%
+ipad-w6-340.png              max   1  changed 0.0024%  over2 0.0000%  over16 0.0000%
+ipad-w6-60.png               max   1  changed 0.0009%  over2 0.0000%  over16 0.0000%
+phone-w6-166.png             max  10  changed 0.0121%  over2 0.0004%  over16 0.0000%
+phone-w6-340.png             max   5  changed 0.0132%  over2 0.0001%  over16 0.0000%
+phone-w6-60.png              max   1  changed 0.0031%  over2 0.0000%  over16 0.0000%
+largest difference 10
+## all track (a) changes, polish off, against before
+ipad-w6-166.png              max   1  changed 0.0061%  over2 0.0000%  over16 0.0000%
+ipad-w6-340.png              max   1  changed 0.0036%  over2 0.0000%  over16 0.0000%
+ipad-w6-60.png               max   1  changed 0.0011%  over2 0.0000%  over16 0.0000%
+phone-w6-166.png             max  10  changed 0.0118%  over2 0.0004%  over16 0.0000%
+phone-w6-340.png             max   5  changed 0.0147%  over2 0.0002%  over16 0.0000%
+phone-w6-60.png              max   1  changed 0.0007%  over2 0.0000%  over16 0.0000%
+largest difference 10
+## polish on against off
+ipad-w6-166.png              max 221  changed 54.6082%  over2 46.1591%  over16 17.4182%
+ipad-w6-340.png              max  72  changed 74.3092%  over2 63.3176%  over16 14.6375%
+ipad-w6-60.png               max  64  changed 44.2562%  over2 35.6694%  over16 11.3040%
+phone-w6-166.png             max 212  changed 49.5697%  over2 42.6611%  over16 18.8596%
+phone-w6-340.png             max  72  changed 58.4798%  over2 50.5481%  over16 9.6600%
+phone-w6-60.png              max  61  changed 38.2555%  over2 30.2770%  over16 9.8560%
+largest difference 221
+## third camera/fight, before against after (polish off)
+phone-w6-166.png             max  45  changed 0.0397%  over2 0.0096%  over16 0.0032%
+phone-w6-240.png             max  29  changed 0.0362%  over2 0.0039%  over16 0.0003%
+phone-w6-340.png             max  45  changed 0.0346%  over2 0.0059%  over16 0.0047%
+phone-w6-480.png             max   2  changed 0.0214%  over2 0.0000%  over16 0.0000%
+phone-w6-60.png              max   1  changed 0.0001%  over2 0.0000%  over16 0.0000%
+largest difference 45
+## first camera/fight, before against after (polish off)
+phone-w6-166.png             max   1  changed 0.0016%  over2 0.0000%  over16 0.0000%
+phone-w6-240.png             max   1  changed 0.0003%  over2 0.0000%  over16 0.0000%
+phone-w6-340.png             max  11  changed 0.0210%  over2 0.0010%  over16 0.0000%
+phone-w6-480.png             max  21  changed 0.0444%  over2 0.0010%  over16 0.0001%
+phone-w6-60.png              max   0  changed 0.0000%  over2 0.0000%  over16 0.0000%
+largest difference 21
+## boss camera/fight, before against after (polish off)
+phone-w10-166.png            max  20  changed 0.0174%  over2 0.0010%  over16 0.0004%
+phone-w10-240.png            max   1  changed 0.0189%  over2 0.0000%  over16 0.0000%
+phone-w10-60.png             max   6  changed 0.0060%  over2 0.0008%  over16 0.0000%
+phone-w5-166.png             max   2  changed 0.0081%  over2 0.0000%  over16 0.0000%
+phone-w5-240.png             max  25  changed 0.0452%  over2 0.0010%  over16 0.0002%
+phone-w5-60.png              max   1  changed 0.0004%  over2 0.0000%  over16 0.0000%
+largest difference 25
+## noise of the third person view: the original build against itself
+phone-w6-166.png             max  45  changed 0.0389%  over2 0.0087%  over16 0.0029%
+phone-w6-240.png             max  29  changed 0.0437%  over2 0.0039%  over16 0.0003%
+phone-w6-340.png             max  47  changed 0.0316%  over2 0.0068%  over16 0.0055%
+phone-w6-480.png             max   1  changed 0.0176%  over2 0.0000%  over16 0.0000%
+phone-w6-60.png              max   1  changed 0.0003%  over2 0.0000%  over16 0.0000%
+largest difference 47

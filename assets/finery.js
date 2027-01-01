@@ -7,6 +7,7 @@ import {dressCosmetics} from "./cosmetic-art.js";
 import {dressStyleSets} from "./style-set-art.js";
 import {wornStyleSets} from "./style-sets.js";
 import {tr} from "./locale.js";
+import {looks} from "./balance.js";
 
 // Stable identifiers. Purchased once per profile, mixed independently on every hero.
 export const ranges={
@@ -14,27 +15,27 @@ export const ranges={
   blade:tr("أسلحة"),flash:tr("ضربات")
 };
 export const catalog=[
-  ["hat","summit","قبعة الرحالة","Wayfarer",25,"#753c25","#ffce67"],
-  ["hat","sail","ربان الغروب","Sunset captain",85,"#792648","#ff9d51"],
-  ["hat","hare","أرنب القمر","Moon hare",100,"#47337d","#ff99f0"],
-  ["hat","spire","تاج الأقطاب","Glacier crown",155,"#165788","#7dfdf4"],
-  ["lens","aviator","شمس الصحراء","Sun shades",35,"#131033","#ffbd70"],
-  ["lens","prism","عدسة الطيف","Spectral visor",70,"#0a3551","#26ffee"],
-  ["lens","star","نجم الحفل","Starburst",95,"#671545","#ff7db8"],
-  ["lens","scope","عين الفلكي","Astral monocle",110,"#202070","#d3a0ff"],
-  ["mitt","talon","مخالب الجمر","Ember claws",50,"#782031","#ff8123"],
-  ["mitt","frost","قبضة البَرَد","Frost fists",80,"#1b528d","#88f2ff"],
-  ["mitt","thorn","سوار الشوك","Briar cuffs",120,"#144829","#a4ff60"],
-  ["mitt","wing","ريشة العُقاب","Eagle wings",155,"#4b285c","#ffdf84"],
-  ["blade","fin","زعانف البحر","Reef fins",60,"#0f3057","#45efff"],
-  ["blade","rose","زهرة اللهب","Flame rose",95,"#530c27","#ff5073"],
-  ["blade","fang","أنياب الليل","Dusk fangs",135,"#381954","#c377ff"],
-  ["blade","sun","شمس ذهبية","Sun forge",175,"#70420b","#ffdc67"],
-  ["flash","ripple","تموج الفيروز","Turquoise ripples",60,"#089989","#48ffde"],
-  ["flash","nova","شرر البركان","Volcanic sparks",95,"#d43013","#ff8f36"],
-  ["flash","cross","قطع أرجواني","Orchid cross",125,"#8529cb","#e090ff"],
-  ["flash","comet","شهاب الفجر","Dawn comet",150,"#bd7b07","#fff36a"]
-].map(([slot,id,ar,en,coins,base,trim],style)=>({slot,id,ar,en,coins,base,trim,style:style%4}));
+  ["hat","summit","قبعة الرحالة","Wayfarer","#753c25","#ffce67"],
+  ["hat","sail","ربان الغروب","Sunset captain","#792648","#ff9d51"],
+  ["hat","hare","أرنب القمر","Moon hare","#47337d","#ff99f0"],
+  ["hat","spire","تاج الأقطاب","Glacier crown","#165788","#7dfdf4"],
+  ["lens","aviator","شمس الصحراء","Sun shades","#131033","#ffbd70"],
+  ["lens","prism","عدسة الطيف","Spectral visor","#0a3551","#26ffee"],
+  ["lens","star","نجم الحفل","Starburst","#671545","#ff7db8"],
+  ["lens","scope","عين الفلكي","Astral monocle","#202070","#d3a0ff"],
+  ["mitt","talon","مخالب الجمر","Ember claws","#782031","#ff8123"],
+  ["mitt","frost","قبضة البَرَد","Frost fists","#1b528d","#88f2ff"],
+  ["mitt","thorn","سوار الشوك","Briar cuffs","#144829","#a4ff60"],
+  ["mitt","wing","ريشة العُقاب","Eagle wings","#4b285c","#ffdf84"],
+  ["blade","fin","زعانف البحر","Reef fins","#0f3057","#45efff"],
+  ["blade","rose","زهرة اللهب","Flame rose","#530c27","#ff5073"],
+  ["blade","fang","أنياب الليل","Dusk fangs","#381954","#c377ff"],
+  ["blade","sun","شمس ذهبية","Sun forge","#70420b","#ffdc67"],
+  ["flash","ripple","تموج الفيروز","Turquoise ripples","#089989","#48ffde"],
+  ["flash","nova","شرر البركان","Volcanic sparks","#d43013","#ff8f36"],
+  ["flash","cross","قطع أرجواني","Orchid cross","#8529cb","#e090ff"],
+  ["flash","comet","شهاب الفجر","Dawn comet","#bd7b07","#fff36a"]
+].map(([slot,id,ar,en,base,trim],style)=>({slot,id,ar,en,coins:looks.pieces[id],base,trim,style:style%4}));
 const index=new Map(catalog.map(item=>[item.id,item]));
 export function worn(state,job,slot){
  const id=state.styles?.[job]?.[slot];

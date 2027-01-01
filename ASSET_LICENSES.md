@@ -11,6 +11,10 @@
 
 The baseline retains existing characters, weapons, animation clips, fonts, library code, images and textures. `tools/regalia.py` is the local Blender source for the inherited headgear. The bundled PeerJS licence is in [assets/peerjs-LICENSE.txt](assets/peerjs-LICENSE.txt). Retain these notices. Verify the original grants and required notices for artwork, GLBs, fonts and bundled code before external distribution. This upgrade did not establish new rights to those inherited files.
 
+## Animation clips
+
+Checked on 1 January 2027: the 13 clips inside `models/knight.glb` equal clips of KayKit Adventurers 1.0 by Kay Lousberg, in name and in every rotation key compared. That pack is CC0 1.0 (its `LICENSE.txt`; https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0). Credit is not required. This covers the clips only. Meshes, weapons and textures were not compared. See [docs/ANIMATION_PREVIEW.md](docs/ANIMATION_PREVIEW.md).
+
 ## Geometry checks
 
 Counts below are generated landscape triangles only, excluding the sky, original arena, character models, VFX, portal and sentries. Low reduces distant structure and vegetation density. A separate one-shot boss arrival appears only at the first reported boss position.

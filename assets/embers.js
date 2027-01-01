@@ -1,12 +1,11 @@
 // V2 gameplay data. The first ultimate belongs to the discipline, not to the dropped relic.
 import {dawn} from "./dawn-heroes.js";
+import {adventure,heroes,tree as perks} from "./balance.js";
 export const classes = {
   warrior: {
     name: "المحارب",
     weapon: "sword",
-    hp: 132,
-    speed: 7,
-    cd: 3.4,
+    ...heroes.warrior,
     ult: "bolt",
     color: "#ffae52",
     skill: "دوّامة السيف",
@@ -16,9 +15,7 @@ export const classes = {
   ninja: {
     name: "النينجا",
     weapon: "star",
-    hp: 95,
-    speed: 8.6,
-    cd: 3.1,
+    ...heroes.ninja,
     ult: "dark",
     color: "#ac8afe",
     skill: "خطوة الظل",
@@ -28,9 +25,7 @@ export const classes = {
   samurai: {
     name: "الساموراي",
     weapon: "katana",
-    hp: 114,
-    speed: 7.3,
-    cd: 4.2,
+    ...heroes.samurai,
     ult: "fire",
     color: "#ff6656",
     skill: "قطع الفجر",
@@ -40,9 +35,7 @@ export const classes = {
   mage: {
     name: "الساحر",
     weapon: "staff",
-    hp: 90,
-    speed: 6.6,
-    cd: 4.6,
+    ...heroes.mage,
     ult: "ice",
     color: "#66e6fc",
     skill: "ختم الصقيع",
@@ -52,9 +45,7 @@ export const classes = {
   lancer: {
     name: "فارس الرمح",
     weapon: "spear",
-    hp: 118,
-    speed: 7.6,
-    cd: 3.8,
+    ...heroes.lancer,
     ult: "volcano",
     color: "#68f0b9",
     skill: "اختراق الصفوف",
@@ -64,31 +55,29 @@ export const classes = {
   heavy: {
     name: "المقاتل الثقيل",
     weapon: "axe",
-    hp: 168,
-    speed: 5.7,
-    cd: 5.2,
+    ...heroes.heavy,
     ult: "gravity",
     color: "#ffd866",
     skill: "زلزال الجبل",
     line: "فأس دوّار وقفزة زلزالية ودرع يخفّف القذائف",
     icon: "M4 20 18 6M10 3Q7 9 3 10l5 2 5-6ZM21 14q-6 3-7 7l-2-5 6-5ZM12 5l7 7M16 3l5 5",
   },
-  archer:{name:"رامي السهام",weapon:"bow",hp:98,speed:8,cd:4.2,ult:"wind",color:"#7bf6b2",skill:"مطر السهام",line:"سهمان متتابعان وتراجع سريع عند إطلاق المطر",icon:"M4 3Q22 4 21 21L4 3M2 22L21 3M15 3H21V9"},
-  dragon:{name:"قرصان التنين",weapon:"fists",hp:123,speed:8.4,cd:4,ult:"fire",color:"#ff7548",skill:"زئير البحر",line:"قفّازا التنين • لكمة صاعدة وموجة بحرية واستدعاء تنين ناري",icon:"M2 14L7 5L11 9L18 3L16 10L22 14L12 20L4 18Z"},
-  shadow:{name:"فارس الظلام",weapon:"pike",hp:128,speed:6.9,cd:5.8,ult:"dark",color:"#bd91ff",skill:"دوامة الأرواح",line:"منجل واسع • بعد الدوّامة تمتص ١٢٪ من الضرر كصحة لأربع ثوانٍ",icon:"M5 22L13 3M6 4Q20 1 22 17Q15 7 6 8Z"},
+  archer:{name:"رامي السهام",weapon:"bow",...heroes.archer,ult:"wind",color:"#7bf6b2",skill:"مطر السهام",line:"سهمان متتابعان وتراجع سريع عند إطلاق المطر",icon:"M4 3Q22 4 21 21L4 3M2 22L21 3M15 3H21V9"},
+  dragon:{name:"قرصان التنين",weapon:"fists",...heroes.dragon,ult:"fire",color:"#ff7548",skill:"زئير البحر",line:"قفّازا التنين • لكمة صاعدة وموجة بحرية واستدعاء تنين ناري",icon:"M2 14L7 5L11 9L18 3L16 10L22 14L12 20L4 18Z"},
+  shadow:{name:"فارس الظلام",weapon:"pike",...heroes.shadow,ult:"dark",color:"#bd91ff",skill:"دوامة الأرواح",line:"منجل واسع • بعد الدوّامة تمتص ١٢٪ من الضرر كصحة لأربع ثوانٍ",icon:"M5 22L13 3M6 4Q20 1 22 17Q15 7 6 8Z"},
   gunner: {
-    name:"رامي البازوكا", weapon:"bazooka",hp:108,speed:6.3,cd:5.8,ult:"volcano",color:"#ff9042",
+    name:"رامي البازوكا", weapon:"bazooka",...heroes.gunner,ult:"volcano",color:"#ff9042",
     skill:"وابل الشهب",line:"قذائف تنفجر حول الهدف ومهارة تطلق ثلاث قذائف متفرقة",
     icon:"M2 10h15V7h4v10h-4v-3H2zM7 14v6h3v-6"
   },
 };
 Object.assign(classes,dawn);
 export const tree = {
-  heart: { name: "قلب الجمرة", effect: "صحة البطل +٨٪", cost: 2 },
-  edge: { name: "حدّ النصل", effect: "ضرر الهجمات +٧٪", cost: 2 },
-  bond: { name: "عهد الأرواح", effect: "صحة الحلفاء +١٥٪", cost: 3, requires: "heart" },
-  forge: { name: "حدّاد الشمس", effect: "رتبة إضافية لكل سلاح أسطوري", cost: 3, requires: "edge" },
-  echo: { name: "صدى الوقت", effect: "تقليص انتظار المهارة ٨٪", cost: 4, requires: "bond", also: "forge" },
+  heart: { name: "قلب الجمرة", effect: "صحة البطل +٨٪", cost: perks.cost.heart },
+  edge: { name: "حدّ النصل", effect: "ضرر الهجمات +٧٪", cost: perks.cost.edge },
+  bond: { name: "عهد الأرواح", effect: "صحة الحلفاء +١٥٪", cost: perks.cost.bond, requires: "heart" },
+  forge: { name: "حدّاد الشمس", effect: "رتبة إضافية لكل سلاح أسطوري", cost: perks.cost.forge, requires: "edge" },
+  echo: { name: "صدى الوقت", effect: "تقليص انتظار المهارة ٨٪", cost: perks.cost.echo, requires: "bond", also: "forge" },
 };
 const emberKey = "wahaj-ii-embers";
 // The stored text each state was last read from or written as.
@@ -113,7 +102,7 @@ export function readProgress(store) {
   };
   for (const key of Object.keys(tree)) {
     const level = raw?.levels?.[key];
-    state.levels[key] = Number.isInteger(level) && level >= 0 && level <= 3 ? level : 0;
+    state.levels[key] = Number.isInteger(level) && level >= 0 && level <= perks.most ? level : 0;
   }
   known.set(state, text);
   return state;
@@ -139,9 +128,9 @@ export function syncProgress(state, store) {
 export function price(state, key) {
   const node = tree[key],
     rank = state.levels[key];
-  if (!node || rank >= 3 || [node.requires, node.also].some((parent) => parent && !state.levels[parent]))
+  if (!node || rank >= perks.most || [node.requires, node.also].some((parent) => parent && !state.levels[parent]))
     return null;
-  return node.cost + rank * 2;
+  return node.cost + rank * perks.step;
 }
 export function buy(state, key) {
   const cost = price(state, key);
@@ -162,11 +151,11 @@ export function saveProgress(state, store) {
 }
 // Unbounded health with a gentler slope after the first boss cycle. Speed has a hard ceiling.
 export function difficulty(wave) {
-  const w = Math.max(0, wave - 1);
+  const w = Math.max(0, wave - 1), { life, hit, speed } = adventure;
   return {
-    life: 1 + 0.105 * w + 0.055 * Math.min(w, 8) + 0.075 * Math.floor(w / 5),
-    power: 1 + 0.045 * w + 0.065 * Math.sqrt(w) + 0.025 * Math.floor(w / 5),
-    speed: 1 + (0.42 * w) / (w + 7),
+    life: 1 + life.wave * w + life.early * Math.min(w, life.earlyWaves) + life.fifth * Math.floor(w / 5),
+    power: 1 + hit.wave * w + hit.root * Math.sqrt(w) + hit.fifth * Math.floor(w / 5),
+    speed: 1 + (speed.most * w) / (w + speed.half),
   };
 }
 export function rareRealm(wave, previous, roll = Math.random()) {

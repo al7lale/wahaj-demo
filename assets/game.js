@@ -22,6 +22,7 @@ import {chapters,beginChapter,finishChapter,mirror,dawnTick,bindDawn} from "./da
 import {bindQuest} from "./quest.js";
 import {ShadowSmoke,bonds,eyeResources,flareTime,freeSlot,settleSlots,shade,shroud,shrouded,tendShadow,unshroud,validSlot} from "./shadow.js";
 import {radiance,edgeLight,still,edgeTone,shadowPool,realmSky,lit,contactMaterial} from "./radiance.js";
+import * as balance from "./balance.js";
 import {finish,surfaceOf} from "./surfaces.js";
 import { landscapeEvent, clearLandscapeEvent, edgeColor } from "./hazards.js";
 import { controlLayout } from "./control-layout.js";
@@ -77,6 +78,7 @@ import {inSight,lookAngle,onScreen,sight} from "./aim.js";
 import {playCue,pitchOf} from "./boss-cues.js";
 import {cleanOptions} from "./guest-save.js";
 import {ribbonOf,strokeOf,strokeShapes,strikeMark,shed} from "./strokes.js";
+import {embersOf,flashAt,lendLamp,lights,look,polished,room,weigh} from "./polish.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
 import {framePacer,freeMaterials,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,restShadows,setHidden,sharedShadows} from "./steady.js";
 const preferences = {
@@ -220,7 +222,7 @@ function l_() {
 // Everything sounds inside the fight unless it names another way out. Music and menu taps do.
 const fightBus = pausable({
   now: () => nn.currentTime,
-  bus() { const g = nn.createGain(); g.connect(Xn); return g; },
+  bus() { const g = nn.createGain(); g.connect(Xn); if (polished) room(nn, g, Xn); return g; },
 });
 const fightOut = () => nn && Xn ? fightBus.out() : null;
 // Windows and buttons. While the fight is held or over they answer on the master bus.
@@ -542,6 +544,7 @@ const Ye = {
       impactAt=nn.currentTime;
       const t = 1 + Math.min(8, e) * .025 + .026*Math.sin(impactAt*54);
       if(s)xt(.16,780*t,470,"triangle",.049,.016);
+      if(polished)weigh(xt,s);
       (en(s ? 0.28 : 0.12, (s ? 1400 : 2400) * t, 180, 0.8, s ? 0.23 : 0.13),
         xt(s ? 0.22 : 0.1, (s ? 160 : 240) * t, 50, "sine", s ? 0.28 : 0.16));
       // Short contact click, elemental tail, and a ringing partial pair on criticals.
@@ -1072,7 +1075,7 @@ function v_(s, stone) {
         Y = M.material;
       rig = rigFor(Ut[G] ? G : "gold");
       (Y.color.set(se.floor),
-        (Y.color.set(rig.floor)),
+        (Y.color.set(rig.floor).multiplyScalar(polished ? look.floor : 1)),
         (Y.roughness = G === "snow" || G === "abyss" ? 0.86 : 1.08),
         seal.material.color.set(se.ringA),
         (seal.material.opacity = G === "gold" ? 0.12 : G === "volcano" ? 0.19 : 0.14),
@@ -1084,9 +1087,9 @@ function v_(s, stone) {
         edgeTone(rig.edge),
         studioLight?.paint(rig),
         motes.style(rig.motes),
-        Object.assign(d, { hemi: rig.hemi[2], amb: rig.ambient, sun: rig.key[1], rim: rig.rim[1], warm: rig.fill[1] }),
+        Object.assign(d, lights({ hemi: rig.hemi[2], amb: rig.ambient, sun: rig.key[1], rim: rig.rim[1], warm: rig.fill[1] })),
         pose(),
-        _.material.color.set(se.outer).multiplyScalar(0.35),
+        _.material.color.set(se.outer).multiplyScalar(0.35 * (polished ? look.ground : 1)),
         y.color.set(se.stone),
         I.material.color.set(se.edge),
         Ae.material.color.set(se.ringA),
@@ -1119,7 +1122,7 @@ function v_(s, stone) {
     h.intensity = on ? d.warm * 0.3 : d.warm;
   }
   const horizon = createHorizon(s, i, _, m);
-  const studioLight = Na.get("safe") === "1" ? null : realmSky(s);
+  const studioLight = Na.get("safe") === "1" ? null : (polished ? realmSky(s, .42 * look.mirror) : realmSky(s));
   studioLight?.paint(rig);
   radiance(M,stone,horizon,a,c,h,english,pose);
   return (
@@ -1178,8 +1181,9 @@ function v_(s, stone) {
             Y.color.set("#262042"))
           : g && (se.color.copy(g.sky), T.copy(g.bg), Y.color.copy(g.fog), (g = null), (u.intensity = 0));
       },
-      illuminate(arts, quality) {
+      illuminate(arts, quality, dt) {
         if (p) return;
+        if (polished && preferences.motion && lendLamp(u, dt)) return;
         const effect = arts.at(-1);
         if (!effect || quality === 9 || !preferences.motion) {
           u.intensity = 0;
@@ -1244,9 +1248,12 @@ function b_(s, e) {
       (s === "electric" && e === "stone");
   return t ? 1.5 : n ? 0.75 : 1;
 }
-function rx(s) {
+const sameBones = (a, b) => a === b || (a.bones.length === b.bones.length &&
+  a.bones.every((bone, i) => bone === b.bones[i] && a.boneInverses[i].equals(b.boneInverses[i])));
+export function rx(s) {
   const e = new Map(),
     t = new Map(),
+    bodies = [],
     n = s.clone();
   return (
     Yh(s, n, function (i, r) {
@@ -1257,12 +1264,16 @@ function rx(s) {
       const r = i,
         o = e.get(i),
         a = o.skeleton.bones;
-      ((r.skeleton = o.skeleton.clone()),
-        r.bindMatrix.copy(o.bindMatrix),
-        (r.skeleton.bones = a.map(function (l) {
-          return t.get(l);
-        })),
-        r.bind(r.skeleton, r.bindMatrix));
+      // The parts of one body hang on the same bones. They share one skeleton, so its matrices are worked out and
+      // sent to the graphics card once a frame for the whole body, not once for every part.
+      r.skeleton = bodies.find((k) => sameBones(k.from, o.skeleton))?.own;
+      if (!r.skeleton) {
+        r.skeleton = o.skeleton.clone();
+        r.skeleton.bones = a.map((l) => t.get(l));
+        bodies.push({ from: o.skeleton, own: r.skeleton });
+      }
+      r.bindMatrix.copy(o.bindMatrix);
+      r.bind(r.skeleton, r.bindMatrix);
     }),
     ownShadow(n)
   );
@@ -1316,6 +1327,14 @@ function qi(s, e, t) {
   const o = new xn().setFromObject(s);
   s.position.y -= o.min.y;
 }
+// The farthest drawn point of any clip is 2.5 from here (a fall on the back). The rest is room for blended poses.
+export const bodyReach = (() => {
+  const shape = new Tn(3.6, 4, 2);
+  shape.computeBoundingSphere();
+  shape.boundingSphere.center.set(0, 1, 0);
+  shape.boundingSphere.radius = 3.6;
+  return shape.boundingSphere;
+})();
 // Retarget once per GLB template. Mixers and their action bindings remain per unit.
 const retargeted=new WeakMap();
 // Bake only the hero locomotion clips, once per rig. Never mutate the enemy tracks.
@@ -1377,7 +1396,11 @@ function ax(s, e, hero) {
     t.traverse((o) => {
       const a = o;
       if (!a.isMesh) return;
-      ((a.castShadow = !0), (a.receiveShadow = !0), (a.frustumCulled = !1));
+      ((a.castShadow = !0), (a.receiveShadow = !0));
+      // A body outside the picture is not drawn. The shadow pass asks its own view, so a shadow that falls into the
+      // picture stays. One fixed sphere holds every pose of every clip, so nothing is measured while playing.
+      a.frustumCulled = a.isSkinnedMesh;
+      if (a.isSkinnedMesh) a.boundingSphere = bodyReach;
       const c = (Array.isArray(a.material) ? a.material : [a.material]).map((h) => {
         const u = h.clone();
         return (
@@ -1466,49 +1489,41 @@ const Ua = [
   Hc = new ie();
 // Boss fury: when it starts, how much harder it hits, and its colour.
 const ranged = new Set(["mage", "ninja", "gunner", "archer", "wameed", "roots", "watar"]);
-const enrageAt = 0.15, enrageHit = 1.22, rageRed = new ie("#ff1026");
+const enrageAt = balance.fury.at, enrageHit = balance.fury.hit, rageRed = new ie("#ff1026");
 let dx = 1;
 const fx = {
   swarmer: {
     name: "سرب",
-    hp: 40,
-    speed: 3.85,
+    ...balance.monsters.swarmer,
     radius: 0.42,
     scale: 0.92,
-    poise: 1,
     accent: "#c6e86a",
     style: "claws",
     weapon: "blade",
   },
   brute: {
     name: "ضخم",
-    hp: 170,
-    speed: 2.15,
+    ...balance.monsters.brute,
     radius: 0.78,
     scale: 1.28,
-    poise: 2,
     accent: "#e0a060",
     style: "axe",
     weapon: "axe",
   },
   caster: {
     name: "ناقِش",
-    hp: 74,
-    speed: 2.55,
+    ...balance.monsters.caster,
     radius: 0.46,
     scale: 1.12,
-    poise: 1,
     accent: "#d6ff6a",
     style: "staff",
     weapon: "staff",
   },
   boss: {
     name: "جلمود",
-    hp: 520,
-    speed: 2.65,
+    ...balance.monsters.boss,
     radius: 1.35,
     scale: 2.15,
-    poise: 3,
     accent: "#ff4a2a",
     style: "axe",
     weapon: "axe",
@@ -1551,9 +1566,9 @@ function outfit(hero, job, lib, levels, girl) {
   }
   hero.deflectReady=0;hero.guardReady=0;hero.bark=0;hero.reflection=null;hero.whirl=0;hero.focusShots=0;hero.chord=null;hero.garden=null;hero.victoryTime=0;
   hero.pose.scale.setScalar(1);
-  hero.maxHp = Math.round(info.hp * (1 + 0.08 * levels.heart));
+  hero.maxHp = Math.round(info.hp * (1 + balance.tree.heart * levels.heart));
   hero.speed = info.speed;
-  hero.cdMax = info.cd * (1 - 0.08 * levels.echo);
+  hero.cdMax = info.cd * (1 - balance.tree.echo * levels.echo);
   hero.scale = job === "heavy" ? 1.19 : job === "ninja" ? 0.93 : 1.05;
   hero.accent.set(info.color);
   const cape = hero.root.getObjectByName("cape-sway");
@@ -2323,6 +2338,12 @@ function At(s) {
     }
   }
 }
+// A named part every unit is born with, or null. It is looked for once: these are asked for in every frame, and a
+// search walks through all bones and plates of the body.
+export function partOf(unit, name) {
+  const known = (unit.named ??= {});
+  return name in known ? known[name] : (known[name] = unit.root.getObjectByName(name) ?? null);
+}
 // Several roads can lead here for the same unit, and its parts share materials and one skeleton.
 // The unit is taken apart once, and each thing it owns is released once.
 function wr(s) {
@@ -2365,8 +2386,7 @@ const bn = [
       rig: "warrior",
       weapon: "axe",
       scale: 2.12,
-      hp: 500,
-      speed: 2.45,
+      ...balance.guardians[0],
       radius: 1.22,
       style: "axe",
       body: "#8a2418",
@@ -2381,8 +2401,7 @@ const bn = [
       rig: "mage",
       weapon: "staff",
       scale: 2.02,
-      hp: 430,
-      speed: 2.25,
+      ...balance.guardians[1],
       radius: 1.05,
       style: "staff",
       body: "#4a1878",
@@ -2396,8 +2415,7 @@ const bn = [
       title: "الهائج الزمردي",
       rig: "barbarian",
       scale: 1.78,
-      hp: 540,
-      speed: 3.05,
+      ...balance.guardians[2],
       radius: 1.02,
       style: "axe",
       body: "#1c6b3c",
@@ -2411,8 +2429,7 @@ const bn = [
       title: "الفارس الذهبي",
       rig: "knight",
       scale: 1.62,
-      hp: 520,
-      speed: 2.65,
+      ...balance.guardians[3],
       radius: 0.95,
       style: "sword",
       body: "#fff1cf",
@@ -2427,8 +2444,7 @@ const bn = [
       rig: "warrior",
       weapon: "blade",
       scale: 2.02,
-      hp: 560,
-      speed: 2.35,
+      ...balance.guardians[4],
       radius: 1.12,
       style: "sword",
       body: "#e7fbff",
@@ -2443,8 +2459,7 @@ const bn = [
       rig: "minion",
       weapon: "blade",
       scale: 1.92,
-      hp: 470,
-      speed: 3.15,
+      ...balance.guardians[5],
       radius: 0.92,
       style: "sword",
       body: "#1a1038",
@@ -2458,8 +2473,7 @@ const bn = [
       title: "شمس الحلبة",
       rig: "heroMage",
       scale: 1.7,
-      hp: 510,
-      speed: 2.5,
+      ...balance.guardians[6],
       radius: 0.96,
       style: "staff",
       body: "#fff6df",
@@ -2473,8 +2487,7 @@ const bn = [
       title: "الجناح الفولاذي",
       rig: "barbarian",
       scale: 1.88,
-      hp: 640,
-      speed: 2.75,
+      ...balance.guardians[7],
       radius: 1.08,
       style: "axe",
       body: "#8aa0b8",
@@ -2636,7 +2649,7 @@ function On(s, e, t) {
     );
   if (s % 5 === 0) {
     const apex = s % 10 === 0;
-    l.hp = l.maxHp = Math.round(l.maxHp * (apex ? 1.55 : 1.28));
+    l.hp = l.maxHp = Math.round(l.maxHp * (apex ? balance.eliteLife.tenth : balance.eliteLife.fifth));
     l.scale *= apex ? 1.22 : 1.1;
     l.elite = apex ? 2 : 1;
     l.pulse = 3.2;
@@ -3141,7 +3154,7 @@ export class Wx {
       outfit(e, this.discipline, this.lib, rounds.heroLevels(this), this.avatarIndex===2),
       (e.drainEnd=0),
       (e.masteryRank=rounds.trained(this,e.job)),
-      (e.cdMax*=rounds.shopHaste(this)*(1-.03*e.masteryRank)),
+      (e.cdMax*=rounds.shopHaste(this)*(1-balance.training.cooldown*e.masteryRank)),
       dress(e, this.account.equipped(this.discipline,this.progress)),
       adorn(e,this.account.state),
       boons.equipWares(this,e),
@@ -3316,7 +3329,7 @@ export class Wx {
       if(j.power)prize.tickPrize(this,On,xt,this.shoutBoss);
       while(j.mines.length&&j.mines[0].time<=this.simClock){
         const {p,source,human}=j.mines.shift();this.vfx.shockwave(p,Ar,2.3);
-        for(const x of this.enemies)if(x.alive&&this.dist(p,x.pos)<2.3)this.damage(x,21,p,1,.15,1,0,Ar,null,false,false,source,undefined,human);
+        for(const x of this.enemies)if(x.alive&&this.dist(p,x.pos)<2.3)this.damage(x,balance.trials.perks.mine,p,1,.15,1,0,Ar,null,false,false,source,undefined,human);
       }
     }
     if (
@@ -3507,7 +3520,7 @@ export class Wx {
       swing.side=(e.lastSlash??-1)*-1;
       e.lastSlash=swing.side;
     }
-    if(this.trial?.perks.tempo){swing.wind*=.8;swing.end*=.8;swing.active*=.8}
+    if(this.trial?.perks.tempo){const {tempo}=balance.trials.perks;swing.wind*=tempo;swing.end*=tempo;swing.active*=tempo}
     if(this.dashWindow>0){
       this.dashWindow=0;swing.wind=.044;swing.dash=true;swing.range+=1.12;
       this.vfx.slash(e.pos,e.yaw,new ie("#ffe184"),2.45,Math.min(4,swing.range),1);
@@ -3580,7 +3593,7 @@ export class Wx {
       }
       return true;
     }
-    hero.secondCd=art.cd*(1-.03*(hero.masteryRank||0));
+    hero.secondCd=art.cd*(1-balance.training.cooldown*(hero.masteryRank||0));
     award(this,"skill");this.noteDeed("skills");
     Ye.skill(["heavy","gunner","warrior"].includes(hero.job)?"slam":["ninja","tayf","lancer","samurai","falcon"].includes(hero.job)?"dash":"spin");
     return true;
@@ -3633,7 +3646,7 @@ export class Wx {
       const dragon=pilot.job==="dragon";
       if(dragon)this.vfx.signature("dragon",pilot.pos.clone(),pilot.yaw);
       else this.vfx.slash(pilot.pos,pilot.yaw,this.attackTone(pilot),6.28,5.35,2);
-      if(dragon)this.lineHit(pilot,8,2.1,63,6);else this.radialHit(pilot,5.35,72,4,.28,2,0);
+      if(dragon)this.lineHit(pilot,8,2.1,balance.ultimate.dragonOpening,6);else this.radialHit(pilot,5.35,balance.ultimate.shadowOpening,4,.28,2,0);
     }
     pilot.anim = "finisher";
     pilot.art = this.loadout[e];
@@ -3962,21 +3975,20 @@ export class Wx {
     if (i.length === 0) return;
     if (e === "dark" && t.alive) {
       const harvest=native&&hero.job==="shadow";
-      const o = Math.max(1, Math.round(t.maxHp * (harvest&&i.some(u=>this.dist(u.pos,t.pos)<5.35) ? .028 : .02)));
+      const o = Math.max(1, Math.round(t.maxHp * (harvest&&i.some(u=>this.dist(u.pos,t.pos)<5.35) ? balance.ultimate.harvestHeal : balance.ultimate.darkHeal)));
       ((t.hp = Math.min(t.maxHp, t.hp + o)), this.vfx.number(vt(t.pos, 1.8), `+${o}`, "heal"));
     }
-    const r = 1 + Math.sqrt(Math.max(0, this.wave - 1)) * 0.09;
+    const r = 1 + Math.sqrt(Math.max(0, this.wave - 1)) * balance.ultimate.growth;
     for (const o of i) {
       const a = o.enemyKind === "boss";
-      let l = a ? 38 : 50,
+      const power = balance.ultimate.storm[e] ?? balance.ultimate.storm.other;
+      let l = a ? power.boss : power.mob,
         c = a ? 2.2 : 3.4,
         h = a ? 1 : 2,
         u = 0.22;
-      (e === "fire" && (l = a ? 46 : 60),
-        e === "ice" && ((l = a ? 28 : 40), this.chill.set(o.uid, 1.15)),
-        e === "wind" && ((l = a ? 32 : 44), (c = 8.5)),
-        e === "dark" && (l = a ? 34 : 46),
-        e === "quake" && ((l = a ? 42 : 54), (h = 3), (u = 0.42), (c = 5.5)),
+      (e === "ice" && this.chill.set(o.uid, 1.15),
+        e === "wind" && (c = 8.5),
+        e === "quake" && ((h = 3), (u = 0.42), (c = 5.5)),
         this.damage(o, Math.round(l * r), t.pos, c, u, h, 0, n, null, !1, !1, undefined, undefined, this.ultHand),
         (o.flash = 1),
         (this.poke = 0.08),
@@ -4007,7 +4019,7 @@ export class Wx {
         n.iFrame=Math.max(.12,n.iFrame);
         this.vfx.shockwave(n.pos,this.attackTone(n),3.15);
         for(const f of this.enemies)if(f.alive&&f.team!=="ally"&&this.dist(n.pos,f.pos)<=3.15)
-          this.damage(f,43,n.pos,3,.24,2,0,this.attackTone(n),null,true,true,n,undefined,lure.hand);
+          this.damage(f,balance.firstSkill.mirror.swap,n.pos,3,.24,2,0,this.attackTone(n),null,true,true,n,undefined,lure.hand);
       }
       ((n.flash = Math.max(0, n.flash - e * 4.5)),
         n.iFrame > 0 && (n.iFrame -= e),
@@ -4080,7 +4092,7 @@ export class Wx {
           this.shaveUltimates();
         } else {
           const radius = this.realm === "abyss" ? 3.4 : 2.2;
-          this.pushCircle({ uid: "stars" }, hero.pos, radius, 1.35, this.threat(11), 4);
+          this.pushCircle({ uid: "stars" }, hero.pos, radius, 1.35, this.threat(balance.attacks.stars), 4);
         }
         if(label===null)this.vfx.popup(vt(hero.pos, 1.8), this.event);
         if (this.realm === "abyss" || this.realm === "mirage") this.eventT = 8;
@@ -4186,8 +4198,8 @@ export class Wx {
         (this.forward(e.yaw, Ee),
           (e.vel.x = yn(e.vel.x, Ee.x * 18, t, 10)),
           (e.vel.z = yn(e.vel.z, Ee.z * 18, t, 10)),
-          this.lineHit(e, 5.2, .9, 40, 5.6),
-          e.job==="lancer"&&e.skillT>.32&&this.radialHit(e,2.4,19,6,.26,2,0),
+          this.lineHit(e, 5.2, .9, balance.firstSkill.lancer.line, 5.6),
+          e.job==="lancer"&&e.skillT>.32&&this.radialHit(e,2.4,balance.firstSkill.lancer.end,6,.26,2,0),
           e.job==="lancer"?this.spearWake(e):Math.random() < 0.45 && this.vfx.slash(e.pos, e.yaw, this.attackTone(e), 0.4, 2.6, 0),
           e.skillT > 0.32 && this.endSkill(e));
         return;
@@ -4200,7 +4212,7 @@ export class Wx {
             e.skillT >= 0.4 &&
             ((e.skillHits = 1),
             e.hitSet.clear(),
-            this.slamHit(e, this.attackTone(e), 3, .065, .2, 5.65, 69, 8, 0.55, 3, 0),
+            this.slamHit(e, this.attackTone(e), 3, .065, .2, 5.65, balance.firstSkill.heavy.slam, 8, 0.55, 3, 0),
             this.vfx.shockwave(e.pos, this.attackTone(e), 5.65),
             this.vfx.ring(e.pos,this.attackTone(e),1.1,5.65,.31),
             this.vfx.dust(e.pos,12,1.5),
@@ -4214,14 +4226,14 @@ export class Wx {
           e.skillT >= 0.12 &&
           ((e.skillHits = 1),
           e.hitSet.clear(),
-          this.radialHit(e, 3.35, 26, e.job==="warrior"?1.1:4.6, 0.2, 2, 0),
+          this.radialHit(e, 3.35, balance.firstSkill.warrior.inner, e.job==="warrior"?1.1:4.6, 0.2, 2, 0),
           e.job==="warrior"&&this.vfx.slash(e.pos,e.yaw+Math.PI,this.attackTone(e),3.05,3.35,0),
           this.vfx.slash(e.pos, e.yaw, this.attackTone(e), 3.05, 2.35, 1)),
         e.skillHits === 1 &&
           e.skillT >= 0.28 &&
           ((e.skillHits = 2),
           e.hitSet.clear(),
-          this.radialHit(e, 3.85, 34, 6, 0.3, 2, 0),
+          this.radialHit(e, 3.85, balance.firstSkill.warrior.outer, 6, 0.3, 2, 0),
           e.job==="warrior"&&(this.vfx.shockwave(e.pos,this.attackTone(e),3.85),this.vfx.slash(e.pos,e.yaw,this.attackTone(e),3.2,3.85,1),Ye.swing(true,2)),
           this.vfx.slash(e.pos, e.yaw + Math.PI, this.attackTone(e), 3.05, 2.45, 2)),
         e.skillT > 0.42 && this.endSkill(e));
@@ -4271,8 +4283,8 @@ export class Wx {
           hero.pos.copy(foe.pos);
           hero.pos.x += hero.skillHits % 2 ? 1.1 : -1.1;
           this.aimAssist(hero, 0.05, false);
-          this.throwMissile(hero, { range: 5, dmg: 12, knock: 1, power: 1 }, 0);
-          this.damage(foe, 14, hero.pos, 1, 0.16, 2, 0, this.attackTone(hero), null, true, true);
+          this.throwMissile(hero, { range: 5, dmg: balance.firstSkill.ninja.star, knock: 1, power: 1 }, 0);
+          this.damage(foe, balance.firstSkill.ninja.blade, hero.pos, 1, 0.16, 2, 0, this.attackTone(hero), null, true, true);
         }
       }
     } else if (!hero.skillHits && time >= 0.32) {
@@ -4282,17 +4294,17 @@ export class Wx {
         this.vfx.signature("rain",center,0);
         this.vfx.ring(center,this.attackTone(hero),.25,3.6,.52);
         for(const foe of [...this.enemies])if(foe.alive && foe.team!=="ally" && this.dist(foe.pos,center)<=3.6)
-          this.damage(foe,56,center,1,.26,2,0,this.attackTone(hero),null,true,true);
+          this.damage(foe,balance.firstSkill.archer.rain,center,1,.26,2,0,this.attackTone(hero),null,true,true);
       }else if(hero.job==="dragon"){
         this.vfx.signature("wave",hero.pos.clone(),hero.yaw);
-        this.lineHit(hero,6,2,62,6);
+        this.lineHit(hero,6,2,balance.firstSkill.dragon.wave,6);
       }else if(hero.job==="shadow"){
         hero.drainEnd=this.simClock+4;
         this.vfx.popup(vt(hero.pos,2.3),tr("امتصاص الحياة ٤ ث"));
         this.vfx.slash(hero.pos,hero.yaw,this.attackTone(hero),Math.PI*2,4.4,2);
-        this.radialHit(hero,4.4,49,2,.35,2,0);
+        this.radialHit(hero,4.4,balance.firstSkill.shadow.spin,2,.35,2,0);
       }else if(hero.job==="gunner"){
-        for(const offset of [-.28,0,.28])this.throwMissile(hero,{range:14,dmg:31,knock:3,power:2},offset);
+        for(const offset of [-.28,0,.28])this.throwMissile(hero,{range:14,dmg:balance.firstSkill.gunner.shell,knock:3,power:2},offset);
       }else if (hero.job === "mage") {
         const center = (this.foeFor(hero, 11) ?? hero).pos.clone();
         this.vfx.shockwave(center, this.attackTone(hero), 4.4);
@@ -4302,11 +4314,11 @@ export class Wx {
             this.frost.set(foe.uid, { t: 2, stacks: 1, freeze: foe.enemyKind === "boss" ? 0.48 : 1.1 });
             this.cancelThreats(foe.uid);
             if(foe.enemyKind!=="boss")this.vfx.freezeShell(foe,1.1);
-            this.damage(foe, 48, center, 0.4, 0.25, 2, 0, this.attackTone(hero), null, true, true);
+            this.damage(foe, balance.firstSkill.mage.frost, center, 0.4, 0.25, 2, 0, this.attackTone(hero), null, true, true);
           }
       } else {
         this.vfx.slash(hero.pos, hero.yaw, this.attackTone(hero), Math.PI * 2, 4, 2);
-        this.radialHit(hero, 4, hero.parried ? 126 : 55, 6, 0.4, 3, 0);
+        this.radialHit(hero, 4, hero.parried ? balance.firstSkill.samurai.parried : balance.firstSkill.samurai.cut, 6, 0.4, 3, 0);
         if (hero.parried) this.vfx.popup(vt(hero.pos, 2), "ردّ الفجر");
       }
     }
@@ -4325,7 +4337,7 @@ export class Wx {
       !this.finisherBoom && e.animT >= 0.16)
     ) {
       const tint = new ie(Bn(this.activeUlt).color);
-      ((this.finisherBoom = !0), e.hitSet.clear(), this.slamHit(e, tint, 3, .075, .16, 4.8, 38, 5, 0.32, 3, 0));
+      ((this.finisherBoom = !0), e.hitSet.clear(), this.slamHit(e, tint, 3, .075, .16, 4.8, balance.ultimate.slam, 5, 0.32, 3, 0));
       (this.vfx.ring(e.pos, tint, 0.2, 4.8, 0.4),
         this.vfx.burst(e.pos, tint, 14, 5),
         xt(.21,175,59,"sine",.085),
@@ -4411,7 +4423,7 @@ export class Wx {
       this.vfx.slash(copy.pos,-e.yaw,this.attackTone(e),6.28,2.55,copy.echoes%2);
       for(const f of this.enemies)
         if(f.alive&&f.team!=="ally"&&this.dist(copy.pos,f.pos)<2.55)
-          this.damage(f,Math.round(t.dmg*.52),copy.pos,.35,.1,1,0,this.attackTone(e),null,true,true,e);
+          this.damage(f,Math.round(t.dmg*balance.firstSkill.mirror.echo),copy.pos,.35,.1,1,0,this.attackTone(e),null,true,true,e);
     }
     if (t.quake) this.vfx.element("quake", e.pos, e.pos);
     this.strikeWeapon = t.kind === "light" ? e.job : null;
@@ -4429,7 +4441,7 @@ export class Wx {
       }
       e.hitSet.add(n.uid);
       const a = this.combo + 1,
-        l = a >= 20 ? 1.2 : a >= 12 ? 1.12 : a >= 5 ? 1.05 : 1;
+        l = balance.streak.find(([hits]) => a >= hits)?.[1] ?? 1;
       this.damage(
         n,
         Math.round(t.dmg * l),
@@ -4463,24 +4475,24 @@ export class Wx {
     }
     // A Story guardian is veiled until its chapter's own trick opens it.
     if(d&&e.exposed!==undefined)t=veiled(this,e,t);
-    if(u&&d&&e.weakUntil>this.simClock)t=Math.round(t*1.16);
+    if(u&&d&&e.weakUntil>this.simClock)t=Math.round(t*balance.combat.weakSpot);
     if(u&&d&&e.role){
       t=defend(this,e,source,t,this.counterTime>0||o>=2||source?.anim==="skill"||source?.anim==="finisher"||source?.swing?.breaksGuard);
       if(!t)return;
     }
     // Armor prevents interruption but previously allowed stacked damage on the same frame.
     if(e.kind==="hero"&&e.job==="heavy"&&e.anim==="skill"&&e.superArmor){
-      t=Math.max(1,Math.round(.55*t));e.iFrame=.24;
+      t=Math.max(1,Math.round(balance.combat.guard.heavy*t));e.iFrame=.24;
     }
     const guard=e.kind==="hero"&&e.job==="warrior"&&e.anim==="attack"&&e.swing?.kind==="light"&&
       e.swing.t<=e.swing.wind+.025&&this.simClock>=(e.guardReady??0)&&
       (n.x-e.pos.x)*Math.sin(e.yaw)+(n.z-e.pos.z)*Math.cos(e.yaw)>0;
     if(guard){
-      t=Math.max(1,Math.round(.48*t));i*=.25;e.iFrame=.22;e.guardReady=this.simClock+.85;
+      t=Math.max(1,Math.round(balance.combat.guard.warrior*t));i*=.25;e.iFrame=.22;e.guardReady=this.simClock+.85;
       this.vfx.ring(e.pos,e.accent,.45,1.5,.18);
     }
     if(e.job==="tide"&&e.anim==="skill"&&e.superArmor){
-      t=Math.max(1,Math.round(t*.5));e.iFrame=.19;
+      t=Math.max(1,Math.round(t*balance.combat.guard.tide));e.iFrame=.19;
     }
     if(e.job==="roots"&&e.bark>0&&this.simClock<e.barkEnd){
       const blocked=Math.min(e.bark,t);e.bark-=blocked;t-=blocked;
@@ -4497,14 +4509,14 @@ export class Wx {
       if(!t)return;
     }
     if(u&&d&&!this.party&&!this.authoritative){
-      if(technique)t*=1.22*(1+.04*(source?.masteryRank||0));
-      else if(this.soloAdventure()&&this.wave>=3&&source?.anim!=="finisher"&&!this.counterTime)
-        t*=.92;
+      if(technique)t*=balance.combat.technique*(1+balance.training.skill*(source?.masteryRank||0));
+      else if(this.soloAdventure()&&this.wave>=balance.combat.laterFrom&&source?.anim!=="finisher"&&!this.counterTime)
+        t*=balance.combat.laterStrikes;
     }
     if (u && d) {
       const stacked=boons.boonAttack(this) * blessAttack(this) * (1+((source?.bonus??this.active().bonus)?.atk||0)) *
         rounds.shopBlade(this) *
-        (1+rounds.treeBlade(this)+.05*(this.legend?.tier||0)) * (this.buffT>0?1.25:1);
+        (1+rounds.treeBlade(this)+balance.combat.legendPerTier*(this.legend?.tier||0)) * (this.buffT>0?balance.combat.buff:1);
       // Keep all upgrades meaningful while reducing marginal damage at high stacks.
       const scale=this.soloAdventure()?soften(stacked):stacked;
       t=Math.round(t*scale*boons.brewAttack(this));
@@ -4513,14 +4525,14 @@ export class Wx {
     c && e.element && d && ((p = b_(c, e.element)), (t = Math.max(1, Math.round(t * p))));
     let g = !1;
     if ((u && d && this.legend && this.imprintLegend(e, hand), u && d)) {
-      this.rageT > 0 && (t = Math.max(1, Math.round(t * (this.soloAdventure()?1.18:1.35))));
+      this.rageT > 0 && (t = Math.max(1, Math.round(t * (this.soloAdventure()?balance.combat.rage.solo:balance.combat.rage.other))));
       const y = this.critChance()+(this.active().bonus?.crit||0)+boons.boonCrit(this)+blessCrit(this);
       !this.counterTime && (this.forceCrit || Math.random() < y) &&
-        ((this.forceCrit = !1), (t = Math.max(1, Math.round(t * 1.6))), (g = !0));
+        ((this.forceCrit = !1), (t = Math.max(1, Math.round(t * balance.combat.crit.damage))), (g = !0));
     }
     if (u && d && this.counterTime > 0) {
       this.counterTime = 0;
-      g=true;this.forceCrit=false;t = Math.round(t * 1.75);
+      g=true;this.forceCrit=false;t = Math.round(t * balance.combat.counter);
       this.vfx.popup(vt(e.pos, 2.1), "ردّ الوهج");
       this.vfx.ring(e.pos, l, 0.35, 2.2, 0.32);
       xt(0.25, 1040, 240, "triangle", 0.14);
@@ -4532,7 +4544,7 @@ export class Wx {
     if(u && d && source?.job==="shadow" && source.alive && source.drainEnd>this.simClock)
       {
         const hp=source.hp;
-        source.hp=Math.min(source.maxHp,source.hp+Math.min(t,e.hp)*.12);
+        source.hp=Math.min(source.maxHp,source.hp+Math.min(t,e.hp)*balance.combat.drain);
         const heal=Math.round(source.hp)-Math.round(hp);
         if(heal){
           this.vfx.number(vt(source.pos,1.8),"+"+heal,"heal");
@@ -4543,14 +4555,14 @@ export class Wx {
     if(e.bonus&&t>0)t=Math.max(1,Math.round(t*e.bonus.taken));
     t=softHit(this,e,blessGuard(this,e,boons.boonGuard(this,e,t)));
     if(this.trial&&e===this.active()){
-      if(this.trial.perks.ward)t=Math.max(1,Math.round(t*.85));
+      if(this.trial.perks.ward)t=Math.max(1,Math.round(t*balance.trials.perks.ward));
       this.trial.damage+=Math.min(e.hp,t);
     }
     if(u&&d&&this.trial?.perks.chain&&this.trial.chainAt<=this.simClock){
       const near=this.enemies.find(x=>x!==e&&x.alive&&this.dist(x.pos,e.pos)<3.55);
       if(near){
         this.trial.chainAt=this.simClock+.6;this.vfx.element("bolt",near.pos,e.pos);
-        this.damage(near,13,e.pos,0,.05,1,0,Ar,null,false,false,undefined,undefined,hand);
+        this.damage(near,balance.trials.perks.chain,e.pos,0,.05,1,0,Ar,null,false,false,undefined,undefined,hand);
       }
     }
     if (e === (this.party?.game ?? this).pilot()) this.onLocalHit?.(n.x-e.pos.x,n.z-e.pos.z);
@@ -4667,8 +4679,8 @@ export class Wx {
   earnTechnique(amount){
     if(this.party||this.authoritative||this.training||this.mode!=="playing")return;
     const job=this.discipline;
-    if(this.account.mastery(job).rank>=5)return;
-    if(this.account.grantXP(job,amount))this.vfx.popup(vt(this.active().pos,amount===40?2.8:1.9),"+"+amount+tr(" خبرة"));
+    if(this.account.mastery(job).rank>=balance.training.most)return;
+    if(this.account.grantXP(job,amount))this.vfx.popup(vt(this.active().pos,amount===balance.training.large?2.8:1.9),"+"+amount+tr(" خبرة"));
     else if(this.account.blocked)this.notify(tr("تعذّر حفظ الخبرة"));
   }
   kill(e, source, hand = this.handOf(source)) {
@@ -4687,7 +4699,7 @@ export class Wx {
       else if(!e.anchor){
         this.vfx.shockwave(e.pos,e.accent,3.4);
         for(const x of this.enemies)if(!x.node&&x.alive&&this.dist(x.pos,e.pos)<3.4)
-          this.damage(x,36,e.pos,3,.25,2,0,e.accent,null,true,false,source,undefined,hand);
+          this.damage(x,balance.combat.energyCrystal,e.pos,3,.25,2,0,e.accent,null,true,false,source,undefined,hand);
       }
       return;
     }
@@ -4755,9 +4767,9 @@ export class Wx {
       }
       if (e.shiny || this.defeated % 12 === 11) this.award(1);
       boons.boonKill(this);
-      if(this.trial?.perks.heal){const h=this.active();h.hp=Math.min(h.maxHp,h.hp+h.maxHp*.08)}
+      if(this.trial?.perks.heal){const h=this.active();h.hp=Math.min(h.maxHp,h.hp+h.maxHp*balance.trials.perks.heal)}
       award(this,"kill");
-      if((this.defeated+1)%5===0)this.earnTechnique(10);
+      if((this.defeated+1)%5===0)this.earnTechnique(balance.training.small);
       ((this.defeated += 1),
         (this.kills += 1),
         e.enemyKind !== "boss" && this.maybeDropPotion(e.pos),
@@ -4884,7 +4896,7 @@ export class Wx {
   paintEyes() {
     const e = this.eclipseOn && this.mode !== "title",
       t = (n, i) => {
-        const r = n.root.getObjectByName("eye-glow");
+        const r = partOf(n, "eye-glow");
         if (!r) return;
         r.visible = e && n.alive && n.kind !== "hero";
         const o = r.children[0];
@@ -4893,7 +4905,7 @@ export class Wx {
     // Guardians have eyes of their own, on the head. The loose pair would only drift beside it.
     for (const n of this.allies) {
       if (!shrouded(n)) { t(n, "#6dcaff"); continue; }
-      const loose = n.root.getObjectByName("eye-glow");
+      const loose = partOf(n, "eye-glow");
       if (loose) loose.visible = false;
     }
     for (const n of this.enemies) t(n, n.team === "ally" ? "#6dcaff" : "#ff3b3b");
@@ -4925,7 +4937,7 @@ export class Wx {
   bounty(id){
     if(!this.training&&!this.party&&!this.authoritative){
       const before=this.account.state.gems;
-      if(this.account.bounty(id)&&this.account.state.gems>before)this.feedback(this.active(),"+10 :gem:",1130);
+      if(this.account.bounty(id)&&this.account.state.gems>before)this.feedback(this.active(),"+"+balance.daily.bountyGems+" :gem:",1130);
     }
   }
   // Only what the player did counts, never a bot or a friend.
@@ -5132,7 +5144,7 @@ export class Wx {
       (e.attack = "swipe"),
       this.forward(e.yaw, Ee),
       e.to.set(e.pos.x + Ee.x * 1.15, 0, e.pos.z + Ee.z * 1.15),
-      this.pushCircle(e, e.to, 1.2, 0.42, this.threat(9,e), 3.2),
+      this.pushCircle(e, e.to, 1.2, 0.42, this.threat(balance.attacks.swarmer,e), 3.2),
       Ye.telegraph());
   }
   beginBrute(e, t) {
@@ -5140,7 +5152,7 @@ export class Wx {
     const n = t.pos.clone();
     (this.clampPos(n, 0.2),
       e.to.copy(n),
-      this.pushCircle(e, n, 2.55, 0.78, this.threat(18,e), 5.5),
+      this.pushCircle(e, n, 2.55, 0.78, this.threat(balance.attacks.brute,e), 5.5),
       Ye.telegraph(),
       this.vfx.warn(e.pos));
   }
@@ -5173,7 +5185,7 @@ export class Wx {
         const r = vt(e.pos, 1.15),
           o = new R(e.to.x - e.pos.x, 0, e.to.z - e.pos.z);
         (o.lengthSq() < 0.01 && o.set(1, 0, 0),
-          this.launch(r, o.normalize(), this.threat(11,e), e.uid),
+          this.launch(r, o.normalize(), this.threat(balance.attacks.caster,e), e.uid),
           e.aim?.dispose(),
           (e.aim = null),
           Ye.shoot());
@@ -5289,7 +5301,7 @@ export class Wx {
       for (let k = 0; k < count; k++) {
         const pos = target.pos.clone();
         pos.x += k === 0 ? 0 : k === 1 ? 2.7 : -2.7;
-        this.pushCircle(e, pos, 1.78, (1.28 + k * 0.22) / tempo(e), this.threat(15, e), 3);
+        this.pushCircle(e, pos, 1.78, (1.28 + k * 0.22) / tempo(e), this.threat(balance.attacks.tower, e), 3);
       }
       this.vfx.popup(vt(e.pos, 2), "صدع البرج");
     }
@@ -5301,7 +5313,7 @@ export class Wx {
       for(let j=0;j<4;j++){
         const zone=center.clone();
         if(j){zone.x+=Math.cos(j*2.094)*4;zone.z+=Math.sin(j*2.094)*4;}
-        if(this.layout?.contains(zone,1))this.pushCircle(e,zone,1.35,(1.7+j*.23)/tempo(e),this.threat(12,e),2);
+        if(this.layout?.contains(zone,1))this.pushCircle(e,zone,1.35,(1.7+j*.23)/tempo(e),this.threat(balance.attacks.cosmic,e),2);
       }
     }
     // Finish a telegraphed spire pattern before the phase burst.
@@ -5315,7 +5327,7 @@ export class Wx {
       evolveLook(e);
       this.vfx.shockwave(e.pos, e.accent, 4);
       this.banner("تحوّل الزعيم", e.name, "احذر دائرة الانفجار", 1.25);
-      this.pushCircle(e, e.pos, 4, 1.16, this.threat(18, e), 6);
+      this.pushCircle(e, e.pos, 4, 1.16, this.threat(balance.attacks.change, e), 6);
       if(e.spire){e.ai="recover";e.aiT=0;e.vel.set(0,0,0)}
       e.recoverFor=1.4;
       if(e.master!=null)metamorph(this,e);
@@ -5427,7 +5439,7 @@ export class Wx {
         const mark=t.pos.clone();
         mark.x+=area.x;mark.z+=area.z;
         if(!this.layout||this.layout.contains(mark,0))
-          this.pushCircle(e,mark,area.radius,e.wind+area.delay/tempo(e),this.threat(15,e),3);
+          this.pushCircle(e,mark,area.radius,e.wind+area.delay/tempo(e),this.threat(balance.attacks.seal,e),3);
       }
       e.recoverFor+=Math.max(.35,...pattern.map(area=>area.delay));
     }else if(n===3){
@@ -5456,7 +5468,7 @@ export class Wx {
         radius: l,
         length: o,
         width: a,
-        dmg: this.threat(22, e),
+        dmg: this.threat(balance.attacks.cleave, e),
         knock: 6.2,
         owner: e.uid,
         resolved: !1,
@@ -5482,7 +5494,7 @@ export class Wx {
           radius: 3.2,
           length: 0,
           width: 0,
-          dmg: this.threat(26, e),
+          dmg: this.threat(balance.attacks.leap, e),
           knock: 7,
           owner: e.uid,
           resolved: !1,
@@ -5502,7 +5514,7 @@ export class Wx {
           radius: 7.5 * reachSpread,
           length: 0,
           width: 0,
-          dmg: this.threat(16, e),
+          dmg: this.threat(balance.attacks.wave, e),
           knock: 4.5,
           owner: e.uid,
           resolved: !1,
@@ -5536,7 +5548,7 @@ export class Wx {
     if (!(e.aiT < i)) {
       if (e.attack === "cast") {
         e.aim?.dispose();e.aim=null;
-        const o = this.threat(12, e);
+        const o = this.threat(balance.attacks.shot, e);
         const spread = e.evolved ? 2 : 1;
         for (let a = -spread; a <= spread; a++) {
           const l = new R(Math.sin(e.yaw + a * 0.3), 0, Math.cos(e.yaw + a * 0.3));
@@ -5899,17 +5911,17 @@ export class Wx {
     let o = y_(e);
     if(e==="swarmer" && this.compositionRoll()<.35)o="water";
     if(Object.hasOwn(kingdoms,this.realm))o=kingdoms[this.realm][5];
-    const a = e !== "boss" && this.compositionRoll() < 0.14;
+    const a = e !== "boss" && this.compositionRoll() < balance.rare.chance;
     if (((i.name = `${a ? "نادر " : ""}${S_(e, o)}`), Mx(i, o, a), e !== "boss")) {
       const push=plan&&!this.trial;
       // Power uses one ordinary enemy as its unit, independent of the model or rare tint.
       const power = this.trial?.power;
-      const life = power ? 100*this.trial.life : i.maxHp*(this.trial?.life??difficulty(this.wave).life)*(a?1.18:1)*(push?(this.party?1.17:1.12):1);
+      const life = power ? balance.floors.life*this.trial.life : i.maxHp*(this.trial?.life??difficulty(this.wave).life)*(a?balance.rare.life:1)*(push?(this.party?balance.squad.teamLife:balance.squad.life):1);
       ((i.maxHp = Math.round(life)),
         (i.hp = i.maxHp),
-        (i.speed *= (this.trial?.speed??difficulty(this.wave).speed) * (a&&!power ? 1.1 : 1)*(push?1.065:1)));
+        (i.speed *= (this.trial?.speed??difficulty(this.wave).speed) * (a&&!power ? balance.rare.speed : 1)*(push?balance.squad.speed:1)));
     }
-    if(this.trial?.loot&&!this.trial.power&&!i.node){i.hp=i.maxHp=Math.round(i.maxHp*(1+.21*this.trial.tier));i.speed*=1+.04*this.trial.tier}
+    if(this.trial?.loot&&!this.trial.power&&!i.node){i.hp=i.maxHp=Math.round(i.maxHp*(1+balance.hunt.life*this.trial.tier));i.speed*=1+balance.hunt.speed*this.trial.tier}
     this.party?.scaleEnemy(i);
     mantle(i,this.realm);
     if(this.trial?.power&&(squad||role==="squad")){
@@ -6164,7 +6176,7 @@ export class Wx {
       // Larger parties face one earlier reinforcement, within the original cap and kill goal.
       pressure = this.party?.players.length >= 3 ? 1 : 0,
       push = this.party?.pressure().extra ?? 0,
-      r = this.trial?.power ? Math.min(rounds.crowd(this.wave,this.calmCrowd)-Number(!!this.trial.encounter?.pending),Math.max(0,t)) : Math.min(7 + i + push, 3 + this.wave + n + i + pressure + push, Math.max(0, t));
+      r = this.trial?.power ? Math.min(rounds.crowd(this.wave,this.calmCrowd)-Number(!!this.trial.encounter?.pending),Math.max(0,t)) : Math.min(balance.adventure.crowd.most + i + push, balance.adventure.crowd.from + this.wave + n + i + pressure + push, Math.max(0, t));
     let o = 0;
     for (; e + o < r;) (this.spawnTrash(), (o += 1));
   }
@@ -6289,7 +6301,7 @@ export class Wx {
     if(!this.party||this.trial?.power){
       const id=this.masterId();
       if(this.trial){
-        i.hp=i.maxHp=this.trial.power?this.trial.bossLife:this.trial.loot?[890,1260,1670,2140][this.trial.tier]:this.trial.id==="rush"?1480+this.wave*210:825+Math.min(2400,this.wave*41);
+        i.hp=i.maxHp=this.trial.power?this.trial.bossLife:this.trial.loot?balance.hunt.bossLife[this.trial.tier]:this.trial.id==="rush"?balance.trials.rushLife.from+this.wave*balance.trials.rushLife.wave:balance.trials.survivalLife.from+Math.min(balance.trials.survivalLife.most,this.wave*balance.trials.survivalLife.wave);
         if(this.trial.power){i.speed*=this.trial.speed;this.party?.scaleEnemy(i)}
         i.elite=0;i.poise=4;this.trial.bossAt=this.trial.time;this.trial.harmAt=this.trial.damage;
       }
@@ -6321,7 +6333,7 @@ export class Wx {
   }
   recruitBoss(e) {
     // A warden who became a friend was met, not beaten.
-    if(!this.shard?.peace){this.book?.beat(e);this.party?.noteFall(e);this.earnTechnique(40)}
+    if(!this.shard?.peace){this.book?.beat(e);this.party?.noteFall(e);this.earnTechnique(balance.training.large)}
     this.clearStones();
     this.calmBoss(e);this.endRage();
     e.sequence=null;e.buried=false;e.rig.visible=true;e.hover=0;
@@ -6639,8 +6651,9 @@ export class Wx {
     return this.runBosses[this.planIndex(e)];
   }
   critChance() {
-    const e = Math.min(0.28, 0.18 + Math.max(0, this.combo) * 0.004);
-    return this.roundMod !== "crits" ? e : Math.min(0.5, e * 2);
+    const { base, perHit, cap, roundFactor, roundCap } = balance.combat.crit;
+    const e = Math.min(cap, base + Math.max(0, this.combo) * perHit);
+    return this.roundMod !== "crits" ? e : Math.min(roundCap, e * roundFactor);
   }
   rollTrash() {
     const e = this.compositionRoll(),
@@ -6804,9 +6817,9 @@ export class Wx {
     else e.awaitsSlot = true;
     // Only its footprint shrinks, so a friendly giant never pushes the hero around.
     e.radius = Math.min(0.79, e.radius);
-    e.speed = Math.min(5.4, e.speed * 1.35);
+    e.speed = Math.min(balance.allies.speedCap, e.speed * balance.allies.speed);
     e.hp = e.maxHp = Math.round(
-      this.active().maxHp * (this.isRanged(e) ? 1.22 : 1.38) * (1 + rounds.heroLevels(this).bond * 0.15),
+      this.active().maxHp * (this.isRanged(e) ? balance.allies.life.ranged : balance.allies.life.melee) * (1 + rounds.heroLevels(this).bond * balance.tree.bond),
     );
   }
   notify(message) {
@@ -6849,14 +6862,15 @@ export class Wx {
   }
   goalFor(e) {
     if(this.trial?.power)return rounds.goal(e);
-    if(this.trial?.loot)return 3+e+this.trial.tier;
-    if(this.trial)return Math.min(20,4+Math.floor(e*.7));
-    return (e <= 1 ? 7 : e === 2 ? 9 : Math.min(48, 12 + (e - 3) * 3)) + (this.party?.pressure(e).quota ?? 0);
+    if(this.trial?.loot)return balance.hunt.goal+e+this.trial.tier;
+    if(this.trial){const {from,wave,most}=balance.trials.goal;return Math.min(most,from+Math.floor(e*wave))};
+    const { first, second, from, step, most } = balance.adventure.goal;
+    return (e <= 1 ? first : e === 2 ? second : Math.min(most, from + (e - 3) * step)) + (this.party?.pressure(e).quota ?? 0);
   }
   // The one who attacks may add its own fury: a boss below its last sliver hits harder.
   threat(e, owner) {
-    if (this.trial?.power && owner?.enemyKind && owner.enemyKind !== "boss" && e > 0) e = 20;
-    return Math.max(1, Math.round(e * (owner?.enrageDamageMult ?? 1) * (this.party?.pressure().hit ?? 1) * (this.trial?.power?this.trial.hit*rounds.teamSpec((this.party?.players.length||1)-1).hit:this.trial?.loot?1+.14*this.trial.tier:this.tower?1.1+.028*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?1.1:1))));
+    if (this.trial?.power && owner?.enemyKind && owner.enemyKind !== "boss" && e > 0) e = balance.floors.hit;
+    return Math.max(1, Math.round(e * (owner?.enrageDamageMult ?? 1) * (this.party?.pressure().hit ?? 1) * (this.trial?.power?this.trial.hit*rounds.teamSpec((this.party?.players.length||1)-1).hit:this.trial?.loot?1+balance.hunt.hit*this.trial.tier:this.tower?balance.tower.hit.from+balance.tower.hit.floor*(this.wave-1):difficulty(this.wave).power*(this.squadPlan?balance.squad.hit:1))));
   }
   claimFoes() {
     const e = this.enemies.filter((r) => r.alive && r.team !== "ally"),
@@ -6951,7 +6965,7 @@ export class Wx {
           ((i.aiT = 0), (i.anim = "attack"), (i.yaw = Math.atan2(r.pos.x - i.pos.x, r.pos.z - i.pos.z)));
           const g = new R(r.pos.x - i.pos.x, 0, r.pos.z - i.pos.z);
           this.assistStrike(i);
-          this.launch(vt(i.pos, 1.25), g.normalize(), solo?13:16, i.uid);
+          this.launch(vt(i.pos, 1.25), g.normalize(), solo?balance.allies.shot.solo:balance.allies.shot.team, i.uid);
         } else
           !a &&
             p < 2.55 &&
@@ -6960,7 +6974,7 @@ export class Wx {
             (i.anim = "attack"),
             (i.atkStep = 1),
             (i.yaw = Math.atan2(r.pos.x - i.pos.x, r.pos.z - i.pos.z)),
-            this.damage(r, solo?14:18, i.pos, 2.4, 0.14, 1, 0, this.bondTone(i), null, !1, false, null),
+            this.damage(r, solo?balance.allies.melee.solo:balance.allies.melee.team, i.pos, 2.4, 0.14, 1, 0, this.bondTone(i), null, !1, false, null),
             this.assistStrike(i) ? this.vfx.slash(i.pos, i.yaw, this.bondTone(i), 2.4, 2.3, 1) : this.vfx.slash(i.pos, i.yaw, this.bondTone(i), 1.2, 1.6, 0));
     }
     this.spreadAllies();
@@ -7014,7 +7028,7 @@ export class Wx {
     this.vfx.popup(vt(hero.pos, 2), type);
     if (type === "شمس الشفاء") {
       for (const ally of this.friendlies())
-        ally.hp = Math.min(ally.maxHp, ally.hp + Math.ceil(ally.maxHp * 0.1));
+        ally.hp = Math.min(ally.maxHp, ally.hp + Math.ceil(ally.maxHp * balance.allies.bondHeal));
       Ye.heal();
     } else {
       const freeze = type === "صقيع الغسق";
@@ -7022,7 +7036,7 @@ export class Wx {
         if (foe.alive && this.dist(target.pos, foe.pos) < 4.8) {
           if (freeze) this.chill.set(foe.uid, 2.4);
           this.vfx.element(freeze ? "ice" : "bolt", foe.pos, hero.pos);
-          this.damage(foe, freeze ? 25 : 52, hero.pos, 2, 0.2, 2, 0, this.bondTone(first), null, false, false, null);
+          this.damage(foe, freeze ? balance.allies.bondFrost : balance.allies.bondThunder, hero.pos, 2, 0.2, 2, 0, this.bondTone(first), null, false, false, null);
         }
     }
     this.fusionIndex = (this.fusionIndex + 1) % pair.length;
@@ -7228,12 +7242,12 @@ export class Wx {
       .slice(0, t > 1 ? 2 : 1);
     for (const i of n)
       (this.vfx.lightningStrike(i.pos.x, i.pos.z, Gt.bolt),
-        this.damage(i, 6 + t * 3, e.pos, 1.2, 0.16, 1, 0, new ie(Gt.bolt), null, !1, !1, undefined, undefined, hand),
+        this.damage(i, balance.combat.shock.base + t * balance.combat.shock.perTier, e.pos, 1.2, 0.16, 1, 0, new ie(Gt.bolt), null, !1, !1, undefined, undefined, hand),
         this.shock.set(i.uid, 1.2),
         this.markStatus(i, Gt.bolt));
   }
   markStatus(e, t) {
-    const n = e.root.getObjectByName("status-pip");
+    const n = partOf(e, "status-pip");
     n && ((n.visible = !0), n.material.color.set(t));
   }
   tickStatus(e) {
@@ -7249,7 +7263,7 @@ export class Wx {
           t &&
             this.damage(
               n,
-              (n.enemyKind === "boss" ? 3 : 5) * (this.soloAdventure()?Math.min(5,this.legend?.tier??1):(this.legend?.tier??1)),
+              (n.enemyKind === "boss" ? balance.combat.burn.boss : balance.combat.burn.mob) * (this.soloAdventure()?Math.min(5,this.legend?.tier??1):(this.legend?.tier??1)),
               n.pos,
               0.1,
               0,
@@ -7283,7 +7297,7 @@ export class Wx {
         l = (this.shock.get(n.uid) ?? 0) > 0,
         c = o?.t>0;
       if (!a && !l && !c) {
-        const h = n.root.getObjectByName("status-pip");
+        const h = partOf(n, "status-pip");
         h && (h.visible = !1);
       }
     }
@@ -7661,7 +7675,7 @@ export class Wx {
             z: e.pos.z + Math.cos(r * 2.1) * 2.5,
           })),
       i = 1 + Math.sqrt(Math.max(0, this.wave - 1)) * 0.09;
-    for (const r of n) this.launchMeteor(r.x, r.z, Math.round(52 * i));
+    for (const r of n) this.launchMeteor(r.x, r.z, Math.round(balance.ultimate.meteor * i));
     ((this.poke = 0.08), (this.pokeAmp = 0.16), Ye.skill("slam"));
   }
   launchMeteor(e, t, n) {
@@ -7697,7 +7711,7 @@ export class Wx {
     for (const o of this.enemies) {
       if (!o.alive || o.team === "ally" || this.dist(o.pos, i) > 1.8 + o.radius) continue;
       const a = o.enemyKind === "boss";
-      this.damage(o, a ? Math.round(n * 0.7) : n, i, a ? 2.2 : 3.4, 0.22, 2, 0, r, null, !1, !1, undefined, undefined, hand);
+      this.damage(o, a ? Math.round(n * balance.ultimate.meteorBoss) : n, i, a ? 2.2 : 3.4, 0.22, 2, 0, r, null, !1, !1, undefined, undefined, hand);
     }
   }
   crushTick() {
@@ -7706,10 +7720,10 @@ export class Wx {
       n = this.enemies.filter((r) => r.alive && r.team !== "ally" && this.dist(r.pos, e) <= 7.6);
     if (n.length === 0) return;
     (this.vfx.element("gravity", e, e), (this.poke = 0.08), (this.pokeAmp = 0.14));
-    const i = 1 + Math.sqrt(Math.max(0, this.wave - 1)) * 0.09;
+    const i = 1 + Math.sqrt(Math.max(0, this.wave - 1)) * balance.ultimate.growth;
     for (const r of n) {
       const o = r.enemyKind === "boss",
-        a = Math.round((o ? 18 : 14) * i);
+        a = Math.round((o ? balance.ultimate.crush.boss : balance.ultimate.crush.mob) * i);
       (this.damage(r, a, e, 0.4, 0.12, 1, 0, t, null, !1, !1, undefined, undefined, this.ultHand), this.vfx.spark(vt(r.pos, 1.1), t));
     }
   }
@@ -7745,7 +7759,7 @@ export class Wx {
     for (const n of this.enemies) {
       if (!n.alive || n.team === "ally" || this.dist(n.pos, e) > 7.8) continue;
       const i = n.enemyKind === "boss";
-      this.damage(n, i ? 48 : 74, e, i ? 4 : 11, 0.4, 3, 0, t, null, !1, !1, undefined, undefined, this.ultHand);
+      this.damage(n, i ? balance.ultimate.supernova.boss : balance.ultimate.supernova.mob, e, i ? 4 : 11, 0.4, 3, 0, t, null, !1, !1, undefined, undefined, this.ultHand);
     }
   }
   poseSolo() {
@@ -8019,7 +8033,7 @@ function si(e, t) {
       end: i ? 0.62 : 0.5,
       range: n ? 3.6 : 2.7,
       arc: i ? 2.5 : n ? 0.8 : 2.05,
-      dmg: i ? 48 : n ? 22 : 32,
+      dmg: i ? balance.heavyStrike.axe : n ? balance.heavyStrike.spear : balance.heavyStrike.other,
       knock: i ? 8.6 : 5.4,
       stagger: i ? 0.5 : 0.28,
       power: 2,
@@ -8767,6 +8781,7 @@ export class Qx {
     strikeBurst(this.sparks,p,angle,{kind,tint:impactTint,heavy,calm,few:own});
     if(own)strikeMark(this.sparks,p.x,p.y,p.z,angle,weapon,impactTint,{heavy,calm});
     if(heavy)this.halo(p,impactTint,2.4,.2);
+    if(polished&&!calm){embersOf(this.sparks,p,angle,impactTint,heavy);if(heavy)flashAt(p,impactTint)}
     const count=preferences.motion?(heavy?6:3):2;
     for(let j=0;j<count;j++){
       const a=angle+(Math.random()-.5)*2.65,r=(heavy?6:4)*(.5+Math.random()*.6);
@@ -10001,7 +10016,7 @@ async function ev(s) {
         i.drawArena(a),
         i.update(Z / 1e3, a.phase, a.phase==='boss' ? a.enemies.find(v=>v.alive && v.enemyKind==='boss')?.pos : null),
         o.update(te ? 0 : X),
-        i.illuminate(o.arts, o.limit),
+        i.illuminate(o.arts, o.limit, te ? 0 : X),
         contact(a,!shaded||!e.shadowMap.enabled),
         a.prepareBoss(e,n),
         a.inspecting ? drawCharacters.watch(a.active()) : drawCharacters(t, a.active()),

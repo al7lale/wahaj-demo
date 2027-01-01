@@ -7,6 +7,7 @@ import {gearIcon,slotMark} from "./gear-art.js";
 import {boost,chip} from "./boost-art.js";
 import {chestArt,chestKind,tierChest,keyArt,keyTint,money} from "./chest-art.js";
 import {chime} from "./loot.js";
+import {gear} from "./balance.js";
 const ranks=en?["Common","Rare","Epic","Unique","Legendary","Mythic"]:quality;
 const titles=en?["Knight","Elite","Royal eclipse"]:["الفارس","النخبة","الكسوف الملكي"];
 // Which chest each key opens, and the boss that drops it.
@@ -88,7 +89,7 @@ export function bindChests(g,sound,unlock){
  };
  function paint(prizes=[],error=false){
    const s=g.account.refresh(),v=vault(s),b=bag(s,job);
-   by("chest-title").replaceChildren(chip("coins",s.coins),chip("gems",s.gems),chip("bag",b.items.length+"/120",hero(job)));
+   by("chest-title").replaceChildren(chip("coins",s.coins),chip("gems",s.gems),chip("bag",b.items.length+"/"+gear.bag,hero(job)));
    const nav=by("guarantee");nav.replaceChildren();
    for(const [key,label,picture] of [["market",tr("السوق"),chestArt("epic")],["vault",tr("صناديقي"),chestArt("mythic")],["classic",tr("المفاتيح"),keyArt(1)]]){
      const btn=button(nav,"",()=>{tab=key;paint()},false,tab===key?"primary":"");btn.id="tab-"+key;
@@ -162,7 +163,7 @@ export function bindChests(g,sound,unlock){
          unlock();
          const ok=g.account.openChests(job,{productId:p.productId,count:1,useKey:false});
          paint(ok?[bag(g.account.state,job).items.at(-1)]:[],!ok);
-       },s.coins<p.price||b.items.length>=120,s.coins>=p.price?"primary":"");
+       },s.coins<p.price||b.items.length>=gear.bag,s.coins>=p.price?"primary":"");
        buy.id=p.productId;money(buy,"coins",p.price);
        buy.setAttribute("aria-label",tr("افتح صندوق ")+ranks[p.rank]+" · "+p.price+tr(" ذهب"));
      }
@@ -198,7 +199,7 @@ export function bindChests(g,sound,unlock){
        const q=quote(s,p,useKey);
        const line=node(card,"div","","payments");
        for(const count of [1,10]){
-         const poor=q.unit*count>q.balance||b.items.length+count>120;
+         const poor=q.unit*count>q.balance||b.items.length+count>gear.bag;
          const btn=button(line,"",()=>{
            if(!btn.isConnected)return;
            unlock();

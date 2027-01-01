@@ -1,7 +1,8 @@
 // Gear is an optional extension of the expedition v1 save.
 import {tidyFloors,cleared,isFloor,isWon,loseFloor,openFloor,points,startFloor,winFloor} from "./floors.js";
+import {gear as rules,rewards} from "./balance.js";
 export const colors=["#c4cbd9","#389aff","#be69ff","#ffce43","#ff5423","#ff174d"];
-export const drops=[[66,30,4,0,0],[0,60,36,4,0],[0,14,62,24,0],[0,0,48,50,2]];
+export const {drops}=rules;
 export const tiers=["برونزي","فضي","ذهبي","كسوف"];
 // Whole sentences about a level: a name glued to a verb reads badly in Arabic. The words table holds their English.
 export const tierSays={
@@ -45,7 +46,7 @@ export function generate(rank,rand=Math.random,place){
 export const unseen=b=>b.items.filter(p=>p.id>(b.seen||0));
 export function deposit(s,job,item){
  const b=bag(s,job);
- if(b.items.length>=120)return false;
+ if(b.items.length>=rules.bag)return false;
  item.id=++vault(s).serial;
  b.items.push(item);
  return true;
@@ -54,7 +55,9 @@ export const skipCount=v=>Math.max(0,(v?.hunts||0)-(v?.spent||0));
 // Unopened rewards have an identity separate from gear IDs. No inventory space
 // or roll is required until the player chooses to open a sealed box.
 export const boxRank=wave=>wave>=30?5:wave>=20?3:2;
-export const roundGold=wave=>6+3*Math.min(3,Math.floor((wave-1)/10));
+export const roundGold=wave=>rewards.floor.gold+rewards.floor.step*Math.min(3,Math.floor((wave-1)/10));
+// What an eclipse hunter pays.
+export const eclipseGems=tier=>rewards.hunterGems.from+rewards.hunterGems.tier*tier;
 function seal(b,v,wave,source){
  v.boxSerial=(v.boxSerial||0)+1;
  b.boxes.push({id:v.boxSerial,rank:boxRank(wave),wave,source});
@@ -82,12 +85,12 @@ function milestone(b,v,wave,won){
 }
 function event(s,b,v,kind,wave,tier,double){
  switch(kind){
-   case "bonus":v.hunts=(v.hunts||0)+1;s.gems+=8+4*tier;break;
+   case "bonus":v.hunts=(v.hunts||0)+1;s.gems+=eclipseGems(tier);break;
    case "hunter":seal(b,v,wave,"hunter");v.keys[tier===3?2:1]++;break;
    // Keys belong to the first win. Later ones pay coins and dust.
    case "boss":bossReward(s,b,v,tier,!isWon(b,wave));break;
    case "clear":
-     s.coins+=roundGold(wave)*(double?2:1);v.dust+=1+tier;
+     s.coins+=roundGold(wave)*(double?2:1);v.dust+=rewards.floor.dust+tier;
      b.highest=Math.max(b.highest||1,wave);
      if(winFloor(b,wave)){seal(b,v,wave,"floor");milestone(b,v,wave,true)}
      break;
@@ -98,7 +101,7 @@ function event(s,b,v,kind,wave,tier,double){
 export function operate(s,job,a){
  const b=bag(s,job),v=vault(s);
  if(a.type==="unseal"){
-   if(!Array.isArray(a.ids)||!a.ids.length||a.ids.length+b.items.length>120)return false;
+   if(!Array.isArray(a.ids)||!a.ids.length||a.ids.length+b.items.length>rules.bag)return false;
    const batch=b.boxes.slice(0,a.ids.length);
    if(batch.length!==a.ids.length||batch.some((x,i)=>x.id!==a.ids[i]||x.rank!==boxRank(x.wave)))return false;
    for(const x of batch)deposit(s,job,generate(x.rank,Math.random,x.source==="floor"?boxPlace(x.wave):undefined));
@@ -124,12 +127,12 @@ export function operate(s,job,a){
      if(!["bonus","hunter","boss","drop"].includes(kind)||!item||item.level!==0||
         !slots[item.slot]||!quality[item.rank]||!sets[item.set]||!Array.isArray(item.subs))return false;
      // Keep personal gear in a reserve if another tab filled the bag mid-round.
-     if(b.items.length>=120){
+     if(b.items.length>=rules.bag){
        (b.reserve??=[]).push({...item});
        if(kind==="boss")bossReward(s,b,v,tier,!isWon(b,wave));
        if(kind==="hunter")v.keys[tier===3?2:1]++;
      }else if(!operate(s,job,{type:"pickup",item,tier,boss:kind==="boss",treasure:kind==="hunter",again:isWon(b,wave)}))return false;
-     if(kind==="bonus"){v.hunts=(v.hunts||0)+1;s.gems+=8+4*tier}
+     if(kind==="bonus"){v.hunts=(v.hunts||0)+1;s.gems+=eclipseGems(tier)}
    }
    book[run]=seq;
    if(Object.keys(book).length>48)delete book[Object.keys(book)[0]];
@@ -152,7 +155,7 @@ export function operate(s,job,a){
    if((v.hunts||0)!==a.expected||![1,2,3].includes(a.item?.rank)||!tiers[a.tier])return false;
    if(!operate(s,job,{type:"pickup",item:a.item}))return false;
    v.hunts=a.expected+1;
-   s.gems+=8+4*a.tier;
+   s.gems+=eclipseGems(a.tier);
    return true;
  }
  if(a.type==="skip"){
@@ -163,7 +166,7 @@ export function operate(s,job,a){
      const tier=Math.min(3,Math.floor((n-1)/10));
      const boss=n%10===0||n>=25&&n%10===5;
      if(boss)bossReward(s,b,v,tier,!isWon(b,n));
-     else s.coins+=5*(tier+1);
+     else s.coins+=rewards.skipGold*(tier+1);
      milestone(b,v,n,false);
    }
    v.spent=a.receipt+1;
@@ -192,23 +195,23 @@ function comfort(s,job,b,floor){
  const now=strength(s,job),side=now.sword<=now.shield?"sword":"shield",kit=loadout(b);
  // An empty place first, then the piece that has been raised least.
  const empty=sides[side].slice(0,2).find(i=>!kit.parts[i]);
- if(empty!==undefined&&b.items.length<120){
+ if(empty!==undefined&&b.items.length<rules.bag){
    const item=generate(1,Math.random,empty);
    deposit(s,job,item);b.wear[empty]=item.id;return {kind:"piece",side};
  }
- const piece=sides[side].map(i=>kit.parts[i]).filter(p=>p&&p.level<10).sort((x,y)=>x.level-y.level)[0];
+ const piece=sides[side].map(i=>kit.parts[i]).filter(p=>p&&p.level<rules.mostLevel).sort((x,y)=>x.level-y.level)[0];
  if(piece){piece.level++;return {kind:"level",side}}
  b.help=floor;return {kind:"help"};
 }
 function bossReward(s,b,v,tier,key=true){
  b.tier=Math.max(b.tier,Math.min(3,tier+1));
  if(key)v.keys[[0,0,1,2][tier]]++;
- v.dust+=[2,4,8,14][tier];s.coins+=20*(1+tier);
+ v.dust+=rewards.bossDust[tier];s.coins+=rewards.bossGold*(1+tier);
 }
 export const attributes=["الصحة","الدفاع","الهجوم","السرعة","تسريع المهارة","خفض الضرر","ضربة حاسمة","تجدد المراوغة"];
 export const bonuses=["هجوم +4% / حاسمة +5%","دفاع +4% / صحة +10%","سرعة +4% / مراوغة +10%"];
-const weights=[1,.72,1,.6,.78,.55,.56,1];
-const worth=p=>[3,5,7,9,11,14][p.rank]*(1+p.level*.06);
+const {weights}=rules;
+const worth=p=>rules.worth[p.rank]*(1+p.level*rules.level);
 export function stats(item){
  const numbers=Array(8).fill(0);
  if(!item)return numbers;
@@ -216,8 +219,8 @@ export function stats(item){
  const value=worth(item);
  const main=slot===4?2:slot;
  numbers[main]=value;
- if(rank)numbers[main+4]=value*.45;
- for(const i of subs)numbers[i]+=value*.28;
+ if(rank)numbers[main+4]=value*rules.second;
+ for(const i of subs)numbers[i]+=value*rules.extra;
  return numbers.map((v,i)=>Math.round(v*weights[i]*10)/10);
 }
 export function loadout(b,wear=b.wear){
@@ -233,14 +236,14 @@ export function loadout(b,wear=b.wear){
    if(main!==2)sword+=list[2];
    shield+=(main===1?0:list[1])+list[5];
  }
- if(counts[0]>=2)sword+=4;
- if(counts[1]>=2)shield+=4;
+ if(counts[0]>=2)sword+=rules.pair;
+ if(counts[1]>=2)shield+=rules.pair;
  for(let i=0;i<3;i++){
-   if(counts[i]>=2)values[[2,1,3][i]]+=4;
-   if(counts[i]>=4)values[[6,0,7][i]]+=[5,10,10][i];
+   if(counts[i]>=2)values[[2,1,3][i]]+=rules.pair;
+   if(counts[i]>=4)values[[6,0,7][i]]+=rules.fullSet[i];
  }
- const power=100+Math.round(values.reduce((sum,x)=>sum+x*4,0));
- const mods=values.map((v,i)=>Math.min(v,[32,20,29+(parts[4]?18:0),18,20,12,15,24][i])/100);
+ const power=rules.power.from+Math.round(values.reduce((sum,x)=>sum+x*rules.power.point,0));
+ const mods=values.map((v,i)=>Math.min(v,(rules.caps[i]+(i===2&&parts[4]?rules.weaponCap:0)))/100);
  return {parts,counts,power,mods,sword,shield};
 }
 export function best(b){
@@ -262,10 +265,10 @@ export function best(b){
  search([]);return ids;
 }
 // Damage an equipped breastplate absorbs in the solo adventure.
-export const plateGuard=p=>p?Math.min(.18,.05+.02*p.rank+.003*p.level):0;
-export const cost=p=>3+p.rank+p.level*2;
-export function salvage(p){return {dust:[1,2,5,9,15,22][p.rank]+p.level,coins:3+4*p.rank}}
-export const resale=p=>[5,12,35,85,125,210][p.rank]+p.level*4;
+export const plateGuard=p=>p?Math.min(rules.plate.most,rules.plate.from+rules.plate.rank*p.rank+rules.plate.level*p.level):0;
+export const cost=p=>rules.upgrade.from+p.rank+p.level*rules.upgrade.level;
+export function salvage(p){return {dust:rules.scrap.dust[p.rank]+p.level,coins:rules.scrap.coins+rules.scrap.rank*p.rank}}
+export const resale=p=>rules.resale.rank[p.rank]+p.level*rules.resale.level;
 // Keep the strongest of each identical slot/set/rank, in addition to
 // anything worn, locked or upgraded. Never sweep another hero's inventory.
 export function duplicates(b){
@@ -290,7 +293,7 @@ function change(s,b,v,a){
      const gain=salvage(p);v.dust+=gain.dust;s.coins+=gain.coins;
    }
    b.items=b.items.filter(p=>!scrap.includes(p));
-   while(b.reserve?.length&&b.items.length<120)b.items.push({...b.reserve.shift(),id:++v.serial});
+   while(b.reserve?.length&&b.items.length<rules.bag)b.items.push({...b.reserve.shift(),id:++v.serial});
    return true;
  }
  if(!item)return false;
@@ -299,7 +302,7 @@ function change(s,b,v,a){
    case "equip":b.wear[item.slot]=item.id;return true;
    case "remove":if(b.wear[item.slot]!==item.id)return false;b.wear[item.slot]=0;return true;
    case "upgrade":
-     if(item.level>=10||v.dust<cost(item))return false;
+     if(item.level>=rules.mostLevel||v.dust<cost(item))return false;
      v.dust-=cost(item);item.level++;return true;
  }
  return false;
