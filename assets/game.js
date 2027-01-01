@@ -1324,6 +1324,14 @@ function qi(s, e, t) {
   const o = new xn().setFromObject(s);
   s.position.y -= o.min.y;
 }
+// The farthest drawn point of any clip is 2.5 from here (a fall on the back). The rest is room for blended poses.
+export const bodyReach = (() => {
+  const shape = new Tn(3.6, 4, 2);
+  shape.computeBoundingSphere();
+  shape.boundingSphere.center.set(0, 1, 0);
+  shape.boundingSphere.radius = 3.6;
+  return shape.boundingSphere;
+})();
 // Retarget once per GLB template. Mixers and their action bindings remain per unit.
 const retargeted=new WeakMap();
 // Bake only the hero locomotion clips, once per rig. Never mutate the enemy tracks.
@@ -1385,7 +1393,11 @@ function ax(s, e, hero) {
     t.traverse((o) => {
       const a = o;
       if (!a.isMesh) return;
-      ((a.castShadow = !0), (a.receiveShadow = !0), (a.frustumCulled = !1));
+      ((a.castShadow = !0), (a.receiveShadow = !0));
+      // A body outside the picture is not drawn. The shadow pass asks its own view, so a shadow that falls into the
+      // picture stays. One fixed sphere holds every pose of every clip, so nothing is measured while playing.
+      a.frustumCulled = a.isSkinnedMesh;
+      if (a.isSkinnedMesh) a.boundingSphere = bodyReach;
       const c = (Array.isArray(a.material) ? a.material : [a.material]).map((h) => {
         const u = h.clone();
         return (
@@ -2322,6 +2334,12 @@ function At(s) {
       a.material.opacity = beat;
     }
   }
+}
+// A named part every unit is born with, or null. It is looked for once: these are asked for in every frame, and a
+// search walks through all bones and plates of the body.
+export function partOf(unit, name) {
+  const known = (unit.named ??= {});
+  return name in known ? known[name] : (known[name] = unit.root.getObjectByName(name) ?? null);
 }
 // Several roads can lead here for the same unit, and its parts share materials and one skeleton.
 // The unit is taken apart once, and each thing it owns is released once.
@@ -4875,7 +4893,7 @@ export class Wx {
   paintEyes() {
     const e = this.eclipseOn && this.mode !== "title",
       t = (n, i) => {
-        const r = n.root.getObjectByName("eye-glow");
+        const r = partOf(n, "eye-glow");
         if (!r) return;
         r.visible = e && n.alive && n.kind !== "hero";
         const o = r.children[0];
@@ -4884,7 +4902,7 @@ export class Wx {
     // Guardians have eyes of their own, on the head. The loose pair would only drift beside it.
     for (const n of this.allies) {
       if (!shrouded(n)) { t(n, "#6dcaff"); continue; }
-      const loose = n.root.getObjectByName("eye-glow");
+      const loose = partOf(n, "eye-glow");
       if (loose) loose.visible = false;
     }
     for (const n of this.enemies) t(n, n.team === "ally" ? "#6dcaff" : "#ff3b3b");
@@ -7226,7 +7244,7 @@ export class Wx {
         this.markStatus(i, Gt.bolt));
   }
   markStatus(e, t) {
-    const n = e.root.getObjectByName("status-pip");
+    const n = partOf(e, "status-pip");
     n && ((n.visible = !0), n.material.color.set(t));
   }
   tickStatus(e) {
@@ -7276,7 +7294,7 @@ export class Wx {
         l = (this.shock.get(n.uid) ?? 0) > 0,
         c = o?.t>0;
       if (!a && !l && !c) {
-        const h = n.root.getObjectByName("status-pip");
+        const h = partOf(n, "status-pip");
         h && (h.visible = !1);
       }
     }

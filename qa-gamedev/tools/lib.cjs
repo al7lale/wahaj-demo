@@ -30,12 +30,12 @@ function prepare({options,job}){
  Math.random=()=>((dice=Math.imul(1664525,dice)+1013904223>>>0)/4294967296);
  const capture=Element.prototype.setPointerCapture;
  Element.prototype.setPointerCapture=function(id){try{capture.call(this,id)}catch{}};
- window.__fixed={after(call){after.push(call)},gap:()=>gap,work:()=>work,reset(seed){dice=seed;clock=1e6},freeze(on){frozen=on}};
+ window.__fixed={after(call){after.push(call)},gap:()=>gap,work:()=>work,start:()=>begun,reset(seed){dice=seed;clock=1e6},freeze(on){frozen=on}};
 }
 // Opens one page and plays until the fight stands. `wave` picks the realm.
-async function open(browser,url,screen,{lang="ar",query="",options={}}={}){
+async function open(browser,url,screen,{lang="ar",query="",options={},camera=""}={}){
  const context=await browser.newContext({...screens[screen],isMobile:true,hasTouch:true,serviceWorkers:"block",locale:lang==="ar"?"ar-SA":"en-US"});
- await context.addInitScript(prepare,{options:{"wahaj-ii-options":JSON.stringify({quality:"high",cap:0,music:false,master:0,...options}),"wahaj-cap-60":"1"}});
+ await context.addInitScript(prepare,{options:{"wahaj-ii-options":JSON.stringify({quality:"high",cap:0,music:false,master:0,...options}),"wahaj-cap-60":"1",...(camera?{"wahaj-camera-v2":JSON.stringify({mode:camera,wide:2})}:{})}});
  const page=await context.newPage(),errors=[];
  page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
  await page.goto(url+"/?debug=1&mute=1&lang="+lang+"&seed=2026"+query);
@@ -49,7 +49,8 @@ async function play(page,stops,{wave=6,each=async()=>{}}={}){
   const key=(code,down)=>{if(held.has(code)===down)return;down?held.add(code):held.delete(code);document.body.dispatchEvent(new KeyboardEvent(down?"keydown":"keyup",{bubbles:true,cancelable:true,code}))};
   const pointer=(type,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:77,button:0,clientX:x,clientY:y}));
   const turn=2*Math.PI/.006/720;
-  const join=()=>{if(window.__WAHAJ?.mode!=="playing"||!window.__view)return after(join);
+  let wait=40;
+  const join=()=>{if(!document.body.classList.contains("playing")||wait-->0)return after(join);
    reset(2026);window.__WAHAJ.previewStage(wave);canvas=document.querySelector("canvas");pointer("pointerdown",400,200);after(frame)};
   // Joined after the game's own callback of the same frame, so the picture is still in the drawing buffer.
   const frame=()=>{

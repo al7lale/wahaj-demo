@@ -1,0 +1,50 @@
+{
+ "screen": "phone",
+ "camera": "third",
+ "wave": 6,
+ "frames": 480,
+ "runs": 2,
+ "note": "Laptop browser, relative numbers. Not a measurement of a real phone or iPad.",
+ "a": {
+  "build": "C:/Users/User/AppData/Local/Temp/wahj-a1",
+  "query": "",
+  "medianMs": 8.9,
+  "p95Ms": 11.1,
+  "p99Ms": 14.8,
+  "slowest1PercentMs": 17.81,
+  "workMedianMs": 5.55,
+  "workP99Ms": 10.25,
+  "calls": 241.36,
+  "callsMax": 308,
+  "triangles": 133786,
+  "sameFight": false,
+  "end": [
+   5,
+   7,
+   0.011916880998607063,
+   -14.541316894140568,
+   132
+  ]
+ },
+ "b": {
+  "build": "working folder",
+  "query": "",
+  "medianMs": 8.7,
+  "p95Ms": 10.75,
+  "p99Ms": 13.4,
+  "slowest1PercentMs": 16.01,
+  "workMedianMs": 5.45,
+  "workP99Ms": 9.5,
+  "calls": 226.93,
+  "callsMax": 300,
+  "triangles": 125607,
+  "sameFight": true,
+  "end": [
+   5,
+   7,
+   0.011916880998607063,
+   -14.541316894140568,
+   132
+  ]
+ }
+}
