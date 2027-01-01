@@ -65,6 +65,7 @@ What was decided, when, why, and what was turned down. Newest first inside each 
 | 1 Jan 2027 | Balance numbers live in `assets/balance.js`. | They were spread over 26 files. One place makes a change easy to see and test. | a911b69 |
 | 1 Jan 2027 | "Done" needs evidence: a test that failed before, a picture, or numbers before and after. | Owner-approved. | `CLAUDE.md` |
 | 1 Jan 2027 | Speed is compared with one fixed scene (`npm run bench`). | Two builds can be compared fairly. | `docs/WORKFLOW.md` |
+| 1 Jan 2027 | A richer look and sound is shown behind `?polish=1` first. It is off by default. | Waiting for the owner. **Not decided.** | `docs/gamedev-trial.md` |
 | 1 Jan 2027 | Free animation packs are shown on a side page first. | Waiting for the owner. **Not decided.** | `docs/ANIMATION_PREVIEW.md` |
 
 ## Open points

@@ -449,3 +449,32 @@ Known gaps:
 - GitHub Pages serves the whole repository, so after a merge the empty preview page and three small pictures can be opened by address. No link leads to them, and the packs are not there.
 
 Ask: review. Do not merge without Abdulrahman's explicit green light.
+
+## Trial of the gamedev skill, report for Muse (1 January 2027)
+
+Task: Use the installed gamedev skill to audit and improve the look and the speed of Wahj
+Branch: feature/wahj-gamedev-skill-trial. **Stacked on feature/wahj-workflow-upgrades (993fa1b)**, which is not merged yet. Not merged.
+
+What changed:
+- **Speed, same picture:** the parts of a fighter share one skeleton, fighters outside the picture are not drawn, and two searches through every body in every frame are gone.
+- **Preview, off by default:** `?polish=1` shows stronger light, a clearer edge on the fighters, a calmer floor, more hit embers, a short glow on heavy blows and more weight in the sound. Without it nothing changes.
+- **Fair comparison:** object numbers no longer use the dice of the fight, in `npm run bench` and in the seeded fights of `tests/balance.mjs`. The reference fights were recorded again on the unchanged game code of 993fa1b. No balance number changed.
+- Cache suffix 1429 → 1430, with the new file `assets/polish.js` in the offline list.
+
+Evidence, in `docs/gamedev-trial.md` and `qa-gamedev/`:
+- Middle frame / slowest 1% of the same fight, preview off: phone screen 9.6 / 19.1 ms → 8.9 / 15.7 ms, iPad screen 9.5 / 17.9 ms → 8.7 / 16.0 ms. The preview adds at most 0.3 ms to the middle frame.
+- **These are browser numbers from a laptop, not measurements of a Galaxy S24 Ultra or an iPad.**
+- Pixel comparison with the original build: no more difference than the original build has with itself.
+- Pictures before, after each change, and with the preview, in Arabic, on both screens.
+
+Tests:
+- `npm test`: 747 of 747 passed (743 before), plus the ranks check. 4 tests are new, in `tests/frame-cost.mjs`. The three that guard the speed changes failed on the code before them.
+- `test:browser`: all 31 suites pass, two at a time. 29 passed the first time. `mobile` (a tap limit) and `unlock-browser` (a 5 pixel text overflow) failed beside another suite and passed when run alone.
+- `test:party`: passed
+
+Known gaps:
+- Not checked on a Galaxy S24 Ultra, an iPad or WebKit. No Android build was made.
+- Nobody has listened to the sound of the preview.
+- Boss and team fights were not timed.
+
+Ask: review, and the owner's decision on the preview. Do not merge without Abdulrahman's explicit green light.
