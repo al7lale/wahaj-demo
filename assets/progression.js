@@ -9,9 +9,8 @@ import {tidyStyleSets,tradeStyleSet,recordStyleMissions,styleSetsOn} from "./sty
 import {classes,count} from "./embers.js";
 import {claimedDays,dayNumber,wardrobe} from "./journey.js";
 import {gain,heroPrice,moveIn,openHero,pays,tidyWallet} from "./tokens.js";
-export const dailyCoins=[25,30,35,40,45,50,100];
-export const quests={kill:[8,25],skill:[3,20],boss:[1,40]};
-export const prices={archer:150,shadow:350};
+import {daily,looks,rewards,training,upgrades} from "./balance.js";
+export const dailyCoins=daily.login,{quests}=daily,prices=looks.oldHeroes;
 const key="wahaj-expedition-v1";
 // A second copy of the last save that was written whole.
 export const backupKey=key+"-backup";
@@ -94,7 +93,7 @@ export function profile(storage,clock=dayNumber){
     if(s.fits!==undefined)s.fits=tidyFits(s.fits,classes);
     if(s.cosmetics!==undefined)s.cosmetics=tidyCosmetics(s.cosmetics,classes);
     if(s.styleSets!==undefined)s.styleSets=tidyStyleSets(s.styleSets,classes);
-    s.weapon=Math.min(5,s.weapon);s.skill=Math.min(5,s.skill);
+    s.weapon=Math.min(upgrades.most,s.weapon);s.skill=Math.min(upgrades.most,s.skill);
     return s;
   }
   function refresh(){
@@ -120,7 +119,7 @@ export function profile(storage,clock=dayNumber){
     const n=integer(s.daily[name]);
     if(n<goal){s.daily[name]=n+1;if(n+1===goal)s.coins+=coins}
     if(!s.daily.bonus && Object.keys(quests).every(k=>s.daily[k]>=quests[k][0])){
-      s.gems+=20;s.daily.bonus=true;
+      s.gems+=daily.allGems;s.daily.bonus=true;
     }
   }
   refresh();
@@ -130,8 +129,8 @@ export function profile(storage,clock=dayNumber){
     refresh,get state(){return data},get blocked(){return blocked},
     // Personal technique XP is separate from currency, daily counters and party stats.
     mastery(job){
-      const m=data.mastery?.[job],rank=Math.min(5,integer(m?.rank));
-      return {rank,xp:integer(m?.xp),cost:rank<5?40+20*rank:0};
+      const m=data.mastery?.[job],rank=Math.min(training.most,integer(m?.rank));
+      return {rank,xp:integer(m?.xp),cost:rank<training.most?training.cost+training.step*rank:0};
     },
     train(job){
       if(!Object.hasOwn(classes,job))return false;
@@ -142,12 +141,12 @@ export function profile(storage,clock=dayNumber){
       });
     },
     grantXP(job,amount){
-      if(!Object.hasOwn(classes,job)||![10,40].includes(amount))return false;
+      if(!Object.hasOwn(classes,job)||![training.small,training.large].includes(amount))return false;
       return commit(s=>{
         const {xp,rank}=this.mastery(job);
-        if(rank>=5)return false;
+        if(rank>=training.most)return false;
         if(!s.mastery||typeof s.mastery!=="object"||Array.isArray(s.mastery))s.mastery={};
-        s.mastery[job]={rank,xp:Math.min(400,xp+amount)};return true;
+        s.mastery[job]={rank,xp:Math.min(training.cap,xp+amount)};return true;
       });
     },
     customize(job,slot,id,price){
@@ -182,19 +181,20 @@ export function profile(storage,clock=dayNumber){
     cosmetic(job,action){return Object.hasOwn(classes,job)&&commit(s=>tradeCosmetic(s,job,action))},
     styleSet(job,action){return Object.hasOwn(classes,job)&&commit(s=>tradeStyleSet(s,job,action))},
     bounty(key){
-      const goal=({dodge:5,break:3,rank:1})[key];if(!goal)return false;
+      const goal=daily.bounties[key];if(!goal)return false;
       return commit(s=>{
         const n=integer(s.daily[key]);if(n>=goal)return false;
         s.daily[key]=n+1;
-        if(n+1===goal){s.gems+=10;s.tints??={};s.tints[key]=true}
+        if(n+1===goal){s.gems+=daily.bountyGems;s.tints??={};s.tints[key]=true}
         return true;
       });
     },
     tint(key){return commit(s=>{if(key&&!s.tints?.[key])return false;s.tint=key;return true})},
     survived(wave){return commit(s=>{
+      const {survival}=rewards;
       const old=integer(s.survival);if(wave>old){
         s.survival=wave;
-        s.gems+=5*(Math.floor(wave/3)-Math.floor(old/3));
+        s.gems+=survival.gems*(Math.floor(wave/survival.every)-Math.floor(old/survival.every));
       }
       return true;
     })},
@@ -202,17 +202,17 @@ export function profile(storage,clock=dayNumber){
       const order=["S","A","B","C"];
       if(!order.includes(rank))return false;
       if(!s.bestRank||order.indexOf(rank)<order.indexOf(s.bestRank))s.bestRank=rank;
-      if(rank==="S"&&!s.badge){s.badge=true;s.tints??={};s.tints.champion=true;s.gems+=40}
+      if(rank==="S"&&!s.badge){s.badge=true;s.tints??={};s.tints.champion=true;s.gems+=rewards.rushGems}
       return true;
     })},
     towerWin(floor,reward=pays.tower){
       return commit(s=>{
         if(!Number.isInteger(floor)||floor<1||floor>30||floor>s.floor)return false;
         track(s,"boss");
-        s.coins+=15;
+        s.coins+=rewards.towerFloor;
         gain(s,reward);
         if(floor===30){
-          if(s.peak<30)s.gems+=100;
+          if(s.peak<30)s.gems+=rewards.towerTopGems;
           s.floor=1;
         }else s.floor=Math.max(s.floor,floor+1);
         s.peak=Math.max(s.peak,floor);
@@ -224,7 +224,7 @@ export function profile(storage,clock=dayNumber){
         if(![1,2,3,4].includes(chapter)||chapter>s.chapter)return false;
         const bit=1<<(chapter-1);
         if(s.memories&bit)return false;
-        s.memories|=bit;s.gems+=10;gain(s,pays.memory);
+        s.memories|=bit;s.gems+=rewards.memoryGems;gain(s,pays.memory);
         return true;
       });
     },
@@ -242,7 +242,7 @@ export function profile(storage,clock=dayNumber){
         if(![1,2,3,4].includes(chapter)||chapter>s.chapter)return false;
         if(chapter===4&&!["share","watch"].includes(decision))return false;
         if(chapter>s.cleared){
-          s.cleared=chapter;s.gems+=25;s.coins+=40;
+          s.cleared=chapter;s.gems+=rewards.chapter.gems;s.coins+=rewards.chapter.coins;
         }
         gain(s,reward);
         if(chapter===2&&decision==="peace")s.owned[-5]=true;
@@ -256,7 +256,7 @@ export function profile(storage,clock=dayNumber){
       return commit(s=>{
         if(s.welcome)return false;
         s.welcome=true;
-        s.gems+=500;
+        s.gems+=rewards.welcomeGems;
         return true;
       });
     },
@@ -287,7 +287,7 @@ export function profile(storage,clock=dayNumber){
       return commit(s=>{
         if(s.login>=clock()||!integer(streak))return false;
         s.login=clock();if(integer(embers))s.gift={day:s.login,streak,embers};s.coins+=dailyCoins[(streak-1)%7];
-        if(streak%7===0)s.gems+=50;
+        if(streak%7===0)s.gems+=daily.weekGems;
         return gain(s,pays.gift);
       });
     },
@@ -298,7 +298,7 @@ export function profile(storage,clock=dayNumber){
       return commit(s=>{
         track(s,name);recordStyleMissions(s,name);
         if(name==="boss"){
-          s.coins+=tower?15:5;
+          s.coins+=tower?rewards.towerBoss:rewards.boss;
           if(tower)s.peak=Math.max(s.peak,wave);
         }
         return true;
@@ -307,8 +307,8 @@ export function profile(storage,clock=dayNumber){
     buy(id,quote){
       return commit(s=>{
         const upgrade=id==="weapon"||id==="skill";
-        if(upgrade?s[id]>=5:!Object.hasOwn(prices,id)||s.unlocks[id])return false;
-        const price=upgrade?50+s[id]*25:prices[id];
+        if(upgrade?s[id]>=upgrades.most:!Object.hasOwn(prices,id)||s.unlocks[id])return false;
+        const price=upgrade?upgrades.price+s[id]*upgrades.step:prices[id];
         if(quote!==price||s.coins<price)return false;
         s.coins-=price;
         if(upgrade)s[id]++;else s.unlocks[id]=true;

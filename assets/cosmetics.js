@@ -2,6 +2,7 @@
 // Rules only, no DOM and no renderer. Their shapes live in cosmetic-art.js, their names and lines in words.js.
 // Kept apart from the wardrobe catalogue on purpose: chests, gifts and daily deals draw from that one, and must never
 // hand out a piece that is not on the shelves yet.
+import {looks} from "./balance.js";
 
 // Off until the owner approves the pieces. Turn this on to ship them to everyone.
 export const SHIP_COSMETICS_BATCH1=false;
@@ -18,12 +19,12 @@ export function cosmeticsOn(){
 export const spots=["side","top","neck","ground","hands"];
 const none=Object.freeze({});
 export const cosmetics=[
- {id:"ember-wisp",spot:"side",price:150,rarity:2,name:"رفيق الوهج",line:"جمرة صغيرة ودودة تطفو قرب كتفك",base:"#ff7a24",trim:"#ffd277",sparks:10},
- {id:"star-halo",spot:"top",price:300,rarity:3,name:"هالة النجوم",line:"طوق من ضوء النجوم يحوم فوق رأسك",base:"#ffc94d",trim:"#fff3c9",sparks:6},
- {id:"wind-scarf",spot:"neck",price:90,rarity:1,name:"وشاح الريح",line:"وشاح خفيف يرفرف خلفك مع كل خطوة",base:"#11897f",trim:"#ffd36e",sparks:0},
- {id:"crescent-crown",spot:"top",price:240,rarity:2,name:"تاج الهلال",line:"تاج معدني لامع يعلوه هلال",base:"#c9892a",trim:"#ffe9a8",sparks:0},
- {id:"glow-steps",spot:"ground",price:110,rarity:1,name:"أثر الأقدام المتوهج",line:"خطواتك تترك أثرًا مضيئًا ثم يخبو",base:"#ff9a2e",trim:"#ffe08a",sparks:38},
- {id:"spark-gloves",spot:"hands",price:95,rarity:1,name:"قفازات الشرر",line:"شرر ذهبي هادئ حول يديك يزداد مع ضرباتك",base:"#ffb52e",trim:"#fff0b0",sparks:36}
+ {id:"ember-wisp",spot:"side",price:looks.glow["ember-wisp"],rarity:2,name:"رفيق الوهج",line:"جمرة صغيرة ودودة تطفو قرب كتفك",base:"#ff7a24",trim:"#ffd277",sparks:10},
+ {id:"star-halo",spot:"top",price:looks.glow["star-halo"],rarity:3,name:"هالة النجوم",line:"طوق من ضوء النجوم يحوم فوق رأسك",base:"#ffc94d",trim:"#fff3c9",sparks:6},
+ {id:"wind-scarf",spot:"neck",price:looks.glow["wind-scarf"],rarity:1,name:"وشاح الريح",line:"وشاح خفيف يرفرف خلفك مع كل خطوة",base:"#11897f",trim:"#ffd36e",sparks:0},
+ {id:"crescent-crown",spot:"top",price:looks.glow["crescent-crown"],rarity:2,name:"تاج الهلال",line:"تاج معدني لامع يعلوه هلال",base:"#c9892a",trim:"#ffe9a8",sparks:0},
+ {id:"glow-steps",spot:"ground",price:looks.glow["glow-steps"],rarity:1,name:"أثر الأقدام المتوهج",line:"خطواتك تترك أثرًا مضيئًا ثم يخبو",base:"#ff9a2e",trim:"#ffe08a",sparks:38},
+ {id:"spark-gloves",spot:"hands",price:looks.glow["spark-gloves"],rarity:1,name:"قفازات الشرر",line:"شرر ذهبي هادئ حول يديك يزداد مع ضرباتك",base:"#ffb52e",trim:"#fff0b0",sparks:36}
 ].map(item=>Object.freeze({...item,category:"glow",stats:none}));
 const index=new Map(cosmetics.map(item=>[item.id,item]));
 export const cosmetic=id=>index.get(id);

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Animation preview (not part of the game)</title>
+<!-- A side page for one decision. The game never loads it. Start it with: node tools/anim-preview.cjs   See docs/ANIMATION_PREVIEW.md -->
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#141b2d;color:#f3eee0;font:15px/1.4 "Segoe UI",system-ui,sans-serif}
+ header,footer{padding:10px 16px}
+ h1{margin:0;font-size:18px}
+ header p{margin:2px 0 0;color:#b9c0d4}
+ main{position:relative;flex:1;min-height:220px}
+ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+ #names{position:absolute;inset:auto 0 8px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;pointer-events:none}
+ #names b{display:block;font-size:16px}
+ #names code{color:#ffd98a;font-size:13px;overflow-wrap:anywhere}
+ #names .none code{color:#ff9d8a}
+ nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+ button{min-height:44px;padding:4px 12px;border:1px solid #46527a;border-radius:8px;background:#222c49;color:inherit;font:inherit;cursor:pointer}
+ button[aria-pressed=true]{background:#ffcf62;color:#1c1606;border-color:#ffcf62}
+ button:focus-visible{outline:3px solid #7fe3ff;outline-offset:2px}
+ #note{margin:0;color:#ffd98a}
+</style>
+</head>
+<body>
+<header><h1>Animation preview <bdi lang="ar">معاينة الحركات</bdi></h1><p>Side page for the owner. Nothing here is in the game. <bdi lang="ar">صفحة جانبية فقط، لا شيء منها داخل اللعبة.</bdi></p></header>
+<main><canvas></canvas><div id="names"></div></main>
+<footer><nav id="moves" aria-label="Move"></nav><nav id="heroes" aria-label="Hero"></nav><p id="note" role="status">Loading…</p></footer>
+<script type="module">
+import {w_ as GLTFLoader,o_ as AnimationMixer,an as Quaternion,R as Vector3,xn as Box3,v0 as WebGLRenderer,M0 as Scene,kt as PerspectiveCamera,H0 as HemisphereLight,Nr as DirectionalLight,ie as Color,ne as Mesh,ls as CircleGeometry,We as StandardMaterial} from "../assets/three-runtime.js";
+
+// [label, Arabic label, the clip of today, KayKit clip, Quaternius clip]. null: the free pack has nothing for it.
+const moves={
+ idle:["Stand","وقوف","Idle","Idle_B","Sword_Idle"],
+ walk:["Walk","مشي","Walking_A","Walking_C","Walk_Loop"],
+ run:["Run","جري","Running_A","Running_B","Jog_Fwd_Loop"],
+ slash:["Sword blow","ضربة سيف","1H_Melee_Attack_Slice_Diagonal","Melee_1H_Attack_Jump_Chop","Sword_Attack"],
+ heavy:["Heavy blow","ضربة ثقيلة","2H_Melee_Attack_Chop","Melee_2H_Attack_Slice",null],
+ spell:["Spell","سحر","Spellcast_Shoot","Ranged_Magic_Raise","Spell_Simple_Shoot"],
+ bow:["Bow","قوس","Spellcast_Shoot","Ranged_Bow_Release",null],
+ dodge:["Dodge","تفادي","Dodge_Forward","Dodge_Left","Roll"],
+ hit:["Hurt","إصابة","Hit_A","Hit_B","Hit_Chest"],
+ fall:["Fall","سقوط","Death_A","Death_B","Death01"],
+ cheer:["Cheer","احتفال",null,"Cheering","Dance_Loop"],
+};
+const heroes={knight:["Sword hero","بطل السيف","1H_Sword",1.72],barbarian:["Axe hero","بطل الفأس","2H_Axe",1.78],mage:["Staff hero","بطل العصا","2H_Staff",1.7]};
+const columns=[["Now, in the game","الآن في اللعبة"],["KayKit","KayKit"],["Quaternius","Quaternius"]];
+const kaykit=["CombatMelee","CombatRanged","General","MovementAdvanced","MovementBasic","Simulation"].map(n=>"/packs/kaykit-animations/files/Rig_Medium_"+n+".glb");
+const quaternius="/packs/quaternius-ual/files/UAL1_Standard.glb";
+// Quaternius bone -> our bone, and the next bone of each, which gives the direction of the limb.
+const limbs=[["pelvis","hips"],["spine_02","spine"],["spine_03","chest"],["Head","head"],
+ ...["l","r"].flatMap(s=>[["upperarm_"+s,"upperarm"+s,"lowerarm_"+s,"lowerarm"+s],["lowerarm_"+s,"lowerarm"+s,"hand_"+s,"wrist"+s],["hand_"+s,"hand"+s,"middle_01_"+s,"handslot"+s,true],
+  ["thigh_"+s,"upperleg"+s,"calf_"+s,"lowerleg"+s],["calf_"+s,"lowerleg"+s,"foot_"+s,"foot"+s],["foot_"+s,"foot"+s,"ball_"+s,"toes"+s]])];
+
+const $=q=>document.querySelector(q),note=$("#note"),ask=new URLSearchParams(location.search);
+const canvas=$("canvas"),renderer=new WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true}),scene=new Scene(),camera=new PerspectiveCamera(30,1,.1,60);
+scene.background=new Color(0x26314f);
+scene.add(new HemisphereLight(0xdfe9ff,0x4a3f35,2.2));const sun=new DirectionalLight(0xfff0d0,2.6);sun.position.set(3,6,5);scene.add(sun);
+const loader=new GLTFLoader(),world=(o,q=new Quaternion())=>o.getWorldQuaternion(q),at=o=>o.getWorldPosition(new Vector3());
+let hero=heroes[ask.get("hero")]?ask.get("hero"):"knight",move=moves[ask.get("move")]?ask.get("move"):"slash",actors=[],clips=[[],[],[]],source=null,frozen=ask.has("at")?Number(ask.get("at")):null;
+
+async function actor(file,weapon,height){
+ const {scene:body}=await loader.loadAsync("/models/"+file+".glb");
+ body.traverse(o=>{if(/Sword|Axe|Shield|Wand|Staff|Knife|Crossbow|Spellbook|Throwable/.test(o.name)&&o.name!==weapon)o.visible=false;if(o.isSkinnedMesh)o.frustumCulled=false});
+ const box=new Box3().setFromObject(body);body.scale.setScalar(height/(box.max.y-box.min.y));
+ return body;
+}
+// Our rig rests in a T. The Quaternius rig rests in its own pose. Both rests are kept, and only the turn away from rest is copied.
+function pairing(body){
+ body.updateWorldMatrix(true,true);source.scene.updateWorldMatrix(true,true);
+ const from=n=>source.scene.getObjectByName(n),to=n=>body.getObjectByName(n),pairs=[];
+ for(const [a,b,nextA,nextB,hand] of limbs){
+  const s=from(a),t=to(b);if(!s||!t)throw Error("missing bone "+a+" / "+b);
+  const align=new Quaternion();
+  if(nextA&&!hand)align.setFromUnitVectors(at(to(nextB)).sub(at(t)).normalize(),at(from(nextA)).sub(at(s)).normalize());
+  if(hand)align.copy(pairs.at(-1).align);
+  pairs.push({s,t,align,rest:world(s).invert(),ours:world(t)});
+ }
+ const pelvis=from("pelvis"),hips=to("hips");
+ return {pairs,pelvis,hips,start:at(pelvis),home:hips.position.clone(),size:hips.position.y/at(pelvis).y};
+}
+function copyPose({pairs,pelvis,hips,start,home,size}){
+ source.scene.updateWorldMatrix(true,true);
+ const step=at(pelvis).sub(start);hips.position.set(home.x+step.x*size,home.y+step.y*size,home.z+step.z*size);
+ for(const p of pairs){
+  const q=world(p.s).multiply(p.rest).multiply(p.align).multiply(p.ours);
+  p.t.parent.updateWorldMatrix(true,false);p.t.quaternion.copy(world(p.t.parent).invert().multiply(q));
+ }
+}
+async function setHero(){
+ for(const a of actors)scene.remove(a.body);
+ const [,,weapon,height]=heroes[hero];
+ actors=await Promise.all(columns.map(()=>actor(hero,weapon,height)));
+ actors=actors.map((body,i)=>{
+  const link=i===2&&source?pairing(body):null;
+  body.position.x=(i-1)*2.5;body.rotation.y=.35;scene.add(body);
+  return {body,link,mixer:new AnimationMixer(i===2&&source?source.scene:body)};
+ });
+ setMove();
+}
+function setMove(){
+ const m=moves[move];
+ actors.forEach((a,i)=>{
+  const name=m[i+2],clip=clips[i].find(c=>c.name===name);
+  a.mixer.stopAllAction();a.clip=clip;a.mixer.setTime(0);
+  if(clip)a.mixer.clipAction(clip).play();a.body.visible=Boolean(clip);
+ });
+ $("#names").innerHTML=columns.map(([en,ar],i)=>{const c=actors[i].clip;return `<div class="${c?"":"none"}"><b>${en}${ar===en?"":` <bdi lang="ar">${ar}</bdi>`}</b><code>${c?`${c.name} · ${c.duration.toFixed(2)} s`:m[i+2]?"pack not found":"no such move here"}</code></div>`}).join("");
+ for(const [id,now] of [["moves",move],["heroes",hero]])for(const b of $("#"+id).children)b.setAttribute("aria-pressed",b.dataset.key===now);
+}
+function buttons(id,table,pick){for(const [key,[en,ar]] of Object.entries(table)){const b=document.createElement("button");b.dataset.key=key;b.innerHTML=`${en} <bdi lang="ar">${ar}</bdi>`;b.onclick=()=>pick(key);$("#"+id).append(b)}}
+buttons("moves",moves,k=>{move=k;setMove()});buttons("heroes",heroes,k=>{hero=k;setHero()});
+
+const floor=new Mesh(new CircleGeometry(9,64),new StandardMaterial({color:0x3a4668,roughness:.95}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+let last=performance.now();
+function pose(dt,share){
+ for(const a of actors){
+  if(!a.clip)continue;
+  if(share===null)a.mixer.update(dt);else a.mixer.setTime(a.clip.duration*Math.min(share,.999));
+  // The two models of one mixer never share a parent turn: the source stays at the origin, the hero turns by itself.
+  if(a.link){const turn=a.body.rotation.y,x=a.body.position.x;a.body.rotation.y=0;a.body.position.x=0;a.body.updateWorldMatrix(true,true);copyPose(a.link);a.body.rotation.y=turn;a.body.position.x=x}
+ }
+}
+function draw(){
+ const {clientWidth:w,clientHeight:h}=canvas;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);
+ camera.aspect=w/h;const far=Math.max(6.2,8.1/(2*Math.tan(Math.PI/12)*camera.aspect));camera.position.set(0,1.7,far);camera.lookAt(0,.85,0);camera.updateProjectionMatrix();renderer.render(scene,camera);
+}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;pose(dt,frozen);draw();requestAnimationFrame(frame)}
+
+const own=await loader.loadAsync("/models/knight.glb");clips[0]=own.animations;
+const missing=[];
+await Promise.all([
+ Promise.all(kaykit.map(u=>loader.loadAsync(u))).then(list=>{clips[1]=list.flatMap(g=>g.animations)}).catch(()=>missing.push("KayKit")),
+ loader.loadAsync(quaternius).then(g=>{source=g;clips[2]=g.animations}).catch(()=>missing.push("Quaternius")),
+]);
+await setHero();
+note.textContent=missing.length?`Not found: ${missing.join(", ")}. The packs are not in the repository. See docs/ANIMATION_PREVIEW.md.`:"KayKit moves play on our heroes as they are. Quaternius moves are converted live from another skeleton.";
+window.__preview={show:(k,m,share)=>{frozen=share;move=m;const change=k!==hero;hero=k;return change?setHero():setMove()},bones:()=>actors.map(a=>a.clip&&["handslotr","head","footl"].map(n=>at(a.body.getObjectByName(n)).toArray().map(v=>+v.toFixed(2)))),missing};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

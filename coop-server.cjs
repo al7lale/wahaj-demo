@@ -9,6 +9,7 @@ const routes=require("./coop-objectives.cjs");
 const { setStage, arenaSpread } = require("./assets/arena.js");
 const { Party, controls } = require("./assets/party.js");
 const { classes } = require("./assets/embers.js");
+const { team } = require("./assets/balance.js");
 const { alias } = require("./assets/season.js");
 const { M0: Scene, Qe: Group, w_: Loader } = require("./assets/three-runtime.js");
 let library;
@@ -133,8 +134,8 @@ function beginStage(room) {
     foe.pos.set(z.x + 2.4, 0, z.z + 1.7 * z.left++ - 1.5);
     foe.zone = z;
     // Individual encounters should not have the HP of a full-party monster.
-    foe.hp = foe.maxHp = Math.ceil(foe.hp * (1 + (z.slots.length - 1) * .43) /
-      (1 + (active.length - 1) * .43));
+    foe.hp = foe.maxHp = Math.ceil(foe.hp * (1 + (z.slots.length - 1) * team.server.mob) /
+      (1 + (active.length - 1) * team.server.mob));
   });
   if(name==="rescue") {
     // Only the support party can charge the seal. The isolated hero keeps
@@ -239,7 +240,7 @@ async function start(room) {
   party.scaleEnemy = foe => {
     const count = room.members.filter(m => m.socket).length;
     foe.hp = foe.maxHp = Math.round(foe.maxHp * (1 + Math.max(0, count - 1) *
-      (foe.enemyKind === "boss" ? .78 : .43)));
+      (foe.enemyKind === "boss" ? team.server.boss : team.server.mob)));
   };
   // Keep the normal kill goal but stop replenishment inside locked challenges.
   const fill = g.fillMobs.bind(g), boss = g.beginBoss.bind(g);

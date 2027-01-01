@@ -8,6 +8,7 @@ import {
   Et as Geometry, yt as Attribute, Yn as Shader, ne as Mesh, Qe as Group, ie as Color, R as Vec,
   at as DoubleSide, $t as Additive
 } from "./three-runtime.js";
+import {aura as pulse} from "./balance.js";
 const tau=Math.PI*2;
 // teamRun is set before the party object exists, so its host is never outfitted as a solo hero.
 export const solo=g=>!g.party&&!g.teamRun&&!g.authoritative;
@@ -219,7 +220,7 @@ export function boonKill(g){
   const hero=g.active();
   if(solo(g)&&hero.alive&&hero.boons?.leech)mend(g,hero,hero.boons.leech);
 }
-export const pulseEvery=2.4,pulseReach=3;
+export const pulseEvery=pulse.every,pulseReach=pulse.reach;
 export function tickWares(g){
   const hero=g.active(),power=hero.boons?.aura;
   if(!power||!solo(g)||!hero.alive||g.pilot()!==hero||g.inspecting||g.phase==="celebrate"||g.simClock<hero.nextPulse)return;

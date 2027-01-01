@@ -2,9 +2,10 @@ import {R as V,ie as Color} from "./three-runtime.js";
 import {en} from "./locale.js";
 import {telegraph} from "./danger.js";
 import {arenaSpread,reachSpread} from "./arena.js";
+import {combat,fury} from "./balance.js";
 // A cornered boss moves through its patterns this much faster. The rate is fixed when a pattern
 // starts, so every warning in it keeps its own exact, readable length.
-export const rageRate=1.12;
+export const rageRate=fury.rate;
 export const tempo=b=>b.enraged?rageRate:1;
 export const masters=["سلطان الكثبان","سيد الصدى","حارس الشظية","ملك الكسوف"];
 const titles=["Dune Sultan","Echo Lord","Shard Warden","Eclipse King"];
@@ -47,7 +48,7 @@ export function strain(g,b,n){
 }
 export function bossDamage(g,b,h,dmg,strong){
  if(b.shields>0||b.buried)return 0;
- if(b.broken>0)return Math.round(dmg*1.5);
+ if(b.broken>0)return Math.round(dmg*combat.brokenBoss);
  if(strong&&!(b.pressureUntil>g.simClock)){strain(g,b,18);b.pressureUntil=g.simClock+.28+.065*(g.remoteFighters?.length||0)}
  if(b.master===1&&!strong&&!b.broken){
   b.history=b.history.filter(t=>g.simClock-t<1.25);b.history.push(g.simClock);

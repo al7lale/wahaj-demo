@@ -1,5 +1,6 @@
 import { elementSigil } from "./sigils.js";
 import { syncProgress } from "./embers.js";
+import {looks} from "./balance.js";
 // Local calendar days avoid resetting a streak around UTC midnight or daylight saving.
 export function dayNumber(now = new Date()) {
   return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
@@ -64,20 +65,20 @@ export function claimGift(state, account, save, day = dayNumber(), sync = syncPr
 }
 // Shop IDs are negative so they can never collide with wave rewards.
 export const wardrobe = [
-  {id:-11,name:"رحالة الصحراء",en:"Dune wanderer",color:"#b9622d",trim:"#4cfde3",shape:1,coins:35},
-  {id:-12,name:"رداء الياقوت",en:"Ruby robes",color:"#8a1458",trim:"#fff0c2",shape:3,coins:65},
-  {id:-13,name:"رائد السديم",en:"Nebula scout",color:"#342284",trim:"#eb85ff",shape:7,coins:110,gems:90},
-  {id:-14,name:"رياح الزيتون",en:"Olive winds",color:"#234629",trim:"#caff54",shape:6,coins:145,gems:120},
-  {id:-7,name:"درع الكسوف الملكي",en:"Royal eclipse",color:"#391549",trim:"#ffa02d",shape:5,coins:380,gems:180},
-  {id:-8,name:"فارس السراب الذهبي",en:"Golden mirage",color:"#955917",trim:"#fff286",shape:6,coins:400,gems:200},
-  {id:-9,name:"محارب البلور الليلي",en:"Midnight crystal",color:"#1c2078",trim:"#64efff",shape:7,coins:440,gems:210},
-  {id:-10,name:"العاصفة النارية",en:"Firestorm",color:"#962723",trim:"#ff673c",shape:8,coins:480,gems:220},
-  {id:-1,name:"ريش العنقاء",en:"Phoenix plumes",color:"#eb4525",trim:"#ffcf53",shape:1,coins:80},
-  {id:-2,name:"حارس المرجان",en:"Coral sentinel",color:"#008f99",trim:"#ff9578",shape:3,coins:120},
-  {id:-3,name:"تاج الشفق",en:"Aurora crown",color:"#4845df",trim:"#50ffdb",shape:2,gems:150,coins:180},
-  {id:-4,name:"أجنحة الكسوف",en:"Eclipse wings",color:"#551584",trim:"#ffb846",shape:4,gems:250,coins:260},
-  {id:-5,name:"درع الزمرد",en:"Emerald plate",color:"#076946",trim:"#d9fb75",shape:2,gems:150,coins:180},
-  {id:-6,name:"ملاك الصقيع",en:"Frost seraph",color:"#238de8",trim:"#f3fcff",shape:4,gems:250,coins:260}
+  {id:-11,name:"رحالة الصحراء",en:"Dune wanderer",color:"#b9622d",trim:"#4cfde3",shape:1,...looks.costumes[-11]},
+  {id:-12,name:"رداء الياقوت",en:"Ruby robes",color:"#8a1458",trim:"#fff0c2",shape:3,...looks.costumes[-12]},
+  {id:-13,name:"رائد السديم",en:"Nebula scout",color:"#342284",trim:"#eb85ff",shape:7,...looks.costumes[-13]},
+  {id:-14,name:"رياح الزيتون",en:"Olive winds",color:"#234629",trim:"#caff54",shape:6,...looks.costumes[-14]},
+  {id:-7,name:"درع الكسوف الملكي",en:"Royal eclipse",color:"#391549",trim:"#ffa02d",shape:5,...looks.costumes[-7]},
+  {id:-8,name:"فارس السراب الذهبي",en:"Golden mirage",color:"#955917",trim:"#fff286",shape:6,...looks.costumes[-8]},
+  {id:-9,name:"محارب البلور الليلي",en:"Midnight crystal",color:"#1c2078",trim:"#64efff",shape:7,...looks.costumes[-9]},
+  {id:-10,name:"العاصفة النارية",en:"Firestorm",color:"#962723",trim:"#ff673c",shape:8,...looks.costumes[-10]},
+  {id:-1,name:"ريش العنقاء",en:"Phoenix plumes",color:"#eb4525",trim:"#ffcf53",shape:1,...looks.costumes[-1]},
+  {id:-2,name:"حارس المرجان",en:"Coral sentinel",color:"#008f99",trim:"#ff9578",shape:3,...looks.costumes[-2]},
+  {id:-3,name:"تاج الشفق",en:"Aurora crown",color:"#4845df",trim:"#50ffdb",shape:2,...looks.costumes[-3]},
+  {id:-4,name:"أجنحة الكسوف",en:"Eclipse wings",color:"#551584",trim:"#ffb846",shape:4,...looks.costumes[-4]},
+  {id:-5,name:"درع الزمرد",en:"Emerald plate",color:"#076946",trim:"#d9fb75",shape:2,...looks.costumes[-5]},
+  {id:-6,name:"ملاك الصقيع",en:"Frost seraph",color:"#238de8",trim:"#f3fcff",shape:4,...looks.costumes[-6]}
 ];
 export function costume(index) {
   if(index<0)return wardrobe.find(item=>item.id===index)??costume(0);

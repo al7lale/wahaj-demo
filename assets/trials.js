@@ -2,6 +2,7 @@ import {tierLabel,tierSays,skipCount,roundGold} from "./gear.js";
 import {en,fillIn,tr} from "./locale.js";
 import {returnRound} from "./party.js";
 import {isRoute} from "./rounds.js";
+import {daily,floors,trials} from "./balance.js";
 const say=(ar,eng)=>en?eng:ar;
 export const cards={
  // [picture, number, Arabic, English, full sentence in Arabic and English]
@@ -22,8 +23,8 @@ export function draw(t,rng=Math.random){
  return choices;
 }
 export function grade(time,harm){
- const cost=time+harm*.46;
- return cost<=105?"S":cost<=160?"A":cost<=240?"B":"C";
+ const cost=time+harm*trials.grade.harm;
+ return cost<=trials.grade.S?"S":cost<=trials.grade.A?"A":cost<=trials.grade.B?"B":"C";
 }
 export function startTrial(id){
  return {id,...(isRoute(id)?{power:true,tier:0,loot:[],count:0,found:[]}:{}),...(/^farm[0-3]$/.test(id)?{tier:Number(id[4]),loot:[],count:0}:{}),damage:0,time:0,perks:{},mines:[],chainAt:0,grade:""};
@@ -33,7 +34,7 @@ export function claim(g,key){
  if(!t?.choices?.includes(key))return false;
  t.choices=null;g.reading=false;
  if(key==="feast"||key==="reset"){
-   h.hp=Math.min(h.maxHp,h.hp+h.maxHp*(key==="reset"?.10:.25));
+   h.hp=Math.min(h.maxHp,h.hp+h.maxHp*(key==="reset"?trials.perks.reset:trials.perks.feast));
    if(key==="reset")h.cd=0;
  }else if(key==="impulse")g.ultCharge[0]=100;
  else t.perks[key]=true;
@@ -47,11 +48,11 @@ export function next(g,skip=0){
  h.reflection=null;h.iFrame=.8;
  // Challenge rounds flow into each other: the hero keeps running from the same spot.
  if(!t.power||g.authoritative){h.vel.set(0,0,0);h.pos.set(0,0,0);h.yaw=-3*Math.PI/4}
- if(t.id==="rush")h.hp=Math.min(h.maxHp,h.hp+.18*h.maxHp);
- if(t.perks.crest)g.ultCharge[0]=Math.min(100,g.ultCharge[0]+20);
+ if(t.id==="rush")h.hp=Math.min(h.maxHp,h.hp+trials.rushHeal*h.maxHp);
+ if(t.perks.crest)g.ultCharge[0]=Math.min(100,g.ultCharge[0]+trials.perks.crest);
  if(t.power){
    if(g.party)g.party.finishRound(cleared);
-   else h.hp=Math.min(h.maxHp,h.hp+h.maxHp*(g.wave%10===1?1:.18));
+   else h.hp=Math.min(h.maxHp,h.hp+h.maxHp*(g.wave%10===1?1:floors.heal));
    g.reading=false;
  }
  g.applyRound(g.wave);
@@ -158,10 +159,10 @@ export function bindTrials(g,launch){
   // Today's three tasks: picture, progress, short name. Each one pays gems and a blade colour.
   const task=(icon,key,goal,name)=>{const n=Math.min(goal,s.daily[key]||0);return [icon,n+"/"+goal,name,n>=goal?"done":""]};
   g.narrate(title,"",[
-    task("dodge","dodge",5,tr("تفادٍ مثالي")),
-    task("breaker","break",3,tr("كسر درع")),
-    task("medal","rank",1,tr("تقييم A")),
-    ["gems","+10",tr("لكل مهمة"),"prize"]],[
+    task("dodge","dodge",daily.bounties.dodge,tr("تفادٍ مثالي")),
+    task("breaker","break",daily.bounties.break,tr("كسر درع")),
+    task("medal","rank",daily.bounties.rank,tr("تقييم A")),
+    ["gems","+"+daily.bountyGems,tr("لكل مهمة"),"prize"]],[
     [tr("اصمد أمام الموجات"),()=>launch("survival"),{icon:"survive",number:s.survival?"★ "+s.survival:"",note:tr("هدية بعد كل موجة")}],
     [tr("سباق الزعماء"),()=>launch("rush"),{icon:"rush",number:"×4",note:s.badge||s.bestRank?tr("أفضل تقييم ")+(s.badge?"S":s.bestRank):tr("اهزمهم بسرعة")}],
     [tr("لون سلاحك"),()=>tints(g,s),{icon:"brush",number:Object.keys(s.tints||{}).length+"/4"}],

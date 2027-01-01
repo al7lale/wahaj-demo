@@ -2,12 +2,12 @@
 import {catalog} from "./finery.js";
 import {wardrobe} from "./journey.js";
 import {bag,deposit,generate,roll} from "./gear.js";
+import {picks} from "./balance.js";
 
 export const chestsShown=tier=>tier===3?4:6;
-const ranks=[[0,0,80,20],[0,0,0,85,15],[0,0,0,35,50,15],[0,0,0,0,30,70]];
-const purse={coins:[80,160,280,450],gems:[8,16,28,45]};
+const {ranks}=picks,purse=picks;
 // Better tiers reach further up the wardrobe. Eclipse only hands out the finest looks.
-const looks=[[0,85],[0,130],[60,200],[120,1e4]];
+const {looks}=picks;
 export function looksFor(s,tier){
  const all=[...catalog.filter(x=>s.unlockStyle?.[x.id]!==true).map(x=>({kind:"style",slot:x.slot,id:x.id,coins:x.coins})),
    ...wardrobe.filter(x=>!s.owned?.[x.id]).map(x=>({kind:"suit",id:x.id,coins:x.coins}))];
