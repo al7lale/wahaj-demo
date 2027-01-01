@@ -1,0 +1,50 @@
+{
+ "screen": "ipad",
+ "camera": "classic",
+ "wave": 6,
+ "frames": 600,
+ "runs": 3,
+ "note": "Laptop browser, relative numbers. Not a measurement of a real phone or iPad.",
+ "a": {
+  "build": "working folder",
+  "query": "",
+  "medianMs": 8.6,
+  "p95Ms": 10.4,
+  "p99Ms": 13.4,
+  "slowest1PercentMs": 15.25,
+  "workMedianMs": 5.3,
+  "workP99Ms": 10,
+  "calls": 250.31,
+  "callsMax": 330,
+  "triangles": 136004,
+  "sameFight": false,
+  "end": [
+   8,
+   7,
+   -5.265266543094641,
+   -8.218925137109867,
+   132
+  ]
+ },
+ "b": {
+  "build": "working folder",
+  "query": "&polish=1",
+  "medianMs": 8.6,
+  "p95Ms": 10.3,
+  "p99Ms": 14,
+  "slowest1PercentMs": 15.58,
+  "workMedianMs": 5.4,
+  "workP99Ms": 10.2,
+  "calls": 250.37,
+  "callsMax": 330,
+  "triangles": 136004,
+  "sameFight": false,
+  "end": [
+   8,
+   7,
+   -5.265266543094641,
+   -8.218925137109867,
+   132
+  ]
+ }
+}
