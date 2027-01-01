@@ -56,7 +56,7 @@ Refresh PATH from the User and Machine registry before running tools if a comman
 4. Write the new references, then read the diff. Only what you meant to change may differ:
 
 ```
-node tests/balance-probe.mjs tests/fixtures/balance-before.json
+node --import ./tests/own-ids.mjs tests/balance-probe.mjs tests/fixtures/balance-before.json
 node tests/balance-probe.mjs --values tests/fixtures/balance-values.json
 ```
 

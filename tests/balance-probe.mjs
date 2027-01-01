@@ -1,7 +1,8 @@
 // Computes what the balance numbers do, without reading the numbers themselves: formulas, prices, rewards and
 // seeded fights in every mode. tests/balance.mjs compares the result with tests/fixtures/balance-before.json, which
-// was written by this same file on the code from before assets/balance.js existed (main, af2aa2d).
-//   node tests/balance-probe.mjs <file>   writes a new reference. Only after an approved change of balance.
+// was written by this same file on the code from before assets/balance.js existed (main, af2aa2d). On 1 January 2027 the
+// fights were recorded again on the unchanged game code of 993fa1b, with own dice for object numbers (own-ids.mjs).
+//   node --import ./tests/own-ids.mjs tests/balance-probe.mjs <file>   writes a new reference. Only after an approved change of balance.
 //   node tests/balance-probe.mjs --values <file>   writes the copy of every number, for the same occasion.
 import {run,tick,idle,saved} from "./harness.mjs";
 import {classes,difficulty,tree,price} from "../assets/embers.js";

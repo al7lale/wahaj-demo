@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import * as balance from "../assets/balance.js";
-import {probe} from "./balance-probe.mjs";
+// The hook has to stand before the library is loaded, so the probe is imported after it.
+import "./own-ids.mjs";
+const {probe}=await import("./balance-probe.mjs");
 
 const read=async name=>JSON.parse(await readFile(new URL("./fixtures/"+name,import.meta.url),"utf8"));
 const plain=x=>JSON.parse(JSON.stringify(x));
