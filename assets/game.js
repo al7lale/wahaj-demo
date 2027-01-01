@@ -1245,9 +1245,12 @@ function b_(s, e) {
       (s === "electric" && e === "stone");
   return t ? 1.5 : n ? 0.75 : 1;
 }
-function rx(s) {
+const sameBones = (a, b) => a === b || (a.bones.length === b.bones.length &&
+  a.bones.every((bone, i) => bone === b.bones[i] && a.boneInverses[i].equals(b.boneInverses[i])));
+export function rx(s) {
   const e = new Map(),
     t = new Map(),
+    bodies = [],
     n = s.clone();
   return (
     Yh(s, n, function (i, r) {
@@ -1258,12 +1261,16 @@ function rx(s) {
       const r = i,
         o = e.get(i),
         a = o.skeleton.bones;
-      ((r.skeleton = o.skeleton.clone()),
-        r.bindMatrix.copy(o.bindMatrix),
-        (r.skeleton.bones = a.map(function (l) {
-          return t.get(l);
-        })),
-        r.bind(r.skeleton, r.bindMatrix));
+      // The parts of one body hang on the same bones. They share one skeleton, so its matrices are worked out and
+      // sent to the graphics card once a frame for the whole body, not once for every part.
+      r.skeleton = bodies.find((k) => sameBones(k.from, o.skeleton))?.own;
+      if (!r.skeleton) {
+        r.skeleton = o.skeleton.clone();
+        r.skeleton.bones = a.map((l) => t.get(l));
+        bodies.push({ from: o.skeleton, own: r.skeleton });
+      }
+      r.bindMatrix.copy(o.bindMatrix);
+      r.bind(r.skeleton, r.bindMatrix);
     }),
     ownShadow(n)
   );

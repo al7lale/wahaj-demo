@@ -30,12 +30,16 @@ if(!(seconds>=2&&seconds<=120)||!(runs>=1&&runs<=20)||only&&!screens[only])throw
 
 const mime={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".webp":"image/webp",".png":"image/png",
  ".svg":"image/svg+xml",".glb":"model/gltf-binary",".woff2":"font/woff2",".woff":"font/woff",".mp3":"audio/mpeg",".webmanifest":"application/manifest+json"};
+// The library takes the numbers of its objects from Math.random, like the fight. A build that makes fewer objects would
+// then play another fight, so those numbers get dice of their own, in every build alike.
+const ownNumbers=file=>"const idRandom=(n=>()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296))(7);\n"+file.toString("utf8").replaceAll("Math.random()","idRandom()");
 function serve(folder){
  const server=createServer(async(req,res)=>{
   try{
    const path=decodeURIComponent(new URL(req.url,"http://x").pathname),file=resolve(folder,"."+(path==="/"?"/index.html":path));
    if(!file.startsWith(resolve(folder)+sep))throw Error("outside");
-   const body=await readFile(file);
+   let body=await readFile(file);
+   if(file.endsWith("three-runtime.js"))body=ownNumbers(body);
    res.writeHead(200,{"content-type":mime[extname(file)]||"application/octet-stream","cache-control":"no-store"});res.end(body);
   }catch{res.writeHead(404);res.end()}
  });
