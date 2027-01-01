@@ -78,6 +78,7 @@ import {inSight,lookAngle,onScreen,sight} from "./aim.js";
 import {playCue,pitchOf} from "./boss-cues.js";
 import {cleanOptions} from "./guest-save.js";
 import {ribbonOf,strokeOf,strokeShapes,strikeMark,shed} from "./strokes.js";
+import {embersOf,flashAt,lendLamp,lights,look,polished,room,weigh} from "./polish.js";
 import {comboOf,moveOf,steps as comboSteps,strikePose,swingFor} from "./combos.js";
 import {framePacer,freeMaterials,measurePage,onePass,ownShadow,pageHeight,pageWidth,programKeeper,restShadows,setHidden,sharedShadows} from "./steady.js";
 const preferences = {
@@ -221,7 +222,7 @@ function l_() {
 // Everything sounds inside the fight unless it names another way out. Music and menu taps do.
 const fightBus = pausable({
   now: () => nn.currentTime,
-  bus() { const g = nn.createGain(); g.connect(Xn); return g; },
+  bus() { const g = nn.createGain(); g.connect(Xn); if (polished) room(nn, g, Xn); return g; },
 });
 const fightOut = () => nn && Xn ? fightBus.out() : null;
 // Windows and buttons. While the fight is held or over they answer on the master bus.
@@ -543,6 +544,7 @@ const Ye = {
       impactAt=nn.currentTime;
       const t = 1 + Math.min(8, e) * .025 + .026*Math.sin(impactAt*54);
       if(s)xt(.16,780*t,470,"triangle",.049,.016);
+      if(polished)weigh(xt,s);
       (en(s ? 0.28 : 0.12, (s ? 1400 : 2400) * t, 180, 0.8, s ? 0.23 : 0.13),
         xt(s ? 0.22 : 0.1, (s ? 160 : 240) * t, 50, "sine", s ? 0.28 : 0.16));
       // Short contact click, elemental tail, and a ringing partial pair on criticals.
@@ -1085,7 +1087,7 @@ function v_(s, stone) {
         edgeTone(rig.edge),
         studioLight?.paint(rig),
         motes.style(rig.motes),
-        Object.assign(d, { hemi: rig.hemi[2], amb: rig.ambient, sun: rig.key[1], rim: rig.rim[1], warm: rig.fill[1] }),
+        Object.assign(d, lights({ hemi: rig.hemi[2], amb: rig.ambient, sun: rig.key[1], rim: rig.rim[1], warm: rig.fill[1] })),
         pose(),
         _.material.color.set(se.outer).multiplyScalar(0.35),
         y.color.set(se.stone),
@@ -1120,7 +1122,7 @@ function v_(s, stone) {
     h.intensity = on ? d.warm * 0.3 : d.warm;
   }
   const horizon = createHorizon(s, i, _, m);
-  const studioLight = Na.get("safe") === "1" ? null : realmSky(s);
+  const studioLight = Na.get("safe") === "1" ? null : (polished ? realmSky(s, .42 * look.mirror) : realmSky(s));
   studioLight?.paint(rig);
   radiance(M,stone,horizon,a,c,h,english,pose);
   return (
@@ -1179,8 +1181,9 @@ function v_(s, stone) {
             Y.color.set("#262042"))
           : g && (se.color.copy(g.sky), T.copy(g.bg), Y.color.copy(g.fog), (g = null), (u.intensity = 0));
       },
-      illuminate(arts, quality) {
+      illuminate(arts, quality, dt) {
         if (p) return;
+        if (polished && preferences.motion && lendLamp(u, dt)) return;
         const effect = arts.at(-1);
         if (!effect || quality === 9 || !preferences.motion) {
           u.intensity = 0;
@@ -8778,6 +8781,7 @@ export class Qx {
     strikeBurst(this.sparks,p,angle,{kind,tint:impactTint,heavy,calm,few:own});
     if(own)strikeMark(this.sparks,p.x,p.y,p.z,angle,weapon,impactTint,{heavy,calm});
     if(heavy)this.halo(p,impactTint,2.4,.2);
+    if(polished&&!calm){embersOf(this.sparks,p,angle,impactTint,heavy);if(heavy)flashAt(p,impactTint)}
     const count=preferences.motion?(heavy?6:3):2;
     for(let j=0;j<count;j++){
       const a=angle+(Math.random()-.5)*2.65,r=(heavy?6:4)*(.5+Math.random()*.6);
@@ -10012,7 +10016,7 @@ async function ev(s) {
         i.drawArena(a),
         i.update(Z / 1e3, a.phase, a.phase==='boss' ? a.enemies.find(v=>v.alive && v.enemyKind==='boss')?.pos : null),
         o.update(te ? 0 : X),
-        i.illuminate(o.arts, o.limit),
+        i.illuminate(o.arts, o.limit, te ? 0 : X),
         contact(a,!shaded||!e.shadowMap.enabled),
         a.prepareBoss(e,n),
         a.inspecting ? drawCharacters.watch(a.active()) : drawCharacters(t, a.active()),

@@ -1,4 +1,5 @@
 import {hi as Texture,gt as SRGB,ne as Mesh,Et as Geometry,yt as Attr,De as Basic,ie as Color} from "./three-runtime.js";
+import {look,polished} from "./polish.js";
 import {finish,grainOf,grainVertex,grainFragment,grainHead} from "./surfaces.js";
 
 // One shared switch. Materials created on later waves pick up the current value.
@@ -282,7 +283,7 @@ export function radiance(floor,stone,world,sun,rim,warm,english,pose){
   document.getElementById("helpmini").after(button);
   const update=()=>{
     floor.material.map=enabled?enhanced:old;
-    strength.value=enabled?1:0;
+    strength.value=enabled?(polished?look.edge:1):0;
     world.enhance(enabled);
     pose(enabled);
     if(!enabled)[sun,rim,warm].forEach((l,i)=>l.position.copy(base[i]));

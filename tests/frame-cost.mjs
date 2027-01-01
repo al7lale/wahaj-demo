@@ -54,3 +54,14 @@ test("the eyes and the status sign of a body are looked for once, not in every f
   game.markStatus(unit,0xff0000);
   assert.equal(unit.root.getObjectByName("status-pip").visible,true);
 });
+test("the polish preview is off, changes no light until asked, and flashes at most three times a second",async()=>{
+  const {polished,lights,flashAt,lendLamp}=await import("../assets/polish.js");
+  assert.equal(polished,false);
+  const table={hemi:.84,amb:.18,sun:3.3,rim:2.5,warm:.75};
+  assert.equal(lights(table),table);
+  assert.ok(lights(table,true).sun>table.sun);
+  const lamp={position:new Vec(),color:{copy(){}},distance:0,intensity:0},tint={r:1,g:1,b:1,isColor:true};
+  let starts=0,lit=false;
+  for(let i=0;i<120;i++){flashAt(new Vec(),tint);const on=lendLamp(lamp,1/60);if(on&&!lit)starts++;lit=on}
+  assert.ok(starts>=3&&starts<=6,"flashes in two seconds: "+starts);
+});
