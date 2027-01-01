@@ -1075,7 +1075,7 @@ function v_(s, stone) {
         Y = M.material;
       rig = rigFor(Ut[G] ? G : "gold");
       (Y.color.set(se.floor),
-        (Y.color.set(rig.floor)),
+        (Y.color.set(rig.floor).multiplyScalar(polished ? look.floor : 1)),
         (Y.roughness = G === "snow" || G === "abyss" ? 0.86 : 1.08),
         seal.material.color.set(se.ringA),
         (seal.material.opacity = G === "gold" ? 0.12 : G === "volcano" ? 0.19 : 0.14),
@@ -1089,7 +1089,7 @@ function v_(s, stone) {
         motes.style(rig.motes),
         Object.assign(d, lights({ hemi: rig.hemi[2], amb: rig.ambient, sun: rig.key[1], rim: rig.rim[1], warm: rig.fill[1] })),
         pose(),
-        _.material.color.set(se.outer).multiplyScalar(0.35),
+        _.material.color.set(se.outer).multiplyScalar(0.35 * (polished ? look.ground : 1)),
         y.color.set(se.stone),
         I.material.color.set(se.edge),
         Ae.material.color.set(se.ringA),

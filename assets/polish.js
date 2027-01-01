@@ -6,11 +6,14 @@ import {ie as Color} from "./three-runtime.js";
 
 export const polished=new URLSearchParams(globalThis.location?.search||"").get("polish")==="1";
 
-// Share of each light of a realm. The key and the rim behind grow, the even light that flattens a body steps back.
-export const rig={key:1.16,rim:1.3,fill:.94,hemi:.8,ambient:.72};
+// Share of each light of a realm. The key grows and the even light that flattens a body steps back. The lamp behind stays
+// as it is: made stronger, it grazes the floor and lifts the dark ground. The fighters get their edge from the shader instead.
+export const rig={key:1.25,rim:1,fill:1,hemi:.7,ambient:.6};
 export const look={
-  edge:1.5,        // the outline that lifts a fighter off a dark floor
-  mirror:1.3,      // what steel and gold reflect
+  edge:2.5,        // the outline that lifts a fighter off a dark floor
+  mirror:.82,      // the painted studio around the arena: less of it, or the dark ground turns to haze
+  floor:.66,       // the busy tiles step back, so that whoever stands on them comes forward
+  ground:.78,      // and the plain ground around them stays as deep as before under the stronger key
 };
 export const lights=(table,on=polished)=>on?{...table,sun:table.sun*rig.key,rim:table.rim*rig.rim,warm:table.warm*rig.fill,hemi:table.hemi*rig.hemi,amb:table.amb*rig.ambient}:table;
 
